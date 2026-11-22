@@ -98,7 +98,7 @@ runs:
 
     - name: Upload reports
       if: ${{ inputs.upload-artifact == 'true' }}
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: cryptaloom-${{ github.run_id }}-${{ github.run_attempt }}
         path: ${{ inputs.output-dir }}
