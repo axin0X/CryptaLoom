@@ -2,9 +2,11 @@
 
 The source checkout serves ``apps/web/dist`` directly, so developer builds do
 not need to copy assets into the Python tree. A release wheel must carry the
-same UI, otherwise ``cryptaloom serve`` installs as an API-only service.
-``scripts/package.py`` sets ``CRYPTALOOM_REQUIRE_WEB=1`` to turn a missing
-build into a release failure instead of a silently degraded wheel.
+same UI, otherwise ``cryptaloom serve`` installs as an API-only service. The
+sdist ships ``apps/web/dist`` via include/artifacts patterns so a wheel
+rebuilt from the sdist keeps the UI. ``scripts/package.py`` sets
+``CRYPTALOOM_REQUIRE_WEB=1`` to turn a missing build into a release failure
+instead of a silently degraded wheel or sdist.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ class WebAssetBuildHook(BuildHookInterface):
     PLUGIN_NAME = "cryptaloom-web-assets"
 
     def initialize(self, _version: str, build_data: dict[str, Any]) -> None:
-        if self.target_name != "wheel":
+        if self.target_name not in {"wheel", "sdist"}:
             return
         static_dir = Path(self.root) / "apps" / "web" / "dist"
         if not static_dir.is_dir() or not (static_dir / "index.html").is_file():
@@ -30,4 +32,8 @@ class WebAssetBuildHook(BuildHookInterface):
                     "run `npm run build` before packaging"
                 )
             return
-        build_data.setdefault("force_include", {})[str(static_dir)] = "cryptaloom/web"
+        if self.target_name == "wheel":
+            build_data.setdefault("force_include", {})[str(static_dir)] = "cryptaloom/web"
+        # For the sdist the assets are picked up by the include/artifacts
+        # patterns in pyproject.toml; the guard above still fails a release
+        # build loudly when the Web UI was never built.

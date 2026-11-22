@@ -445,3 +445,13 @@ class TestScanFindings:
             "sm2_encrypt_ex",
             "sm2_do_encrypt",
         }
+
+
+def test_benchmark_endpoint_returns_the_packaged_snapshot(client) -> None:
+    """The Web UI reads benchmark coverage status from this endpoint; it must
+    be byte-identical to the block embedded in JSON/HTML/SARIF reports."""
+    from cryptaloom.detection.benchmark import benchmark_status
+
+    response = client.get("/api/benchmark")
+    assert response.status_code == 200, response.text
+    assert response.json() == benchmark_status()

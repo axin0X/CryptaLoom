@@ -317,7 +317,7 @@ describe('Migration route', () => {
     render(<App />);
 
     expect(await screen.findByText('双目标迁移计划')).toBeInTheDocument();
-    expect(screen.getByText('v0.9 · 迁移验证闭环')).toBeInTheDocument();
+    expect(screen.getByText('发现 · 评估 · 迁移验证')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '迁移计划' })).toHaveAttribute(
       'aria-current',
       'page',

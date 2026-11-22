@@ -136,7 +136,7 @@ steps:
       sarif_file: cryptaloom-artifacts/cryptaloom.sarif
 ```
 
-Action 默认只上传三份报告，不上传源码；SARIF 结果为 `note` 并明确静态识别边界。仓库已有 `v1.1.0` tag/Release，示例固定到 `@v1.1.0`；开发分支才使用 `@main`。详见 [GitHub Action 指南](docs/user-guide/github-action.md)。
+Action 默认只上传三份报告，不上传源码；SARIF 结果为 `note` 并明确静态识别边界。仓库已有 `v1.1.0` tag/Release（正式 Release），示例固定到 `@v1.1.0`；开发分支才使用 `@main`。**注意：本仓库当前为 private，`uses: axin0X/CryptaLoom@…` 仅限同仓库（`uses: ./`）或获授权的同账号/同企业仓库；外部仓库在仓库公开前无法引用。** 详见 [GitHub Action 指南](docs/user-guide/github-action.md)。
 
 ---
 

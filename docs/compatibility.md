@@ -22,7 +22,7 @@
 - **Web 与 API**：Web 资源打包在同一个 wheel 内，必须与同版本 API 一起发布。不要把旧 `dist/` 复制到新 wheel。
 - **规则包**：`min_engine_version` 高于当前引擎时拒绝加载；外部规则包与内置包使用同一套 Pydantic 校验和质量门。
 - **SQLite**：v1.0 起使用 schema v8，v1.1.x/v1.2.0 未变更。启动时执行前向迁移；数据库 schema 高于当前构建时拒绝打开。降级需要先备份，不能把新库直接交给旧版本。
-- **GitHub Action**：`v1.1.0` tag 已发布，生产工作流固定到 `@v1.1.0` 或 commit SHA；`@main` 仅用于开发测试。v1.2.0 发布后再提供对应 tag。
+- **GitHub Action**：`v1.1.0` tag 已发布（正式 Release），生产工作流固定到 `@v1.1.0` 或 commit SHA；`@main` 仅用于开发测试。仓库当前为 private：跨仓库 `uses:` 仅限同账号/同企业授权仓库，外部仓库在公开前不可引用（见 [GitHub Action 指南](user-guide/github-action.md)）。v1.2.0 发布后再提供对应 tag。
 
 ## 3. 数据库升级与降级
 

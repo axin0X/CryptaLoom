@@ -253,6 +253,30 @@ jobs:
           print('wheel web assets: ok')
           PY
 
+      - name: Verify sdist round-trip rebuilds a wheel with the Web UI
+        shell: bash
+        env:
+          CRYPTALOOM_REQUIRE_WEB: '1'
+        run: |
+          python - <<'PY'
+          import glob, tarfile
+          sdist = glob.glob('release/cryptaloom-*.tar.gz')[0]
+          with tarfile.open(sdist) as archive:
+              names = archive.getnames()
+          assert any(n.endswith('/apps/web/dist/index.html') for n in names), names[:20]
+          print('sdist web assets: ok')
+          PY
+          python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/sdist-wheel" release/cryptaloom-*.tar.gz
+          python - <<'PY'
+          import glob, os, zipfile
+          wheel = glob.glob(os.path.join(os.environ['RUNNER_TEMP'], 'sdist-wheel', 'cryptaloom-*.whl'))[0]
+          with zipfile.ZipFile(wheel) as archive:
+              names = set(archive.namelist())
+          assert 'cryptaloom/web/index.html' in names, sorted(names)[:20]
+          assert any(name.startswith('cryptaloom/web/assets/') for name in names)
+          print('sdist->wheel web assets: ok')
+          PY
+
       - name: Install wheel into an isolated target and verify bundled UI discovery
         shell: bash
         run: |

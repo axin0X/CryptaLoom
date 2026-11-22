@@ -93,7 +93,7 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <span className="stage-badge">v0.9 · 迁移验证闭环</span>
+        <span className="stage-badge">发现 · 评估 · 迁移验证</span>
       </header>
 
       <main className="content">

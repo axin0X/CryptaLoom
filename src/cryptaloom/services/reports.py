@@ -15,6 +15,8 @@ from urllib.parse import quote
 
 from cryptaloom.core.enums import ScanStatus
 from cryptaloom.core.models import CryptoAsset, Finding
+from cryptaloom.detection.benchmark import benchmark_status
+from cryptaloom.discovery.walker import MAX_ENTRIES_PER_SCAN
 from cryptaloom.inventory.assets import aggregate_assets
 from cryptaloom.policies.guomi import GuomiAssessmentContext
 from cryptaloom.policies.pqc import PQCAssessmentContext
@@ -193,6 +195,14 @@ class ReportService:
                 # separately from successful analysis.
                 "statistics": {
                     "eligible": run.summary.get("files_scanned", 0),
+                    # Manifests are part of eligible but never analysed; the
+                    # split explains the eligible/scanned gap. Old scans did
+                    # not record the counter, so the key is omitted (not 0).
+                    **(
+                        {"manifests": run.summary["files_manifest"]}
+                        if "files_manifest" in run.summary
+                        else {}
+                    ),
                     "scanned": run.summary.get("files_analyzed", 0),
                     "parsed": run.summary.get("files_parsed", 0),
                     "parse_failed": run.summary.get("files_parse_failed", 0),
@@ -204,9 +214,37 @@ class ReportService:
                         + run.summary.get("files_gitignored", 0)
                         + run.summary.get("dirs_gitignored", 0)
                     ),
+                    # Unit-honest split of `excluded` (dirs vs files); the
+                    # combined key above stays for backward compatibility.
+                    "excluded_dirs": (
+                        run.summary.get("dirs_excluded", 0) + run.summary.get("dirs_gitignored", 0)
+                    ),
+                    "excluded_files": (
+                        run.summary.get("files_ignored", 0) + run.summary.get("files_gitignored", 0)
+                    ),
                     "errors": run.summary.get("errors", 0),
                     "truncated": bool(
                         (run.scope and run.scope.truncated) or findings_truncated or graph.truncated
+                    ),
+                },
+                # Per-source truncation breakdown. `statistics.truncated` is a
+                # compatibility boolean; the honest file counts live here.
+                # null means the scan predates the counter ("not recorded"),
+                # never "confirmed zero".
+                "truncation": {
+                    "scope_truncated": bool(run.scope and run.scope.truncated),
+                    "entry_limit": MAX_ENTRIES_PER_SCAN,
+                    "entries_dropped_files": run.summary.get("entries_dropped_files"),
+                    "entries_dropped_dirs": run.summary.get("entries_dropped_dirs"),
+                    "source_files_dropped": run.summary.get("source_files_dropped"),
+                    "depth_limited_dirs": run.summary.get("depth_limited_dirs"),
+                    "findings_truncated": findings_truncated,
+                    "findings_dropped": max(0, findings_total - len(findings)),
+                    "graph_truncated": graph.truncated,
+                    "note": (
+                        "source_files_dropped 是计入 eligible 但因条目上限未存储/未解析的文件数；"
+                        "depth_limited_dirs 是被 max_depth 剪枝的目录数（其内文件数未知）；"
+                        "findings_dropped 是报告导出上限之外的命中数；null 表示旧扫描未记录该字段。"
                     ),
                 },
                 "findings_breakdown": {
@@ -220,9 +258,15 @@ class ReportService:
                     "rules_loaded": run.summary.get("rules_loaded", 0),
                     "rules_evaluated": run.summary.get("rules_evaluated", 0),
                 },
+                # Benchmark coverage status: a labelled snapshot of the latest
+                # archived benchmark run (synthetic corpus, single review),
+                # not a per-scan measurement. Same block in JSON/HTML/SARIF/Web.
+                "benchmark": benchmark_status(),
                 "note": (
                     "eligible/scanned/parsed/parse_failed/unsupported/skipped/excluded/truncated "
-                    "统一来自扫描 summary；candidate/unknown/confirmed/parse failure 分开统计。"
+                    "统一来自扫描 summary；candidate/unknown/confirmed/parse failure 分开统计"
+                    "（四类命中状态不互斥，不可相加）；eligible 含依赖清单（manifests 单列）。"
+                    "truncation 块按来源分解截断计数；benchmark 块是最新归档基准快照。"
                     "未发现密码调用不代表代码中不存在密码学。"
                 ),
             },
@@ -493,6 +537,17 @@ def _cell(value: object) -> str:
     return escape(str(value))
 
 
+def _ratio(metric: object) -> str:
+    """Render a benchmark metric as numerator/denominator, never a bare float."""
+    if not isinstance(metric, dict):
+        return "—"
+    numerator = metric.get("numerator")
+    denominator = metric.get("denominator")
+    if numerator is None or denominator is None:
+        return "—"
+    return escape(f"{numerator}/{denominator}")
+
+
 def _location(asset: dict[str, Any]) -> str:
     locations = asset.get("source_locations") or []
     if not locations:
@@ -747,15 +802,18 @@ def render_html(payload: dict[str, Any]) -> str:
     breakdown = coverage.get("findings_breakdown", {})
     rule_cov = coverage.get("rule_coverage", {})
     stat_labels = [
-        ("eligible", " eligible（发现源文件）"),
+        ("eligible", " eligible（发现源文件，含依赖清单）"),
+        ("manifests", "manifests（依赖清单，未解析）"),
         ("scanned", "scanned（已分析）"),
         ("parsed", "parsed（解析成功）"),
         ("parse_failed", "parse failed（解析失败）"),
         ("unsupported", "unsupported（不支持语言）"),
         ("skipped", "skipped（跳过）"),
-        ("excluded", "excluded（排除/忽略）"),
+        ("excluded", "excluded（排除/忽略，目录+文件）"),
+        ("excluded_dirs", "excluded dirs（排除目录）"),
+        ("excluded_files", "excluded files（忽略文件）"),
         ("errors", "errors（错误）"),
-        ("truncated", "truncated（截断）"),
+        ("truncated", "truncated（截断，布尔）"),
     ]
     coverage_stats_rows = "".join(
         f"<tr><td>{_cell(label)}</td><td>{_cell(stats.get(key, '—'))}</td></tr>"
@@ -770,6 +828,31 @@ def render_html(payload: dict[str, Any]) -> str:
             ("degraded", "degraded（降级）"),
             ("parse_failed_files", "parse failure（文件数）"),
         ]
+    )
+    trunc = coverage.get("truncation", {})
+    truncation_rows = "".join(
+        f"<tr><td>{_cell(label)}</td><td>{_cell(trunc.get(key))}</td></tr>"
+        for key, label in [
+            ("source_files_dropped", "条目上限丢弃的源文件数（计入 eligible、未解析）"),
+            ("entries_dropped_files", "条目上限丢弃的文件条目（含清单/跳过/错误）"),
+            ("entries_dropped_dirs", "条目上限丢弃的目录条目"),
+            ("depth_limited_dirs", "max_depth 剪枝目录数（其内文件数未知）"),
+            ("findings_dropped", "报告导出上限之外的命中数"),
+        ]
+    )
+    bench = coverage.get("benchmark", {})
+    bench_splits = bench.get("splits", {})
+    bench_rows = "".join(
+        f"<tr><td>{_cell(name)}</td><td>{_cell(split.get('samples'))}</td><td>{_cell(split.get('annotated_sites'))}</td><td>{_cell(split.get('crypto_sites'))}</td>"
+        f"<td>{_ratio(split.get('confirmed_recall'))}</td><td>{_ratio(split.get('confirmed_precision'))}</td><td>{_ratio(split.get('parse_coverage'))}</td></tr>"
+        for name, split in bench_splits.items()
+    )
+    benchmark_html = (
+        f"<h3>benchmark 覆盖状态（归档快照）</h3>"
+        f"<table><thead><tr><th>分区</th><th>样本</th><th>标注调用点</th><th>crypto 调用点</th><th>confirmed recall</th><th>confirmed precision</th><th>parse coverage</th></tr></thead><tbody>{bench_rows}</tbody></table>"
+        f'<p class="muted">语料：{_cell(bench.get("corpus", {}).get("kind"))}（{_cell(bench.get("corpus", {}).get("license"))}）；复核：{_cell(bench.get("review"))}；引擎：{_cell(bench.get("engine_version"))}；来源：<code>{_cell(bench.get("generated_from"))}</code>。{_cell(bench.get("note"))}</p>'
+        if bench
+        else '<p class="muted">benchmark 覆盖状态：未记录。</p>'
     )
 
     return f"""<!doctype html>
@@ -804,6 +887,11 @@ h1{{font-size:25px;margin:0 0 6px}}h2{{font-size:19px;margin-top:0}}small,.muted
 <table><thead><tr><th>类别</th><th>数量</th></tr></thead><tbody>{coverage_stats_rows}</tbody></table>
 <h3>命中状态拆分</h3>
 <table><thead><tr><th>状态</th><th>数量</th></tr></thead><tbody>{breakdown_rows}</tbody></table>
+<p class="muted">confirmed/candidate 是发现状态，unknown/degraded 是用途/证据属性，四类不互斥，不可相加。</p>
+<h3>截断分解（null = 旧扫描未记录）</h3>
+<table><thead><tr><th>来源</th><th>数量</th></tr></thead><tbody>{truncation_rows}</tbody></table>
+<p class="muted">{_cell(trunc.get("note"))}</p>
+{benchmark_html}
 <p class="muted">规则覆盖：加载 {_cell(rule_cov.get("rules_loaded", 0))} 条，实际评估 {_cell(rule_cov.get("rules_evaluated", 0))} 条。不支持的语言与解析失败单独列出，不计入扫描成功；<strong>未发现密码调用不代表代码中不存在密码学</strong>。</p>
 <h3>条目类型计数</h3><ul>{entry_counts or "<li>无扫描条目记录</li>"}{coverage_truncated}</ul>
 <details><summary>排除路径</summary><ul>{excluded_paths or "<li>无记录</li>"}</ul></details>

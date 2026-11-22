@@ -9,6 +9,7 @@ import type {
   AssetDetail,
   AssetList,
   AssetQuery,
+  BenchmarkStatus,
   DecisionUpdateResponse,
   DualAssessmentRequest,
   DualProjectAssessmentPage,
@@ -97,6 +98,7 @@ function queryString(values: Record<string, string | number | boolean | undefine
 export const api = {
   health: () => request<Health>('/health'),
   summary: () => request<Summary>('/summary'),
+  benchmark: () => request<BenchmarkStatus>('/benchmark'),
 
   projects: {
     list: () => request<Project[]>('/projects'),

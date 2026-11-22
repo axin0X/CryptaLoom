@@ -67,7 +67,11 @@ runs:
     - name: Install CryptaLoom
       shell: bash
       run: |
-        python -m pip install --disable-pip-version-check "$GITHUB_ACTION_PATH"
+        # Constrain resolution to the fully pinned dev lockfile so every run
+        # installs the same dependency closure (audit H-02). Constraints only
+        # pin packages that are actually installed; they add no dev tools.
+        python -m pip install --disable-pip-version-check \
+          -c "$GITHUB_ACTION_PATH/requirements-dev.txt" "$GITHUB_ACTION_PATH"
 
     - name: Scan and export reports
       id: scan

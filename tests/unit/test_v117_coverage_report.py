@@ -101,3 +101,120 @@ class TestUnifiedCoverage:
         assert "统一覆盖统计" in html
         assert "unsupported（不支持语言）" in html
         assert "未发现密码调用不代表代码中不存在密码学" in html
+
+
+class TestTruncationBreakdown:
+    """Audit remediation: `truncated` must come with per-source file counts."""
+
+    def test_walker_counts_dropped_and_depth_limited_entries(self, tmp_path) -> None:
+        from cryptaloom.discovery.walker import discover
+
+        root = tmp_path / "tree"
+        root.mkdir()
+        for index in range(5):
+            (root / f"m{index}.py").write_text("import hashlib\n", encoding="utf-8")
+        (root / "requirements.txt").write_text("pyyaml\n", encoding="utf-8")
+
+        result = discover(root, max_entries=2)
+        assert result.truncated is True
+        # Everything is still counted even though only 2 entries are stored.
+        assert result.files_scanned == 6
+        assert result.manifests_scanned == 1
+        assert len(result.entries) == 2
+        # Sorted traversal stores m0.py/m1.py; m2–m4 (sources) and the
+        # manifest are counted but dropped.
+        assert result.entries_dropped_files == 4
+        assert result.source_files_dropped == 3
+        assert result.entries_dropped_dirs == 0
+
+    def test_walker_counts_depth_limited_dirs(self, tmp_path) -> None:
+        from cryptaloom.core.models import ScanConfig
+        from cryptaloom.discovery.walker import discover
+
+        root = tmp_path / "deep"
+        (root / "a" / "b").mkdir(parents=True)
+        (root / "top.py").write_text("import hashlib\n", encoding="utf-8")
+        (root / "a" / "b" / "buried.py").write_text("import hashlib\n", encoding="utf-8")
+
+        result = discover(root, ScanConfig(max_depth=1))
+        assert result.truncated is True
+        assert result.depth_limited_dirs == 1
+        # The buried file was never enumerated, so it is not in files_scanned.
+        assert result.files_scanned == 1
+
+    def test_report_truncation_block_and_manifest_split(
+        self, project_service, scan_service, repos, mixed_tree
+    ) -> None:
+        (mixed_tree / "requirements.txt").write_text("pyyaml\n", encoding="utf-8")
+        project = project_service.add(mixed_tree, name="mixed")
+        run = scan_service.run_sync(project.project_id)
+        reports = _report_service(repos)
+        coverage = reports.build(run.scan_id)["coverage"]
+
+        stats = coverage["statistics"]
+        assert stats["manifests"] == run.summary["files_manifest"] == 1
+        assert stats["excluded_dirs"] + stats["excluded_files"] == stats["excluded"]
+
+        trunc = coverage["truncation"]
+        assert trunc["scope_truncated"] is False
+        assert trunc["source_files_dropped"] == 0
+        assert trunc["depth_limited_dirs"] == 0
+        assert trunc["findings_dropped"] == 0
+        assert trunc["entry_limit"] > 0
+
+        # SARIF carries the identical truncation block.
+        sarif = build_sarif(reports.build(run.scan_id))
+        assert sarif["runs"][0]["properties"]["coverage"]["truncation"] == trunc
+
+        html = render_html(reports.build(run.scan_id))
+        assert "截断分解" in html
+        assert "条目上限丢弃的源文件数" in html
+
+    def test_old_scan_without_new_counters_reports_not_recorded(
+        self, project_service, scan_service, repos, mixed_tree
+    ) -> None:
+        project = project_service.add(mixed_tree, name="mixed")
+        run = scan_service.run_sync(project.project_id)
+        # Simulate a v1.0-era summary: the new counters were never written.
+        for key in (
+            "files_manifest",
+            "entries_dropped_files",
+            "entries_dropped_dirs",
+            "source_files_dropped",
+            "depth_limited_dirs",
+        ):
+            run.summary.pop(key, None)
+        repos["scans"].update(run)
+
+        coverage = _report_service(repos).build(run.scan_id)["coverage"]
+        assert "manifests" not in coverage["statistics"]
+        assert coverage["truncation"]["source_files_dropped"] is None
+        assert coverage["truncation"]["depth_limited_dirs"] is None
+
+
+class TestBenchmarkCoverageStatus:
+    """Audit remediation: benchmark status must ship in all four formats."""
+
+    def test_json_and_sarif_carry_the_packaged_snapshot(
+        self, project_service, scan_service, repos, mixed_tree
+    ) -> None:
+        from cryptaloom.detection.benchmark import benchmark_status
+
+        project = project_service.add(mixed_tree, name="mixed")
+        run = scan_service.run_sync(project.project_id)
+        reports = _report_service(repos)
+        payload = reports.build(run.scan_id)
+        assert payload["coverage"]["benchmark"] == benchmark_status()
+        sarif = build_sarif(payload)
+        assert sarif["runs"][0]["properties"]["coverage"]["benchmark"] == benchmark_status()
+
+    def test_html_renders_benchmark_status(
+        self, project_service, scan_service, repos, mixed_tree
+    ) -> None:
+        project = project_service.add(mixed_tree, name="mixed")
+        run = scan_service.run_sync(project.project_id)
+        html = render_html(_report_service(repos).build(run.scan_id))
+        assert "benchmark 覆盖状态" in html
+        assert "102/118" in html
+        assert "42/60" in html
+        assert "single_review" in html

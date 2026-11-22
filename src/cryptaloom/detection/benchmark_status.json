@@ -1,0 +1,88 @@
+{
+  "schema": "cryptaloom.benchmark-status/v1",
+  "generated_from": "docs/reports/benchmarks/v1.1.7-after.json",
+  "engine_version": "1.1.0",
+  "review": "single_review",
+  "corpus": {
+    "kind": "synthetic",
+    "license": "Apache-2.0"
+  },
+  "languages": [
+    "python",
+    "c",
+    "cpp"
+  ],
+  "splits": {
+    "development": {
+      "samples": 14,
+      "annotated_sites": 153,
+      "crypto_sites": 118,
+      "parse_coverage": {
+        "numerator": 13,
+        "denominator": 14,
+        "value": 0.9286
+      },
+      "confirmed_recall": {
+        "numerator": 102,
+        "denominator": 118,
+        "value": 0.8644
+      },
+      "candidate_inclusive_recall": {
+        "numerator": 108,
+        "denominator": 118,
+        "value": 0.9153
+      },
+      "confirmed_precision": {
+        "numerator": 102,
+        "denominator": 102,
+        "value": 1.0
+      },
+      "semantic_accuracy": {
+        "numerator": 91,
+        "denominator": 91,
+        "value": 1.0
+      },
+      "library_attribution_accuracy": {
+        "numerator": 108,
+        "denominator": 108,
+        "value": 1.0
+      }
+    },
+    "heldout": {
+      "samples": 8,
+      "annotated_sites": 70,
+      "crypto_sites": 60,
+      "parse_coverage": {
+        "numerator": 8,
+        "denominator": 8,
+        "value": 1.0
+      },
+      "confirmed_recall": {
+        "numerator": 42,
+        "denominator": 60,
+        "value": 0.7
+      },
+      "candidate_inclusive_recall": {
+        "numerator": 47,
+        "denominator": 60,
+        "value": 0.7833
+      },
+      "confirmed_precision": {
+        "numerator": 42,
+        "denominator": 42,
+        "value": 1.0
+      },
+      "semantic_accuracy": {
+        "numerator": 42,
+        "denominator": 42,
+        "value": 1.0
+      },
+      "library_attribution_accuracy": {
+        "numerator": 47,
+        "denominator": 47,
+        "value": 1.0
+      }
+    }
+  },
+  "note": "合成语料、单人复核（single_review）的最新归档快照，不是每次扫描的实时测量；指标口径见 benchmarks/README.md。candidate 不自动等于误报。"
+}

@@ -54,6 +54,12 @@ def test_poco_master_parse_coverage(project_service, scan_service, repos) -> Non
     analyzed = summary["files_analyzed"]
     parsed = summary["files_parsed"]
     failed = summary["files_parse_failed"]
+    # Measured values go to the run log (CI uses `pytest -s`) so the hosted
+    # baseline can be archived without re-running the scan locally.
+    print(
+        f"poco parse coverage: parsed={parsed} analyzed={analyzed} failed={failed} "
+        f"ratio={parsed / analyzed:.4f} findings={summary['findings_total']}"
+    )
     assert analyzed >= 7_600
     assert parsed >= 7_000
     assert failed <= 600

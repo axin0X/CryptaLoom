@@ -358,10 +358,15 @@ class ScanService:
             "bytes_scanned": result.bytes_scanned,
             "files_skipped": result.files_skipped,
             "files_unsupported": files_unsupported,
+            "files_manifest": result.manifests_scanned,
             "dirs_excluded": result.dirs_excluded,
             "files_ignored": result.files_ignored,
             "files_gitignored": result.files_gitignored,
             "dirs_gitignored": result.dirs_gitignored,
+            "entries_dropped_files": result.entries_dropped_files,
+            "entries_dropped_dirs": result.entries_dropped_dirs,
+            "source_files_dropped": result.source_files_dropped,
+            "depth_limited_dirs": result.depth_limited_dirs,
             "errors": len(errors),
         }
         if detection is not None:

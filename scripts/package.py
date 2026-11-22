@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Build the v1.1 Python distribution artifacts.
 
-Outputs a wheel that contains the compiled Web UI, the Windows/Linux install
-scripts, and a SHA-256 manifest. The optional Electron shell is built on its
-target operating system with ``npm run dist:win|dist:linux --workspace
-cryptaloom-desktop``; see ``docs/architecture/distribution.md``.
+Outputs a wheel that contains the compiled Web UI, an sdist that carries the
+same ``apps/web/dist`` (so a wheel rebuilt from the sdist keeps the UI), the
+Windows/Linux install scripts, and a SHA-256 manifest. The optional Electron
+shell is built on its target operating system with ``npm run dist:win|dist:linux
+--workspace cryptaloom-desktop``; see ``docs/architecture/distribution.md``.
 """
 
 from __future__ import annotations
@@ -67,6 +68,12 @@ def main() -> int:
             "--wheel-dir",
             str(output),
         ],
+        env=environment,
+    )
+    # The sdist must carry apps/web/dist as well; REQUIRE_WEB makes a missing
+    # Web build fail here instead of shipping an API-only source distribution.
+    _run(
+        [sys.executable, "-m", "build", "--sdist", "--outdir", str(output)],
         env=environment,
     )
 

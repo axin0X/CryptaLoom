@@ -16,6 +16,19 @@ v1.2「运行时基线升级」：**Python 最低版本提升到 3.14、Node.js 
 - **版本与文档**：`__version__`、根/Web/桌面 `package.json` 统一为 `1.2.0`；新增 ADR-0017（运行时基线），并在 ADR-0001/0003/0013/0015 顶部标注部分取代；README、兼容矩阵、安装指南、开发环境、安全边界、分发架构、发布流程同步。
 - **桌面发布**：`release.yml` 的 `desktop` job 继续 `if: false`，`publish.needs` 仍只含 `python-dist`；本次不恢复桌面安装包发布。
 
+### Added（v1.1.7 审计修复，2026-11-23）
+
+- **sdist 携带 Web 资源**：`pyproject.toml` sdist include 增加 `/apps/web/dist` 与 `/hatch_build.py`，并用 `artifacts` 覆盖 gitignore；`hatch_build.py` 的 `CRYPTALOOM_REQUIRE_WEB=1` 守卫扩展到 sdist；`scripts/package.py` 统一产出 wheel + sdist（`build`/`pyproject_hooks` 进入锁定文件），`release.yml` 不再单独构建第二份 sdist。CI `distribution` job 新增 sdist→wheel round-trip 断言（`cryptaloom/web/index.html` 必须存在）；新增 `tests/unit/test_packaging_config.py`（4 用例）。修复前从 sdist 重建的 wheel 是 API-only（审计 P1，已随 v1.1.0 Release 分发）。
+- **截断按来源分解**：walker 新增 `manifests_scanned`/`entries_dropped_files`/`entries_dropped_dirs`/`source_files_dropped`/`depth_limited_dirs` 计数并写入 scan summary（附加键，schema 不变）；报告 `coverage.truncation` 块给出条目上限丢弃源文件数、max_depth 剪枝目录数、finding 导出丢弃数与图截断标志，旧扫描缺键时显示 null（“未记录”），不再用布尔 `truncated` 冒充文件数。`coverage.statistics` 增加 `manifests`、`excluded_dirs`/`excluded_files` 拆分（`excluded` 组合键保留兼容）。
+- **benchmark 覆盖状态进入四格式**：新增打包快照 `src/cryptaloom/detection/benchmark_status.json`（由 `scripts/update_benchmark_status.py` 从最新归档生成）与 `cryptaloom.detection.benchmark.benchmark_status()`；JSON/HTML/SARIF 报告 `coverage.benchmark` 与 Web UI（新 `GET /api/benchmark`）展示同一快照（合成语料、single_review、dev/heldout 样本与分子/分母指标）。新增 `tests/unit/test_benchmark_status.py`（快照与归档逐项一致）、`tests/integration/test_api.py` benchmark 端点用例、`apps/web/src/pages/ScanHistory.test.tsx`（3 用例：截断行/分解计数、benchmark 快照、旧扫描“未记录”）。
+- **托管 C++ 回归基线**：`cpp-oss-regression.yml` 的 pytest 增加 `-s`，测试打印实测 parsed/analyzed/failed/ratio/findings，便于从托管 run 日志归档基线。
+
+### Fixed（v1.1.7 审计修复，2026-11-23）
+
+- **供应链**：`package-lock.json` 的 299 个 `registry.npmmirror.com` resolved 统一为 `registry.npmjs.org`（版本与 integrity 不变，`npm ci` 校验通过）；`npm audit` 恢复可复核（6 个 moderate，全部位于暂停发布的 electron-builder 开发链，无 high/critical）；`pip-audit -r requirements-dev.txt` 无已知漏洞。`action.yml` 安装改用 `-c requirements-dev.txt` 约束，依赖闭包与 CI 锁定一致（审计 H-02/H-04）。
+- **发布与治理**：`v1.1.0` Release 取消 Pre-release 标记并设为 Latest（tag/资产不变，与“首个正式 Release”叙事一致）；`main` 启用分支保护（禁 force-push/删除，保留直接 push）；`release.yml` 顶层权限降为 `contents: read`，仅 `publish` job 保留 `contents: write` + `actions: read`。README/Action 指南/兼容矩阵明确私有仓库的 `uses:` 可见性边界。
+- **陈旧元数据**：wheel 分类器从 `Development Status :: 2 - Pre-Alpha` 改为 `4 - Beta`；Web 顶栏与验证页移除过期的 `v0.9` 徽标前缀。
+
 ### Verification
 
 - Windows 11 x64 + CPython 3.14.10：`pytest` **1,989 passed / 2 skipped**（与迁移后基线一致，跳过项仍为 POSIX path semantics 与未设置 `CRYPTALOOM_POCO_DIR` 的 Poco regression）；ruff check/format、mypy、coverage gate 通过。

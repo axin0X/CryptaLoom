@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | 可执行契约（Pydantic v2）+ SQLite schema v8；v0.5 增加项目级去重资产、当前/历史生命周期与图资产节点；v0.6/v0.7 增加只读 PQC/Guomi 评估契约；v0.8 增加双目标比较、迁移计划快照与人工决定持久化；v0.9 增加验证任务、运行证据、工具能力与扫描差异；v1.0 增加 SARIF 2.1.0、备份恢复与外部规则包；v1.1.7 在 `ScanRun.summary` 增加 `files_unsupported`/`findings_unknown`（附加字段，schema 不变） |
+| 状态 | 可执行契约（Pydantic v2）+ SQLite schema v8；v0.5 增加项目级去重资产、当前/历史生命周期与图资产节点；v0.6/v0.7 增加只读 PQC/Guomi 评估契约；v0.8 增加双目标比较、迁移计划快照与人工决定持久化；v0.9 增加验证任务、运行证据、工具能力与扫描差异；v1.0 增加 SARIF 2.1.0、备份恢复与外部规则包；v1.1.7 在 `ScanRun.summary` 增加 `files_unsupported`/`findings_unknown`（附加字段，schema 不变）；v1.2.0 审计修复再增加 `files_manifest`/`entries_dropped_files`/`entries_dropped_dirs`/`source_files_dropped`/`depth_limited_dirs`（附加字段，schema 不变；旧扫描缺这些键时报告显示“未记录”，不是 0） |
 | 代码 | `src/cryptaloom/core/models.py`、`core/enums.py`、`policies/pqc/models.py`、`policies/guomi/models.py`、`migration/models.py`、`validation/models.py`、`certificates/models.py`、`storage/migrations.py` |
 | 上游依据 | `docs/PROJECT_PLAN_V1.md` §5、§7、§9、§12 v0.5–v0.9 |
 | 不变量测试 | `tests/unit/test_models.py`、`tests/unit/test_guomi_rules.py`、`tests/unit/test_guomi_engine.py`、`tests/unit/test_guomi_certificates.py`、`tests/integration/test_v08_migration.py`、`tests/unit/test_validation_models.py`、`tests/unit/test_validation_comparison.py`、`tests/integration/test_v09_validation.py`、`tests/integration/test_graph_build.py` |

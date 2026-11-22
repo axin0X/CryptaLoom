@@ -20,7 +20,7 @@ keywords = [
     "static-analysis",
 ]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Intended Audience :: Information Technology",
     "Programming Language :: Python :: 3",
@@ -82,10 +82,16 @@ include = [
     "/tests",
     "/docs",
     "/rules",
+    "/apps/web/dist",
+    "/hatch_build.py",
     "/README.md",
     "/CHANGELOG.md",
     "/LICENSE",
 ]
+# apps/web/dist is gitignored (the global `dist/` pattern) but must ship in the
+# sdist: without it a wheel rebuilt from the sdist silently degrades to
+# API-only (v1.1.7 completion audit, P1). `artifacts` overrides VCS ignoring.
+artifacts = ["apps/web/dist"]
 
 # ---------------------------------------------------------------------------
 # Ruff: formatting + linting for the Python sources and tests.

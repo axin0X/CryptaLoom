@@ -187,7 +187,7 @@ function ScanDetail({
             <dd>{data.scan.scope?.truncated ? '是（达到深度或条目上限）' : '否'}</dd>
           </dl>
 
-          <CoverageStats summary={data.scan.summary} />
+          <CoverageStats summary={data.scan.summary} scopeTruncated={data.scan.scope?.truncated} />
 
           <EntryTable entries={data.entries} />
           <FindingTable findings={data.findings} />
@@ -219,19 +219,34 @@ function ScanDetail({
   );
 }
 
-function CoverageStats({ summary }: { readonly summary: Record<string, number> }) {
+function CoverageStats({
+  summary,
+  scopeTruncated,
+}: {
+  readonly summary: Record<string, number>;
+  readonly scopeTruncated: boolean | undefined;
+}) {
   const get = (key: string): number => summary[key] ?? 0;
+  // New counters are absent from pre-v1.2 scans: show "—" (not recorded),
+  // never a fabricated 0.
+  const optional = (key: string): number | string => (key in summary ? get(key) : '—');
   const excluded =
     get('dirs_excluded') + get('files_ignored') + get('files_gitignored') + get('dirs_gitignored');
-  const rows: ReadonlyArray<readonly [string, number]> = [
-    ['eligible（发现源文件）', get('files_scanned')],
+  const rows: ReadonlyArray<readonly [string, number | string]> = [
+    ['eligible（发现源文件，含依赖清单）', get('files_scanned')],
+    ['manifests（依赖清单，未解析）', optional('files_manifest')],
     ['scanned（已分析）', get('files_analyzed')],
     ['parsed（解析成功）', get('files_parsed')],
     ['parse failed（解析失败）', get('files_parse_failed')],
     ['unsupported（不支持语言）', get('files_unsupported')],
     ['skipped（跳过）', get('files_skipped')],
-    ['excluded（排除/忽略）', excluded],
+    ['excluded（排除/忽略，目录+文件）', excluded],
+    ['excluded dirs（排除目录）', get('dirs_excluded') + get('dirs_gitignored')],
+    ['excluded files（忽略文件）', get('files_ignored') + get('files_gitignored')],
     ['errors（错误）', get('errors')],
+    ['truncated（截断）', scopeTruncated === undefined ? '—' : scopeTruncated ? '是' : '否'],
+    ['条目上限丢弃源文件数', optional('source_files_dropped')],
+    ['max_depth 剪枝目录数', optional('depth_limited_dirs')],
   ];
   const breakdown: ReadonlyArray<readonly [string, number]> = [
     ['confirmed（确认）', get('findings_confirmed')],
@@ -266,10 +281,37 @@ function CoverageStats({ summary }: { readonly summary: Record<string, number> }
       </table>
       <p className="muted">
         规则覆盖：加载 {get('rules_loaded')} 条，实际评估 {get('rules_evaluated')}{' '}
-        条。不支持的语言与解析失败单独列出，不计入扫描成功；
+        条。命中状态四类不互斥，不可相加；eligible 含依赖清单（manifests 单列）。
+        不支持的语言与解析失败单独列出，不计入扫描成功；
         <strong>未发现密码调用不代表代码中不存在密码学</strong>。
       </p>
+      <BenchmarkNote />
     </section>
+  );
+}
+
+/** Benchmark coverage status from `GET /api/benchmark` — the same packaged
+ * snapshot the JSON/HTML/SARIF reports embed as `coverage.benchmark`. */
+function BenchmarkNote() {
+  const loader = useCallback(() => api.benchmark(), []);
+  const { data, error } = useAsync(loader);
+  if (error) {
+    return <p className="muted">benchmark 覆盖状态：不可用（{error}）。</p>;
+  }
+  if (!data) {
+    return <p className="muted">benchmark 覆盖状态：加载中…</p>;
+  }
+  const parts = Object.entries(data.splits).map(
+    ([name, split]) =>
+      `${name} ${split.samples} 样本 / ${split.crypto_sites} crypto 调用点，` +
+      `confirmed recall ${split.confirmed_recall.numerator}/${split.confirmed_recall.denominator}，` +
+      `precision ${split.confirmed_precision.numerator}/${split.confirmed_precision.denominator}`,
+  );
+  return (
+    <p className="muted">
+      benchmark 覆盖（归档快照，{data.corpus.kind} / {data.review}）：{parts.join('；')}。来源{' '}
+      <span className="mono">{data.generated_from}</span>；不是每次扫描的实时测量。
+    </p>
   );
 }
 

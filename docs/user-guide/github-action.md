@@ -27,6 +27,8 @@ jobs:
 ```
 
 > 仓库已发布 `v1.1.0` tag/Release；示例固定到 `@v1.1.0`。生产工作流建议进一步固定到 commit SHA，避免 tag 漂移；`@main` 仅用于开发测试。
+>
+> **可见性边界**：`axin0X/CryptaLoom` 当前是 **private 仓库**。`uses: axin0X/CryptaLoom@v1.1.0` 只能在同一仓库（等价写法 `uses: ./`）或获得该私有仓库访问授权的同账号/同企业仓库中使用；**外部仓库无法引用**。仓库公开后此限制自动解除。外部消费在公开前的替代方案：checkout 本仓库后以 `uses: ./` 运行，或直接安装 Release wheel 后调用 `scripts/ci_scan.py`（见 §5）。
 
 `action.yml` 还提供这些输入：
 
@@ -89,7 +91,7 @@ SARIF 的关键字段：
 - Action 只上传 `output-dir`，不会上传源码树。
 - `data-dir` 应放在 `runner.temp`，避免 SQLite 和备份进入 artifact。
 - 运行时无遥测，所有报告在本机/runner 生成。
-- Action 安装的是当前 Action 仓库版本；生产工作流应固定 tag 或 SHA，不用 `@main`。
+- Action 安装的是当前 Action 仓库版本，并以仓库内 `requirements-dev.txt` 作为 pip constraints，依赖闭包与 CI 锁定一致；生产工作流应固定 tag 或 SHA，不用 `@main`。
 - 报告可能包含仓库相对路径、符号名和参数值（已脱敏敏感字面量）。不要把这些报告发布到公开 artifact，除非仓库本身允许。
 
 ## 5. 本地等价命令

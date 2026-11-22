@@ -39,6 +39,36 @@ export interface ScanScope {
   truncated: boolean;
 }
 
+/** Benchmark coverage snapshot (`GET /api/benchmark`, report `coverage.benchmark`). */
+export interface BenchmarkMetric {
+  numerator: number;
+  denominator: number;
+  value: number | null;
+}
+
+export interface BenchmarkSplitStatus {
+  samples: number;
+  annotated_sites: number;
+  crypto_sites: number;
+  parse_coverage: BenchmarkMetric;
+  confirmed_recall: BenchmarkMetric;
+  candidate_inclusive_recall: BenchmarkMetric;
+  confirmed_precision: BenchmarkMetric;
+  semantic_accuracy: BenchmarkMetric;
+  library_attribution_accuracy: BenchmarkMetric;
+}
+
+export interface BenchmarkStatus {
+  schema: string;
+  generated_from: string;
+  engine_version: string;
+  review: string;
+  corpus: { kind: string; license: string };
+  languages: string[];
+  splits: Record<string, BenchmarkSplitStatus>;
+  note: string;
+}
+
 export interface ScanRun {
   scan_id: string;
   project_id: string;

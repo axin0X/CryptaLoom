@@ -157,6 +157,20 @@ class DiscoveryResult:
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     truncated: bool = False
+    #: Manifest files counted in ``files_scanned``. Kept apart from source
+    #: files so a coverage report can explain the eligible/scanned gap.
+    manifests_scanned: int = 0
+    #: File entries counted but not stored because the entry cap was hit.
+    entries_dropped_files: int = 0
+    #: Directory entries counted but not stored because the entry cap was hit.
+    entries_dropped_dirs: int = 0
+    #: Subset of ``entries_dropped_files`` that were eligible source files:
+    #: counted in ``files_scanned`` but never stored, hence never analysed.
+    #: This is the honest "truncated file count" for the entry limit.
+    source_files_dropped: int = 0
+    #: Directories pruned by ``max_depth``. Their contents were never
+    #: enumerated, so the number of files inside them is unknown.
+    depth_limited_dirs: int = 0
 
     def language_names(self) -> tuple[str, ...]:
         return tuple(sorted(language.value for language in self.languages))
@@ -310,6 +324,7 @@ def discover(
                     continue
                 if depth + 1 > settings.max_depth:
                     result.truncated = True
+                    result.depth_limited_dirs += 1
                     result.warnings.append(
                         f"maximum depth {settings.max_depth} reached at {_display(target, root)}"
                     )
@@ -460,6 +475,8 @@ def _handle_file(
 
     result.files_scanned += 1
     result.bytes_scanned += size
+    if kind == ENTRY_MANIFEST:
+        result.manifests_scanned += 1
     if language is not None:
         result.languages.add(language)
     _add_entry(
@@ -510,6 +527,12 @@ def _add_entry(
                 f"entry limit reached ({max_entries}); further entries are counted but not stored"
             )
         result.truncated = True
+        if entry_type == ENTRY_EXCLUDED_DIR:
+            result.entries_dropped_dirs += 1
+        else:
+            result.entries_dropped_files += 1
+            if entry_type == ENTRY_SOURCE:
+                result.source_files_dropped += 1
         return
     shown = _display(path, root)
     result.entries.append(

@@ -58,4 +58,4 @@ jobs:
 
       - name: Poco parse-coverage regression
         run: |
-          python -m pytest -q -m slow tests/integration/test_cpp_oss_regression.py
+          python -m pytest -q -s -m slow tests/integration/test_cpp_oss_regression.py

@@ -110,6 +110,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run_detection_benchm
 
 首份基线见 `docs/reports/v1.1.3-detection-benchmark-baseline.md` 与 `docs/reports/benchmarks/v1.1.3-baseline.json`。基线中的失败样本清单是 v1.1.4 / v1.1.5 的输入；v1.1.4 与 v1.1.5 的复跑结果分别归档为 `v1.1.4-after.json`、`v1.1.5-after.json`。v1.1.7 只改报告层、未改检测规则。收口时已用当前 HEAD 复跑 `--split all`，归档为 `v1.1.7-after.json`；结果与 `v1.1.5-after.json` 完全一致（dev 102/118、heldout 42/60），确认报告层改动未改变检测行为。后续引用仍应以最新归档为准。
 
+**报告内嵌快照**：JSON/HTML/SARIF 报告的 `coverage.benchmark` 与 Web UI（`GET /api/benchmark`）展示的 benchmark 覆盖状态来自打包快照 `src/cryptaloom/detection/benchmark_status.json`。它是最新归档运行的**带标签快照**，不是每次扫描的实时测量。每次归档新的 benchmark 结果后，必须运行 `python scripts/update_benchmark_status.py --archive docs/reports/benchmarks/<新归档>.json` 重新生成快照；`tests/unit/test_benchmark_status.py` 会校验快照与归档逐项一致，快照过期会让 CI 失败。
+
 ## 6. 真值维护
 
 - 运行器会校验 `benchmark_schema`、split/language、sample 路径、`site_id` 唯一性、行号范围与 `anchor` 是否落在声明行；改样本后行号变化会让运行失败，必须人工重新核对。

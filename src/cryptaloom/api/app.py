@@ -57,6 +57,7 @@ from cryptaloom.core.errors import (
     NotFoundError,
 )
 from cryptaloom.core.models import Project, ScanRun
+from cryptaloom.detection.benchmark import benchmark_status
 from cryptaloom.migration.models import (
     DecisionUpdateResponse,
     DualProjectAssessmentPage,
@@ -288,6 +289,14 @@ def create_app(
                 for rule in rules
             ],
         }
+
+    # -- benchmark ------------------------------------------------------
+    @app.get("/api/benchmark")
+    def benchmark() -> dict[str, Any]:
+        """Benchmark coverage status: the packaged snapshot of the latest
+        archived benchmark run (same block as report ``coverage.benchmark``).
+        """
+        return benchmark_status()
 
     # -- projects -------------------------------------------------------
     @app.get("/api/projects", response_model=list[Project])

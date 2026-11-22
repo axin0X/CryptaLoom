@@ -432,7 +432,7 @@ export function Validation() {
               前后扫描差异；每次运行保存环境、命令、退出码、日志摘要与测试范围。
             </p>
           </div>
-          <span className="badge badge--queued">v0.9 · 证据驱动</span>
+          <span className="badge badge--queued">证据驱动</span>
         </div>
         <p className="notice notice--warning">
           验证只覆盖记录的工具版本、环境和明确列出的用例，不构成全系统安全或合规结论。
