@@ -1,11 +1,14 @@
 # 报告索引
 
-`docs/reports/` 保存 v1.0 以后按阶段完成的验收、审计与性能记录。**当前状态的权威入口是 [`v1.1-summary.md`](v1.1-summary.md)**（v1.1.1–v1.1.7 里程碑收口；v1.1.0 Release）；v1.1.1 基线审计仍是 v1.0 代码与功能的只读复核基线。在此之上，OSS 修复复扫报告是试点数据的来源，v1.0 验收报告是 v1.0 时点验收记录。早期阶段（P0–v0.9）的验收与审计记录已按仓库重建要求移除，只在 v1.0 验收报告中保留必要的结论引用。
+`docs/reports/` 保存 v1.0 以后按阶段完成的验收、审计与性能记录。**当前状态的权威入口是 [`v1.2-summary.md`](v1.2-summary.md)**（v1.2.1–v1.2.4 CBOM 标准化输出收口）；[`v1.1-summary.md`](v1.1-summary.md) 是 v1.1.1–v1.1.7 里程碑收口（v1.1.0 Release）；v1.1.1 基线审计仍是 v1.0 代码与功能的只读复核基线。在此之上，OSS 修复复扫报告是试点数据的来源，v1.0 验收报告是 v1.0 时点验收记录。早期阶段（P0–v0.9）的验收与审计记录已按仓库重建要求移除，只在 v1.0 验收报告中保留必要的结论引用。
 
 | 报告 | 时点 | 性质 |
 |---|---|---|
-| [`v1.1-summary.md`](v1.1-summary.md) | 2026-11-22 | **当前**：v1.1.0 Release / v1.1.1–v1.1.7 汇总（品牌、benchmark、C 规则缺口、语义质量、性能、覆盖报告）；含指标演进、性能前后、质量门与已知限制 |
-| [`v1.1.7-coverage-report.md`](v1.1.7-coverage-report.md) | 2026-11-22 | **当前**：覆盖统计四格式同源（JSON/HTML/SARIF/Web UI）；unsupported/parse failure 独立计数，candidate/unknown/confirmed 分开；“未发现≠不存在”；含 benchmark 收口复跑 `v1.1.7-after.json` |
+| [`v1.2-summary.md`](v1.2-summary.md) | 2026-11-23 | **当前**：v1.2.1–v1.2.4 汇总（CycloneDX 1.7 CBOM 只读导出：规范核验/映射契约、适配器、CLI/API 离线校验、Web 面板与互操作）；含全量验证数字与信息损失声明 |
+| [`v1.1.7-audit-remediation.md`](v1.1.7-audit-remediation.md) | 2026-11-23 | v1.1.7 审计修复收口：sdist Web 资源、截断分解、benchmark 四格式、供应链与发布治理（commit `9f04b6e`，托管 CI 12/12） |
+| [`cpp-oss-regression-baseline.md`](cpp-oss-regression-baseline.md) | 2026-11-23 | 托管 C++ 回归基线：首次 Poco 1.15.4 回归 run 45046799574 实测数字归档 |
+| [`v1.1-summary.md`](v1.1-summary.md) | 2026-11-22 | v1.1.0 Release / v1.1.1–v1.1.7 汇总（品牌、benchmark、C 规则缺口、语义质量、性能、覆盖报告）；含指标演进、性能前后、质量门与已知限制 |
+| [`v1.1.7-coverage-report.md`](v1.1.7-coverage-report.md) | 2026-11-22 | 覆盖统计四格式同源（JSON/HTML/SARIF/Web UI）；unsupported/parse failure 独立计数，candidate/unknown/confirmed 分开；“未发现≠不存在”；含 benchmark 收口复跑 `v1.1.7-after.json` |
 | [`v1.1.6-scan-performance.md`](v1.1.6-scan-performance.md) | 2026-11-22 | 性能：600 文件同机基线复现与根因；auto 按字节选 worker + 批处理，7.54 s/373.3 MB → 4.63 s/91.8 MB，结果零变化 |
 | [`v1.1.5-semantic-quality.md`](v1.1.5-semantic-quality.md) | 2026-11-22 | 语义：keyed BLAKE2→MAC、secrets 库归属拆分、EC keygen；dev/heldout 可评站点 semantic/library 均 100% |
 | [`v1.1.4-c-parse-attribution.md`](v1.1.4-c-parse-attribution.md) | 2026-11-22 | C/C++：补 wolfSSL RNG 与 libsodium sealed box 两条规则；heldout 指标变化与剩余边界 |
