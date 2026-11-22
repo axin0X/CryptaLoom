@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ScanHistory } from './ScanHistory';
-import type { BenchmarkStatus, ScanEntries, ScanFindings, ScanRun } from '../types';
+import type { BenchmarkStatus, CbomEnvelope, ScanEntries, ScanFindings, ScanRun } from '../types';
 
 const SCAN: ScanRun = {
   scan_id: 'scn_0123456789abcdef01234567',
@@ -201,5 +201,77 @@ describe('ScanHistory coverage statistics', () => {
     expect(droppedRow).toHaveTextContent('—');
     const truncatedRow = screen.getByText('truncated（截断）').closest('tr');
     expect(truncatedRow).toHaveTextContent('—');
+  });
+});
+
+const CBOM: CbomEnvelope = {
+  bom: { bomFormat: 'CycloneDX', specVersion: '1.7', version: 1 },
+  warnings: [
+    {
+      code: 'security_level_not_derived',
+      message: 'classicalSecurityLevel / nistQuantumSecurityLevel 已省略。',
+      count: 1,
+    },
+    { code: 'unmapped_curve', message: '曲线 weird-curve 未命中官方枚举。', count: 2 },
+  ],
+  summary: {
+    spec_version: '1.7',
+    exporter_version: '1.2.0',
+    components_total: 5,
+    cryptographic_assets: 3,
+    library_components: 1,
+    dependencies: 1,
+    completeness: 'incomplete',
+    warnings_total: 3,
+    warning_codes: ['security_level_not_derived', 'unmapped_curve'],
+    reserved_asset_types_not_emitted: ['certificate', 'protocol', 'related-crypto-material'],
+  },
+  schema: {
+    spec_version: '1.7',
+    schema_tag: '1.7.2',
+    source: 'https://github.com/CycloneDX/specification/tree/1.7.2/schema',
+    sha256: { 'bom-1.7.schema.json': 'abc' },
+  },
+};
+
+describe('ScanHistory CBOM export panel', () => {
+  it('shows the export summary, warnings and download link from the API envelope', async () => {
+    installFetch([...detailRoutes(SCAN), [/\/api\/scans\/[^/]+\/cbom/, { body: CBOM }]]);
+    render(<ScanHistory />);
+    fireEvent.click(await screen.findByRole('button', { name: '详情' }));
+    fireEvent.click(screen.getByRole('button', { name: 'CBOM 导出' }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          (_content, element) =>
+            element?.tagName === 'DD' &&
+            /3 个资产 · 1 个库组件 · 1 条依赖/.test(element.textContent ?? ''),
+        ),
+      ).toBeInTheDocument();
+    });
+    // Numbers come from the envelope, never hardcoded by the UI.
+    expect(screen.getByText(/官方 Schema tag 1\.7\.2/)).toBeInTheDocument();
+    expect(screen.getByText(/不完整（partial 或存在截断）/)).toBeInTheDocument();
+    expect(screen.getByText('security_level_not_derived')).toBeInTheDocument();
+    expect(screen.getByText('unmapped_curve')).toBeInTheDocument();
+    expect(screen.getByText(/本版本不产出/)).toBeInTheDocument();
+    const download = screen.getByRole('link', { name: '下载 CBOM 文件' });
+    expect(download).toHaveAttribute('href', `/api/scans/${SCAN.scan_id}/report?format=cbom`);
+  });
+
+  it('surfaces an export error instead of placeholder statistics', async () => {
+    installFetch([
+      ...detailRoutes(SCAN),
+      [/\/api\/scans\/[^/]+\/cbom/, { status: 500, body: { detail: 'schema validation failed' } }],
+    ]);
+    render(<ScanHistory />);
+    fireEvent.click(await screen.findByRole('button', { name: '详情' }));
+    fireEvent.click(screen.getByRole('button', { name: 'CBOM 导出' }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/schema validation failed/)).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('link', { name: '下载 CBOM 文件' })).not.toBeInTheDocument();
   });
 });

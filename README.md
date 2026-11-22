@@ -16,7 +16,7 @@ Cryptographic Discovery, Assessment & Migration Platform
 
 ---
 
-## 当前状态：v1.2.0 开发线（运行时基线升级；v1.1.0 为最新 Release）
+## 当前状态：v1.2.0 开发线（运行时基线升级 + CBOM 标准化输出；v1.1.0 为最新 Release）
 
 v1.0 收口了安装/卸载、Electron 桌面壳、GitHub Action、SARIF、规则插件入口、数据库备份恢复、跨版本兼容、性能基线、真实开源试点和发布流程。v1.1.1–v1.1.7 在保持数据与契约兼容的前提下，补上了可重复的人工标注 benchmark、C/C++ 规则缺口、语义/库归属修正、自动并行性能治理和四格式统一的扫描覆盖统计（见 [v1.1 汇总](docs/reports/v1.1-summary.md)）。v1.2.0 把运行时基线抬到 **Python 3.14、Node.js 26 LTS、Electron 45.4.1**，不再支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1。它仍是**静态分析 + 受控验证**工具，不是风险、合规或全系统安全认证产品。
 
@@ -36,6 +36,7 @@ v1.0 收口了安装/卸载、Electron 桌面壳、GitHub Action、SARIF、规�
 - **CLI**：`doctor`、`project`、`scan`、`assess pqc|guomi`、`plan`、`validation`、`report`、`graph`、`serve`、`data backup|restore|clear`；退出码 0–6
 - **本地 API + 10 页 Web UI**：总览、资产、PQC、Guomi、迁移计划、迁移验证、关系图、项目、扫描记录、设置；默认仅绑定 `127.0.0.1`
 - **检测与资产图**：10 个内置规则包 / 143 条规则（107 条语义检测、262 个符号 + 24 条算法登记 + 12 条库登记）；跨扫描去重资产、证据/置信度/状态三轴、JSON/HTML/SARIF 报告；覆盖统计四格式同源（eligible/scanned/parsed/failed/unsupported/unknown 分开）
+- **CBOM 标准化输出（v1.2）**：CycloneDX 1.7（ECMA-424 第 2 版）只读导出，CLI `report --format cbom` / API / Web 同一 adapter；随包官方 Schema（tag 1.7.2）离线校验；证据四维与限制保留在 `cryptaloom:` properties；[使用指南](docs/user-guide/cbom.md) / [字段映射](docs/architecture/cbom-mapping.md)
 - **PQC 与 Guomi**：两套独立规则包和策略引擎，不共享 verdict；7 维双目标比较、任务 DAG、不可变计划、人工决定
 - **迁移验证**：四类功能模板、OpenSSL/GmSSL/Tongsuo/liboqs 探测与适配、六态执行/证据分离、迁移前后扫描差异、argv/日志脱敏
 - **v1.0/v1.1/v1.2 分发**：含 Web 资源的 wheel、sdist、Windows/Linux per-user 安装与卸载、Electron 45.4.1 桌面壳（打包暂停）、GitHub composite Action、SARIF 2.1.0、release 工作流（v1.1.0 首次执行）与 SHA256 清单
@@ -94,10 +95,11 @@ cryptaloom scan prj_xxxxxxxxxxxxxxxxxxxxxxxx
 # 覆盖范围与命中
 cryptaloom report scn_xxxxxxxxxxxxxxxxxxxxxxxx
 
-# 导出三种报告
+# 导出三种报告 + CBOM（CycloneDX 1.7，离线 Schema 校验）
 cryptaloom report scn_xxxxxxxxxxxxxxxxxxxxxxxx --format json  --output report.json
 cryptaloom report scn_xxxxxxxxxxxxxxxxxxxxxxxx --format html  --output report.html
 cryptaloom report scn_xxxxxxxxxxxxxxxxxxxxxxxx --format sarif --output report.sarif
+cryptaloom report scn_xxxxxxxxxxxxxxxxxxxxxxxx --format cbom  --output demo.cbom.json
 
 # 独立 PQC / Guomi 评估
 cryptaloom assess pqc   prj_xxxxxxxxxxxxxxxxxxxxxxxx --data-years 10 --migration-years 3 --protocol "TLS 1.3"
@@ -200,6 +202,7 @@ action.yml                # GitHub composite Action
 | [兼容性矩阵](docs/compatibility.md) | Python/OS/Electron/规则/数据库版本支持边界 |
 | [GitHub Action](docs/user-guide/github-action.md) | 扫描、SARIF、artifact、隐私默认值 |
 | [CLI 指南](docs/user-guide/cli.md) | 全部命令、退出码、示例 |
+| [CBOM 导出](docs/user-guide/cbom.md) | CycloneDX 1.7 导出、离线校验、PowerShell 示例、表达边界 |
 | [Web UI 指南](docs/user-guide/web-ui.md) | 10 个页面、数字含义、隐私边界 |
 | [插件开发](docs/plugin-development.md) | 外部规则包、`CRYPTALOOM_RULE_PACKS`、失败语义 |
 | [规则开发](docs/rules-authoring.md) / [规则更新流程](docs/rules-update-process.md) | Schema、质量门、版本与回滚 |
@@ -227,6 +230,7 @@ action.yml                # GitHub composite Action
 | v0.9 | 验证任务、工具适配、扫描差异 | ✅ |
 | **v1.0** | **稳定版、打包、Electron 壳、Action、文档与试点** | ✅ 已交付（1.0.0 发行基线） |
 | **v1.1** | **人工标注 benchmark、C/语义质量、性能、统一覆盖报告** | ✅ 已发布（v1.1.0 Release；v1.1.7 里程碑收口） |
+| **v1.2** | **运行时基线升级 + CBOM 标准化输出（CycloneDX 1.7）** | 🚧 开发线（v1.2.1–v1.2.4 已完成，待发布） |
 
 ---
 

@@ -1,0 +1,358 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "serialNumber": "urn:uuid:16db4bab-587e-5962-ae3e-81805199b52e",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-11-22T17:57:04.214857+00:00",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "CryptaLoom",
+          "version": "1.2.0"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "prj_8b965b5549b54af587527916",
+      "name": "cbom-demo",
+      "properties": [
+        {
+          "name": "cryptaloom:coverage_statistics",
+          "value": "{\"eligible\": 3, \"errors\": 0, \"excluded\": 0, \"excluded_dirs\": 0, \"excluded_files\": 0, \"manifests\": 0, \"parse_failed\": 0, \"parsed\": 3, \"scanned\": 3, \"skipped\": 0, \"truncated\": false, \"unsupported\": 0}"
+        },
+        {
+          "name": "cryptaloom:findings_breakdown",
+          "value": "{\"candidate\": 0, \"confirmed\": 3, \"degraded\": 0, \"parse_failed_files\": 0, \"unknown\": 1}"
+        },
+        {
+          "name": "cryptaloom:scope",
+          "value": "{\"excluded_paths\": [], \"file_count\": 3, \"languages\": [\"python\"], \"scanned_paths\": [\"cipher.py\", \"digest.py\", \"keygen.py\"], \"total_bytes\": 647, \"truncated\": false}"
+        },
+        {
+          "name": "cryptaloom:truncation",
+          "value": "{\"depth_limited_dirs\": 0, \"entries_dropped_dirs\": 0, \"entries_dropped_files\": 0, \"entry_limit\": 20000, \"findings_dropped\": 0, \"findings_truncated\": false, \"graph_truncated\": false, \"note\": \"source_files_dropped 是计入 eligible 但因条目上限未存储/未解析的文件数；depth_limited_dirs 是被 max_depth 剪枝的目录数（其内文件数未知）；findings_dropped 是报告导出上限之外的命中数；null 表示旧扫描未记录该字段。\", \"scope_truncated\": false, \"source_files_dropped\": 0}"
+        }
+      ]
+    },
+    "properties": [
+      {
+        "name": "cryptaloom:asset_scope",
+        "value": "selected_scan"
+      },
+      {
+        "name": "cryptaloom:asset_snapshot",
+        "value": "findings through the selected scan"
+      },
+      {
+        "name": "cryptaloom:export_warnings",
+        "value": "[{\"code\": \"evidence_edges_not_exported\", \"count\": 19, \"message\": \"19 条证据边（link_hint/calls_api/uses_library/implements_algorithm/contains 或端点未导出）未进入 dependencies；CBOM dependencies 只表达供应链声明。\"}, {\"code\": \"execution_context_not_derived\", \"count\": 1, \"message\": \"executionEnvironment / implementationPlatform / certificationLevel 已省略：静态分析无法证明运行环境、平台与认证级别。\"}, {\"code\": \"reserved_asset_types_not_emitted\", \"count\": 1, \"message\": \"certificate / protocol / related-crypto-material 三类 assetType 的映射规则已定义（cbom-mapping.md §6），但 v1.2 不产出：扫描报告不含证书实体、协议端点与密钥材料。\"}, {\"code\": \"security_level_not_derived\", \"count\": 1, \"message\": \"classicalSecurityLevel / nistQuantumSecurityLevel 已省略：注册表只回答“是什么”，不回答“够不够安全”，无数据来源，不猜测。\"}, {\"code\": \"unmapped_algorithm_family\", \"count\": 1, \"message\": \"1 个资产的内部算法 ID 未命中官方 algorithmFamily 枚举，已省略该标准字段并保留 cryptaloom:algorithm_id。\"}]"
+      },
+      {
+        "name": "cryptaloom:report_schema",
+        "value": "cryptaloom.report/v1"
+      },
+      {
+        "name": "cryptaloom:rule_pack_versions",
+        "value": "{\"crypto.algorithms\": \"1.2.0\", \"crypto.api.c.gmssl\": \"1.2.0\", \"crypto.api.c.libsodium\": \"1.1.0\", \"crypto.api.c.mbedtls\": \"1.0.0\", \"crypto.api.c.openssl\": \"1.1.0\", \"crypto.api.c.wolfssl\": \"1.1.0\", \"crypto.api.python.cryptography\": \"1.2.0\", \"crypto.api.python.pycryptodome\": \"1.0.0\", \"crypto.api.python.stdlib\": \"1.1.0\", \"crypto.libraries\": \"1.3.0\"}"
+      },
+      {
+        "name": "cryptaloom:scan_id",
+        "value": "scn_036bdb9f08f34cb291d98c6f"
+      },
+      {
+        "name": "cryptaloom:scanner_version",
+        "value": "1.2.0"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "ast_a6f9947bd43b52dd7558a9c7",
+      "name": "aes (aead)",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae",
+          "cryptoFunctions": [
+            "other"
+          ],
+          "algorithmFamily": "AES"
+        }
+      },
+      "properties": [
+        {
+          "name": "cryptaloom:algorithm_id",
+          "value": "aes"
+        },
+        {
+          "name": "cryptaloom:asset_id",
+          "value": "ast_a6f9947bd43b52dd7558a9c7"
+        },
+        {
+          "name": "cryptaloom:confidence_level",
+          "value": "C2"
+        },
+        {
+          "name": "cryptaloom:evidence_types",
+          "value": "[\"AST_CALL\"]"
+        },
+        {
+          "name": "cryptaloom:excerpt_digest",
+          "value": "sha256:ecac0073b5214f4587a9a5fdbf9fdba1b7734b981b22eea3deb95d13367ff10a"
+        },
+        {
+          "name": "cryptaloom:finding_count",
+          "value": "1"
+        },
+        {
+          "name": "cryptaloom:finding_status",
+          "value": "confirmed_static"
+        },
+        {
+          "name": "cryptaloom:first_seen_scan_id",
+          "value": "scn_036bdb9f08f34cb291d98c6f"
+        },
+        {
+          "name": "cryptaloom:is_current",
+          "value": "true"
+        },
+        {
+          "name": "cryptaloom:last_seen_scan_id",
+          "value": "scn_036bdb9f08f34cb291d98c6f"
+        },
+        {
+          "name": "cryptaloom:limitations",
+          "value": "[\"密钥长度与 nonce 由调用者提供，构造处不提取，也不判断 nonce 是否唯一。\", \"构造 AESGCM 只证明选择了 AES-GCM 参数对象，不证明随后执行了 encrypt/decrypt。\", \"静态分析无法证明代码在运行时实际执行\"]"
+        },
+        {
+          "name": "cryptaloom:operation",
+          "value": "configuration"
+        },
+        {
+          "name": "cryptaloom:parameters",
+          "value": "{}"
+        },
+        {
+          "name": "cryptaloom:review_status",
+          "value": "unreviewed"
+        },
+        {
+          "name": "cryptaloom:source_location:0",
+          "value": "cipher.py:7-7"
+        },
+        {
+          "name": "cryptaloom:unknown_fields",
+          "value": "[]"
+        },
+        {
+          "name": "cryptaloom:usage_type",
+          "value": "aead"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "ast_d6ef27fff30d1f2f08e3e041",
+      "name": "ec (unknown)",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "unknown",
+          "cryptoFunctions": [
+            "unknown"
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "cryptaloom:algorithm_id",
+          "value": "ec"
+        },
+        {
+          "name": "cryptaloom:asset_id",
+          "value": "ast_d6ef27fff30d1f2f08e3e041"
+        },
+        {
+          "name": "cryptaloom:confidence_level",
+          "value": "C2"
+        },
+        {
+          "name": "cryptaloom:evidence_types",
+          "value": "[\"AST_CALL\"]"
+        },
+        {
+          "name": "cryptaloom:excerpt_digest",
+          "value": "sha256:20717f7430da165f5ff10263a36d24d6fc68080c114ca70dbc8549944aebba84"
+        },
+        {
+          "name": "cryptaloom:finding_count",
+          "value": "1"
+        },
+        {
+          "name": "cryptaloom:finding_status",
+          "value": "confirmed_static"
+        },
+        {
+          "name": "cryptaloom:first_seen_scan_id",
+          "value": "scn_036bdb9f08f34cb291d98c6f"
+        },
+        {
+          "name": "cryptaloom:is_current",
+          "value": "true"
+        },
+        {
+          "name": "cryptaloom:last_seen_scan_id",
+          "value": "scn_036bdb9f08f34cb291d98c6f"
+        },
+        {
+          "name": "cryptaloom:limitations",
+          "value": "[\"产品用途分类不含 key_generation，密钥生成以 operation=key_generation 表达，usage 记 unknown。\", \"仅确认生成 EC 私钥；曲线由参数决定，密钥用途（ECDSA 签名或 ECDH 交换）不由生成调用固定。\", \"静态分析无法证明代码在运行时实际执行\"]"
+        },
+        {
+          "name": "cryptaloom:operation",
+          "value": "unknown"
+        },
+        {
+          "name": "cryptaloom:parameters",
+          "value": "{}"
+        },
+        {
+          "name": "cryptaloom:review_status",
+          "value": "needs_review"
+        },
+        {
+          "name": "cryptaloom:source_location:0",
+          "value": "keygen.py:7-7"
+        },
+        {
+          "name": "cryptaloom:unknown_fields",
+          "value": "[\"operation\", \"usage\"]"
+        },
+        {
+          "name": "cryptaloom:usage_type",
+          "value": "unknown"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "ast_f3e13e78ced285e97d44e440",
+      "name": "sha256 (message_digest)",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "algorithmFamily": "SHA-2"
+        }
+      },
+      "properties": [
+        {
+          "name": "cryptaloom:algorithm_id",
+          "value": "sha256"
+        },
+        {
+          "name": "cryptaloom:asset_id",
+          "value": "ast_f3e13e78ced285e97d44e440"
+        },
+        {
+          "name": "cryptaloom:confidence_level",
+          "value": "C2"
+        },
+        {
+          "name": "cryptaloom:evidence_types",
+          "value": "[\"AST_CALL\"]"
+        },
+        {
+          "name": "cryptaloom:excerpt_digest",
+          "value": "sha256:0a3ae440412ea345a22709d3364dd6201592bf60c734dc60958c3a5764b91bc6"
+        },
+        {
+          "name": "cryptaloom:finding_count",
+          "value": "1"
+        },
+        {
+          "name": "cryptaloom:finding_status",
+          "value": "confirmed_static"
+        },
+        {
+          "name": "cryptaloom:first_seen_scan_id",
+          "value": "scn_036bdb9f08f34cb291d98c6f"
+        },
+        {
+          "name": "cryptaloom:is_current",
+          "value": "true"
+        },
+        {
+          "name": "cryptaloom:last_seen_scan_id",
+          "value": "scn_036bdb9f08f34cb291d98c6f"
+        },
+        {
+          "name": "cryptaloom:limitations",
+          "value": "[\"仅确认调用了 SHA-256 摘要 API；未判断是否作为 HMAC、KDF 或签名的内部步骤。\", \"静态分析无法证明代码在运行时实际执行\"]"
+        },
+        {
+          "name": "cryptaloom:operation",
+          "value": "hash"
+        },
+        {
+          "name": "cryptaloom:parameters",
+          "value": "{}"
+        },
+        {
+          "name": "cryptaloom:review_status",
+          "value": "unreviewed"
+        },
+        {
+          "name": "cryptaloom:source_location:0",
+          "value": "digest.py:7-7"
+        },
+        {
+          "name": "cryptaloom:unknown_fields",
+          "value": "[]"
+        },
+        {
+          "name": "cryptaloom:usage_type",
+          "value": "message_digest"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nod_0847d32b65f11b26e825b897",
+      "name": "hashlib",
+      "properties": [
+        {
+          "name": "cryptaloom:node_kind",
+          "value": "library"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nod_b5ccc6be17c657ef3a28f20e",
+      "name": "cryptography",
+      "properties": [
+        {
+          "name": "cryptaloom:node_kind",
+          "value": "library"
+        }
+      ]
+    }
+  ],
+  "dependencies": [],
+  "compositions": [
+    {
+      "aggregate": "complete",
+      "assemblies": [
+        "prj_8b965b5549b54af587527916"
+      ]
+    }
+  ]
+}

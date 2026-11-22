@@ -264,7 +264,9 @@ jobs:
           with tarfile.open(sdist) as archive:
               names = archive.getnames()
           assert any(n.endswith('/apps/web/dist/index.html') for n in names), names[:20]
-          print('sdist web assets: ok')
+          assert any(n.endswith('/cbom/schema/bom-1.7.schema.json') for n in names), 'CBOM schema missing from sdist'
+          assert any(n.endswith('/cbom/schema/cryptography-defs.schema.json') for n in names), 'CBOM crypto-defs missing from sdist'
+          print('sdist web assets + CBOM schemas: ok')
           PY
           python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/sdist-wheel" release/cryptaloom-*.tar.gz
           python - <<'PY'
@@ -274,7 +276,9 @@ jobs:
               names = set(archive.namelist())
           assert 'cryptaloom/web/index.html' in names, sorted(names)[:20]
           assert any(name.startswith('cryptaloom/web/assets/') for name in names)
-          print('sdist->wheel web assets: ok')
+          assert 'cryptaloom/cbom/schema/bom-1.7.schema.json' in names, 'CBOM schema missing from rebuilt wheel'
+          assert 'cryptaloom/cbom/schema/cryptography-defs.schema.json' in names
+          print('sdist->wheel web assets + CBOM schemas: ok')
           PY
 
       - name: Install wheel into an isolated target and verify bundled UI discovery

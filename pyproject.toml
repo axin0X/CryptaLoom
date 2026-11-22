@@ -31,6 +31,9 @@ classifiers = [
 ]
 dependencies = [
     "fastapi>=0.115,<1",
+    # v1.2 CBOM: offline local validation against the vendored official
+    # CycloneDX 1.7 schema is a product feature, not a dev tool (ADR-0018).
+    "jsonschema>=4.23,<5",
     "pydantic>=2.9,<3",
     # Rule packs and pnpm lockfiles are parsed as data, never executed.
     "pyyaml>=6.0,<7",
@@ -53,7 +56,6 @@ cryptaloom = "cryptaloom.cli.main:main"
 # fully pinned requirements-dev.txt instead (see ADR-0003).
 dev = [
     "httpx2>=2.16",
-    "jsonschema>=4.23",
     "mypy>=1.11",
     "pip-audit>=2.7",
     "pydantic>=2.9,<3",
@@ -166,6 +168,12 @@ warn_unused_ignores = false
 # PyYAML ships no type information and no third-party stubs are pinned. The
 # call surface used here is two functions wide, so the cost of `Any` is bounded.
 module = ["yaml"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# jsonschema/referencing ship no stubs; the CBOM validator uses a narrow call
+# surface (Draft7Validator, Registry, Resource) behind typed wrappers.
+module = ["jsonschema", "jsonschema.*", "referencing", "referencing.*"]
 ignore_missing_imports = true
 
 # ---------------------------------------------------------------------------

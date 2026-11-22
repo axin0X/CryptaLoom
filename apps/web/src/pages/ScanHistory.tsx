@@ -143,6 +143,7 @@ function ScanDetail({
     [scanId],
   );
   const { data, error, loading, reload } = useAsync(loader);
+  const [showCbom, setShowCbom] = useState(false);
 
   return (
     <section className="panel panel--detail" aria-labelledby="detail-heading">
@@ -157,6 +158,14 @@ function ScanDetail({
           <a className="button button--small" href={`/api/scans/${scanId}/report?format=html`}>
             HTML 报告
           </a>
+          <button
+            type="button"
+            className="button button--small"
+            aria-expanded={showCbom}
+            onClick={() => setShowCbom((value) => !value)}
+          >
+            CBOM 导出
+          </button>
           <button type="button" className="button button--small" onClick={reload}>
             刷新
           </button>
@@ -189,6 +198,8 @@ function ScanDetail({
 
           <CoverageStats summary={data.scan.summary} scopeTruncated={data.scan.scope?.truncated} />
 
+          {showCbom ? <CbomPanel scanId={scanId} /> : null}
+
           <EntryTable entries={data.entries} />
           <FindingTable findings={data.findings} />
 
@@ -216,6 +227,72 @@ function ScanDetail({
         </>
       ) : null}
     </section>
+  );
+}
+
+const COMPLETENESS_LABEL: Record<string, string> = {
+  complete: '完整（completed 且未截断）',
+  incomplete: '不完整（partial 或存在截断）',
+  unknown: '未知（扫描失败/取消/非终态）',
+};
+
+/** v1.2.4: CBOM export entry + summary. All numbers come from the API envelope
+ * (same read-only adapter as the CLI); the UI never hardcodes statistics. */
+function CbomPanel({ scanId }: { readonly scanId: string }) {
+  const loader = useCallback(() => api.scans.cbom(scanId), [scanId]);
+  const { data, error, loading, reload } = useAsync(loader);
+
+  return (
+    <div className="notice notice--info" aria-labelledby="cbom-heading">
+      <h3 id="cbom-heading" className="notice__title">
+        CBOM 导出（CycloneDX 1.7）
+      </h3>
+      {loading && !data ? <LoadingBlock /> : null}
+      {error ? <ErrorBlock message={error} onRetry={reload} /> : null}
+      {data ? (
+        <>
+          <div className="button-row">
+            <a className="button button--small" href={api.scans.cbomReportUrl(scanId)}>
+              下载 CBOM 文件
+            </a>
+          </div>
+          <dl className="facts">
+            <dt>规范 / Schema</dt>
+            <dd>
+              CycloneDX {data.summary.spec_version} · 官方 Schema tag {data.schema.schema_tag}
+              （已本地校验）
+            </dd>
+            <dt>导出器版本</dt>
+            <dd>{data.summary.exporter_version}</dd>
+            <dt>密码资产 / 库组件</dt>
+            <dd>
+              {data.summary.cryptographic_assets} 个资产 · {data.summary.library_components}{' '}
+              个库组件 · {data.summary.dependencies} 条依赖
+            </dd>
+            <dt>完整性</dt>
+            <dd>{COMPLETENESS_LABEL[data.summary.completeness] ?? data.summary.completeness}</dd>
+            <dt>未映射提示</dt>
+            <dd>{data.summary.warnings_total} 条 warning</dd>
+          </dl>
+          {data.warnings.length > 0 ? (
+            <ul className="list">
+              {data.warnings.map((warning) => (
+                <li key={warning.code}>
+                  <span className="mono">{warning.code}</span> ×{warning.count}：{warning.message}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p>
+            证据强度、事实状态、复核状态与限制保留在 <span className="mono">cryptaloom:</span>{' '}
+            命名空间 properties；不读该命名空间的工具会忽略这些维度。
+            {data.summary.reserved_asset_types_not_emitted.length > 0
+              ? ` 证书/协议/密钥材料（${data.summary.reserved_asset_types_not_emitted.join('、')}）映射规则已定义，本版本不产出。`
+              : null}
+          </p>
+        </>
+      ) : null}
+    </div>
   );
 }
 

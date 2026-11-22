@@ -10,6 +10,7 @@ import type {
   AssetList,
   AssetQuery,
   BenchmarkStatus,
+  CbomEnvelope,
   DecisionUpdateResponse,
   DualAssessmentRequest,
   DualProjectAssessmentPage,
@@ -247,6 +248,8 @@ export const api = {
     },
     findings: (scanId: string, limit = 200) =>
       request<ScanFindings>(`/scans/${scanId}/findings?limit=${String(limit)}`),
+    cbom: (scanId: string) => request<CbomEnvelope>(`/scans/${scanId}/cbom`),
+    cbomReportUrl: (scanId: string) => `${BASE}/scans/${scanId}/report?format=cbom`,
   },
 
   assets: {

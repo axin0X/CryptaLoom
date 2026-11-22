@@ -13,6 +13,7 @@ from html import escape
 from typing import Any, Literal
 from urllib.parse import quote
 
+from cryptaloom.cbom import CbomExport, build_cbom, validate_cbom
 from cryptaloom.core.enums import ScanStatus
 from cryptaloom.core.models import CryptoAsset, Finding
 from cryptaloom.detection.benchmark import benchmark_status
@@ -30,7 +31,7 @@ from cryptaloom.storage.repositories import (
     ScanRepository,
 )
 
-ReportFormat = Literal["json", "html", "sarif"]
+ReportFormat = Literal["json", "html", "sarif", "cbom"]
 
 #: Findings are capped for a standalone artifact, but the cap is now explicit in
 #: the payload and HTML instead of silently changing the meaning of a count.
@@ -54,6 +55,9 @@ class RenderedReport:
     media_type: str
     extension: str
     payload: dict[str, Any]
+    #: Populated only for ``format="cbom"``: the derived BOM, its warnings and
+    #: export summary. Other formats keep this ``None``.
+    cbom: CbomExport | None = None
 
 
 class ReportService:
@@ -357,12 +361,36 @@ class ReportService:
                 extension="sarif",
                 payload=payload,
             )
+        if report_format == "cbom":
+            export = self._cbom_from_payload(payload)
+            return RenderedReport(
+                text=json.dumps(export.bom, ensure_ascii=False, indent=2),
+                media_type="application/vnd.cyclonedx+json; charset=utf-8",
+                extension="cbom.json",
+                payload=payload,
+                cbom=export,
+            )
         return RenderedReport(
             text=render_html(payload),
             media_type="text/html; charset=utf-8",
             extension="html",
             payload=payload,
         )
+
+    def cbom_export(self, scan_id: str, *, finding_limit: int | None = None) -> CbomExport:
+        """Derive and schema-validate the CBOM for one scan (same adapter as CLI).
+
+        Raises :class:`cryptaloom.cbom.CbomSchemaError` if the derived document
+        does not conform to the pinned official CycloneDX 1.7 schema.
+        """
+        payload = self.build(scan_id, finding_limit=finding_limit)
+        return self._cbom_from_payload(payload)
+
+    @staticmethod
+    def _cbom_from_payload(payload: dict[str, Any]) -> CbomExport:
+        export = build_cbom(payload)
+        validate_cbom(export.bom)
+        return export
 
 
 def build_sarif(payload: dict[str, Any]) -> dict[str, Any]:

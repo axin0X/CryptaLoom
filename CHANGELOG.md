@@ -4,7 +4,14 @@
 
 ## [1.2.0] - 2026-11-22
 
-v1.2「运行时基线升级」：**Python 最低版本提升到 3.14、Node.js 提升到 26 LTS、Electron 提升到受支持的 45.4.1，并移除 Windows 7/8/8.1 与老 glibc 发行版支持。** 这是破坏性变更：仍在使用 Python 3.11–3.13、Node 22 或 Windows 7/8/8.1 的用户应继续固定 `v1.1.0` Release。桌面安装包按用户决定继续暂停发布（原因从 Electron EOL 变为安装包未签名）。
+v1.2「运行时基线升级 + CBOM 标准化输出」：**Python 最低版本提升到 3.14、Node.js 提升到 26 LTS、Electron 提升到受支持的 45.4.1，并移除 Windows 7/8/8.1 与老 glibc 发行版支持；新增 CycloneDX 1.7 CBOM 只读导出（CLI/API/Web），随包官方 Schema 离线校验。** 运行时基线是破坏性变更：仍在使用 Python 3.11–3.13、Node 22 或 Windows 7/8/8.1 的用户应继续固定 `v1.1.0` Release。桌面安装包按用户决定继续暂停发布（原因从 Electron EOL 变为安装包未签名）。
+
+### Added（v1.2 CBOM 标准化输出，2026-11-23）
+
+- **v1.2.1 规范核验与字段映射**：确认 CycloneDX **1.7**（2025-10-21 发布，1.x 最终版）为默认目标，对应 **ECMA-424 第 2 版（2025-12）**；Schema 固定官方 tag **1.7.2**（2026-09-17）。新增 [CBOM 字段映射](docs/architecture/cbom-mapping.md) 与 [ADR-0018](docs/adr/0018-cbom-spec-version-and-mapping.md)：原生字段只填有证据支撑的值，标准没有的语义走 `cryptaloom:` properties，映射不出省略 + warning，不猜测。
+- **v1.2.2 只读适配器**：新增 `cryptaloom.cbom`（`mapping.py`/`adapter.py`），消费 `ReportService.build()` 同一事实源 payload，输出 `(bom, warnings, summary)`；不写库、不改内部 JSON。多用途不合并、unknown/candidate 保留标识、重复资产去重、多版本库保留多组件、稳定排序（serialNumber UUIDv5 派生，timestamp 为唯一非确定字段）。新增 `tests/unit/test_cbom_adapter.py`（18 用例，含内部族表与注册表一致性守护）。
+- **v1.2.3 CLI/API 导出与离线校验**：`report --format cbom`（stdout 纯 JSON、摘要走 stderr；`--output` 写文件并列出 warning）；API `GET /api/scans/{id}/report?format=cbom` 下载与 `GET /api/scans/{id}/cbom` 信封（BOM+warnings+summary+schema 来源），与 CLI 同一 adapter。随包 `src/cryptaloom/cbom/schema/`（bom-1.7 + cryptography-defs，draft-07，`referencing.Registry` 解析相对 `$ref`，离线可用）；`jsonschema>=4.23,<5` 升为运行时依赖。校验失败给出 JSON Pointer 路径、原因、Schema tag 与导出器版本。新增 `tests/unit/test_cbom_schema.py`（7）、`tests/integration/test_cbom_export.py`（8）与 [CBOM 使用指南](docs/user-guide/cbom.md)（PowerShell 示例）。
+- **v1.2.4 展示与互操作**：Web 扫描详情新增「CBOM 导出」面板（下载入口 + 规范/Schema tag/资产数/完整性/warning 列表，全部来自 API 信封，不硬编码统计）；新增公开 demo fixture `examples/cbom-demo/`（真实扫描导出 `demo.cbom.json`，`scripts/export_cbom_demo.py` 可再生）；`tests/integration/test_cbom_interop.py`（5）断言实际导出通过官方 Schema、证据扩展逐项保留、产物是含 `cryptoProperties` 的 CBOM 而非普通 SBOM。CI distribution job 的 sdist→wheel round-trip 增加 CBOM Schema 随包断言；`tests/unit/test_packaging_config.py` +3。
 
 ### Changed
 
@@ -31,7 +38,16 @@ v1.2「运行时基线升级」：**Python 最低版本提升到 3.14、Node.js 
 
 ### Verification
 
-- Windows 11 x64 + CPython 3.14.10：`pytest` **2,003 passed / 2 skipped**（较迁移基线 +14 新用例；跳过项仍为 POSIX path semantics 与未设置 `CRYPTALOOM_POCO_DIR` 的 Poco regression）；ruff check/format、mypy（83 源文件）、coverage gate 通过。
+**v1.2 CBOM 阶段（2026-11-23，本地全量复验）**
+
+- Windows 11 x64 + CPython 3.14.10：`pytest` **2,044 passed / 2 skipped**（较基线 +41 CBOM 用例：adapter 18 / schema 7 / export 8 / interop 5 / packaging 3；跳过项仍为 POSIX path semantics 与未设置 `CRYPTALOOM_POCO_DIR` 的 Poco regression）；coverage **86.55%**（gate 85%）；ruff check/format（255 文件）、mypy（87 源文件）通过。
+- Node 26.13.1：Vitest **32 passed**（+2 CBOM 面板用例）；ESLint、Prettier、`tsc`、Vite build 通过。
+- 打包实测：wheel、sdist 与 sdist→wheel 重建均含 Web 资源与两份 CBOM 官方 Schema（tag 1.7.2）；隔离安装后 Web UI 可发现、`cryptaloom --version` = 1.2.0，安装态 wheel 离线校验仓库 demo CBOM 通过；composite action 产物（SARIF/JSON/HTML）正常；Windows 安装脚本 install→uninstall round-trip 通过（wheel 要求 Python ≥3.14，系统默认 3.13 被正确拒绝，需显式指定 3.14 解释器）。
+- 互操作：`examples/cbom-demo/demo.cbom.json`（真实扫描导出：3 个 cryptographic-asset + 2 个 library 组件，compositions `complete`）通过随包官方 Schema 校验，证据扩展逐项保留，无绝对路径泄漏。
+
+**运行时基线升级阶段（commit `9f04b6e`）**
+
+- Windows 11 x64 + CPython 3.14.10：`pytest` **2,003 passed / 2 skipped**（较迁移基线 +14 新用例）；ruff check/format、mypy（83 源文件）、coverage gate 通过。
 - Node 26.13.1：Vitest 30 passed（+3）；ESLint、Prettier、`tsc`、Vite build 通过；Electron 45.4.1 的 `main.js`/`preload.js` 语法检查通过。
 - 打包实测：wheel 与 sdist 均含 3 个 Web 资源与 benchmark 快照，wheel 分类器 `4 - Beta`；sdist→wheel round-trip 重建后 `cryptaloom/web/*` 3 条目齐全。
 - 托管 CI（commit `9f04b6e`）：run 45046782090 **12/12 job success**（Python 3.14 × Ubuntu/Windows、Web ×2、Playwright ×2、distribution ×2 含 sdist round-trip、desktop ×2、composite action、dependency audit）。

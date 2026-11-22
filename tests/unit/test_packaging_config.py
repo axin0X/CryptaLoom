@@ -41,3 +41,23 @@ class TestSdistWebAssets:
         # package.py is the single release entry point for wheel + sdist; a
         # separate `python -m build --sdist` step would bypass REQUIRE_WEB.
         assert "python -m build --sdist" not in workflow
+
+
+class TestCbomSchemaPackaging:
+    """v1.2: the official CBOM schemas ship inside the package for offline use."""
+
+    def test_vendored_schema_files_exist(self) -> None:
+        schema_dir = ROOT / "src" / "cryptaloom" / "cbom" / "schema"
+        assert (schema_dir / "bom-1.7.schema.json").is_file()
+        assert (schema_dir / "cryptography-defs.schema.json").is_file()
+
+    def test_jsonschema_is_a_runtime_dependency(self) -> None:
+        # Local CBOM validation is a product feature; it must not rely on the
+        # dev extra being installed (ADR-0018).
+        dependencies = _pyproject()["project"]["dependencies"]
+        assert any(dep.startswith("jsonschema") for dep in dependencies)
+
+    def test_ci_round_trip_asserts_cbom_schemas(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        assert "cryptaloom/cbom/schema/bom-1.7.schema.json" in workflow
+        assert "/cbom/schema/cryptography-defs.schema.json" in workflow

@@ -731,7 +731,7 @@ def create_app(
     @app.get("/api/scans/{scan_id}/report")
     def download_report(
         scan_id: str,
-        format: Literal["json", "html", "sarif"] = "json",
+        format: Literal["json", "html", "sarif", "cbom"] = "json",
         limit: int | None = Query(default=None, ge=1, le=MAX_REPORT_FINDINGS),
     ) -> Response:
         report = report_service.render(scan_id, format, finding_limit=limit)
@@ -741,6 +741,41 @@ def create_app(
             media_type=report.media_type,
             headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )
+
+    @app.get("/api/scans/{scan_id}/cbom")
+    def get_cbom(
+        scan_id: str,
+        limit: int | None = Query(default=None, ge=1, le=MAX_REPORT_FINDINGS),
+    ) -> dict[str, Any]:
+        """CBOM export envelope for the Web UI: BOM + warnings + summary + schema provenance.
+
+        Uses the same read-only adapter and pinned-schema validation as the CLI
+        ``report --format cbom`` download. The BOM itself is also available as a
+        file via ``/api/scans/{scan_id}/report?format=cbom``.
+        """
+        from cryptaloom.cbom import CbomSchemaError, schema_provenance
+
+        try:
+            export = report_service.cbom_export(scan_id, finding_limit=limit)
+        except CbomSchemaError as exc:
+            raise HTTPException(
+                status_code=500,
+                detail={"message": str(exc), "schema_errors": exc.errors},
+            ) from exc
+        provenance = schema_provenance()
+        return {
+            "bom": export.bom,
+            "warnings": [
+                {"code": w.code, "message": w.message, "count": w.count} for w in export.warnings
+            ],
+            "summary": export.summary,
+            "schema": {
+                "spec_version": provenance.spec_version,
+                "schema_tag": provenance.schema_tag,
+                "source": provenance.source,
+                "sha256": provenance.sha256,
+            },
+        }
 
     @app.get("/api/scans/{scan_id}/entries")
     def list_entries(

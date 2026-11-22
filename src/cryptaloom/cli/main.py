@@ -28,6 +28,7 @@ from pydantic import ValidationError
 
 from cryptaloom import __version__
 from cryptaloom.api.app import create_app, default_static_dir, warn_if_public
+from cryptaloom.cbom import CbomSchemaError
 from cryptaloom.core.config import AppPaths, default_data_dir
 from cryptaloom.core.enums import (
     GraphNodeKind,
@@ -818,7 +819,7 @@ def cmd_report(args: argparse.Namespace) -> int:
     findings_repo = FindingRepository(db)
     run = scans.get(args.scan_id)
 
-    if args.format in {"json", "html", "sarif"}:
+    if args.format in {"json", "html", "sarif", "cbom"}:
         projects_repo = ProjectRepository(db)
         assets_repo = AssetRepository(db)
         report = ReportService(
@@ -830,6 +831,22 @@ def cmd_report(args: argparse.Namespace) -> int:
             version=__version__,
         ).render(args.scan_id, args.format, finding_limit=args.limit)
         text = report.text
+        if args.format == "cbom" and report.cbom is not None:
+            summary = report.cbom.summary
+            note = (
+                f"CBOM {summary['spec_version']} (schema tag 1.7.2, validated): "
+                f"{summary['cryptographic_assets']} cryptographic assets, "
+                f"{summary['library_components']} library components, "
+                f"completeness={summary['completeness']}, "
+                f"{summary['warnings_total']} warnings"
+            )
+            if args.output:
+                print(note)
+                for warning in report.cbom.warnings:
+                    print(f"  warning [{warning.code}] x{warning.count}: {warning.message}")
+            else:
+                # Keep stdout pure JSON; the summary goes to stderr.
+                print(note, file=sys.stderr)
     else:
         text_limit = args.limit if args.limit is not None else TEXT_REPORT_DEFAULT_LIMIT
         findings = findings_repo.for_scan(run.scan_id, limit=text_limit)
@@ -1716,7 +1733,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     report = sub.add_parser("report", help="print a detection report for a scan")
     report.add_argument("scan_id")
-    report.add_argument("--format", choices=("text", "json", "html", "sarif"), default="text")
+    report.add_argument(
+        "--format", choices=("text", "json", "html", "sarif", "cbom"), default="text"
+    )
     report.add_argument("--output", default=None, help="write the report to a file")
     report.add_argument(
         "--limit",
@@ -1916,6 +1935,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ConfigurationError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_USAGE
+    except CbomSchemaError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_FAILURE
     except CryptaLoomError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_FAILURE

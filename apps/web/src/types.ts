@@ -69,6 +69,42 @@ export interface BenchmarkStatus {
   note: string;
 }
 
+/** CBOM export envelope from GET /api/scans/{id}/cbom (v1.2.4).
+ * The BOM itself is a CycloneDX 1.7 document; the UI only reads the summary,
+ * warnings and schema provenance — never invents statistics. */
+export interface CbomWarning {
+  code: string;
+  message: string;
+  count: number;
+}
+
+export interface CbomSummary {
+  spec_version: string;
+  exporter_version: string;
+  components_total: number;
+  cryptographic_assets: number;
+  library_components: number;
+  dependencies: number;
+  completeness: string;
+  warnings_total: number;
+  warning_codes: string[];
+  reserved_asset_types_not_emitted: string[];
+}
+
+export interface CbomSchemaProvenance {
+  spec_version: string;
+  schema_tag: string;
+  source: string;
+  sha256: Record<string, string>;
+}
+
+export interface CbomEnvelope {
+  bom: Record<string, unknown>;
+  warnings: CbomWarning[];
+  summary: CbomSummary;
+  schema: CbomSchemaProvenance;
+}
+
 export interface ScanRun {
   scan_id: string;
   project_id: string;
