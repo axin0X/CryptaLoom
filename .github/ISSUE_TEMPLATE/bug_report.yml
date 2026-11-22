@@ -1,0 +1,93 @@
+name: Bug report
+description: Report a defect in CryptaLoom (not a security vulnerability)
+title: '[bug] '
+labels: ['bug', 'needs-triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do **not** report security vulnerabilities here. Follow `SECURITY.md` instead.
+
+        Please do not paste private keys, production certificates, customer source
+        code or unredacted scan output into this issue.
+
+  - type: input
+    id: version
+    attributes:
+      label: CryptaLoom version
+      description: Output of `python -m cryptaloom --version` (or the version from the report).
+      placeholder: '0.0.1'
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - Ubuntu LTS
+        - Other Linux
+        - macOS
+    validations:
+      required: true
+
+  - type: input
+    id: toolchain
+    attributes:
+      label: Python / Node versions
+      description: Output of `python --version` and `node --version`.
+      placeholder: 'Python 3.13.4 / Node v22.22.2'
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Exact commands. State whether the target project is public or synthetic.
+      placeholder: |
+        1. .\scripts\bootstrap.ps1
+        2. .\scripts\test.ps1
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Include the full traceback or error text (redact paths and secrets).
+    validations:
+      required: true
+
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Development stage
+      description: Which milestone does this affect?
+      options:
+        - v1.0 stable / distribution
+        - v0.6–v0.9 assessment / planning / validation
+        - v0.1–v0.5 detection / graph / assets
+        - docs / CI / tooling
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: honesty
+    attributes:
+      label: Data honesty checklist
+      options:
+        - label: I have not included real secrets, private keys or customer source code.
+          required: true
+        - label: The report does not claim a finding is a confirmed runtime use unless it was validated.
+          required: true

@@ -1,0 +1,7 @@
+# Prettier only formats the Web UI package; Python is formatted by ruff.
+node_modules/
+dist/
+coverage/
+.venv/
+package-lock.json
+*.md

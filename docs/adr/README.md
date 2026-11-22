@@ -1,0 +1,39 @@
+# 架构决策记录（ADR）
+
+记录**不可轻易回退**的技术决策：为什么这样选、放弃了什么、后续要补什么。日常实现细节不写 ADR，写进代码注释或对应文档。
+
+| 编号 | 标题 | 状态 | 摘要 |
+|---|---|---|---|
+| [0000](./0000-adr-template.md) | 模板 | — | 新建 ADR 时复制 |
+| [0001](./0001-language-and-toolchain-baseline.md) | 语言与工具链基线 | Accepted | Python 3.11+ / TypeScript；Pydantic v2；FastAPI、SQLite、Tree-sitter 按阶段引入 |
+| [0002](./0002-single-distribution-src-layout.md) | 单一发行包 + src 布局 | Accepted | 一个 distribution、一个版本号，子包对应逻辑层 |
+| [0003](./0003-dependency-locking-and-ci-matrix.md) | 依赖锁定与 CI 矩阵 | Accepted | pip 全量锁定 + npm lockfile；Windows/Linux × Python 3.11/3.13 |
+| [0004](./0004-sqlite-persistence.md) | SQLite 本地持久化 | Accepted | 短连接 + WAL；迁移用 Python 描述；schema 超前时拒绝启动 |
+| [0005](./0005-local-api-and-loopback.md) | 本地回环 API 与同构 CLI | Accepted | CLI 与 Web UI 共用 service 层；默认绑 127.0.0.1，公开绑定必须告警 |
+| [0006](./0006-rule-matching-contract.md) | 规则匹配契约 | Accepted | 符号级精确匹配；`MatchKind` 按语言区分；结论强度由证据决定，不由规则声明 |
+| [0007](./0007-semantic-evidence-and-c3.md) | 语义判定与受限 C3 数据流 | Accepted | 按 `rule_id` 精确求值；C3 只由同一作用域内可证明的局部绑定解锁；三轴分离 |
+| [0008](./0008-crypto-asset-graph.md) | 项目级资产图关系与证据边 | Accepted | 稳定节点/边 ID；声明、链接线索与已确认调用不互相升级 |
+| [0009](./0009-independent-pqc-policy-engine.md) | 独立 PQC 策略层 | Accepted | 用途驱动、类别不变量、固定未迁移状态、上下文缺失保留 unknown |
+| [0010](./0010-independent-guomi-assessment.md) | 独立 Guomi 评估与静态证据边界 | Accepted | 用途细分、非合规语义、证书/TLCP 静态证据、工具探测显式触发 |
+| [0011](./0011-dual-target-migration-orchestration.md) | 双目标比较与迁移计划作为独立编排层 | Accepted | 只读复用两套评估；7 维比较；DAG 与人工决定分开；混合方案不可自动启用 |
+| [0012](./0012-validation-evidence-boundary.md) | 验证结果与迁移证据分层 | Accepted | 任务从计划派生；执行态与证据态分离；工具/环境/用例范围显式；握手仅 partial |
+| [0013](./0013-electron-desktop-shell.md) | Electron 22 薄壳替代 Tauri | Accepted | 不内置 Python；查找已装 CLI；沙箱/隔离/导航锁；Win7 仅外壳兼容、Electron 22 EOL 披露 |
+| [0014](./0014-distribution-and-embedded-ui.md) | wheel 内嵌 Web 与 per-user 安装 | Accepted | 先构建 Web 再打 wheel；CLI 与桌面安装目录分离；卸载默认保留数据；unsigned + SHA256 |
+| [0015](./0015-electron-runtime-eol-disposition.md) | Electron 运行时 EOL 的处置 | Accepted（部分） | 已实施：暂停新桌面包发布、取消 CI 版本硬断言、CLI/本地 Web 继续维护；中期方向（升级/移除）待定 |
+| [0016](./0016-v1-release-provenance.md) | v1.0 发布溯源 | Proposed | 当前无 tag/无 Release/Release workflow 未运行；二选一：补建发布点（显式标注“重建”）或声明为未发布内部基线 |
+
+## 何时需要新 ADR
+
+- 更换核心语言、框架、数据库或解析器；
+- 引入新的分发形态（容器、桌面壳、插件市场）；
+- 破坏性修改数据模型或数据库 schema；
+- 变更隐私/安全默认值（例如默认绑定地址、遥测开关）；
+- 变更规则来源策略或合规表述边界。
+
+## 流程
+
+1. 复制 `0000-adr-template.md` 为 `NNNN-<slug>.md`（编号递增，不复用）；
+2. 状态先写 `Proposed`，在 PR 中讨论；
+3. 接受后改 `Accepted`，并同步更新受影响的文档与代码；
+4. 若被取代，在原文件顶部标注 `Superseded by ADR-XXXX`，**不删除**；
+5. 在 `CHANGELOG.md` 记录影响到用户的决策。

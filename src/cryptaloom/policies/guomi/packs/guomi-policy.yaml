@@ -1,0 +1,700 @@
+rule_pack_id: cryptaloom.guomi.policy
+rule_pack_version: 1.0.0
+min_engine_version: 0.7.0
+profile: guomi
+description: 独立国密工程评估规则包；候选不是替换指令，不选择参数集，也不构成合规认证。
+
+algorithms:
+  - algorithm_id: sm2
+    registry_version: 1
+    name: SM2
+    family: elliptic_curve
+    usages:
+      [digital_signature, signature_verification, public_key_encryption, public_key_decryption, key_exchange, certificate]
+    parameter_sets: [sm2p256v1]
+    rationale: SM2 同一曲线族在签名、公钥加密/解密和密钥交换中使用不同流程；证书用途也需要单独记录。
+    preconditions:
+      - 确认资产用途是签名、密钥交换、公钥加密还是证书，不得仅凭算法名为 SM2 就合并结论。
+      - 确认 user_id、曲线参数、编码格式、密钥生命周期和对方互操作能力。
+    impacts: &sm2_impacts
+      - scope: interface
+        description: 调用方需要从 RSA/ECDSA/ECDH API 切换到 SM2 对应签名、加密或密钥交换接口，签名与加密流程不能互换。
+      - scope: certificate
+        description: 证书公钥算法、曲线 OID、签名算法和信任链需要支持 SM2/SM3；证书用途与密钥用途需重新核对。
+      - scope: protocol
+        description: 协议层需要确认 SM2 身份认证、密钥交换和 TLCP/TLS profile，不能只在应用层替换函数名。
+      - scope: key_management
+        description: SM2 私钥、user_id 绑定、密钥生成/轮换/撤销和 KGC（如涉及 SM9）流程需要重新设计。
+      - scope: data_format
+        description: 公钥、签名、密文和证书的 DER/编码长度会变化，历史数据和互操作报文需要兼容性验证。
+    tradeoffs:
+      - SM2 的签名、加密和密钥交换不是同一种操作；不得用一条替换规则覆盖三种用途。
+    references: &sm2_refs
+      - identifier: GB/T 32918.1-2016
+        title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则
+        version: "2016"
+        url: https://www.gb688.cn/
+      - identifier: GB/T 32918.2-2016
+        title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法
+        version: "2016"
+        url: https://www.gb688.cn/
+      - identifier: GB/T 32918.4-2016
+        title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法
+        version: "2016"
+        url: https://www.gb688.cn/
+    tests:
+      positive: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_positive[sm2]']
+      negative: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_negative[sm2]']
+      boundary: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_boundary[sm2]']
+
+  - algorithm_id: sm9
+    registry_version: 1
+    name: SM9
+    family: identity_based
+    usages:
+      [digital_signature, signature_verification, public_key_encryption, public_key_decryption, key_exchange, key_encapsulation]
+    parameter_sets: [SM9-GM/T-0044-2025]
+    rationale: SM9 是基于标识的密码算法，签名、加密、密钥交换和密钥封装依赖 KGC 主密钥与用户标识，不能按普通证书体系直接替换。
+    preconditions:
+      - 确认 KGC/主密钥托管、用户标识生命周期、跨域互操作和撤销机制。
+      - 确认具体用途是签名、加密、密钥交换还是 KEM，分别评审协议与数据格式。
+    impacts: &sm9_impacts
+      - scope: interface
+        description: 需要引入 SM9 主密钥/用户私钥派生和标识参数，不能复用 RSA/ECDSA 的密钥对象或签名接口。
+      - scope: certificate
+        description: SM9 通常不以传统 X.509 证书公钥承载身份；若仍使用证书，需说明标识与证书的绑定关系。
+      - scope: protocol
+        description: 协议需支持基于标识的身份认证、密钥交换或 KEM，并明确 KGC 信任边界。
+      - scope: key_management
+        description: KGC 主密钥、用户私钥派生、标识变更、撤销和托管风险必须单独设计。
+      - scope: data_format
+        description: 用户标识、密文、签名和 KEM 封装数据的编码与长度需要重新定义。
+    tradeoffs:
+      - SM9 的标识密码特性带来密钥托管和跨域信任问题；没有 KGC 治理方案时不得自动推荐。
+    references: &sm9_refs
+      - identifier: GM/T 0044.1-2025
+        title: SM9 标识密码算法 第1部分：总则
+        version: "2025"
+      - identifier: GM/T 0044.2-2025
+        title: SM9 标识密码算法 第2部分：数字签名算法
+        version: "2025"
+      - identifier: GM/T 0044.3-2025
+        title: SM9 标识密码算法 第3部分：密钥交换协议
+        version: "2025"
+      - identifier: GM/T 0044.4-2025
+        title: SM9 标识密码算法 第4部分：密钥封装机制和公钥加密算法
+        version: "2025"
+    tests:
+      positive: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_positive[sm9]']
+      negative: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_negative[sm9]']
+      boundary: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_boundary[sm9]']
+
+  - algorithm_id: sm3
+    registry_version: 1
+    name: SM3
+    family: hash
+    usages: [message_digest, kdf]
+    parameter_sets: [SM3-256]
+    rationale: SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。
+    preconditions:
+      - 确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。
+      - 确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。
+    impacts: &sm3_impacts
+      - scope: interface
+        description: 摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。
+      - scope: certificate
+        description: 若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。
+      - scope: protocol
+        description: 若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。
+      - scope: data_format
+        description: 摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。
+      - scope: key_management
+        description: 若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。
+    tradeoffs: [SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。]
+    references: &sm3_refs
+      - identifier: GB/T 32905-2016
+        title: 信息安全技术 SM3 密码杂凑算法
+        version: "2016"
+        url: https://www.gb688.cn/
+    tests:
+      positive: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_positive[sm3]']
+      negative: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_negative[sm3]']
+      boundary: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_boundary[sm3]']
+
+  - algorithm_id: sm3-hmac
+    registry_version: 1
+    name: HMAC-SM3
+    family: mac
+    usages: [mac]
+    parameter_sets: [HMAC-SM3]
+    rationale: HMAC-SM3 是 HMAC 构造与 SM3 的组合；只适用于需要消息认证的路径，不替代签名或加密。
+    preconditions:
+      - 确认 MAC 长度、密钥管理、域分离和协议对 HMAC-SM3 的支持。
+      - 确认验证方能够接受新的算法标识和截断规则。
+    impacts:
+      - scope: interface
+        description: MAC API 和算法标识需要支持 HMAC-SM3，不能把普通 SM3 摘要当作 MAC。
+      - scope: certificate
+        description: HMAC 通常不直接承载证书，但若用于证书撤销、审计或配置完整性，需单独复核格式与密钥。
+      - scope: protocol
+        description: 若 MAC 用于协议完整性保护，算法标识、截断长度和验证方互操作需同步改造。
+      - scope: data_format
+        description: MAC 值和算法标识需要与协议/报文格式对齐。
+      - scope: key_management
+        description: HMAC 密钥长度、派生和轮换策略需重新确认。
+    tradeoffs: [SM3 本身不是 MAC；必须保留 HMAC/KDF 构造和密钥管理评审。]
+    references: *sm3_refs
+    tests:
+      positive: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_positive[sm3-hmac]']
+      negative: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_negative[sm3-hmac]']
+      boundary: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_boundary[sm3-hmac]']
+
+  - algorithm_id: sm4
+    registry_version: 1
+    name: SM4
+    family: block_cipher
+    usages: [symmetric_encryption, symmetric_decryption, aead]
+    parameter_sets: [SM4-128]
+    rationale: SM4 是 128 位分组密码；模式、填充、IV/nonce 和认证方式必须由调用上下文证明，不能只凭算法名判断。
+    preconditions:
+      - 确认工作模式（ECB/CBC/CTR/CFB/OFB/XTS/GCM/CCM 等）、填充、IV/nonce 与认证标签。
+      - 确认密钥长度、密钥生命周期、历史密文和互操作格式。
+    impacts: &sm4_impacts
+      - scope: interface
+        description: 需要切换到 SM4 对应模式接口；ECB/CBC 与 AEAD 模式不能互相替代。
+      - scope: certificate
+        description: 若 SM4 用于 TLCP 密码套件，证书和密码套件配置需要同时支持 SM2/SM3/SM4。
+      - scope: protocol
+        description: 协议密码套件、IV/nonce 传输和认证标签长度需要按 TLCP/TLS profile 重新协商。
+      - scope: key_management
+        description: 128 位密钥的生成、分发、轮换和销毁流程需要重新确认。
+      - scope: data_format
+        description: 分组长度固定 128 位，但模式、填充和认证标签会改变密文格式与长度。
+    tradeoffs: [SM4 模式/填充/认证上下文未知时不得推断安全性；ECB 不能作为默认推荐。]
+    references: &sm4_refs
+      - identifier: GB/T 32907-2016
+        title: 信息安全技术 SM4 分组密码算法
+        version: "2016"
+        url: https://www.gb688.cn/
+    tests:
+      positive: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_positive[sm4]']
+      negative: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_negative[sm4]']
+      boundary: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_boundary[sm4]']
+
+  - algorithm_id: zuc
+    registry_version: 1
+    name: ZUC-128
+    family: stream_cipher
+    usages: [symmetric_encryption, symmetric_decryption, mac]
+    parameter_sets: [ZUC-128]
+    rationale: ZUC 是面向移动通信的 128 位流密码，具有 EEA/EIA 用途；不能把任意流密码无条件映射为 ZUC。
+    preconditions:
+      - 确认用途是机密性（EEA）、完整性（EIA）还是普通流加密，并核对 IV/counter 规则。
+      - 确认 3GPP/协议参数、密钥长度和互操作实体。
+    impacts: &zuc_impacts
+      - scope: interface
+        description: 需要切换到 ZUC 的 EEA/EIA 或流加密接口，并明确初始化向量和计数器。
+      - scope: certificate
+        description: ZUC 不直接承载 X.509 证书；若协议同时依赖证书身份，需避免把证书算法与 ZUC 会话密钥混为一谈。
+      - scope: protocol
+        description: 3GPP 或专有协议的加密/完整性算法标识、承载格式和同步机制需要改造。
+      - scope: key_management
+        description: 128 位密钥、IV 生命周期和重同步策略需要重新确认。
+      - scope: data_format
+        description: 流密码不改变分组边界，但 IV/counter 和 MAC 长度会影响报文格式。
+    tradeoffs: [ZUC 不是通用 AEAD；没有协议上下文时不得把 EEA/EIA 混为普通加密。]
+    references: &zuc_refs
+      - identifier: GM/T 0001.1-2012
+        title: 祖冲之序列密码算法 第1部分：算法描述
+        version: "2012"
+      - identifier: GM/T 0001.2-2012
+        title: 祖冲之序列密码算法 第2部分：基于祖冲之算法的机密性算法
+        version: "2012"
+      - identifier: GM/T 0001.3-2012
+        title: 祖冲之序列密码算法 第3部分：基于祖冲之算法的完整性算法
+        version: "2012"
+    tests:
+      positive: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_positive[zuc]']
+      negative: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_negative[zuc]']
+      boundary: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_boundary[zuc]']
+
+  - algorithm_id: zuc256
+    registry_version: 1
+    name: ZUC-256
+    family: stream_cipher
+    usages: [symmetric_encryption, symmetric_decryption, mac]
+    parameter_sets: [ZUC-256]
+    rationale: ZUC-256 的密钥和 IV 参数与 ZUC-128 不同，必须按具体标准部分和协议用途分开评审。
+    preconditions:
+      - 确认 ZUC-256 的密钥扩展、IV 长度、MAC 模式和协议支持。
+      - 不得把 ZUC-128 的 IV/密钥参数机械套用到 ZUC-256。
+    impacts:
+      - scope: interface
+        description: 需要使用 ZUC-256 对应接口和参数长度，不能与 ZUC-128 共用初始化路径。
+      - scope: certificate
+        description: ZUC-256 不直接承载 X.509 证书；若协议同时使用证书身份，需单独核对证书与 256 位会话参数。
+      - scope: protocol
+        description: 协议算法标识、IV 长度和同步机制需要与 ZUC-256 标准对齐。
+      - scope: key_management
+        description: 256 位密钥扩展和 IV 生命周期需要单独管理。
+      - scope: data_format
+        description: IV、密钥和 MAC 长度变化会影响报文与存储格式。
+    tradeoffs: [ZUC-256 并非 ZUC-128 的参数改名；必须确认标准版本和协议 profile。]
+    references: &zuc256_refs
+      - identifier: GM/T 0001.4-2024
+        title: 祖冲之序列密码算法 第4部分：鉴别式加密机制
+        version: "2024"
+    tests:
+      positive: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_positive[zuc256]']
+      negative: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_negative[zuc256]']
+      boundary: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_boundary[zuc256]']
+
+  - algorithm_id: tlcp
+    registry_version: 1
+    name: TLCP
+    family: protocol
+    usages: [protocol]
+    parameter_sets: [TLCP-1.1]
+    rationale: TLCP 是国密传输层协议 profile；它依赖 SM2 证书、SM3 和 SM4 密码套件，不能仅凭“启用了 TLS”推断 TLCP。
+    preconditions:
+      - 确认协议版本、密码套件、证书/私钥、曲线和端点实际配置。
+      - 网络探测必须由用户显式触发；静态配置不等于运行时握手成功。
+    impacts: &tlcp_impacts
+      - scope: interface
+        description: 客户端/服务端 TLS 库和 API 需要支持 TLCP profile，不能只替换证书文件。
+      - scope: certificate
+        description: 服务端/客户端证书需要 SM2 公钥与 SM3 签名链，并核对证书用途和信任锚。
+      - scope: protocol
+        description: 协议版本、密码套件、曲线和握手扩展需要按 TLCP 标准配置。
+      - scope: key_management
+        description: 服务端私钥、客户端认证密钥和证书轮换流程需要适配 TLCP。
+      - scope: data_format
+        description: 握手报文、证书编码和密码套件标识与普通 TLS 不同，需要互操作测试。
+    tradeoffs: [TLCP 不是“TLS 加国密证书”的同义词；必须核对协议版本与密码套件。]
+    references: &tlcp_refs
+      - identifier: GB/T 38636-2020
+        title: 信息安全技术 传输层密码协议（TLCP）
+        version: "2020"
+        url: https://www.gb688.cn/
+      - identifier: GM/T 0015-2023
+        title: 数字证书格式
+        version: "2023"
+    tests:
+      positive: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_positive[tlcp]']
+      negative: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_negative[tlcp]']
+      boundary: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_boundary[tlcp]']
+
+rules:
+  - rule_id: guomi.signature.rsa
+    rule_version: 1
+    category: signature
+    algorithms: [rsa, dsa]
+    usages: [digital_signature, signature_verification]
+    exposure: traditional_algorithm
+    verdict: guomi_candidate
+    rationale: RSA/DSA 签名路径可评审 SM2 或 SM9 签名候选；候选必须保留签名、验签和证书链的独立影响。
+    risk_summary: 发现传统签名算法只说明存在国密改造评审对象，不表示当前算法已被攻破或必须立即替换。
+    candidate_ids: [sm2, sm9]
+    preconditions: [盘点签名生成/验证方、证书链、长期验签需求和协议互操作。]
+    limitations: [静态资产不能证明签名路径的运行时覆盖，也不能证明迁移完成。]
+    references: *sm2_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.signature.rsa]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.signature.rsa]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.signature.rsa]']
+
+  - rule_id: guomi.signature.ec
+    rule_version: 1
+    category: signature
+    algorithms: [ec, ecdsa, ed25519]
+    usages: [digital_signature, signature_verification]
+    exposure: traditional_algorithm
+    verdict: guomi_candidate
+    rationale: 椭圆曲线/EdDSA 签名与 SM2 签名用途相近，但不能把曲线名称直接映射为 SM2 参数或忽略证书体系差异。
+    risk_summary: 传统签名算法是国密候选评审对象；本规则不声称当前签名可被伪造。
+    candidate_ids: [sm2, sm9]
+    preconditions: [确认曲线、签名编码、证书信任链和验证方是否支持 SM2/SM9。]
+    limitations: [不同曲线/签名构造不能按密钥位数机械映射。]
+    references: *sm2_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.signature.ec]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.signature.ec]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.signature.ec]']
+
+  - rule_id: guomi.key_establishment.rsa
+    rule_version: 1
+    category: key_establishment
+    algorithms: [rsa]
+    usages: [public_key_encryption, public_key_decryption, key_exchange]
+    exposure: traditional_algorithm
+    verdict: guomi_candidate
+    rationale: RSA 公钥加密/密钥传输可评审 SM2 公钥加密或 SM9 标识加密/密钥交换；必须先确认其是否真的承担会话密钥建立。
+    risk_summary: 发现 RSA 加密不证明当前密文可被解密，也不证明该路径承担密钥建立。
+    candidate_ids: [sm2, sm9]
+    preconditions: [区分业务数据加密与密钥传输，梳理双方握手、密钥派生和失败处理。]
+    limitations: [public_key_encryption 本身不能证明用途是密钥传输；不得直接替换 API 名称。]
+    references: *sm2_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.key_establishment.rsa]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.key_establishment.rsa]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.key_establishment.rsa]']
+
+  - rule_id: guomi.key_establishment.ecdh
+    rule_version: 1
+    category: key_establishment
+    algorithms: [ec, ecdh, dh, x25519]
+    usages: [key_exchange]
+    exposure: traditional_algorithm
+    verdict: guomi_candidate
+    rationale: ECDH/DH/X25519 的密钥交换可评审 SM2 密钥交换或 SM9 密钥交换，但不能把签名规则复用到密钥建立路径。
+    risk_summary: 传统密钥交换是国密评审对象；发现它不表示当前会话密钥已经泄露。
+    candidate_ids: [sm2, sm9]
+    preconditions: [确认双方身份绑定、曲线/参数、共享秘密派生和协议降级策略。]
+    limitations: [规则不证明混合密钥建立构造安全，也不替具体协议选择参数集。]
+    references: *sm2_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.key_establishment.ecdh]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.key_establishment.ecdh]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.key_establishment.ecdh]']
+
+  - rule_id: guomi.hash.legacy
+    rule_version: 1
+    category: hash
+    algorithms: [md5, sha1, sha256, sha384, sha512, sha3-256, blake2b, blake2s]
+    usages: [message_digest, kdf]
+    exposure: traditional_algorithm
+    verdict: guomi_candidate
+    rationale: 传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。
+    risk_summary: 摘要算法是国密候选评审对象；本规则不把摘要算法等同于当前系统已被攻破。
+    candidate_ids: [sm3]
+    preconditions: [确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。]
+    limitations: [SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。]
+    references: *sm3_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.hash.legacy]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.hash.legacy]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.hash.legacy]']
+
+  - rule_id: guomi.mac.legacy
+    rule_version: 1
+    category: hash
+    algorithms: [md5, sha1, sha256, sha512]
+    usages: [mac]
+    exposure: traditional_algorithm
+    verdict: guomi_candidate
+    rationale: 传统 HMAC 可评审 HMAC-SM3；不能把裸 SM3 摘要当作 MAC 候选。
+    risk_summary: MAC 路径是国密候选评审对象；发现 HMAC 不表示当前消息认证已被伪造。
+    candidate_ids: [sm3-hmac]
+    preconditions: [确认 MAC 构造、密钥长度、截断和验证方支持的算法标识。]
+    limitations: [SM3 摘要不等于 HMAC-SM3；构造和密钥管理必须单独评审。]
+    references: *sm3_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.mac.legacy]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.mac.legacy]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.mac.legacy]']
+
+  - rule_id: guomi.symmetric.block_legacy
+    rule_version: 1
+    category: symmetric
+    algorithms: [aes, des, 3des]
+    usages: [symmetric_encryption, symmetric_decryption, aead]
+    exposure: traditional_algorithm
+    verdict: guomi_candidate
+    rationale: AES/DES/3DES 对称路径可评审 SM4；模式、填充和认证上下文必须保留，不能只替换算法名称。
+    risk_summary: 对称算法是国密候选评审对象；本规则不认证现有模式或密钥管理安全。
+    candidate_ids: [sm4]
+    preconditions: [确认模式、填充、IV/nonce、认证标签、密钥长度和历史密文格式。]
+    limitations: [缺少模式/填充/认证上下文时保持 unknown；ECB 不能作为默认推荐。]
+    references: *sm4_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.symmetric.block_legacy]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.symmetric.block_legacy]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.symmetric.block_legacy]']
+
+  - rule_id: guomi.symmetric.stream_legacy
+    rule_version: 1
+    category: symmetric
+    algorithms: [rc4, chacha20]
+    usages: [symmetric_encryption, symmetric_decryption]
+    exposure: traditional_algorithm
+    verdict: guomi_candidate
+    rationale: RC4/ChaCha20 等流密码路径可评审 ZUC-128/ZUC-256；但 ZUC 的 EEA/EIA 用途和协议参数必须单独确认。
+    risk_summary: 流密码是国密候选评审对象；本规则不把任意流密码等同于 ZUC。
+    candidate_ids: [zuc, zuc256]
+    preconditions: [确认密钥/IV 长度、计数器同步、协议用途和互操作标准。]
+    limitations: [ZUC 不是通用 AEAD；ZUC-128 与 ZUC-256 参数不可互换。]
+    references: *zuc_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.symmetric.stream_legacy]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.symmetric.stream_legacy]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.symmetric.stream_legacy]']
+
+  - rule_id: guomi.certificate.x509
+    rule_version: 1
+    category: certificate
+    algorithms: [x509, not_applicable]
+    usages: [certificate]
+    exposure: traditional_algorithm
+    verdict: guomi_candidate
+    rationale: X.509 证书路径可评审 SM2 证书；必须单独核验公钥算法、曲线、签名算法、证书链和用途。
+    risk_summary: 证书 API 的存在不证明证书是 SM2，也不证明链验证通过。
+    candidate_ids: [sm2]
+    preconditions: [提供证书 DER/PEM 证据，确认证书链、密钥用途、SAN、有效期和信任锚。]
+    limitations: [证书解析不验证 SM2 签名、吊销或主机名；不得把解析成功当作合规证明。]
+    references: *tlcp_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.certificate.x509]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.certificate.x509]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.certificate.x509]']
+
+  - rule_id: guomi.protocol.tlcp
+    rule_version: 1
+    category: protocol
+    algorithms: [tls, not_applicable]
+    usages: [protocol]
+    exposure: traditional_algorithm
+    verdict: guomi_candidate
+    rationale: TLS/TLCP 上下文可评审 TLCP；只有静态配置证据时不得声称 TLCP 握手成功或端点已合规。
+    risk_summary: 协议配置是国密评审对象；发现 TLS 配置不证明其已启用国密密码套件。
+    candidate_ids: [tlcp]
+    preconditions: [提供协议版本、密码套件、证书/私钥和曲线配置；网络探测须用户显式触发。]
+    limitations: [静态配置不等于运行时生效；本规则不发起网络探测。]
+    references: *tlcp_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.protocol.tlcp]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.protocol.tlcp]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.protocol.tlcp]']
+
+  - rule_id: guomi.out_of_scope.random
+    rule_version: 1
+    category: unknown
+    algorithms: [not_applicable]
+    usages: [random]
+    exposure: not_guomi_target
+    verdict: not_applicable
+    rationale: not_applicable 表示该 API 不选择具体密码算法（如熵源）；不属于国密算法替换对象。
+    risk_summary: 排除算法替换不等于证明随机源安全；随机性仍需独立评审。
+    candidate_ids: []
+    preconditions: [确认该 API 确实不选择具体算法，并单独评审随机源。]
+    limitations: [not_applicable 只描述 API 语义，不证明配置或运行时行为安全。]
+    references: *sm2_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.out_of_scope.random]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.out_of_scope.random]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.out_of_scope.random]']
+
+  - rule_id: guomi.standard.sm2.signature
+    rule_version: 1
+    category: signature
+    algorithms: [sm2]
+    usages: [digital_signature, signature_verification]
+    exposure: guomi_algorithm
+    verdict: already_guomi
+    rationale: 资产已标识为 SM2 签名/验签；只复核用途、user_id、曲线和证书，不生成替换候选。
+    risk_summary: 使用 SM2 不等于实现正确、证书可信或协议已合规。
+    candidate_ids: []
+    preconditions: [确认 SM2 签名流程、user_id、曲线参数、证书链和验证方。]
+    limitations: [算法名称不是实现一致性、参数正确性或合规认证。]
+    references: *sm2_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.standard.sm2.signature]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.standard.sm2.signature]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.standard.sm2.signature]']
+
+  - rule_id: guomi.standard.sm2.key_establishment
+    rule_version: 1
+    category: key_establishment
+    algorithms: [sm2]
+    usages: [public_key_encryption, public_key_decryption, key_exchange]
+    exposure: guomi_algorithm
+    verdict: already_guomi
+    rationale: 资产已标识为 SM2 公钥加密或密钥交换；需要区分用途并复核曲线、协议和密钥管理。
+    risk_summary: 使用 SM2 密钥交换不等于协议已完成身份绑定或互操作验证。
+    candidate_ids: []
+    preconditions: [确认用途、曲线、密钥派生、user_id/对端身份和协议 profile。]
+    limitations: [不能仅凭算法标识证明密钥交换协议安全。]
+    references: *sm2_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.standard.sm2.key_establishment]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.standard.sm2.key_establishment]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.standard.sm2.key_establishment]']
+
+  - rule_id: guomi.standard.sm2.certificate
+    rule_version: 1
+    category: certificate
+    algorithms: [sm2]
+    usages: [certificate]
+    exposure: guomi_algorithm
+    verdict: already_guomi
+    rationale: 资产已标识为 SM2 证书用途；证书结构和链信息由证书证据单独报告，不以算法名替代解析。
+    risk_summary: 使用 SM2 证书不等于证书链可信、签名已验证或主机名匹配。
+    candidate_ids: []
+    preconditions: [提供 DER/PEM 证书并核验链、用途、SAN、有效期和信任锚。]
+    limitations: [证书解析不验证签名、吊销或主机名，也不构成合规认证。]
+    references: *tlcp_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.standard.sm2.certificate]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.standard.sm2.certificate]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.standard.sm2.certificate]']
+
+  - rule_id: guomi.standard.sm3
+    rule_version: 1
+    category: hash
+    algorithms: [sm3]
+    usages: [message_digest, kdf]
+    exposure: guomi_algorithm
+    verdict: already_guomi
+    rationale: 资产已标识为 SM3 摘要或 KDF 摘要组件；只复核构造、OID 和互操作。
+    risk_summary: 使用 SM3 不等于 KDF 构造、截断或协议标识符合目标规范。
+    candidate_ids: []
+    preconditions: [确认摘要/KDF 构造、输出长度、算法标识和历史验证。]
+    limitations: [不认证实现正确性或协议整体安全。]
+    references: *sm3_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.standard.sm3]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.standard.sm3]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.standard.sm3]']
+
+  - rule_id: guomi.standard.sm3_hmac
+    rule_version: 1
+    category: hash
+    algorithms: [sm3-hmac]
+    usages: [mac]
+    exposure: guomi_algorithm
+    verdict: already_guomi
+    rationale: 资产已标识为 HMAC-SM3；只复核 MAC 长度、密钥和互操作。
+    risk_summary: 使用 HMAC-SM3 不等于密钥管理或验证方部署正确。
+    candidate_ids: []
+    preconditions: [确认 MAC 构造、密钥长度、截断和算法标识。]
+    limitations: [不认证消息认证实现或密钥管理。]
+    references: *sm3_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.standard.sm3_hmac]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.standard.sm3_hmac]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.standard.sm3_hmac]']
+
+  - rule_id: guomi.standard.sm4
+    rule_version: 1
+    category: symmetric
+    algorithms: [sm4]
+    usages: [symmetric_encryption, symmetric_decryption, aead]
+    exposure: guomi_algorithm
+    verdict: already_guomi
+    rationale: 资产已标识为 SM4；模式和填充必须由参数证据单独记录，不能把 SM4 名称当作模式结论。
+    risk_summary: 使用 SM4 不等于模式、IV/nonce、填充或认证标签配置安全。
+    candidate_ids: []
+    preconditions: [确认 mode/padding/authentication/key_size/IV 和协议互操作。]
+    limitations: [ECB/CBC/CTR/AEAD 的安全性不能仅凭算法名推断。]
+    references: *sm4_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.standard.sm4]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.standard.sm4]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.standard.sm4]']
+
+  - rule_id: guomi.standard.sm9.signature
+    rule_version: 1
+    category: signature
+    algorithms: [sm9]
+    usages: [digital_signature, signature_verification]
+    exposure: guomi_algorithm
+    verdict: already_guomi
+    rationale: 资产已标识为 SM9 签名/验签；需要复核 KGC 信任边界和用户标识，不生成额外替换候选。
+    risk_summary: 使用 SM9 不等于 KGC 治理、标识绑定或签名实现正确。
+    candidate_ids: []
+    preconditions: [确认 KGC、用户标识、签名格式和验证方。]
+    limitations: [SM9 标识密码的托管与撤销风险必须单独评审。]
+    references: *sm9_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.standard.sm9.signature]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.standard.sm9.signature]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.standard.sm9.signature]']
+
+  - rule_id: guomi.standard.sm9.key_establishment
+    rule_version: 1
+    category: key_establishment
+    algorithms: [sm9]
+    usages: [public_key_encryption, public_key_decryption, key_exchange, key_encapsulation]
+    exposure: guomi_algorithm
+    verdict: already_guomi
+    rationale: 资产已标识为 SM9 加密/密钥交换/KEM；需要复核 KGC、标识和协议 profile。
+    risk_summary: SM9 密钥建立不等于 KGC 主密钥安全或跨域互操作成功。
+    candidate_ids: []
+    preconditions: [确认 KGC 主密钥、用户标识、协议参数和密钥派生。]
+    limitations: [不认证 KGC 治理或协议安全。]
+    references: *sm9_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.standard.sm9.key_establishment]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.standard.sm9.key_establishment]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.standard.sm9.key_establishment]']
+
+  - rule_id: guomi.standard.zuc
+    rule_version: 1
+    category: symmetric
+    algorithms: [zuc, zuc256]
+    usages: [symmetric_encryption, symmetric_decryption]
+    exposure: guomi_algorithm
+    verdict: already_guomi
+    rationale: 资产已标识为 ZUC/ZUC-256 机密性用途；需要复核 EEA/流模式、IV/counter 和协议参数。
+    risk_summary: 使用 ZUC 不等于 IV/counter 管理或协议同步正确。
+    candidate_ids: []
+    preconditions: [确认 ZUC 版本、EEA/流模式、密钥/IV 长度和协议。]
+    limitations: [不把 ZUC 自动视为通用 AEAD 或协议合规。]
+    references: *zuc_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.standard.zuc]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.standard.zuc]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.standard.zuc]']
+
+  - rule_id: guomi.standard.zuc_mac
+    rule_version: 1
+    category: hash
+    algorithms: [zuc, zuc256]
+    usages: [mac]
+    exposure: guomi_algorithm
+    verdict: already_guomi
+    rationale: 资产已标识为 ZUC EIA/MAC 用途；需要复核 MAC 长度、密钥和同步机制。
+    risk_summary: 使用 ZUC MAC 不等于消息认证配置或密钥管理正确。
+    candidate_ids: []
+    preconditions: [确认 EIA/MAC 模式、密钥/IV、MAC 长度和协议。]
+    limitations: [不认证实现或重放防护。]
+    references: *zuc_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.standard.zuc_mac]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.standard.zuc_mac]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.standard.zuc_mac]']
+
+  - rule_id: guomi.standard.tlcp
+    rule_version: 1
+    category: protocol
+    algorithms: [tlcp]
+    usages: [protocol]
+    exposure: guomi_algorithm
+    verdict: already_guomi
+    rationale: 资产已标识为 TLCP；只复核协议版本、密码套件、证书和端点，不生成额外算法替换。
+    risk_summary: 使用 TLCP 标识不等于握手成功、证书可信或端点合规。
+    candidate_ids: []
+    preconditions: [确认协议版本、密码套件、证书/私钥和实际端点。]
+    limitations: [静态配置不等于运行时生效；网络探测须显式触发。]
+    references: *tlcp_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.standard.tlcp]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.standard.tlcp]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.standard.tlcp]']
+
+  - rule_id: guomi.fallback.unknown
+    rule_version: 1
+    category: unknown
+    fallback: true
+    exposure: unknown
+    verdict: needs_review
+    rationale: 算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。
+    risk_summary: 未知表示规则覆盖不足或语义缺失，不表示低风险或当前已被攻破。
+    candidate_ids: []
+    preconditions: [补充算法、用途、协议和参数证据后再选择适用策略。]
+    limitations: [没有适用规则时不能生成可信候选，也不能推断合规或安全。]
+    references: *sm2_refs
+    tests:
+      positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.fallback.unknown]']
+      negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.fallback.unknown]']
+      boundary: ['tests/unit/test_guomi_engine.py::test_rule_boundary[guomi.fallback.unknown]']
+

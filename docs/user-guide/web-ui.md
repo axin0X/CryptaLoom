@@ -1,0 +1,248 @@
+# 网页界面使用指南（v0.9 基线；v1.1.0 Release 十页）
+
+界面由本地 API 提供，默认地址 **http://127.0.0.1:8765/**。它不是云端应用：所有数据在
+本机数据库里，页面不发起任何外部请求，也没有遥测。
+
+> **当前版本的一条硬规则**：页面所有数字都来自本机 SQLite 中的真实扫描、findings、图和去重资产。
+> 原始命中与跨扫描去重资产分开统计；命中不代表运行时执行，`confidence` 是证据强度而非风险等级。
+> PQC 评估按资产用途和可选上下文生成候选，但候选不是替换指令、不自动选择参数集，
+> `migration_status` 始终为 `not_started`。Guomi 是独立 profile：固定
+> `compliance_claimed=false`，SM2 按用途拆分，候选必须人工决定。v0.8 的迁移计划并列保留两套
+> verdict，混合方案只生成评审任务、不能自动启用；计划接受/拒绝只是人工决定记录，不是迁移完成。
+> v0.9 的验证页从计划派生任务，展示真实工具能力、固定模板、命令与输入版本；单个测试通过只适用
+> 于记录的环境和用例，证据升级还需要完整迁移后扫描证明目标资产已迁移。
+>
+> 资产页支持搜索、七类筛选、排序、分页、批量复核、详情和报告导出；PQC 与 Guomi 页分别支持独立上下文与
+> 项目级评估；迁移计划页支持双目标比较、任务 DAG、人工决定与报告下载；迁移验证页支持工具探测、任务运行、
+> 证据查看与 JSON 报告；图页支持类型/关系过滤与局部展开。
+> `depends_on` 只表示清单声明，不能显示成“已使用”；协议过滤没有数据时明确说明运行时证据尚未采集。
+> 证书、TLCP 静态配置与外部工具探测目前只在 CLI 显式提供。
+
+---
+
+## 两种启动方式
+
+### 日常使用（单端口，界面已构建）
+
+```bash
+cd apps/web && npm run build     # 只需一次，或前端代码变更后
+cryptaloom serve              # http://127.0.0.1:8765/
+```
+
+`serve` 会先找 `apps/web/dist`，找到就挂到 `/`，找不到就只提供 API 并在控制台说明。
+wheel 安装里没有这个目录，属于预期。
+
+### 开发（热更新）
+
+```bash
+bash scripts/dev.sh          # Linux/macOS
+.\scripts\dev.ps1            # Windows
+```
+
+同时启动 API（8765）与 Vite（5173）。打开 **http://127.0.0.1:5173/**，`/api` 请求由
+Vite 代理到真实服务——开发时连的就是真数据库，不是 mock。
+
+`--api-only` 只起 API；`--web-only` 只起前端。
+
+---
+
+## 页面结构
+
+顶部导航十项，路由是 hash 形式（`#/projects`），因此深链接在静态文件服务下直接可用，
+不需要服务端重写规则。
+
+### 1. 总览（`#/dashboard`）
+
+四张指标卡 + 四个分布面板（按算法、用途、操作、密码库）：
+
+| 指标 | 来源 | 说明 |
+|---|---|---|
+| 扫描项目 | `COUNT(projects)` | 已登记目录数；fixture 项目带 `FIXTURE` 标记 |
+| 当前资产（最新检测扫描） | `crypto_assets` 当前清单 | 最近一次检测扫描仍存在的资产，不等于 findings 行数 |
+| 历史资产 / 全部记录 | `historical_total` / `stale_total` | 删除源码后不再计入当前资产，可通过显式范围查看 |
+| 待复核 | `crypto_assets.review_status=needs_review` | 含 unknown 的资产不能被直接接受 |
+| 最近扫描 | `scans.recent[0]` | 来自 `/api/summary`，显示状态、开始时间（UTC）与扫描 ID；无扫描时明确为空 |
+
+- **分布**：按算法、用途、操作和密码库查询真实资产；空结果显示“暂无资产统计”，不填示例数据。
+- **统计范围**：展示累计扫描文件/字节，并明确这是跨全部扫描的工作量，不是去重项目文件数。
+- **检测与扫描记录**：单独展示原始命中、confirmed/candidate/degraded；与去重资产不混用。
+- **迁移状态**：PQC 与 Guomi 评估在独立页面运行，各自有独立规则包；迁移计划由 v0.8 提供，迁移验证与前后扫描证据由 v0.9 提供。总览不自动轮询，点击“刷新”重新查询数据库。
+
+### 2. 资产（`#/assets`）
+
+- 项目选择、文本搜索，以及算法/用途/操作/库/置信度/发现状态/复核状态筛选；支持白名单排序、升降序和分页。
+- 表格包含算法、用途/操作、文件位置、密码库、证据数、置信度、发现状态、PQC/Guomi 与复核状态；PQC 列显示规则结论、暴露分类与候选算法，Guomi 列显示独立结论、暴露、SM2 用途与国密候选。
+- 勾选后可批量接受、驳回或标记待复核；非法的 unknown 状态转换由 API 返回冲突，不会静默成功。
+- 支持“当前资产 / 当前 + 历史”范围切换；历史资产保留证据与复核决定，但默认统计只算当前。
+- “详情”抽屉按“结论—证据—上下文—限制—PQC 迁移评估—国密适配评估”展示参数、规则包/规则/版本、脱敏摘要、候选前提与影响、风险因素、unknown、人工复核和来源；PQC 抽屉明确标注使用**默认空上下文**，不继承 PQC 页面填写的业务上下文。协议显示“未采集”，不把依赖清单当作协议证据。Guomi 抽屉固定显示 `compliance_claimed=false` 与 SM2 用途。
+- 切换项目会关闭旧项目抽屉；切换排序或升降序会回到第一页；批量复核失败会显示错误且不产生未处理的 Promise 拒绝。
+- 从图节点打开时使用 `#/assets?project=...&asset=...` 精确定位；复核失败会显示在固定抽屉内。
+- “导出 JSON/HTML”导出的是**当前项目最新扫描的完整报告**（含全量资产清单），不是当前筛选结果的 CSV；筛选后 CSV 尚未提供。若最新扫描是 `failed`/`cancelled`，报告会明确标注资产来自项目当前权威基线，而不是该扫描的快照。
+
+### 3. PQC 评估（`#/pqc`）
+
+- 选择项目并填写可选上下文：数据保密年限、迁移周期、部署协议、性能约束、签名/公钥/密文尺寸上限；留空不会填默认值。
+- 点击“运行评估”调用真实 `POST /api/projects/{id}/assessments/pqc?limit=50&offset=0`，显示规则包版本、上下文来源与摘要、完整结论分布和分页后的逐资产结果；切换项目会清空旧评估。
+- 每行展示规则、暴露分类、候选算法与标准参数集、前提/尺寸待验证项、风险因素、unknown、人工复核和版本化来源；可跳到精确资产抽屉（抽屉使用默认上下文，并明确提示）。
+- `migration_status` 始终显示“尚未开始”；没有候选不等于已安全，SHA-2/AES/ChaCha20/HKDF/BLAKE2/`not_applicable` 明确显示 `no_unconditional_replacement`，MD5/SHA-1 进入 needs_review 并注明是传统强度问题而非 PQC 替换。
+- 请求失败（400/404/422/503）显示服务端错误，不渲染假数据。Guomi 由独立页面评估，不复用 PQC 结论。
+- 深链接：`#/pqc?project=prj_...`。
+
+### 4. Guomi 评估（`#/guomi`）
+
+- 选择项目并填写可选上下文：部署协议、目标运行时（gmssl/tongsuo/openssl/other/unknown）、密钥管理约束、数据格式约束；留空不会填默认值，缺失进入 unknown。
+- 点击“运行评估”调用真实 `POST /api/projects/{id}/assessments/guomi?limit=50&offset=0`，显示独立规则包 `cryptaloom.guomi.policy`、上下文摘要、`status=evaluated` 与 `compliance_claimed=false`。
+- 每行展示 Guomi verdict/exposure、SM2 用途（signature/key_exchange/public_key_encryption/certificate）、候选、interface/certificate/protocol/key_management/data_format 五类影响、unknown、人工复核和版本化来源；可跳到精确资产抽屉。
+- 候选固定 `requires_manual_decision=true`，页面不自动选参数集、不声称已合规；规则包不存在或无法解析时显示错误，不回退到 PQC 结论。
+- 证书/TLCP 配置/工具探测不在 Web 上传，页面只展示资产级静态规则结论；这些证据需用 `assess guomi --certificate/--tlcp-config/--probe-tools`。
+- 深链接：`#/guomi?project=prj_...`。
+
+### 5. 迁移计划（`#/migration`）
+
+- 选择项目、profile（`pqc+guomi` / `pqc` / `guomi`）、两套独立上下文和计划版本；“运行双目标比较”只读评估，不写计划；“生成迁移计划”调用 `POST /api/projects/{id}/migration-plans` 并落库。
+- 比较区对每个资产并列显示 PQC 与 Guomi 两列原始 verdict、候选、未知项，固定展示候选/接口/证书/协议/密钥管理/数据格式/部署 7 维差异、共同前置、冲突（blocking/review）、unknown 与混合方案限制；页面明确写“不合并 verdict”。
+- 计划区显示规则包、输入摘要、状态、资产/任务/冲突计数、拓扑任务表（目标/阶段/类型/依赖/阻塞/有效状态/决定）；每项任务可展开规则追溯与资产来源。
+- 决策表单提交 `PUT .../tasks/{task_id}/decision`，记录 accept/reject、理由、负责人、状态；拒绝必须 `not_applicable`，接受不能 `not_applicable`。提交成功提示会保留，不因刷新计划而清空。
+- JSON/HTML 报告链接直接下载 `cryptaloom-{project}-plan-v{version}.{ext}`；影响范围图用 SVG 展示资产—组件/库/协议/来源—任务关系，最多 120 节点，超出显示截断提示。
+- 没有项目时页面仍可用：列表为空，运行评估会显示“无法连接本地服务：offline”（无本地服务时）或服务端错误，不渲染假数据。
+- 深链接：`#/migration?project=prj_...`。
+
+### 6. 迁移验证（`#/validation`）
+
+- 选择项目、计划版本并加载：页面显示验证计划摘要（六态任务计数与证据计数）、测试范围声明、限制，以及每项任务的目标、模板、状态、证据状态、运行次数和原因。
+- 工具能力卡显示 OpenSSL/GmSSL/Tongsuo/liboqs 的 `available`/`missing`/`error`、版本、可执行路径、签名/KEM 算法与支持的测试类型；“刷新探测”重新执行版本/能力探测，不假定工具已安装。
+- 选择任务后显示运行面板：适配器选择、可选 before/after 扫描、TLS 握手任务的网络目标与 SNI 输入；页面明确说明未填写授权目标时不会建立任何连接。
+- 运行后显示输入版本/摘要、检查项、命令 argv（临时路径与密码已脱敏）、退出码、输出摘要与 digest、测试范围、比较计数、日志 digest 与限制；失败或 `partial` 不会被渲染成通过。
+- 工具缺失时任务显示 `not_applicable` 及原因；`--adapter` 显式指定不可用工具时页面显示 API/配置错误，不伪造命令或检查。
+- JSON 报告链接下载 `cryptaloom.validation-report/v1` 文件，包含计划、运行、工具能力、范围与限制。
+- 深链接：`#/validation?project=prj_...`。
+
+### 7. 关系图（`#/graph`）
+
+- 按项目、节点类型和边关系过滤；节点/边总数与匹配数分别展示，截断状态可见。
+- 首屏请求 400 节点 / 800 边（后端上限 2,000 / 5,000）；点击节点只请求 `focus + depth` 的局部邻域，因此不会一次性渲染整张 4,000 节点上限的图。
+- 点击节点后，当前节点属性与边证据位置在下方展示；`source_file` 节点属性含相对路径，边证据列含路径/行号，但本版本没有源码查看器。
+- 资产节点提供“打开资产”精确抽屉深链接；算法节点保留“在资产清单中查看”。重叠边按 `(relation, source, target)` 合并并显示条数。协议过滤为空时说明运行时/协议证据尚未采集（v0.9+）；证书节点同样未采集。
+
+### 8. 项目（`#/projects`）
+
+上半部是"添加项目"表单：
+
+- **项目目录（绝对路径）**：必填。相对路径在工作目录里能解析，但界面要求绝对路径以避免歧义。
+- **显示名称（可选）**：留空则用目录名。
+
+提交后由服务端校验：目录不存在 → 400；是文件而非目录 → 400；已登记 → 409。错误原文
+直接显示在表单下方，不做美化，便于对照 CLI 输出。
+
+下半部是项目列表，每行"开始扫描"按钮会把任务投到后台线程，然后自动跳到**扫描记录**页
+跟踪进度。
+
+### 9. 扫描记录（`#/scans`）
+
+左侧是运行列表（状态徽章 + 开始时间 + 文件数），右侧是选中运行的详情：
+
+- 状态、开始/结束时间、扫描器版本；提供当前扫描的 JSON/HTML 报告下载；
+- 统一覆盖统计：`eligible`（含 manifest）/`scanned`/`parsed`/`parse_failed`/`unsupported`/`skipped`/`excluded`/`truncated`，以及 confirmed/candidate/unknown/degraded 分开的命中状态与规则加载/评估数；与 JSON/HTML/SARIF 报告同源。旧 v1.0 扫描没有 `files_unsupported`/`findings_unknown`，界面当前按 0 展示（已知限制），应解读为“未记录”，不能当作确认为零；
+- `错误` 与 `提示` 两个分组（有内容才显示）；
+- **条目表**：按类型（`source` / `manifest` / `excluded_dir` / `skipped` / `error`）分页列出扫描实际看到的路径、语言、大小；
+- **密码语义命中表**：从 `/api/scans/{id}/findings` 读取前 100 条，展示位置、算法/用途/操作、参数、证据类型、置信度/状态、判定依据与限制。`needs_review` 与「静态分析无法证明运行时执行」会直接显示，不折叠。构造器显示 `operation=configuration`；熵源/TLS 上下文的算法显示 `not_applicable`，两者都不应被误读为 `unknown`。
+
+状态徽章的含义与 CLI 一致：`completed` 是完整遍历，`partial` 是有损覆盖，二者颜色不同，
+不应被读成"差不多"。
+
+页面每 2 秒轮询一次正在运行的扫描；扫描不会因为关掉页面而中断（它在服务端线程里跑），
+但服务进程退出会让它变成 `failed`（下一次启动时标记）。`completed`/`partial` 只在 entries、findings、图和资产投影全部写完后才出现；finalisation 失败会把扫描落为 `failed`，不会提前显示完成。
+
+### 10. 设置（`#/settings`）
+
+**运行环境**（只读）：版本、Python 版本、平台、数据目录、数据库路径、schema 版本。
+
+**默认扫描配置**：新建项目时使用的默认值——最大深度、单文件大小上限、是否跟随符号链接、
+是否遵循项目内 `.gitignore`（默认开启）、额外排除目录。保存走 `PUT /api/settings`，非法值
+（例如 `max_depth: 0`）会被拒绝并回显原因，不会写进数据库。进程池的 `workers` 是单次扫描参数，
+当前只在 CLI `scan --workers` 暴露；Web UI 使用默认 `0`（自动，最多 8 进程，≥32 个文件才启用）。
+
+**数据与服务**：
+
+- 删除全部数据：需要显式确认，清空项目/扫描/设置后保留 schema。
+- 停止服务：向本地进程请求优雅退出。
+
+顶部有一条**隐私默认值**说明：仅绑定 127.0.0.1、无认证、不上传源代码、无遥测。
+
+---
+
+## 数据从哪来，边界在哪
+
+```
+文件系统 ──遍历──> scan_entries ──COUNT/SUM──> /api/summary ──> 总览范围
+         └─解析─> findings ──跨扫描聚合──> crypto_assets ──> 资产页 / 总览 / 报告
+                    │                            ├─asset_findings──> 详情证据
+                    │                            ├─PQC 规则包 + 上下文──> PQC 页 / 报告（只读，不回写）
+                    │                            └─Guomi 规则包 + 上下文──> Guomi 页 / 报告 / 资产列（只读，不回写）
+                    ├─双目标比较 + 规划规则包──> migration_plans / migration_plan_decisions──> 迁移计划页 / 路线报告
+                    ├─验证任务派生 + 工具探测 + 固定模板──> validation_runs──> 迁移验证页 / 验证报告
+                    ├─原始命中统计──────────────────────────> 总览检测块
+                    └─图构建──> graph_nodes / graph_edges ──> 图页 / 报告
+```
+
+没有中间层估算或生产示例数据。数据库为空时显示空态；两次扫描会增加累计工作量和原始命中，
+但同一调用点只保留一个去重资产。报告读取的是**截至所选扫描**的 findings 快照，不是生成时的最新项目清单；图若来自更晚扫描会显式 warning。
+
+相关只读接口：
+
+| 接口 | 内容 |
+|---|---|
+| `GET /api/summary` | 总览数字，分别包含原始命中 `assets.measured` 与去重资产 `asset_inventory` |
+| `GET /api/assets/summary` / `GET /api/assets` | 资产分布与搜索/筛选/排序/分页清单 |
+| `GET /api/assets/{asset_id}` / `PUT /api/assets/review` | 资产详情（含默认上下文 PQC 与 Guomi 评估）与批量人工复核 |
+| `POST /api/projects/{project_id}/assessments/pqc` | 以可选上下文运行项目级 PQC 评估；支持 `limit`/`offset`，不写数据库 |
+| `POST /api/projects/{project_id}/assessments/guomi` | 以可选 Guomi 上下文运行独立项目级评估；支持 `limit`/`offset`，不写数据库，证书/TLCP/工具证据仅 CLI |
+| `POST /api/projects/{project_id}/assessments/combined` | 以 `profile` + 两套上下文运行双目标比较；支持 `limit`/`offset`，不写数据库 |
+| `POST/GET /api/projects/{project_id}/migration-plans` | 生成/列出不可变迁移计划版本；同版本不同输入返回 409 |
+| `GET /api/validation/tools?refresh=` | 探测四种可选工具的版本/能力；缺失、版本失败、列表不可读显式降级 |
+| `GET /api/projects/{project_id}/validation-plans/{plan_version}` | 验证计划视图：任务、六态/证据计数、工具卡、范围与限制 |
+| `POST /api/projects/{project_id}/validation-plans/{plan_version}/tasks/{task_id}/run` | 运行一个验证任务；可带 adapter、before/after 扫描与显式网络授权 |
+| `GET /api/projects/{project_id}/validation-plans/{plan_version}/runs` | 列出该计划版本的运行记录；`GET /api/validation-runs/{run_id}` 读取单条完整证据 |
+| `GET /api/projects/{project_id}/validation-plans/{plan_version}/report` | 下载 `cryptaloom.validation-report/v1` JSON |
+| `POST /api/projects/{project_id}/validation/compare` | 比较两次真实扫描的资产差异；拒绝相同扫描 ID |
+| `GET /api/scans/{scan_id}/report?format=json\|html&limit=N` | 可下载的 JSON/HTML 报告；`limit` 限制 findings 导出量并写入截断标记 |
+| `GET /api/rules` | 规则包与规则清单（与 `cryptaloom rules list --json` 同源） |
+| `GET /api/scans/{scan_id}/findings` | 某次扫描的命中条目，可按状态/语言/规则过滤与分页。`total` 是整次扫描的条目数，`matched` 是过滤后的条目数——分页要用 `matched`。`counts` 额外给出 `by_operation` / `by_usage`；每条 finding 含 `operation`、`parameters`、`semantic_basis`、`unknown_fields`、`evidence_types` 与 `limitations` |
+
+---
+
+## 安全与隐私
+
+| 项目 | v0.9 行为 |
+|---|---|
+| 网络暴露 | 默认只绑 `127.0.0.1`；改绑其他地址 CLI 会告警 |
+| 认证 | 无（因此默认不可从网络访问） |
+| 遥测 | 无 |
+| 外部请求 | 无：页面不加载任何 CDN 资源，字体与图标本地化 |
+| 源代码上传 | 无。数据库只存路径、语言、大小，不存文件内容 |
+| 命中内容 | 只存片段摘要（`sha256:` + 摘要）与长度，不落原文；语义字段只保留可证明的参数值和短表达式，敏感参数不保留源表达式；`limitations` 与 `degraded` 随行保存 |
+| 扫描写入 | 只写用户数据目录，绝不写入被扫描目录 |
+| 符号链接 | 默认不跟随；指向根目录外的链接被拒绝并记录 |
+
+---
+
+## 常见问题
+
+**页面显示"无法连接本地服务"**
+`serve` 没启动，或端口不是 8765。看终端输出里的 `api` 那一行。
+
+**打开是 404 或空白**
+`apps/web/dist` 不存在。在 `apps/web` 里 `npm run build` 后重启 `serve`。开发时用 `scripts/dev.sh`。
+
+**数字一直不变**
+总览不自动刷新（避免数据库被无意义轮询），点右上角"刷新"。扫描记录页对进行中的任务会自动轮询。
+
+**扫描卡在"进行中"**
+服务进程被强杀过。下次启动 `serve`（或任何 CLI 命令）时，遗留的运行会被标记为
+`failed` 并写明 `interrupted: ...`。这是有意设计——不留永远转圈的记录。
+判定依据是记录里的 `worker_pid`：**只有拥有它的进程确实不在了才会标失败**，另一个仍在工作的
+进程不会被误判。
+
+**能不能用手机/另一台电脑访问**
+技术上绑定 `0.0.0.0` 可以，但**没有认证**。这意味着同网段任何人都能读你的项目路径和扫描
+记录，也能触发删除。本项目不支持这种用法。

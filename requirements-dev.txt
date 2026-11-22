@@ -1,0 +1,91 @@
+# ---------------------------------------------------------------------------
+# CryptaLoom pinned Python toolchain (see ADR-0003).
+#
+# CI and scripts/bootstrap install exactly this file, then install the project
+# itself with:
+#     python -m pip install -e . --no-deps
+# so that a checkout resolves to identical versions on Windows and Linux.
+#
+# Because of `--no-deps`, this file must contain the COMPLETE closure: the
+# runtime dependencies (fastapi, uvicorn, httpx2 and everything they pull in)
+# are pinned here too. Anything missing here is missing in CI - and the failure
+# shows up as a mypy "import-not-found" rather than an install error.
+#
+# Regenerate after changing [project.dependencies] or the dev dependency group:
+#     python -m venv /tmp/lockenv
+#     /tmp/lockenv/bin/python -m pip install -r requirements-dev.txt
+#     /tmp/lockenv/bin/python -m pip install <new pins>
+#     /tmp/lockenv/bin/python -m pip freeze --exclude-editable
+# and replace the pins below (keeping this header).
+#
+# Generated on: Windows 11 x64, CPython 3.13.4
+# Every entry publishes wheels for Windows x64 and Linux x64.
+# Lines using a dash or underscore come from PyPI metadata normalisation
+# (pip freeze preserves the project's own spelling); both forms are valid.
+# ---------------------------------------------------------------------------
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+ast_serialize==0.13.1
+attrs==26.1.0
+boolean.py==5.0
+CacheControl==0.15.0
+certifi==2026.10.23
+charset-normalizer==3.5.2
+click==8.5.1
+colorama==0.4.6
+coverage==7.17.3
+cyclonedx-python-lib==11.12.0
+defusedxml==0.7.1
+fastapi==0.165.0
+filelock==4.2.12
+h11==0.16.0
+httpcore2==2.16.2
+httpx2==2.16.2
+idna==3.20
+iniconfig==2.3.1
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+librt==0.17.0
+license-expression==30.4.4
+markdown-it-py==4.3.0
+mdurl==0.1.2
+msgpack==1.2.4
+mypy==2.4.1
+mypy_extensions==1.2.0
+opentelemetry-api==1.45.2
+packageurl-python==0.17.6
+packaging==26.3
+pathspec==1.1.1
+pip-requirements-parser==32.0.1
+pip_api==0.0.35
+pip_audit==2.10.1
+platformdirs==4.14.7
+pluggy==1.7.0
+py-serializable==2.2.0
+pydantic==2.14.4
+pydantic_core==2.50.5
+Pygments==2.21.0
+pyparsing==3.3.3
+pytest==9.2.0
+pytest-cov==7.1.0
+PyYAML==6.0.3
+referencing==0.37.0
+requests==2.34.2
+rich==15.0.0
+rpds-py==2026.9.1
+ruff==0.17.6
+setuptools==84.2.1
+sortedcontainers==2.4.0
+starlette==1.10.0
+tomli==2.5.0
+tomli_w==1.2.0
+tree-sitter==0.26.1
+tree-sitter-c==0.24.2
+tree-sitter-cpp==0.23.4
+truststore==0.10.5
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+urllib3==2.8.0
+uvicorn==0.54.0
+wheel==0.48.0

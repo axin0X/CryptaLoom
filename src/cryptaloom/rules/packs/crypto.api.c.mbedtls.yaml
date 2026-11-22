@@ -1,0 +1,225 @@
+rule_pack_id: crypto.api.c.mbedtls
+rule_pack_version: 1.0.0
+description: Mbed TLS 3.x/4.x API 识别，覆盖摘要、AEAD、ECDSA、TLS 配置与随机源
+min_engine_version: 0.3.0
+
+# 符号依据 Mbed TLS 公开头文件 include/mbedtls/{sha256,sha512,gcm,ecdsa,ssl,ctr_drbg}.h。
+# Mbed TLS 4.x 将算法实现迁移到 TF-PSA-Crypto，但兼容层仍保留这些 mbedtls_* 名称。
+# C++ 项目通过 registry 的 C→C++ 规则继承自动适用本包。
+rules:
+  - rule_id: crypto.api.c.mbedtls.sha256
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: mbedtls
+    symbols:
+      - mbedtls_sha256_starts
+      - mbedtls_sha256_update
+      - mbedtls_sha256_finish
+      - mbedtls_sha256_ret
+    match_kind: call
+    semantic:
+      algorithm: sha256
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SHA-256 接口；未判断输入是否包含敏感数据，也未判断摘要是否用于签名或完整性校验。
+    references:
+      - identifier: Mbed TLS sha256.h
+        title: Mbed TLS API - SHA-256
+        url: https://mbed-tls.readthedocs.io/en/latest/kb/cryptography/sha256/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/mbedtls_positive.c
+      negative:
+        - tests/fixtures/detection/c/mbedtls_negative.c
+      boundary:
+        - tests/fixtures/detection/c/mbedtls_boundary.c
+
+  - rule_id: crypto.api.c.mbedtls.sha512
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: mbedtls
+    symbols:
+      - mbedtls_sha512_starts
+      - mbedtls_sha512_update
+      - mbedtls_sha512_finish
+      - mbedtls_sha512_ret
+    match_kind: call
+    semantic:
+      algorithm: sha512
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SHA-512 接口；未提取输出长度或截断方式。
+    references:
+      - identifier: Mbed TLS sha512.h
+        title: Mbed TLS API - SHA-512
+        url: https://mbed-tls.readthedocs.io/en/latest/kb/cryptography/sha512/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/mbedtls_positive.c
+      negative:
+        - tests/fixtures/detection/c/mbedtls_negative.c
+      boundary:
+        - tests/fixtures/detection/c/mbedtls_boundary.c
+
+  - rule_id: crypto.api.c.mbedtls.aes_gcm_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: mbedtls
+    symbols:
+      - mbedtls_gcm_encrypt
+    match_kind: call
+    semantic:
+      algorithm: aes
+      usage: aead
+      operation: encrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 AES-GCM 加密；未判断 nonce 是否唯一、AAD 是否覆盖协议上下文。
+    references:
+      - identifier: Mbed TLS gcm.h
+        title: Mbed TLS API - AES-GCM
+        url: https://mbed-tls.readthedocs.io/en/latest/kb/cryptography/aes-gcm/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/mbedtls_positive.c
+      negative:
+        - tests/fixtures/detection/c/mbedtls_negative.c
+      boundary:
+        - tests/fixtures/detection/c/mbedtls_boundary.c
+
+  - rule_id: crypto.api.c.mbedtls.aes_gcm_decrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: mbedtls
+    symbols:
+      - mbedtls_gcm_decrypt
+    match_kind: call
+    semantic:
+      algorithm: aes
+      usage: aead
+      operation: decrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 AES-GCM 解密；未判断认证标签校验失败时的处理路径。
+    references:
+      - identifier: Mbed TLS gcm.h
+        title: Mbed TLS API - AES-GCM
+        url: https://mbed-tls.readthedocs.io/en/latest/kb/cryptography/aes-gcm/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/mbedtls_positive.c
+      negative:
+        - tests/fixtures/detection/c/mbedtls_negative.c
+      boundary:
+        - tests/fixtures/detection/c/mbedtls_boundary.c
+
+  - rule_id: crypto.api.c.mbedtls.ecdsa_sign
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: mbedtls
+    symbols:
+      - mbedtls_ecdsa_sign
+      - mbedtls_ecdsa_sign_det_ext
+      - mbedtls_ecdsa_write_signature
+      - mbedtls_ecdsa_write_signature_det
+    match_kind: call
+    semantic:
+      algorithm: ec
+      usage: digital_signature
+      operation: sign
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 ECDSA 签名接口；未判断曲线、摘要算法或随机源质量。
+    references:
+      - identifier: Mbed TLS ecdsa.h
+        title: Mbed TLS API - ECDSA
+        url: https://mbed-tls.readthedocs.io/en/latest/kb/cryptography/ecdsa/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/mbedtls_positive.c
+      negative:
+        - tests/fixtures/detection/c/mbedtls_negative.c
+      boundary:
+        - tests/fixtures/detection/c/mbedtls_boundary.c
+
+  - rule_id: crypto.api.c.mbedtls.tls_config
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: mbedtls
+    symbols:
+      - mbedtls_ssl_config_defaults
+      - mbedtls_ssl_conf_min_tls_version
+      - mbedtls_ssl_conf_max_tls_version
+      - mbedtls_ssl_setup
+    match_kind: call
+    semantic:
+      algorithm: not_applicable
+      usage: protocol
+      operation: tls_configuration
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认配置了 TLS 上下文；未从常量参数判断最低/最高协议版本，也未判断证书校验回调是否启用。
+    references:
+      - identifier: Mbed TLS ssl.h
+        title: Mbed TLS API - SSL/TLS
+        url: https://mbed-tls.readthedocs.io/en/latest/kb/how-to/use-tls/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/mbedtls_positive.c
+      negative:
+        - tests/fixtures/detection/c/mbedtls_negative.c
+      boundary:
+        - tests/fixtures/detection/c/mbedtls_boundary.c
+
+  - rule_id: crypto.api.c.mbedtls.ctr_drbg
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: mbedtls
+    symbols:
+      - mbedtls_ctr_drbg_random
+      - mbedtls_ctr_drbg_seed
+    match_kind: call
+    semantic:
+      algorithm: not_applicable
+      usage: random
+      operation: random_bytes
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 CTR-DRBG；未证明熵源已正确注入，也未判断输出是否用于密钥材料。
+    references:
+      - identifier: Mbed TLS ctr_drbg.h
+        title: Mbed TLS API - CTR-DRBG
+        url: https://mbed-tls.readthedocs.io/en/latest/kb/cryptography/random/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/mbedtls_positive.c
+      negative:
+        - tests/fixtures/detection/c/mbedtls_negative.c
+      boundary:
+        - tests/fixtures/detection/c/mbedtls_boundary.c

@@ -1,0 +1,104 @@
+name: Rule change
+description: Propose a new detection rule, rule-pack version change, or rule removal
+title: '[rules] '
+labels: ['rules', 'needs-triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read `docs/rules-update-process.md` and `docs/rules-authoring.md` before filing.
+        Do not paste private keys, production certificates, customer source code, or
+        unredacted scan output. Use synthetic fixtures to demonstrate behaviour.
+
+  - type: dropdown
+    id: change_type
+    attributes:
+      label: Change type
+      options:
+        - New detection rule
+        - Modify an existing rule
+        - Remove or deprecate a rule
+        - Rule pack version / metadata change
+        - External rule pack integration
+    validations:
+      required: true
+
+  - type: input
+    id: rule_ids
+    attributes:
+      label: Rule / pack IDs
+      description: Existing or proposed rule ids and pack id, e.g. `cryptaloom.pqc` / `pqc.rsa.keygen.v1`.
+      placeholder: 'cryptaloom.pqc / pqc.rsa.keygen.v1'
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: Proposed versions
+      description: Engine version, pack version, rule version and min_engine_version.
+      placeholder: 'engine 1.0.0 / pack 1.2.0 / rule 1.1.0 / min_engine 1.0.0'
+    validations:
+      required: true
+
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Rationale and sources
+      description: What gap does this close? Cite verifiable sources (standards, upstream docs, CVEs). Do not claim authority you cannot verify.
+      placeholder: |
+        Gap:
+        Sources:
+        Expected effect on false positives / negatives:
+    validations:
+      required: true
+
+  - type: textarea
+    id: matching
+    attributes:
+      label: Matching contract
+      description: Symbols / imports / calls / metadata, usage constraints, exclusions, evidence type, scope, confidence and status. Explain why unknown or ambiguous cases stay unknown.
+    validations:
+      required: true
+
+  - type: textarea
+    id: examples
+    attributes:
+      label: Positive, negative and boundary examples
+      description: Minimal synthetic snippets. A rule without a negative example will not be accepted.
+      placeholder: |
+        Positive:
+        Negative:
+        Boundary / unknown:
+    validations:
+      required: true
+
+  - type: textarea
+    id: fixtures
+    attributes:
+      label: Fixtures and tests
+      description: Fixture paths and test names to add or update (unit, integration, cross-platform).
+    validations:
+      required: true
+
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact and rollout
+      description: Effect on existing scans, reports, SARIF, rule-pack consumers, database and docs. Include rollback steps.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: gates
+    attributes:
+      label: Quality gates
+      options:
+        - label: The rule has positive, negative and (where relevant) boundary fixtures.
+          required: true
+        - label: IDs are unique and the pack declares version, min_engine_version and sources.
+          required: true
+        - label: The change does not describe a finding as a vulnerability, compliance proof or completed migration.
+          required: true
+        - label: I will run `pytest tests/unit/test_rule_plugins.py tests/unit/test_rule_quality.py` and the full check script.
+          required: true

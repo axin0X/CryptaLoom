@@ -1,0 +1,106 @@
+name: CryptaLoom scan
+description: Scan a repository for cryptographic API usage and export SARIF, JSON and HTML artifacts without uploading source code.
+author: CryptaLoom
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  path:
+    description: Repository or directory to scan.
+    required: false
+    default: .
+  output-dir:
+    description: Directory that receives cryptaloom.sarif, cryptaloom-report.json and cryptaloom-report.html.
+    required: false
+    default: cryptaloom-artifacts
+  data-dir:
+    description: Temporary CryptaLoom data directory. Keep it outside the repository; defaults to runner temp.
+    required: false
+    default: ""
+  name:
+    description: Optional project display name. Defaults to the directory name.
+    required: false
+    default: ""
+  python-version:
+    description: Python version used to install and run CryptaLoom.
+    required: false
+    default: "3.13"
+  upload-artifact:
+    description: Upload the three report files as a workflow artifact.
+    required: false
+    default: "true"
+  fail-on-scan-failure:
+    description: Fail the step when the scan status is failed or cancelled.
+    required: false
+    default: "true"
+
+outputs:
+  project-id:
+    description: CryptaLoom project identifier.
+    value: ${{ steps.scan.outputs.project-id }}
+  scan-id:
+    description: CryptaLoom scan identifier.
+    value: ${{ steps.scan.outputs.scan-id }}
+  scan-status:
+    description: Terminal scan status (completed, partial, failed or cancelled).
+    value: ${{ steps.scan.outputs.scan-status }}
+  sarif-path:
+    description: Path to the SARIF 2.1.0 report.
+    value: ${{ steps.scan.outputs.sarif-path }}
+  json-path:
+    description: Path to the full JSON report.
+    value: ${{ steps.scan.outputs.json-path }}
+  html-path:
+    description: Path to the standalone HTML report.
+    value: ${{ steps.scan.outputs.html-path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+        cache: pip
+
+    - name: Install CryptaLoom
+      shell: bash
+      run: |
+        python -m pip install --disable-pip-version-check "$GITHUB_ACTION_PATH"
+
+    - name: Scan and export reports
+      id: scan
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_OUTPUT_DIR: ${{ inputs.output-dir }}
+        INPUT_DATA_DIR: ${{ inputs.data-dir }}
+        INPUT_NAME: ${{ inputs.name }}
+        INPUT_FAIL_ON_SCAN_FAILURE: ${{ inputs.fail-on-scan-failure }}
+      run: |
+        extra=()
+        if [ "$INPUT_FAIL_ON_SCAN_FAILURE" = "true" ]; then
+          extra+=(--fail-on-scan-failure)
+        fi
+        if [ -n "$INPUT_NAME" ]; then
+          extra+=(--name "$INPUT_NAME")
+        fi
+        data_dir="$INPUT_DATA_DIR"
+        if [ -z "$data_dir" ]; then
+          data_dir="${RUNNER_TEMP}/cryptaloom-data"
+        fi
+        python "$GITHUB_ACTION_PATH/scripts/ci_scan.py" \
+          --path "$INPUT_PATH" \
+          --output-dir "$INPUT_OUTPUT_DIR" \
+          --data-dir "$data_dir" \
+          "${extra[@]}"
+
+    - name: Upload reports
+      if: ${{ inputs.upload-artifact == 'true' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: cryptaloom-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ inputs.output-dir }}
+        if-no-files-found: error
+        retention-days: 14

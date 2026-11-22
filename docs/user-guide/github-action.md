@@ -1,0 +1,107 @@
+# GitHub Action
+
+CryptaLoom 提供一个 composite Action：在 runner 上安装当前 Action 仓库的 Python 包、扫描目标仓库，并输出 SARIF 2.1.0、完整 JSON 和自包含 HTML 三份报告。**默认不上传被扫描源码，只上传报告 artifact。** Action 名称、描述、输入/输出名与 artifact 目录均使用 CryptaLoom 拼写。
+
+## 1. 最小工作流
+
+```yaml
+name: CryptaLoom
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: axin0X/CryptaLoom@v1.1.0
+        with:
+          path: .
+          output-dir: cryptaloom-artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cryptaloom-reports
+          path: cryptaloom-artifacts/
+```
+
+> 仓库已发布 `v1.1.0` tag/Release；示例固定到 `@v1.1.0`。生产工作流建议进一步固定到 commit SHA，避免 tag 漂移；`@main` 仅用于开发测试。
+
+`action.yml` 还提供这些输入：
+
+| 输入 | 默认 | 说明 |
+|---|---|---|
+| `path` | `.` | 扫描根目录；`project add` 会记录该目录 |
+| `output-dir` | `cryptaloom-artifacts` | 三份报告的输出目录 |
+| `data-dir` | runner 临时目录 | SQLite 与备份位置；不要放在被扫描仓库内 |
+| `name` | 目录名 | 项目显示名 |
+| `python-version` | `3.13` | runner 上安装的 Python |
+| `upload-artifact` | `true` | 是否上传三份报告 |
+| `fail-on-scan-failure` | `true` | 扫描状态为 `failed`/`cancelled` 时让步骤失败 |
+
+输出：`project-id`、`scan-id`、`scan-status`、`sarif-path`、`json-path`、`html-path`。
+
+## 2. SARIF 与代码扫描
+
+SARIF 文件可直接交给 GitHub Code Scanning：
+
+```yaml
+permissions:
+  contents: read
+  security-events: write
+
+steps:
+  - uses: actions/checkout@v4
+  - uses: axin0X/CryptaLoom@v1.1.0
+    id: cryptaloom
+    with:
+      output-dir: cryptaloom-artifacts
+  - uses: github/codeql-action/upload-sarif@v3
+    with:
+      sarif_file: cryptaloom-artifacts/cryptaloom.sarif
+```
+
+每条 SARIF 结果的 `level` 固定为 `note`，消息中明确写明“静态识别，不代表运行时执行、风险或合规”。不要把这些 note 改成 error 来制造并不存在的安全结论。
+
+SARIF 的关键字段：
+
+- `tool.driver.rules` 来自 finding 的 `rule_id`；
+- `locations.physicalLocation.artifactLocation.uri` 使用仓库相对路径；
+- `partialFingerprints["cryptaloomFinding/v1"]` 用于稳定去重；
+- `properties` 保留 finding/scan/algorithm/status/evidence 等追溯字段；
+- `invocations.executionSuccessful` 反映扫描是否完整；
+- run 级 `properties.limitations` 和 `coverage` 说明静态分析与截断边界。
+
+## 3. 扫描状态与退出码
+
+| 扫描状态 | 含义 | Action 行为 |
+|---|---|---|
+| `completed` | 遍历与解析完成 | 默认继续 |
+| `partial` | 有跳过/截断/解析失败 | 默认继续，但报告保留原因 |
+| `failed` | 编排失败 | `fail-on-scan-failure=true`（默认）时失败 |
+| `cancelled` | 协作取消 | 同上 |
+
+`partial` 不阻止 CI，因为仓库中的生成代码、故意语法错误 fixture 或超大文件都可能造成不完整覆盖；把 partial 当成 completed 才会误导。需要严格门禁时，在后续步骤读取 `steps.cryptaloom.outputs.scan-status` 并显式判断。
+
+## 4. 安全与隐私默认值
+
+- Action 只上传 `output-dir`，不会上传源码树。
+- `data-dir` 应放在 `runner.temp`，避免 SQLite 和备份进入 artifact。
+- 运行时无遥测，所有报告在本机/runner 生成。
+- Action 安装的是当前 Action 仓库版本；生产工作流应固定 tag 或 SHA，不用 `@main`。
+- 报告可能包含仓库相对路径、符号名和参数值（已脱敏敏感字面量）。不要把这些报告发布到公开 artifact，除非仓库本身允许。
+
+## 5. 本地等价命令
+
+Action 的扫描逻辑由 `scripts/ci_scan.py` 实现，可在本机复现：
+
+```powershell
+python scripts/ci_scan.py --path . --output-dir out --data-dir .\cc-data
+```
+
+```bash
+python scripts/ci_scan.py --path . --output-dir out --data-dir ./cc-data
+```
+
+它接受扫描退出码 0 和 3；只有传入 `--fail-on-scan-failure` 时，`failed`/`cancelled` 才以非零退出。CI 的 `distribution` job 会真实执行该 helper 并校验三份工件。

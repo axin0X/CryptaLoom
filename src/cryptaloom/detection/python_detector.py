@@ -1,0 +1,836 @@
+"""Python detector: ``ast`` based call matching with limited local tracking.
+
+Why ``ast`` and not a regex or ``tokenize`` alone: a call node knows that it is
+a call. ``# hashlib.md5(...)`` is a comment, ``"hashlib.md5"`` is a string
+literal and ``def md5(...)`` is a definition - none of them produce an
+``ast.Call``, so none of them can be reported as an API call.
+
+v0.3 adds two provenance-preserving capabilities:
+
+* import/namespace resolution still maps aliases to qualified symbols;
+* a local variable assigned by a known key factory is tracked within one
+  function scope. ``private_key = rsa.generate_private_key(...)`` followed by
+  ``private_key.sign(...)`` becomes a precise RSA signing call with C3 evidence
+  (``AST_CALL`` + ``DATA_FLOW``). If the variable is reassigned from anything
+  else, the binding is invalidated instead of guessing.
+
+The detector never infers a type from a variable name, an annotation, a
+function parameter or a bare method name. Unknown receivers remain unknown.
+
+Fallback: when the file does not parse, ``tokenize`` produces identifier-only
+hits. They are marked ``degraded`` and pinned to C0 by the engine.
+"""
+
+from __future__ import annotations
+
+import ast
+import io
+import tokenize
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+
+from cryptaloom.core.enums import ArgumentKind
+from cryptaloom.core.models import RuleDefinition
+from cryptaloom.detection.models import CallArgument, FileResult, Hit
+
+#: Excerpts are stored as a digest, but the caller still needs a bounded string
+#: to hash. One line, capped, never the whole file.
+MAX_EXCERPT_CHARS = 200
+MAX_ARGUMENT_CHARS = 160
+
+#: Only constructors whose return type is certain are promoted to a pseudo
+#: symbol. A function parameter or an arbitrary factory never enters this map.
+_FACTORY_TARGETS: dict[str, str] = {
+    "cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key": (
+        "crypto.rsa.private_key"
+    ),
+    "cryptography.hazmat.primitives.asymmetric.ec.generate_private_key": ("crypto.ec.private_key"),
+}
+
+
+class _ImportTable:
+    """Maps local aliases to fully qualified names."""
+
+    def __init__(self) -> None:
+        self._targets: dict[str, str] = {}
+        self._ambiguous: set[str] = set()
+
+    def bind(self, alias: str, target: str) -> None:
+        if alias in self._ambiguous:
+            return
+        existing = self._targets.get(alias)
+        if existing is not None and existing != target:
+            # Two different imports under one name: stop guessing for this alias.
+            self._ambiguous.add(alias)
+            del self._targets[alias]
+            return
+        self._targets[alias] = target
+
+    def resolve(self, name: str) -> str | None:
+        if name in self._ambiguous:
+            return None
+        return self._targets.get(name, name)
+
+
+@dataclass(frozen=True, slots=True)
+class _Binding:
+    target: str
+    arguments: tuple[CallArgument, ...] = ()
+    #: Innermost function range that owns the assignment. ``(0, 0)`` means the
+    #: binding lives at module scope and is only valid where no local name
+    #: shadows it.
+    scope_start: int = 0
+    scope_end: int = 0
+
+    def contains(self, line: int) -> bool:
+        if self.scope_start == 0:
+            return True
+        return self.scope_start <= line <= self.scope_end
+
+
+class _BindingTable:
+    """Local assignments to proven crypto objects, scoped by line.
+
+    The table keeps one entry per assignment scope instead of a single global
+    slot. A factory binding in ``function_a`` must not turn a same-named
+    parameter in ``function_b`` into a proven key; the old global table did
+    exactly that.
+    """
+
+    def __init__(self) -> None:
+        self._bindings: dict[str, list[_Binding]] = {}
+
+    def bind(self, name: str, binding: _Binding) -> None:
+        entries = self._bindings.setdefault(name, [])
+        for existing in entries:
+            if (
+                existing.target == binding.target
+                and existing.arguments == binding.arguments
+                and existing.scope_start == binding.scope_start
+                and existing.scope_end == binding.scope_end
+            ):
+                return
+        entries.append(binding)
+
+    def _narrowest(self, name: str, line: int) -> list[_Binding]:
+        entries = [binding for binding in self._bindings.get(name, ()) if binding.contains(line)]
+        if not entries:
+            return []
+        deepest = max(binding.scope_start for binding in entries)
+        return [binding for binding in entries if binding.scope_start == deepest]
+
+    def resolve(self, name: str, line: int, shadows: frozenset[str]) -> str | None:
+        entries = self._narrowest(name, line)
+        if not entries:
+            return None
+        if len({binding.target for binding in entries}) > 1:
+            return None
+        binding = entries[0]
+        if binding.scope_start == 0 and name in shadows:
+            # A module-level factory binding does not survive a local
+            # re-definition or parameter of the same name.
+            return None
+        return binding.target
+
+    def context(self, name: str, line: int, shadows: frozenset[str]) -> tuple[CallArgument, ...]:
+        entries = self._narrowest(name, line)
+        if not entries or len({binding.target for binding in entries}) > 1:
+            return ()
+        binding = entries[0]
+        if binding.scope_start == 0 and name in shadows:
+            return ()
+        return binding.arguments
+
+
+@dataclass(frozen=True, slots=True)
+class _NameScope:
+    start: int
+    end: int
+    names: frozenset[str]
+
+    def contains(self, line: int) -> bool:
+        return self.start <= line <= self.end
+
+    @property
+    def span(self) -> int:
+        return self.end - self.start
+
+
+class _ShadowModel:
+    """Which names are locally bound at a given source line.
+
+    Only names that shadow an import matter here: a function parameter,
+    a local assignment, a nested ``def``/``class`` or a comprehension target
+    with the same name as an imported module or function. The model is
+    intentionally line-based: no control-flow or type inference is attempted.
+    """
+
+    def __init__(
+        self, module_bindings: tuple[tuple[str, int], ...], scopes: tuple[_NameScope, ...]
+    ) -> None:
+        self._module = module_bindings
+        self._scopes = scopes
+        self._cache: dict[int, frozenset[str]] = {}
+
+    def at(self, line: int) -> frozenset[str]:
+        cached = self._cache.get(line)
+        if cached is not None:
+            return cached
+        best: _NameScope | None = None
+        containing: list[_NameScope] = []
+        for scope in self._scopes:
+            if not scope.contains(line):
+                continue
+            containing.append(scope)
+            if best is None or scope.span < best.span:
+                best = scope
+        if best is None:
+            # Module bindings take effect when the statement executes, so a
+            # call above the rebinding still sees the imported name.
+            result = frozenset(name for name, start in self._module if start <= line)
+        else:
+            # Inside a nested scope, a name bound in any enclosing scope also
+            # hides the import. Module bindings are included because the
+            # function may run after the rebinding; this is deliberately
+            # conservative (it can only suppress, never invent, a hit).
+            names = {name for scope in containing for name in scope.names}
+            names.update(name for name, _ in self._module)
+            result = frozenset(names)
+        self._cache[line] = result
+        return result
+
+    def scope_at(self, line: int) -> tuple[int, int]:
+        best: _NameScope | None = None
+        for scope in self._scopes:
+            if not scope.contains(line):
+                continue
+            if best is None or scope.span < best.span:
+                best = scope
+        return (0, 0) if best is None else (best.start, best.end)
+
+
+def _target_names(target: ast.expr, out: set[str]) -> None:
+    if isinstance(target, ast.Name):
+        out.add(target.id)
+    elif isinstance(target, (ast.Tuple, ast.List)):
+        for item in target.elts:
+            _target_names(item, out)
+    elif isinstance(target, ast.Starred):
+        _target_names(target.value, out)
+
+
+def _pattern_names(pattern: ast.pattern, out: set[str]) -> None:
+    if isinstance(pattern, ast.MatchAs):
+        if pattern.name:
+            out.add(pattern.name)
+        if pattern.pattern is not None:
+            _pattern_names(pattern.pattern, out)
+    elif isinstance(pattern, ast.MatchStar):
+        if pattern.name:
+            out.add(pattern.name)
+    elif isinstance(pattern, ast.MatchMapping):
+        if pattern.rest:
+            out.add(pattern.rest)
+        for item in pattern.patterns:
+            _pattern_names(item, out)
+    elif isinstance(pattern, ast.MatchSequence):
+        for item in pattern.patterns:
+            _pattern_names(item, out)
+    elif isinstance(pattern, ast.MatchClass):
+        for item in (*pattern.patterns, *pattern.kwd_patterns):
+            _pattern_names(item, out)
+    elif isinstance(pattern, ast.MatchOr):
+        for item in pattern.patterns:
+            _pattern_names(item, out)
+
+
+def _walrus_names(node: ast.AST, out: set[str]) -> None:
+    for child in ast.iter_child_nodes(node):
+        if isinstance(
+            child,
+            (ast.Lambda, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp),
+        ):
+            # Their own targets are not bindings of the enclosing scope.
+            continue
+        if isinstance(child, ast.NamedExpr):
+            _target_names(child.target, out)
+        _walrus_names(child, out)
+
+
+def _statement_names(statements: Sequence[ast.stmt]) -> frozenset[str]:
+    """Names bound by statements in one scope, without entering nested scopes."""
+    names: set[str] = set()
+
+    def statement(node: ast.stmt) -> None:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            names.add(node.name)
+            return
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                _target_names(target, names)
+            _walrus_names(node.value, names)
+            return
+        if isinstance(node, ast.AnnAssign):
+            _target_names(node.target, names)
+            if node.value is not None:
+                _walrus_names(node.value, names)
+            return
+        if isinstance(node, ast.AugAssign):
+            _target_names(node.target, names)
+            _walrus_names(node.value, names)
+            return
+        if isinstance(node, (ast.For, ast.AsyncFor)):
+            _target_names(node.target, names)
+            _walrus_names(node.iter, names)
+            for child in (*node.body, *node.orelse):
+                statement(child)
+            return
+        if isinstance(node, (ast.With, ast.AsyncWith)):
+            for with_item in node.items:
+                if with_item.optional_vars is not None:
+                    _target_names(with_item.optional_vars, names)
+                _walrus_names(with_item.context_expr, names)
+            for child in node.body:
+                statement(child)
+            return
+        if isinstance(node, (ast.Try, ast.TryStar)):
+            for child in node.body:
+                statement(child)
+            for handler in node.handlers:
+                if handler.name:
+                    names.add(handler.name)
+                for child in handler.body:
+                    statement(child)
+                if handler.type is not None:
+                    _walrus_names(handler.type, names)
+            for child in (*node.orelse, *node.finalbody):
+                statement(child)
+            return
+        if isinstance(node, (ast.If, ast.While)):
+            _walrus_names(node.test, names)
+            for child in (*node.body, *node.orelse):
+                statement(child)
+            return
+        if isinstance(node, ast.Match):
+            _walrus_names(node.subject, names)
+            for case in node.cases:
+                _pattern_names(case.pattern, names)
+                if case.guard is not None:
+                    _walrus_names(case.guard, names)
+                for item in case.body:
+                    statement(item)
+            return
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            return
+        _walrus_names(node, names)
+
+    for node in statements:
+        statement(node)
+    return frozenset(names)
+
+
+def _parameter_names(arguments: ast.arguments) -> frozenset[str]:
+    names = {
+        argument.arg
+        for argument in (
+            *arguments.posonlyargs,
+            *arguments.args,
+            *arguments.kwonlyargs,
+        )
+    }
+    if arguments.vararg is not None:
+        names.add(arguments.vararg.arg)
+    if arguments.kwarg is not None:
+        names.add(arguments.kwarg.arg)
+    return frozenset(names)
+
+
+def _module_bindings(statements: Sequence[ast.stmt]) -> tuple[tuple[str, int], ...]:
+    """Module-level names paired with the first line that may bind them.
+
+    A module binding is visible only after its statement runs, unlike a
+    function-local name which the compiler binds for the whole body. Keeping
+    the line avoids suppressing a genuine call that appears *above* a later
+    reassignment (``hashlib.md5(...)`` followed by ``hashlib = object()``).
+    """
+    found: dict[str, int] = {}
+
+    def add(names: Iterable[str], line: int) -> None:
+        for name in names:
+            found.setdefault(name, line)
+
+    def visit(node: ast.stmt) -> None:
+        line = getattr(node, "lineno", 1)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            add((node.name,), line)
+            return
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                names: set[str] = set()
+                _target_names(target, names)
+                add(names, line)
+            walrus: set[str] = set()
+            _walrus_names(node.value, walrus)
+            add(walrus, line)
+            return
+        if isinstance(node, ast.AnnAssign):
+            names = set()
+            _target_names(node.target, names)
+            add(names, line)
+            if node.value is not None:
+                walrus = set()
+                _walrus_names(node.value, walrus)
+                add(walrus, line)
+            return
+        if isinstance(node, ast.AugAssign):
+            names = set()
+            _target_names(node.target, names)
+            add(names, line)
+            return
+        if isinstance(node, (ast.For, ast.AsyncFor)):
+            names = set()
+            _target_names(node.target, names)
+            add(names, line)
+            for child in (*node.body, *node.orelse):
+                visit(child)
+            return
+        if isinstance(node, (ast.With, ast.AsyncWith)):
+            names = set()
+            for with_item in node.items:
+                if with_item.optional_vars is not None:
+                    _target_names(with_item.optional_vars, names)
+            add(names, line)
+            for child in node.body:
+                visit(child)
+            return
+        if isinstance(node, (ast.Try, ast.TryStar)):
+            for handler in node.handlers:
+                if handler.name:
+                    add((handler.name,), line)
+                for child in handler.body:
+                    visit(child)
+            for child in (*node.body, *node.orelse, *node.finalbody):
+                visit(child)
+            return
+        if isinstance(node, (ast.If, ast.While)):
+            walrus = set()
+            _walrus_names(node.test, walrus)
+            add(walrus, line)
+            for child in (*node.body, *node.orelse):
+                visit(child)
+            return
+        if isinstance(node, ast.Match):
+            for case in node.cases:
+                names = set()
+                _pattern_names(case.pattern, names)
+                add(names, line)
+                for child in case.body:
+                    visit(child)
+            return
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            return
+        names = set()
+        _walrus_names(node, names)
+        add(names, line)
+
+    for node in statements:
+        visit(node)
+    return tuple(found.items())
+
+
+def _collect_shadow_model(tree: ast.AST) -> _ShadowModel:
+    scopes: list[_NameScope] = []
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            function_names = _parameter_names(node.args) | _statement_names(node.body)
+            end = node.end_lineno or node.lineno
+            scopes.append(_NameScope(node.lineno, end, function_names))
+        elif isinstance(node, ast.Lambda):
+            lambda_names: set[str] = set(_parameter_names(node.args))
+            _walrus_names(node.body, lambda_names)
+            end = node.end_lineno or node.lineno
+            scopes.append(_NameScope(node.lineno, end, frozenset(lambda_names)))
+        elif isinstance(node, ast.ClassDef):
+            class_names = _statement_names(node.body)
+            end = node.end_lineno or node.lineno
+            scopes.append(_NameScope(node.lineno, end, class_names))
+        elif isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+            comprehension_names: set[str] = set()
+            for generator in node.generators:
+                _target_names(generator.target, comprehension_names)
+            end = node.end_lineno or node.lineno
+            scopes.append(_NameScope(node.lineno, end, frozenset(comprehension_names)))
+    module = _module_bindings(tree.body) if isinstance(tree, ast.Module) else ()
+    return _ShadowModel(module, tuple(scopes))
+
+
+def _collect_scope_spans(tree: ast.AST) -> tuple[tuple[int, int, str], ...]:
+    """Return ``(start, end, dotted name)`` for every function and class.
+
+    A call is attributed to the innermost span containing its line. This gives
+    the asset inventory a line-shift-stable identity without inventing type
+    information from variable names.
+    """
+    spans: list[tuple[int, int, str]] = []
+
+    def visit(node: ast.AST, prefix: str) -> None:
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                name = f"{prefix}.{child.name}" if prefix else child.name
+                spans.append(
+                    (child.lineno, getattr(child, "end_lineno", None) or child.lineno, name)
+                )
+                visit(child, name)
+            else:
+                visit(child, prefix)
+
+    visit(tree, "")
+    return tuple(spans)
+
+
+def _scope_at(spans: tuple[tuple[int, int, str], ...], line: int) -> str | None:
+    containing = [span for span in spans if span[0] <= line <= span[1]]
+    if not containing:
+        return None
+    # The shortest span is the innermost function/class: Class.method, not Class.
+    return min(containing, key=lambda span: span[1] - span[0])[2]
+
+
+def _collect_imports(tree: ast.AST) -> _ImportTable:
+    table = _ImportTable()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.asname:
+                    table.bind(alias.asname, alias.name)
+                else:
+                    root = alias.name.split(".", 1)[0]
+                    table.bind(root, root)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level or node.module is None:
+                continue
+            for alias in node.names:
+                if alias.name == "*":
+                    continue
+                local = alias.asname or alias.name
+                table.bind(local, f"{node.module}.{alias.name}")
+    return table
+
+
+def _qualify(
+    node: ast.expr,
+    table: _ImportTable,
+    bindings: _BindingTable | None = None,
+    shadows: frozenset[str] = frozenset(),
+    line: int | None = None,
+) -> str | None:
+    """Return the dotted name for an expression, or ``None`` if not static."""
+    parts: list[str] = []
+    current: ast.expr = node
+    while isinstance(current, ast.Attribute):
+        parts.append(current.attr)
+        current = current.value
+    if not isinstance(current, ast.Name):
+        return None
+    name = current.id
+    position = line if line is not None else getattr(node, "lineno", 1)
+    bound = bindings.resolve(name, position, shadows) if bindings is not None else None
+    if bound is None and name in shadows:
+        return None
+    parts.append(bound if bound is not None else (table.resolve(name) or name))
+    return ".".join(reversed(parts))
+
+
+def _literal_value(node: ast.expr) -> tuple[bool, str | int | float | bool | None]:
+    try:
+        value = ast.literal_eval(node)
+    except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
+        return False, None
+    if isinstance(value, (bytes, bytearray)):
+        return True, f"bytes:len={len(value)}"
+    if isinstance(value, str):
+        if len(value) > 64:
+            return True, f"str:len={len(value)}"
+        return True, value
+    if isinstance(value, (int, float, bool)):
+        return True, value
+    return False, None
+
+
+def _argument_text(node: ast.expr) -> str:
+    try:
+        rendered = ast.unparse(node)
+    except Exception:  # pragma: no cover - defensive for unusual AST versions
+        rendered = type(node).__name__
+    return rendered[:MAX_ARGUMENT_CHARS]
+
+
+def _nested_args(
+    node: ast.Call,
+    table: _ImportTable,
+    bindings: _BindingTable | None,
+    shadows: frozenset[str],
+    depth: int,
+) -> tuple[CallArgument, ...]:
+    return _call_arguments(node, table, bindings, shadows, depth + 1) if depth < 2 else ()
+
+
+def _call_arguments(
+    call: ast.Call,
+    table: _ImportTable,
+    bindings: _BindingTable | None = None,
+    shadows: frozenset[str] = frozenset(),
+    depth: int = 0,
+) -> tuple[CallArgument, ...]:
+    args: list[CallArgument] = []
+    for position, node in enumerate(call.args):
+        ok, value = _literal_value(node)
+        if ok:
+            kind = ArgumentKind.LITERAL
+        elif isinstance(node, ast.Call):
+            kind = ArgumentKind.NESTED_CALL
+            value = None
+        elif isinstance(node, ast.Attribute):
+            kind = ArgumentKind.CONSTANT
+            value = None
+        elif isinstance(node, ast.Name):
+            kind = ArgumentKind.NAME
+            value = None
+        else:
+            kind = ArgumentKind.EXPRESSION
+            value = None
+        nested_call = node if isinstance(node, ast.Call) else None
+        args.append(
+            CallArgument(
+                position=position,
+                kind=kind,
+                text=_argument_text(node),
+                value=value,
+                qualified=_qualify(
+                    nested_call.func,
+                    table,
+                    bindings,
+                    shadows,
+                    getattr(nested_call, "lineno", None),
+                )
+                if nested_call is not None
+                else None,
+                nested=_nested_args(nested_call, table, bindings, shadows, depth)
+                if nested_call is not None
+                else (),
+            )
+        )
+    for keyword in call.keywords:
+        if keyword.arg is None:
+            continue
+        node = keyword.value
+        ok, value = _literal_value(node)
+        kind = (
+            ArgumentKind.LITERAL
+            if ok
+            else ArgumentKind.NESTED_CALL
+            if isinstance(node, ast.Call)
+            else ArgumentKind.CONSTANT
+            if isinstance(node, ast.Attribute)
+            else ArgumentKind.NAME
+            if isinstance(node, ast.Name)
+            else ArgumentKind.EXPRESSION
+        )
+        if not ok:
+            value = None
+        nested_call = node if isinstance(node, ast.Call) else None
+        args.append(
+            CallArgument(
+                position=-1,
+                kind=kind,
+                text=_argument_text(node),
+                value=value,
+                qualified=_qualify(
+                    nested_call.func,
+                    table,
+                    bindings,
+                    shadows,
+                    getattr(nested_call, "lineno", None),
+                )
+                if nested_call is not None
+                else None,
+                keyword=keyword.arg,
+                nested=_nested_args(nested_call, table, bindings, shadows, depth)
+                if nested_call is not None
+                else (),
+            )
+        )
+    return tuple(args)
+
+
+def _collect_bindings(tree: ast.AST, table: _ImportTable, shadows: _ShadowModel) -> _BindingTable:
+    """Track only assignments whose source is statically provable."""
+    bindings = _BindingTable()
+    assignments = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.Assign, ast.AnnAssign)) and isinstance(node.value, ast.Call)
+    ]
+    assignments.sort(key=lambda node: getattr(node, "lineno", 0))
+    for node in assignments:
+        call = node.value
+        assert isinstance(call, ast.Call)
+        line = getattr(node, "lineno", 1)
+        local_shadows = shadows.at(line)
+        qualified = _qualify(call.func, table, bindings, local_shadows, line)
+        if qualified is None:
+            continue
+        target: str | None = None
+        context: tuple[CallArgument, ...] = ()
+        if qualified in _FACTORY_TARGETS:
+            target = _FACTORY_TARGETS[qualified]
+            context = _call_arguments(call, table, bindings, local_shadows)
+        elif qualified.endswith(".public_key"):
+            receiver = (
+                _qualify(call.func.value, table, bindings, local_shadows, line)
+                if isinstance(call.func, ast.Attribute)
+                else None
+            )
+            if receiver in {"crypto.rsa.private_key", "crypto.ec.private_key"}:
+                target = receiver.replace(".private_key", ".public_key")
+        if target is None:
+            continue
+        names: list[str] = []
+        if isinstance(node, ast.Assign):
+            names = [item.id for item in node.targets if isinstance(item, ast.Name)]
+        elif isinstance(node.target, ast.Name):
+            names = [node.target.id]
+        scope_start, scope_end = shadows.scope_at(line)
+        for name in names:
+            bindings.bind(name, _Binding(target, context, scope_start, scope_end))
+    return bindings
+
+
+def _line_excerpt(lines: Sequence[str], line_number: int) -> str:
+    excerpt = lines[line_number - 1].strip() if 1 <= line_number <= len(lines) else ""
+    return excerpt[:MAX_EXCERPT_CHARS]
+
+
+def _token_qualified_names(text: str) -> list[tuple[str, int]]:
+    try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        return []
+
+    results: list[tuple[str, int]] = []
+    buffer: list[tuple[str, int]] = []
+
+    def flush() -> None:
+        if not buffer:
+            return
+        if len(buffer) % 2 == 1:
+            names = [value for index, (value, _) in enumerate(buffer) if index % 2 == 0]
+            separators_ok = all(
+                value == "." for index, (value, _) in enumerate(buffer) if index % 2 == 1
+            )
+            if separators_ok:
+                results.append((".".join(names), buffer[0][1]))
+        buffer.clear()
+
+    for token in tokens:
+        is_dot = token.type == tokenize.OP and token.string == "." and bool(buffer)
+        if token.type == tokenize.NAME or is_dot:
+            buffer.append((token.string, token.start[0]))
+        else:
+            flush()
+    flush()
+    return results
+
+
+def _index_by_symbol(rules: Iterable[RuleDefinition]) -> dict[str, RuleDefinition]:
+    by_symbol: dict[str, RuleDefinition] = {}
+    for candidate in rules:
+        for symbol in candidate.symbols:
+            by_symbol.setdefault(symbol, candidate)
+    return by_symbol
+
+
+def _degraded_hits(text: str, rules: Iterable[RuleDefinition], reason: str) -> list[Hit]:
+    by_symbol = _index_by_symbol(rules)
+    lines = text.splitlines()
+    hits: list[Hit] = []
+    seen: set[tuple[str, str, int]] = set()
+    for name, line in _token_qualified_names(text):
+        matched = by_symbol.get(name)
+        if matched is None:
+            continue
+        key = (matched.rule_id, name, line)
+        if key in seen:
+            continue
+        seen.add(key)
+        hits.append(
+            Hit(
+                rule_id=matched.rule_id,
+                symbol=name,
+                line_start=line,
+                line_end=line,
+                excerpt=_line_excerpt(lines, line),
+                degraded=True,
+                degraded_reason=reason,
+            )
+        )
+    return hits
+
+
+def detect_python(text: str, rules: Sequence[RuleDefinition]) -> FileResult:
+    """Analyse ``text`` and return the rule hits it contains."""
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError) as exc:
+        reason = f"文件未能解析（{type(exc).__name__}），以下命中仅来自标识符记号"
+        degraded = _degraded_hits(text, rules, reason)
+        detail = getattr(exc, "msg", str(exc))
+        line = getattr(exc, "lineno", None)
+        location = f"line {line}: " if line else ""
+        return FileResult(
+            hits=degraded,
+            parse_ok=False,
+            parse_error=f"{location}{detail}",
+            error_count=1,
+            notes=[reason] if degraded else [],
+        )
+
+    table = _collect_imports(tree)
+    shadow_model = _collect_shadow_model(tree)
+    scope_spans = _collect_scope_spans(tree)
+    bindings = _collect_bindings(tree, table, shadow_model)
+    by_symbol = _index_by_symbol(rules)
+    lines = text.splitlines()
+    hits: list[Hit] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        shadows = shadow_model.at(node.lineno)
+        qualified = _qualify(node.func, table, bindings, shadows, node.lineno)
+        if qualified is None:
+            continue
+        matched = by_symbol.get(qualified)
+        if matched is None:
+            continue
+        line_start = node.lineno
+        line_end = getattr(node, "end_lineno", None) or line_start
+        receiver = None
+        context: tuple[CallArgument, ...] = ()
+        if isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
+            receiver = node.func.value.id
+            context = bindings.context(receiver, node.lineno, shadows)
+        hits.append(
+            Hit(
+                rule_id=matched.rule_id,
+                symbol=qualified,
+                line_start=line_start,
+                line_end=line_end,
+                excerpt=_line_excerpt(lines, line_start),
+                arguments=_call_arguments(node, table, bindings, shadows),
+                receiver=receiver,
+                context=context,
+                scope=_scope_at(scope_spans, line_start),
+            )
+        )
+    hits.sort(key=lambda hit: (hit.line_start, hit.rule_id, hit.symbol))
+    return FileResult(hits=hits)

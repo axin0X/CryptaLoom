@@ -1,0 +1,1254 @@
+{
+  "benchmark_schema": "cryptaloom.detection-benchmark/v1",
+  "split": "development",
+  "language": "c",
+  "review": "single_review",
+  "samples": [
+    {
+      "sample_id": "d-c-openssl-digest",
+      "path": "samples/development/c/d_c_openssl_digest.c",
+      "language": "c",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "",
+      "callsites": [
+        {
+          "site_id": "dc-dig-evpdigest",
+          "line": 10,
+          "anchor": "return EVP_Digest(msg, msg_len, out, out_len, EVP_sha256(), NULL);",
+          "occurrence": 1,
+          "match_symbol": "EVP_Digest",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "one-shot EVP digest with SHA-256"
+        },
+        {
+          "site_id": "dc-dig-evpdigest-md",
+          "line": 10,
+          "anchor": "out_len, EVP_sha256(), NULL);",
+          "occurrence": 1,
+          "match_symbol": "EVP_sha256",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "EVP_MD selector for the digest；EVP 选择子作为父操作参数提取，不计独立调用点"
+        },
+        {
+          "site_id": "dc-dig-ctxnew",
+          "line": 17,
+          "anchor": "EVP_MD_CTX *ctx = EVP_MD_CTX_new();",
+          "occurrence": 1,
+          "match_symbol": "EVP_MD_CTX_new",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "context allocation, no crypto operation"
+        },
+        {
+          "site_id": "dc-dig-init",
+          "line": 21,
+          "anchor": "EVP_DigestInit_ex(ctx, EVP_sha256(), NULL)",
+          "occurrence": 1,
+          "match_symbol": "EVP_DigestInit_ex",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "initialises a SHA-256 digest context"
+        },
+        {
+          "site_id": "dc-dig-init-md",
+          "line": 21,
+          "anchor": "EVP_DigestInit_ex(ctx, EVP_sha256()",
+          "occurrence": 1,
+          "match_symbol": "EVP_sha256",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "EVP_MD selector；EVP 选择子作为父操作参数提取，不计独立调用点"
+        },
+        {
+          "site_id": "dc-dig-upd1",
+          "line": 24,
+          "anchor": "EVP_DigestUpdate(ctx, part1",
+          "occurrence": 1,
+          "match_symbol": "EVP_DigestUpdate",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "feeds data into the digest"
+        },
+        {
+          "site_id": "dc-dig-upd2",
+          "line": 25,
+          "anchor": "EVP_DigestUpdate(ctx, part2",
+          "occurrence": 1,
+          "match_symbol": "EVP_DigestUpdate",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "feeds data into the digest"
+        },
+        {
+          "site_id": "dc-dig-final",
+          "line": 26,
+          "anchor": "EVP_DigestFinal_ex(ctx, out, out_len)",
+          "occurrence": 1,
+          "match_symbol": "EVP_DigestFinal_ex",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "finalises the digest"
+        },
+        {
+          "site_id": "dc-dig-md5",
+          "line": 31,
+          "anchor": "MD5(blob, blob_len, out);",
+          "occurrence": 1,
+          "match_symbol": "MD5",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "openssl",
+            "algorithm": "md5"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "one-shot legacy MD5"
+        },
+        {
+          "site_id": "dc-dig-sha1init",
+          "line": 37,
+          "anchor": "SHA1_Init(&ctx);",
+          "occurrence": 1,
+          "match_symbol": "SHA1_Init",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "openssl",
+            "algorithm": "sha1"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "legacy SHA-1 init"
+        },
+        {
+          "site_id": "dc-dig-sha1upd",
+          "line": 38,
+          "anchor": "SHA1_Update(&ctx, blob, blob_len);",
+          "occurrence": 1,
+          "match_symbol": "SHA1_Update",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "openssl",
+            "algorithm": "sha1"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "legacy SHA-1 update"
+        },
+        {
+          "site_id": "dc-dig-sha1fin",
+          "line": 39,
+          "anchor": "SHA1_Final(out, &ctx);",
+          "occurrence": 1,
+          "match_symbol": "SHA1_Final",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "openssl",
+            "algorithm": "sha1"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "legacy SHA-1 final"
+        },
+        {
+          "site_id": "dc-dig-lookalike",
+          "line": 50,
+          "anchor": "return EVP_DigestUpdate_like(x);",
+          "occurrence": 1,
+          "match_symbol": "EVP_DigestUpdate_like",
+          "expected": "non_crypto",
+          "kind": "negative",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "local helper with a crypto-sounding name"
+        }
+      ]
+    },
+    {
+      "sample_id": "d-c-openssl-sign",
+      "path": "samples/development/c/d_c_openssl_sign.c",
+      "language": "c",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "",
+      "callsites": [
+        {
+          "site_id": "dc-sig-ctxnew1",
+          "line": 10,
+          "anchor": "EVP_MD_CTX *ctx = EVP_MD_CTX_new();",
+          "occurrence": 1,
+          "match_symbol": "EVP_MD_CTX_new",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "context allocation"
+        },
+        {
+          "site_id": "dc-sig-signinit",
+          "line": 11,
+          "anchor": "EVP_DigestSignInit(ctx, NULL, EVP_sha256(), NULL, pkey)",
+          "occurrence": 1,
+          "match_symbol": "EVP_DigestSignInit",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "digital_signature",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "initialises a signing context"
+        },
+        {
+          "site_id": "dc-sig-signinit-md",
+          "line": 11,
+          "anchor": "EVP_DigestSignInit(ctx, NULL, EVP_sha256()",
+          "occurrence": 1,
+          "match_symbol": "EVP_sha256",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "digest selector for signing；EVP 选择子作为父操作参数提取，不计独立调用点"
+        },
+        {
+          "site_id": "dc-sig-sign",
+          "line": 14,
+          "anchor": "EVP_DigestSign(ctx, sig, sig_len, msg, msg_len)",
+          "occurrence": 1,
+          "match_symbol": "EVP_DigestSign",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "digital_signature",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "one-shot sign"
+        },
+        {
+          "site_id": "dc-sig-ctxnew2",
+          "line": 20,
+          "anchor": "EVP_MD_CTX *ctx = EVP_MD_CTX_new();",
+          "occurrence": 2,
+          "match_symbol": "EVP_MD_CTX_new",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "context allocation"
+        },
+        {
+          "site_id": "dc-sig-verifyinit",
+          "line": 21,
+          "anchor": "EVP_DigestVerifyInit(ctx, NULL, EVP_sha256(), NULL, pkey)",
+          "occurrence": 1,
+          "match_symbol": "EVP_DigestVerifyInit",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "signature_verification",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "initialises a verification context"
+        },
+        {
+          "site_id": "dc-sig-verifyinit-md",
+          "line": 21,
+          "anchor": "EVP_DigestVerifyInit(ctx, NULL, EVP_sha256()",
+          "occurrence": 1,
+          "match_symbol": "EVP_sha256",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "digest selector for verification；EVP 选择子作为父操作参数提取，不计独立调用点"
+        },
+        {
+          "site_id": "dc-sig-verify",
+          "line": 24,
+          "anchor": "EVP_DigestVerify(ctx, sig, sig_len, msg, msg_len)",
+          "occurrence": 1,
+          "match_symbol": "EVP_DigestVerify",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "signature_verification",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "one-shot verify"
+        },
+        {
+          "site_id": "dc-sig-rsaenc",
+          "line": 30,
+          "anchor": "RSA_public_encrypt((int)key_len",
+          "occurrence": 1,
+          "match_symbol": "RSA_public_encrypt",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "public_key_encryption",
+            "library": "openssl",
+            "algorithm": "rsa"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "RSA public-key encryption with OAEP padding constant"
+        },
+        {
+          "site_id": "dc-sig-rsadec",
+          "line": 36,
+          "anchor": "RSA_private_decrypt((int)wrapped_len",
+          "occurrence": 1,
+          "match_symbol": "RSA_private_decrypt",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "public_key_decryption",
+            "library": "openssl",
+            "algorithm": "rsa"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "RSA private-key decryption"
+        },
+        {
+          "site_id": "dc-sig-rsanew",
+          "line": 42,
+          "anchor": "*rsa = RSA_new();",
+          "occurrence": 1,
+          "match_symbol": "RSA_new",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "object allocation"
+        },
+        {
+          "site_id": "dc-sig-rsagen",
+          "line": 43,
+          "anchor": "RSA_generate_key_ex(*rsa, 3072",
+          "occurrence": 1,
+          "match_symbol": "RSA_generate_key_ex",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "unknown",
+            "library": "openssl",
+            "algorithm": "rsa"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "RSA key generation；产品用途分类不含该用途，以 operation 轴表达，usage 记 unknown 为设计结论"
+        },
+        {
+          "site_id": "dc-sig-x509",
+          "line": 48,
+          "anchor": "X509_verify(cert, issuer_key)",
+          "occurrence": 1,
+          "match_symbol": "X509_verify",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "certificate",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "verifies the certificate signature"
+        }
+      ]
+    },
+    {
+      "sample_id": "d-c-openssl-mac-kdf",
+      "path": "samples/development/c/d_c_openssl_mac_kdf.c",
+      "language": "c",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "",
+      "callsites": [
+        {
+          "site_id": "dc-mac-hmac",
+          "line": 11,
+          "anchor": "return HMAC(EVP_sha256(), key",
+          "occurrence": 1,
+          "match_symbol": "HMAC",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "mac",
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "one-shot HMAC-SHA256"
+        },
+        {
+          "site_id": "dc-mac-hmac-md",
+          "line": 11,
+          "anchor": "HMAC(EVP_sha256(), key",
+          "occurrence": 1,
+          "match_symbol": "EVP_sha256",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "digest selector for HMAC；EVP 选择子作为父操作参数提取，不计独立调用点"
+        },
+        {
+          "site_id": "dc-mac-ctxnew",
+          "line": 18,
+          "anchor": "HMAC_CTX *ctx = HMAC_CTX_new();",
+          "occurrence": 1,
+          "match_symbol": "HMAC_CTX_new",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "context allocation"
+        },
+        {
+          "site_id": "dc-mac-init",
+          "line": 19,
+          "anchor": "HMAC_Init_ex(ctx, key, (int)key_len, EVP_sha256(), NULL)",
+          "occurrence": 1,
+          "match_symbol": "HMAC_Init_ex",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "mac",
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "initialises HMAC context"
+        },
+        {
+          "site_id": "dc-mac-init-md",
+          "line": 19,
+          "anchor": "(int)key_len, EVP_sha256(), NULL)",
+          "occurrence": 1,
+          "match_symbol": "EVP_sha256",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "digest selector；EVP 选择子作为父操作参数提取，不计独立调用点"
+        },
+        {
+          "site_id": "dc-mac-upd",
+          "line": 22,
+          "anchor": "HMAC_Update(ctx, msg, msg_len)",
+          "occurrence": 1,
+          "match_symbol": "HMAC_Update",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "mac",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "feeds data into HMAC"
+        },
+        {
+          "site_id": "dc-mac-fin",
+          "line": 23,
+          "anchor": "HMAC_Final(ctx, out, out_len)",
+          "occurrence": 1,
+          "match_symbol": "HMAC_Final",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "mac",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "finalises HMAC"
+        },
+        {
+          "site_id": "dc-mac-pbkdf2",
+          "line": 30,
+          "anchor": "PKCS5_PBKDF2_HMAC(pass, pass_len",
+          "occurrence": 1,
+          "match_symbol": "PKCS5_PBKDF2_HMAC",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "kdf",
+            "library": "openssl",
+            "algorithm": "pbkdf2"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "PBKDF2-HMAC key derivation"
+        },
+        {
+          "site_id": "dc-mac-pbkdf2-md",
+          "line": 31,
+          "anchor": "EVP_sha256(), 32, out)",
+          "occurrence": 1,
+          "match_symbol": "EVP_sha256",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "PRF digest selector；EVP 选择子作为父操作参数提取，不计独立调用点"
+        },
+        {
+          "site_id": "dc-mac-rand",
+          "line": 36,
+          "anchor": "RAND_bytes(out, out_len)",
+          "occurrence": 1,
+          "match_symbol": "RAND_bytes",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "random",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "CSPRNG output"
+        }
+      ]
+    },
+    {
+      "sample_id": "d-c-gmssl",
+      "path": "samples/development/c/d_c_gmssl.c",
+      "language": "c",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "",
+      "callsites": [
+        {
+          "site_id": "dc-gm-sm3init",
+          "line": 11,
+          "anchor": "sm3_init(&ctx);",
+          "occurrence": 1,
+          "match_symbol": "sm3_init",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "gmssl",
+            "algorithm": "sm3"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM3 init"
+        },
+        {
+          "site_id": "dc-gm-sm3upd",
+          "line": 12,
+          "anchor": "sm3_update(&ctx, msg, msg_len);",
+          "occurrence": 1,
+          "match_symbol": "sm3_update",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "gmssl",
+            "algorithm": "sm3"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM3 update"
+        },
+        {
+          "site_id": "dc-gm-sm3fin",
+          "line": 13,
+          "anchor": "sm3_finish(&ctx, out);",
+          "occurrence": 1,
+          "match_symbol": "sm3_finish",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "gmssl",
+            "algorithm": "sm3"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM3 final"
+        },
+        {
+          "site_id": "dc-gm-hmacinit",
+          "line": 21,
+          "anchor": "sm3_hmac_init(&ctx, key, key_len);",
+          "occurrence": 1,
+          "match_symbol": "sm3_hmac_init",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "mac",
+            "library": "gmssl",
+            "algorithm": "sm3"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "HMAC-SM3 init"
+        },
+        {
+          "site_id": "dc-gm-hmacupd",
+          "line": 22,
+          "anchor": "sm3_hmac_update(&ctx, msg, msg_len);",
+          "occurrence": 1,
+          "match_symbol": "sm3_hmac_update",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "mac",
+            "library": "gmssl",
+            "algorithm": "sm3"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "HMAC-SM3 update"
+        },
+        {
+          "site_id": "dc-gm-hmacfin",
+          "line": 23,
+          "anchor": "sm3_hmac_finish(&ctx, out);",
+          "occurrence": 1,
+          "match_symbol": "sm3_hmac_finish",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "mac",
+            "library": "gmssl",
+            "algorithm": "sm3"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "HMAC-SM3 final"
+        },
+        {
+          "site_id": "dc-gm-signinit",
+          "line": 31,
+          "anchor": "sm2_sign_init(&ctx, key, SM2_DEFAULT_ID, SM2_DEFAULT_ID_LENGTH)",
+          "occurrence": 1,
+          "match_symbol": "sm2_sign_init",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "digital_signature",
+            "library": "gmssl",
+            "algorithm": "sm2"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM2 signing init"
+        },
+        {
+          "site_id": "dc-gm-signupd",
+          "line": 34,
+          "anchor": "sm2_sign_update(&ctx, msg, msg_len);",
+          "occurrence": 1,
+          "match_symbol": "sm2_sign_update",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "digital_signature",
+            "library": "gmssl",
+            "algorithm": "sm2"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM2 signing update"
+        },
+        {
+          "site_id": "dc-gm-signfin",
+          "line": 35,
+          "anchor": "sm2_sign_finish(&ctx, sig, sig_len);",
+          "occurrence": 1,
+          "match_symbol": "sm2_sign_finish",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "digital_signature",
+            "library": "gmssl",
+            "algorithm": "sm2"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM2 signing final"
+        },
+        {
+          "site_id": "dc-gm-verinit",
+          "line": 42,
+          "anchor": "sm2_verify_init(&ctx, key, SM2_DEFAULT_ID, SM2_DEFAULT_ID_LENGTH);",
+          "occurrence": 1,
+          "match_symbol": "sm2_verify_init",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "signature_verification",
+            "library": "gmssl",
+            "algorithm": "sm2"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM2 verification init"
+        },
+        {
+          "site_id": "dc-gm-verupd",
+          "line": 43,
+          "anchor": "sm2_verify_update(&ctx, msg, msg_len);",
+          "occurrence": 1,
+          "match_symbol": "sm2_verify_update",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "signature_verification",
+            "library": "gmssl",
+            "algorithm": "sm2"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM2 verification update"
+        },
+        {
+          "site_id": "dc-gm-verfin",
+          "line": 44,
+          "anchor": "sm2_verify_finish(&ctx, sig, sig_len);",
+          "occurrence": 1,
+          "match_symbol": "sm2_verify_finish",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "signature_verification",
+            "library": "gmssl",
+            "algorithm": "sm2"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM2 verification final"
+        },
+        {
+          "site_id": "dc-gm-sm2enc",
+          "line": 50,
+          "anchor": "sm2_encrypt(key, in, in_len, out, out_len);",
+          "occurrence": 1,
+          "match_symbol": "sm2_encrypt",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "public_key_encryption",
+            "library": "gmssl",
+            "algorithm": "sm2"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM2 public-key encryption"
+        },
+        {
+          "site_id": "dc-gm-sm2dec",
+          "line": 56,
+          "anchor": "sm2_do_decrypt(key, in, in_len, out, out_len);",
+          "occurrence": 1,
+          "match_symbol": "sm2_do_decrypt",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "public_key_decryption",
+            "library": "gmssl",
+            "algorithm": "sm2"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM2 decryption"
+        },
+        {
+          "site_id": "dc-gm-sm4enckey",
+          "line": 64,
+          "anchor": "sm4_set_encrypt_key(&sm4_key, key);",
+          "occurrence": 1,
+          "match_symbol": "sm4_set_encrypt_key",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "symmetric_encryption",
+            "library": "gmssl",
+            "algorithm": "sm4"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM4 encrypt key schedule"
+        },
+        {
+          "site_id": "dc-gm-sm4cbcenc",
+          "line": 65,
+          "anchor": "sm4_cbc_padding_encrypt(&sm4_key, iv, in, in_len, out, out_len);",
+          "occurrence": 1,
+          "match_symbol": "sm4_cbc_padding_encrypt",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "symmetric_encryption",
+            "library": "gmssl",
+            "algorithm": "sm4"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM4-CBC encryption with padding"
+        },
+        {
+          "site_id": "dc-gm-sm4deckey",
+          "line": 73,
+          "anchor": "sm4_set_decrypt_key(&sm4_key, key);",
+          "occurrence": 1,
+          "match_symbol": "sm4_set_decrypt_key",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "symmetric_decryption",
+            "library": "gmssl",
+            "algorithm": "sm4"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM4 decrypt key schedule"
+        },
+        {
+          "site_id": "dc-gm-sm4cbcdec",
+          "line": 74,
+          "anchor": "sm4_cbc_padding_decrypt(&sm4_key, iv, in, in_len, out, out_len);",
+          "occurrence": 1,
+          "match_symbol": "sm4_cbc_padding_decrypt",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "symmetric_decryption",
+            "library": "gmssl",
+            "algorithm": "sm4"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM4-CBC decryption"
+        },
+        {
+          "site_id": "dc-gm-pbkdf2",
+          "line": 81,
+          "anchor": "sm3_pbkdf2(pass, pass_len, salt, salt_len, 10000, out, out_len);",
+          "occurrence": 1,
+          "match_symbol": "sm3_pbkdf2",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "kdf",
+            "library": "gmssl",
+            "algorithm": "sm3"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "PBKDF2 with SM3 PRF"
+        }
+      ]
+    },
+    {
+      "sample_id": "d-c-mbedtls-sodium",
+      "path": "samples/development/c/d_c_mbedtls_sodium.c",
+      "language": "c",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "two crypto libraries in one translation unit; attribution must stay per-symbol",
+      "callsites": [
+        {
+          "site_id": "dc-mix-mbsha",
+          "line": 13,
+          "anchor": "mbedtls_sha256_ret(msg, msg_len, out, 0);",
+          "occurrence": 1,
+          "match_symbol": "mbedtls_sha256_ret",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "mbedtls",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "mbedtls_ prefix uniquely declares Mbed TLS"
+        },
+        {
+          "site_id": "dc-mix-mbgcm",
+          "line": 22,
+          "anchor": "mbedtls_gcm_encrypt(ctx, in_len, in, out, iv, iv_len,",
+          "occurrence": 1,
+          "match_symbol": "mbedtls_gcm_encrypt",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "aead",
+            "library": "mbedtls",
+            "algorithm": "aes"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "AES-GCM encryption via Mbed TLS"
+        },
+        {
+          "site_id": "dc-mix-sodseal",
+          "line": 30,
+          "anchor": "crypto_aead_chacha20poly1305_encrypt(out, out_len, msg, msg_len,",
+          "occurrence": 1,
+          "match_symbol": "crypto_aead_chacha20poly1305_encrypt",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "aead",
+            "library": "libsodium",
+            "algorithm": "chacha20"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "libsodium ChaCha20-Poly1305 seal"
+        },
+        {
+          "site_id": "dc-mix-sodsign",
+          "line": 38,
+          "anchor": "crypto_sign_ed25519_detached(sig, &sig_len, msg, msg_len, secret_key);",
+          "occurrence": 1,
+          "match_symbol": "crypto_sign_ed25519_detached",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "digital_signature",
+            "library": "libsodium",
+            "algorithm": "ed25519"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "Ed25519 detached signature"
+        },
+        {
+          "site_id": "dc-mix-sodinit",
+          "line": 45,
+          "anchor": "return sodium_init();",
+          "occurrence": 1,
+          "match_symbol": "sodium_init",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "unknown",
+            "library": "libsodium",
+            "algorithm": null
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "libsodium initialisation；产品用途分类不含该用途，以 operation 轴表达，usage 记 unknown 为设计结论"
+        }
+      ]
+    },
+    {
+      "sample_id": "d-c-preprocessor",
+      "path": "samples/development/c/d_c_preprocessor.c",
+      "language": "c",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "",
+      "callsites": [
+        {
+          "site_id": "dc-pp-ifdef-digest",
+          "line": 16,
+          "anchor": "return EVP_Digest(msg, msg_len, out, out_len, EVP_sha256(), NULL);",
+          "occurrence": 1,
+          "match_symbol": "EVP_Digest",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "message_digest",
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "call inside #ifdef branch; only visible via relaxed parse"
+        },
+        {
+          "site_id": "dc-pp-ifdef-md",
+          "line": 16,
+          "anchor": "out_len, EVP_sha256(), NULL);",
+          "occurrence": 1,
+          "match_symbol": "EVP_sha256",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "digest selector in the #ifdef branch；EVP 选择子作为父操作参数提取，不计独立调用点"
+        },
+        {
+          "site_id": "dc-pp-else-md5",
+          "line": 18,
+          "anchor": "MD5(msg, msg_len, out);",
+          "occurrence": 1,
+          "match_symbol": "MD5",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "message_digest",
+            "library": "openssl",
+            "algorithm": "md5"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "call inside #else branch"
+        },
+        {
+          "site_id": "dc-pp-macrodef",
+          "line": 10,
+          "anchor": "#define HASH_ONCE",
+          "occurrence": 1,
+          "match_symbol": "EVP_Digest",
+          "expected": "non_crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "macro definition body is not an executed call"
+        },
+        {
+          "site_id": "dc-pp-macrouse",
+          "line": 28,
+          "anchor": "return HASH_ONCE(msg, msg_len, out, out_len);",
+          "occurrence": 1,
+          "match_symbol": "HASH_ONCE",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "message_digest",
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "crypto call hidden behind a macro alias; expansion is provable from the #define"
+        },
+        {
+          "site_id": "dc-pp-fnptr-ref",
+          "line": 37,
+          "anchor": "digest_fn fn = EVP_Digest;",
+          "occurrence": 1,
+          "match_symbol": "EVP_Digest",
+          "expected": "non_crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "function-pointer assignment is a reference, not a call"
+        },
+        {
+          "site_id": "dc-pp-indirect",
+          "line": 39,
+          "anchor": "return fn(msg, msg_len, out, out_len, EVP_sha256(), NULL);",
+          "occurrence": 1,
+          "match_symbol": "fn",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "message_digest",
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "indirect call through a pointer assigned from EVP_Digest"
+        },
+        {
+          "site_id": "dc-pp-indirect-md",
+          "line": 39,
+          "anchor": "out_len, EVP_sha256(), NULL);",
+          "occurrence": 2,
+          "match_symbol": "EVP_sha256",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "digest selector passed to the indirect call；EVP 选择子作为父操作参数提取，不计独立调用点"
+        }
+      ]
+    }
+  ]
+}

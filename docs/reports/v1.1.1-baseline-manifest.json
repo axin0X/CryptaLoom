@@ -1,0 +1,516 @@
+{
+  "schema_version": "cryptaloom.baseline-manifest/v1",
+  "task": "v1.1.1",
+  "task_title": "CryptaLoom v1.0 code and feature baseline audit",
+  "status": "READY_FOR_REVIEW",
+  "audit_date": "2026-11-22",
+  "audit_mode": "read-only",
+  "audit_changes": {
+    "product_code_modified": false,
+    "dependencies_upgraded": false,
+    "config_changed": false,
+    "git_tags_created": false,
+    "git_push": false,
+    "release_workflow_modified": false,
+    "release_published": false,
+    "files_written_by_agent": [
+      "docs/reports/v1.1.1-baseline-audit.md",
+      "docs/reports/v1.1.1-baseline-manifest.json",
+      "docs/adr/0015-electron-runtime-eol-disposition.md",
+      "docs/adr/0016-v1-release-provenance.md",
+      "docs/reports/README.md",
+      "docs/adr/README.md"
+    ],
+    "note": "config_changed / release_workflow_modified 描述的是纯只读审计阶段；审计后经用户授权的两项配置变更记录在 post_audit_changes"
+  },
+  "post_audit_changes": {
+    "authorized_by_user": true,
+    "date": "2026-11-22",
+    "scope": "pause new desktop package releases; remove CI Electron version lock; keep CLI and local Web maintained",
+    "workflow_changes": [
+      {
+        "file": ".github/workflows/ci.yml",
+        "job": "desktop",
+        "summary": "removed Electron version hard assertion, installer build steps, installer existence assertion and desktop artifact upload; kept node --check and runtime resolution check; removed Linux packaging deps and web build"
+      },
+      {
+        "file": ".github/workflows/release.yml",
+        "job": "desktop",
+        "summary": "job kept intact but disabled with if: ${{ false }}, renamed with (PAUSED)"
+      },
+      {
+        "file": ".github/workflows/release.yml",
+        "job": "publish",
+        "summary": "needs changed from [python-dist, desktop] to [python-dist]"
+      }
+    ],
+    "docs_updated": [
+      "docs/reports/v1.1.1-baseline-audit.md",
+      "docs/reports/v1.1.1-baseline-manifest.json",
+      "docs/adr/0013-electron-desktop-shell.md",
+      "docs/adr/0015-electron-runtime-eol-disposition.md",
+      "docs/adr/README.md",
+      "docs/reports/README.md",
+      "docs/release-process.md",
+      "docs/security-boundaries.md",
+      "docs/compatibility.md",
+      "docs/architecture/distribution.md",
+      "docs/user-guide/install.md",
+      "CONTRIBUTING.md",
+      "CHANGELOG.md"
+    ],
+    "validation": "yaml.safe_load parsed both workflows; ci.yml desktop steps reduced to Checkout, Set up Node.js, npm ci, Check desktop shell sources; release.yml desktop.if == '${{ false }}', desktop.name contains (PAUSED), publish.needs == ['python-dist']",
+    "committed": false,
+    "electron_version_changed": false,
+    "dependencies_changed": false,
+    "findings_closure": {
+      "H-01": "partially remediated (distribution paused, CI lock removed; EOL runtime and unsigned already-published installer remain)",
+      "C-01": "open",
+      "H-02": "open",
+      "H-03": "open",
+      "H-04": "open"
+    }
+  },
+  "environment": {
+    "os": "Microsoft Windows 11 家庭版 中文版",
+    "os_build": "26200",
+    "os_version": "10.0.26200",
+    "arch": "AMD64",
+    "cpu_logical_cores": 32,
+    "shell": "PowerShell 7.6.4 (pwsh)",
+    "git_version": "2.53.0.windows.2"
+  },
+  "git": {
+    "remote": "https://github.com/axin0X/CryptaLoom.git",
+    "repository_visibility": "private",
+    "branch": "main",
+    "commit_count": 65,
+    "head_commit_at_audit_start": "12ad31f352c2db24dbd4689599f8fed5c1300bbb",
+    "head_commit_at_audit_start_date": "2026-11-22T15:57:56+08:00",
+    "head_commit_at_audit_end": "3e2510f5a79960476b84f43a8c26db51627daebc",
+    "head_commit_at_audit_end_date": "2026-11-22T16:55:32+08:00",
+    "head_change_during_audit": "user committed docs/PROJECT_PLAN_V2.md (docs-only, +1756 lines, no code change)",
+    "tags": [],
+    "tag_count": 0,
+    "remote_tags": [],
+    "releases": [],
+    "dirty_at_audit_start": true,
+    "dirty_at_audit_end": false,
+    "untracked_files_at_audit_start": [
+      "docs/PROJECT_PLAN_V2.md"
+    ],
+    "untracked_file_owner": "user",
+    "untracked_file_preserved": true,
+    "branch_protection": "not protected",
+    "release_workflow_run_count": 0,
+    "cpp_oss_regression_run_count": 0
+  },
+  "toolchain": {
+    "python_venv": {
+      "path": ".venv\\Scripts\\python.exe",
+      "version": "3.13.4",
+      "implementation": "CPython (MSC v.1943 64 bit AMD64)"
+    },
+    "python_system": "3.13.18",
+    "node": "v22.23.2",
+    "node_version_file": ".nvmrc: 22",
+    "npm": "10.9.8",
+    "npm_registry": "https://registry.npmmirror.com/",
+    "venv_matches_lockfile": false,
+    "venv_drift": {
+      "extra_in_venv_not_in_lock": ["httpx==0.28.1", "httpcore==1.0.9", "pip==26.3"],
+      "missing_from_venv": [],
+      "version_mismatches": []
+    }
+  },
+  "versions": {
+    "project_version_module": "1.0.0",
+    "project_version_source": "src/cryptaloom/__init__.py",
+    "editable_install_metadata_version": "0.1.0",
+    "editable_install_metadata_stale": true,
+    "package_json_root": "1.0.0",
+    "package_json_web": "1.0.0",
+    "package_json_desktop": "1.0.0",
+    "cli_reported_version": "cryptaloom 1.0.0",
+    "web_ui_stage_badge": "v0.9 · 迁移验证闭环",
+    "web_ui_stage_badge_matches_version": false
+  },
+  "key_dependencies_python_pinned": {
+    "fastapi": "0.165.0",
+    "starlette": "1.10.0",
+    "pydantic": "2.14.4",
+    "pydantic_core": "2.50.5",
+    "uvicorn": "0.54.0",
+    "PyYAML": "6.0.3",
+    "tree-sitter": "0.26.1",
+    "tree-sitter-c": "0.24.2",
+    "tree-sitter-cpp": "0.23.4",
+    "pytest": "9.2.0",
+    "pytest-cov": "7.1.0",
+    "coverage": "7.17.3",
+    "ruff": "0.17.6",
+    "mypy": "2.4.1",
+    "pip_audit": "2.10.1",
+    "httpx2": "2.16.2",
+    "httpcore2": "2.16.2",
+    "lockfile_pinned_package_count": 70
+  },
+  "key_dependencies_node": {
+    "electron": "22.3.27",
+    "electron-builder": "26.18.0",
+    "react": "^19.3.1",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1",
+    "typescript": "^7.0.2",
+    "lockfile_version": 3,
+    "lockfile_package_entries": 582,
+    "lockfile_resolved_hosts": {
+      "registry.npmmirror.com": 301,
+      "registry.npmjs.org": 276,
+      "empty_host": 2
+    },
+    "lockfile_registry_provenance": "mixed"
+  },
+  "sqlite": {
+    "schema_version": 8,
+    "latest_migration_name": "validation_runs",
+    "migrations": [
+      "1:initial_schema",
+      "2:detection_findings",
+      "3:semantic_findings",
+      "4:crypto_asset_graph",
+      "5:crypto_assets",
+      "6:identity_metadata",
+      "7:migration_plans",
+      "8:validation_runs"
+    ],
+    "tables": [
+      "asset_findings",
+      "crypto_assets",
+      "findings",
+      "graph_builds",
+      "graph_edges",
+      "graph_nodes",
+      "migration_plan_decisions",
+      "migration_plans",
+      "projects",
+      "scan_entries",
+      "schema_migrations",
+      "scans",
+      "settings",
+      "validation_runs"
+    ],
+    "table_count": 14,
+    "explicit_index_count": 26,
+    "journal_mode": "wal",
+    "integrity_check": "ok",
+    "db_filename": "cryptaloom.sqlite3",
+    "default_data_dirs": {
+      "windows": "%LOCALAPPDATA%\\CryptaLoom",
+      "linux": "$XDG_DATA_HOME/cryptaloom or ~/.local/share/cryptaloom",
+      "macos": "~/Library/Application Support/CryptaLoom"
+    }
+  },
+  "rule_packs": {
+    "totals": {
+      "packs": 10,
+      "rules": 138,
+      "enabled_rules": 138,
+      "api_detection_rules": 103,
+      "algorithm_registry_rules": 24,
+      "library_rules": 11,
+      "symbols": 257
+    },
+    "detection_packs": [
+      {"rule_pack_id": "crypto.algorithms", "rule_pack_version": "1.2.0", "rule_count": 24},
+      {"rule_pack_id": "crypto.api.c.gmssl", "rule_pack_version": "1.2.0", "rule_count": 22},
+      {"rule_pack_id": "crypto.api.c.libsodium", "rule_pack_version": "1.0.0", "rule_count": 8},
+      {"rule_pack_id": "crypto.api.c.mbedtls", "rule_pack_version": "1.0.0", "rule_count": 7},
+      {"rule_pack_id": "crypto.api.c.openssl", "rule_pack_version": "1.1.0", "rule_count": 19},
+      {"rule_pack_id": "crypto.api.c.wolfssl", "rule_pack_version": "1.0.0", "rule_count": 8},
+      {"rule_pack_id": "crypto.api.python.cryptography", "rule_pack_version": "1.1.0", "rule_count": 21},
+      {"rule_pack_id": "crypto.api.python.pycryptodome", "rule_pack_version": "1.0.0", "rule_count": 6},
+      {"rule_pack_id": "crypto.api.python.stdlib", "rule_pack_version": "1.0.0", "rule_count": 12},
+      {"rule_pack_id": "crypto.libraries", "rule_pack_version": "1.2.0", "rule_count": 11}
+    ],
+    "policy_packs": [
+      {"rule_pack_id": "cryptaloom.pqc.migration", "rule_pack_version": "1.1.0", "file": "src/cryptaloom/policies/pqc/packs/pqc-migration.yaml"},
+      {"rule_pack_id": "cryptaloom.guomi.policy", "rule_pack_version": "1.0.0", "file": "src/cryptaloom/policies/guomi/packs/guomi-policy.yaml"},
+      {"rule_pack_id": "cryptaloom.migration.dual_target", "rule_pack_version": "1.0.0", "file": "src/cryptaloom/migration/packs/dual-target.yaml"}
+    ]
+  },
+  "tests": {
+    "python": {
+      "command": ".venv\\Scripts\\python.exe -m pytest -q -p no:cacheprovider",
+      "result": "1926 passed, 2 skipped",
+      "passed": 1926,
+      "skipped": 2,
+      "failed": 0,
+      "duration_s": 207.6,
+      "exit_code": 0,
+      "evidence_level": "test-verified",
+      "skip_reasons": [
+        "tests/cross_platform/test_paths.py:193 POSIX separator semantics (Windows host)",
+        "tests/integration/test_cpp_oss_regression.py:44 set CRYPTALOOM_POCO_DIR to run the Poco regression"
+      ]
+    },
+    "python_coverage": {
+      "command": ".venv\\Scripts\\python.exe -m pytest --cov --cov-report=term-missing --cov-fail-under=85",
+      "result": "1926 passed, 2 skipped; total coverage 86.47%",
+      "coverage_percent": 86.47,
+      "gate_percent": 85,
+      "duration_s": 428.5,
+      "exit_code": 0,
+      "evidence_level": "test-verified"
+    },
+    "ruff_check": {"command": "python -m ruff check .", "result": "All checks passed!", "exit_code": 0, "evidence_level": "test-verified"},
+    "ruff_format": {"command": "python -m ruff format --check .", "result": "229 files already formatted", "exit_code": 0, "evidence_level": "test-verified"},
+    "mypy": {"command": "python -m mypy", "result": "Success: no issues found in 82 source files", "exit_code": 0, "evidence_level": "test-verified"},
+    "web": {
+      "eslint": {"command": "npm run lint", "exit_code": 0, "evidence_level": "test-verified"},
+      "prettier": {"command": "npm run format:check", "exit_code": 0, "evidence_level": "test-verified"},
+      "tsc": {"command": "npm run typecheck", "exit_code": 0, "evidence_level": "test-verified"},
+      "vitest": {"command": "npm run test", "result": "4 files / 27 tests passed", "test_files": 4, "tests": 27, "duration_s": 5.65, "exit_code": 0, "evidence_level": "test-verified"},
+      "build": {"command": "npm run build", "result": "js 339.08 kB (gzip 96.80 kB), css 13.09 kB", "duration_s": 0.333, "exit_code": 0, "evidence_level": "test-verified"}
+    },
+    "install_uninstall_windows": {
+      "command": "install.ps1 -Wheel release\\cryptaloom-1.0.0-py3-none-any.whl -NoPath (LOCALAPPDATA redirected to temp) + uninstall.ps1 -PurgeData",
+      "result": "install exit 0; launcher 'cryptaloom 1.0.0'; install root and data dir removed; user PATH unchanged (270 chars / 8 segments)",
+      "exit_code": 0,
+      "evidence_level": "test-verified",
+      "notes": "installer resolved dependencies from ranges, not the pinned lockfile (pyyaml 6.0.4 installed vs 6.0.3 pinned)"
+    },
+    "dependency_audit_python": {
+      "command": "python -m pip_audit -r requirements-dev.txt",
+      "result": "No known vulnerabilities found",
+      "exit_code": 0,
+      "evidence_level": "test-verified"
+    },
+    "dependency_audit_npm": {
+      "command": "npm audit --audit-level=critical",
+      "result": "not executable: mirror registry returned [NOT_IMPLEMENTED] /-/npm/v1/security/*",
+      "exit_code": 1,
+      "evidence_level": "unverifiable"
+    },
+    "cli_end_to_end": {
+      "command": "project add -> scan -> report --format json|html|sarif (isolated CRYPTALOOM_DATA_DIR)",
+      "result": "scan status completed (exit 0); json 44 KB / html 17 KB / sarif 10 KB; SARIF 2.1.0 with driver CryptaLoom and 2 results",
+      "evidence_level": "test-verified"
+    },
+    "api_smoke": {
+      "command": "TestClient(create_app(AppPaths.resolve())) GET /openapi.json and /api/health",
+      "result": "openapi title 'CryptaLoom local API' version 1.0.0 with 37 paths; health 200 schema_version 8; no CORS headers",
+      "evidence_level": "test-verified"
+    }
+  },
+  "platform_matrix": {
+    "local_host": {"os": "Windows 11 x64", "python": "3.13.4", "verified": true},
+    "ci_workflows": {
+      "ci.yml": {
+        "triggers": ["push:main", "pull_request", "workflow_dispatch"],
+        "permissions": "contents: read",
+        "jobs_total": 14,
+        "jobs": [
+          "python 3.11 / ubuntu-latest",
+          "python 3.11 / windows-latest",
+          "python 3.13 / ubuntu-latest",
+          "python 3.13 / windows-latest",
+          "web ubuntu-latest",
+          "web windows-latest",
+          "playwright / ubuntu-latest",
+          "playwright / windows-latest",
+          "distribution / ubuntu-latest",
+          "distribution / windows-latest",
+          "composite action",
+          "desktop / ubuntu-latest",
+          "desktop / windows-latest",
+          "dependency audit"
+        ]
+      },
+      "release.yml": {
+        "triggers": ["tag:v*", "workflow_dispatch"],
+        "permissions": "contents: write (workflow level)",
+        "jobs": ["python-dist", "desktop / ubuntu-latest", "desktop / windows-latest", "publish"],
+        "ever_run": false
+      },
+      "cpp-oss-regression.yml": {
+        "triggers": ["schedule:17 3 * * 1", "workflow_dispatch"],
+        "permissions": "contents: read",
+        "ever_run": false
+      }
+    },
+    "supported_targets_per_plan": ["Windows 10/11 x64", "Linux x64 (Ubuntu LTS preferred)"],
+    "ci_has_macos_job": false,
+    "ci_python_versions": ["3.11", "3.13"],
+    "ci_python_312_covered": false
+  },
+  "ci_runs": [
+    {"run_id": 45000596817, "head_sha": "12ad31f352c2db24dbd4689599f8fed5c1300bbb", "conclusion": "success", "jobs_total": 14, "jobs_success": 14, "created_at": "2026-11-22T07:58:07Z"},
+    {"run_id": 45005076493, "head_sha": "3e2510f5a79960476b84f43a8c26db51627daebc", "conclusion": "success", "jobs_total": 14, "jobs_success": 14, "created_at": "2026-11-22T08:55:43Z"},
+    {"run_id": 44943183646, "head_sha": "dbfe90b8d89c2b3609b1645cf28434bb86273de4", "conclusion": "success", "jobs_total": 14, "jobs_success": 14, "created_at": "2026-11-21T19:51:39Z", "note": "the run cited by docs/reports/v1.0-acceptance-report.md"},
+    {"run_id": 44987385278, "head_sha": "7a0f70534a31baeb914c8e7e23681d639806dc83", "conclusion": "failure", "created_at": "2026-11-22T04:59:05Z"},
+    {"run_id": 45000116239, "head_sha": "e827e9b86bcc3486d2d7af2657e145353d21710a", "conclusion": "cancelled", "created_at": "2026-11-22T07:51:26Z"},
+    {"run_id": 44994641025, "head_sha": "e1ae2d8b894d9d34c981979ef88800c35e91549b", "conclusion": "cancelled", "created_at": "2026-11-22T06:38:39Z"},
+    {"run_id": 44993866862, "head_sha": "bcb7b116d2d4a36ef45f536a195f2111dd89e45d", "conclusion": "cancelled", "created_at": "2026-11-22T06:28:24Z"},
+    {"run_id": 44941679327, "head_sha": "68c3663a2c549f18a53f5eb82ce69abd44e60520", "conclusion": "cancelled", "created_at": "2026-11-21T19:34:42Z"}
+  ],
+  "artifacts": {
+    "python_distribution": {
+      "path": "release/cryptaloom-1.0.0-py3-none-any.whl",
+      "version": "1.0.0",
+      "bytes": 413985,
+      "sha256": "86ea47014e2cc2c1ee5e096d18fc473f1f219aca0494295c761983579dd10643",
+      "sha256_matches_SHA256SUMS": true,
+      "wheel_entries": 101,
+      "bundled_web_files": 3,
+      "bundles_install_scripts": false,
+      "version_controlled": false
+    },
+    "installers": [
+      {"path": "release/install/linux/install.sh", "sha256": "cadfa7939074ef363ebed65ce6b28e58ad37981b8a3fdedd5816a5405d4b1ddf", "sha256_matches_SHA256SUMS": true},
+      {"path": "release/install/linux/uninstall.sh", "sha256": "04dce08400906f2e874f80f7be99e5422541171b8db168b5e0f03d99470108a1", "sha256_matches_SHA256SUMS": true},
+      {"path": "release/install/windows/install.ps1", "sha256": "62776f483bee2020c34d9ff227dc55b58c4b09353a333cad9c29913b6dc5ca0d", "sha256_matches_SHA256SUMS": true},
+      {"path": "release/install/windows/uninstall.ps1", "sha256": "7420976cd3293cd0ea0139433d48dfcc32b78095a14039fa73b878aa49819b7e", "sha256_matches_SHA256SUMS": true}
+    ],
+    "desktop": {
+      "path": "release-desktop/CryptaLoom-1.0.0-win-x64.exe",
+      "version": "1.0.0",
+      "bytes": 74392573,
+      "sha256": "b46f6f4dc0cb9e620e40d0875544b139e15f8dc77489bdfb0e37f305e32b7fa2",
+      "authenticode_status": "NotSigned",
+      "checksum_manifest_present": false,
+      "version_controlled": false,
+      "linux_packages_present_locally": false
+    },
+    "release_provenance": {
+      "tag": null,
+      "github_release": null,
+      "commit_bound_to_artifacts": false,
+      "why_not_bound": "wheel entry timestamps normalized to 2020-02-02 (reproducible build); artifacts live in gitignored directories; no tag/Release exists"
+    }
+  },
+  "electron": {
+    "version": "22.3.27",
+    "pinned_exactly": true,
+    "pinned_in": ["apps/desktop/package.json", "package-lock.json", "node_modules/electron"],
+    "ci_enforced": false,
+    "ci_enforced_at_audit": true,
+    "ci_enforcement_at_audit": ".github/workflows/ci.yml desktop job threw when devDependencies.electron !== '22.3.27'; removed on 2026-11-22 by user authorization",
+    "desktop_release_paused": true,
+    "desktop_release_pause_date": "2026-11-22",
+    "desktop_release_pause_adr": "docs/adr/0015-electron-runtime-eol-disposition.md",
+    "chromium": "108.0.5359.215",
+    "node_runtime": "16.17.1",
+    "eol": true,
+    "eol_date": "2023-10-10",
+    "eol_status_text": "Electron 22.x.y has reached end-of-support as per the project's support policy",
+    "eol_evidence": "https://releases.electronjs.org/release/v22.3.27",
+    "last_patch_of_line": true,
+    "stated_rationale_in_code": "last major supporting Windows 7 SP1 (apps/desktop/main.js:9-10)",
+    "rationale_conflicts_with_plan_targets": true,
+    "renderer_hardening": {
+      "context_isolation": true,
+      "node_integration": false,
+      "sandbox": true,
+      "csp_injected": true,
+      "navigation_locked_to_loopback": true
+    },
+    "recommendation": "implemented 2026-11-22: new desktop package releases paused (release desktop job disabled, publish no longer depends on it, CI no longer builds or uploads desktop installers); CI Electron version lock removed; CLI and local Web maintenance unaffected. Mid-term direction (upgrade vs remove) still pending in ADR-0015"
+  },
+  "brand_touchpoints": {
+    "scan_method": "git ls-files + regex scan, excluding docs/reports/pilots and binaries",
+    "total_hits": 1559,
+    "display_name_hits": 289,
+    "lower_identifier_hits": 1179,
+    "env_prefix_hits": 79,
+    "electron_appid_hits": 2,
+    "npm_scope_hits": 6,
+    "categories": [
+      {"id": 1, "category": "product display name", "value": "CryptaLoom", "external_compat": true},
+      {"id": 3, "category": "CLI command", "value": "cryptaloom (console script + python -m)", "external_compat": true},
+      {"id": 4, "category": "python distribution", "value": "cryptaloom", "external_compat": true},
+      {"id": 5, "category": "python import namespace", "value": "cryptaloom.*", "external_compat": true},
+      {"id": 7, "category": "runtime env vars", "value": "CRYPTALOOM_DATA_DIR/_GMSSL/_LIBOQS/_OPENSSL/_RULE_PACKS/_TONGSUO", "external_compat": true},
+      {"id": 8, "category": "desktop env vars", "value": "CRYPTALOOM_PORT/_DESKTOP_DEBUG/_DESKTOP_GPU/_DESKTOP_URL/_BIN", "external_compat": true},
+      {"id": 10, "category": "default data directories", "value": "%LOCALAPPDATA%\\CryptaLoom; ~/.local/share/cryptaloom; ~/Library/Application Support/CryptaLoom", "external_compat": true, "persistent": true},
+      {"id": 11, "category": "sqlite filename", "value": "cryptaloom.sqlite3", "external_compat": true, "persistent": true},
+      {"id": 12, "category": "policy rule_pack_id", "value": "cryptaloom.pqc.migration / cryptaloom.guomi.policy / cryptaloom.migration.dual_target", "external_compat": true, "stable_identifier": true},
+      {"id": 14, "category": "report schema id", "value": "cryptaloom.report/v1", "external_compat": true, "machine_contract": true},
+      {"id": 15, "category": "report/SARIF tool name", "value": "CryptaLoom (generator.name, tool.driver.name, informationUri)", "external_compat": true},
+      {"id": 16, "category": "SARIF run id prefix", "value": "cryptaloom/<project>/<scan>", "external_compat": true, "stable_identifier": true},
+      {"id": 17, "category": "SARIF fingerprint key", "value": "cryptaloomFinding/v1", "external_compat": true, "stable_identifier": true},
+      {"id": 18, "category": "OpenAPI title", "value": "CryptaLoom local API", "external_compat": true},
+      {"id": 20, "category": "electron appId", "value": "io.cryptaloom.desktop", "external_compat": true, "install_identity": true},
+      {"id": 21, "category": "electron productName/artifact/shortcut", "value": "CryptaLoom Desktop / CryptaLoom-${version}-${os}-${arch}.${ext} / CryptaLoom / cryptaloom-desktop", "external_compat": true},
+      {"id": 22, "category": "install root and launcher", "value": "%LOCALAPPDATA%\\Programs\\CryptaLoom; ~/.local/opt/cryptaloom; cryptaloom.cmd", "external_compat": true, "persistent": true},
+      {"id": 23, "category": "github action", "value": "name 'CryptaLoom scan'; output-dir 'cryptaloom-artifacts'; uses 'axin0X/CryptaLoom@...'", "external_compat": true},
+      {"id": 24, "category": "npm package names", "value": "cryptaloom / @cryptaloom/web / cryptaloom-desktop", "external_compat": false},
+      {"id": 25, "category": "artifact names", "value": "cryptaloom-1.0.0-py3-none-any.whl / CryptaLoom-1.0.0-win-x64.exe / cryptaloom-release-* / cryptaloom-desktop-*", "external_compat": true},
+      {"id": 26, "category": "repo and remote url", "value": "https://github.com/axin0X/CryptaLoom.git; pyproject Project-URL x4", "external_compat": true, "requires_user_authorization_to_change": true},
+      {"id": 27, "category": "docs/changelog historical references", "value": "336 hits under docs/", "external_compat": false, "historical": true}
+    ],
+    "global_replace_forbidden": true
+  },
+  "findings": {
+    "counts": {"critical": 1, "high": 4, "medium": 7, "low": 3, "total": 15},
+    "items": [
+      {"id": "C-01", "severity": "critical", "title": "release baseline not traceable: no tag, no GitHub Release, release.yml never run, artifacts not version-controlled", "evidence_level": "code-verified"},
+      {"id": "H-01", "severity": "high", "title": "Electron 22.3.27 EOL runtime still ships desktop installers; installer NotSigned; no desktop checksum manifest", "evidence_level": "code-verified", "status": "partially remediated 2026-11-22 (distribution paused, CI lock removed; EOL runtime and unsigned published installer remain)"},
+      {"id": "H-02", "severity": "high", "title": "installer and composite action resolve dependencies from ranges, diverging from the audited lockfile", "evidence_level": "test-verified"},
+      {"id": "H-03", "severity": "high", "title": "documented action ref axin0X/CryptaLoom@v1.0.0 does not exist; repository is private", "evidence_level": "code-verified"},
+      {"id": "H-04", "severity": "high", "title": "npm lockfile mixes registries (301/579 npmmirror); npm audit not reproducible locally", "evidence_level": "test-verified"},
+      {"id": "M-01", "severity": "medium", "title": "dependency declaration/lockfile/venv inconsistent; unused httpx2 and CycloneDX packages pinned; stale editable metadata 0.1.0", "evidence_level": "test-verified"},
+      {"id": "M-02", "severity": "medium", "title": "CryptaLoom-项目说明.md referenced by the plan is absent from the repository", "evidence_level": "code-verified"},
+      {"id": "M-03", "severity": "medium", "title": "sdist excludes web build output and packaging scripts; wheel built from sdist silently lacks UI", "evidence_level": "code-verified"},
+      {"id": "M-04", "severity": "medium", "title": "version/tooling narrative inconsistent (web badge v0.9, Pre-Alpha classifier, action versions v5/v4 vs v7)", "evidence_level": "code-verified"},
+      {"id": "M-05", "severity": "medium", "title": "UI test density low: 4 vitest files / 27 tests for 10 pages", "evidence_level": "test-verified"},
+      {"id": "M-06", "severity": "medium", "title": "main branch not protected; release workflow grants contents: write to all jobs; third-party release action not SHA-pinned", "evidence_level": "code-verified"},
+      {"id": "M-07", "severity": "medium", "title": "Poco/real-C++ regression workflow never ran on hosted CI", "evidence_level": "code-verified"},
+      {"id": "L-01", "severity": "low", "title": "data path does not support --json while sibling commands do", "evidence_level": "test-verified"},
+      {"id": "L-02", "severity": "low", "title": "scripts/package.py docstring links to non-existent docs/distribution.md", "evidence_level": "code-verified"},
+      {"id": "L-03", "severity": "low", "title": "CI step name claims wheel install scripts but asserts only web assets", "evidence_level": "code-verified"}
+    ]
+  },
+  "claims_verification": {
+    "pytest_1926_passed_2_skipped": "test-verified",
+    "ci_14_of_14_jobs": "test-verified",
+    "rule_packs_10_rules_138_symbols_257": "test-verified",
+    "web_ui_10_pages": "code-verified",
+    "validation_templates_4": "code-verified",
+    "sqlite_migrations_and_backup": "test-verified",
+    "oss_pilot_7510_of_9562_and_10695_findings": "data-file-verified (aggregate reconciles with per-project sums; rerun not possible: release-test snapshots absent)",
+    "poco_7198_of_7628": "unverifiable",
+    "npm_audit_8_moderate_high": "unverifiable",
+    "v1_0_releasable_and_distributed": "disputed (no tag, no release, release workflow never run)",
+    "github_action_consumable_externally": "disputed (ref missing, repository private)",
+    "windows7_shell_compat": "unverifiable and outside plan target platform"
+  },
+  "unverifiable": [
+    "npm audit vulnerability list (Electron 22 / extract-zip): mirror registry has no audit endpoint",
+    "release.yml end-to-end publish behaviour: never triggered",
+    "Poco 7198/7628 and 9-repository matrix rerun: snapshot directory release-test/ no longer present",
+    "Linux installer execution on a real host: only exercised by ubuntu-latest CI",
+    "Linux desktop GUI launch: no Linux desktop environment available",
+    "Windows 7 compatibility: no Win7 host; not a plan target platform",
+    "macOS behaviour: no macOS CI job",
+    "SARIF upload to GitHub Code Scanning: not implemented by project",
+    "per-CVE impact of Electron 22: only EOL status confirmed, no NVD enumeration",
+    "secret scanning / Dependabot alerts state: API returns security_and_analysis null for private repo",
+    "Windows hosted runner OS version: decided by GitHub, not recorded",
+    "external user adoption: no public evidence",
+    "Python 3.12 support: CI matrix covers 3.11 and 3.13 only"
+  ],
+  "next_task": {
+    "id": "v1.1.2",
+    "started": false,
+    "preconditions_met": "partial",
+    "blocking_decisions_for_user": [
+      "C-01/H-03: is v1.0 released (tag + Release) or an internal baseline?",
+      "H-01: desktop shell direction (upgrade / keep optional / remove) via ADR-0015",
+      "H-02/H-04: authorize lockfile regeneration and dependency constraints?"
+    ],
+    "inputs_ready": ["brand touchpoint inventory (27 categories)", "stable identifier boundary (rule_pack_id, report_schema, SARIF fingerprint, API paths, schema)"]
+  },
+  "generated_at": "2026-11-22T17:10:00+08:00",
+  "generated_by": "v1.1.1 baseline audit (read-only)"
+}

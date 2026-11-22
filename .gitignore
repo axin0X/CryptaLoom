@@ -1,0 +1,61 @@
+# Python ---------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.pyd
+
+# Environments and packaging
+.venv/
+venv/
+ENV/
+build/
+dist/
+release/
+release-desktop/
+release-test/
+*.egg-info/
+src/*.egg-info/
+*.blockmap
+
+# Test, lint and type-check caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+test-results/
+playwright-report/
+.pytest-tmp*/
+
+# Node / front-end -----------------------------------------------------------
+node_modules/
+.vite/
+npm-debug.log*
+yarn-error.log*
+*.tsbuildinfo
+
+# Runtime data (v0.1+ SQLite store, logs, exports) ---------------------------
+.data/
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.log
+
+# Editors and OS -------------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# WorkBuddy local project memory (not part of the product)
+.workbuddy/
+.ai-memory/
+.demo-logs/

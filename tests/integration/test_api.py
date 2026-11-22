@@ -1,0 +1,447 @@
+"""The local HTTP API against a real database and a real project tree.
+
+Every assertion goes through HTTP so the test covers the wiring the Web UI
+depends on: routing, status codes, error translation and JSON shapes. No
+internal object is poked directly.
+"""
+
+from __future__ import annotations
+
+import time
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from cryptaloom.api.app import create_app, is_loopback, warn_if_public
+from cryptaloom.core.config import AppPaths
+
+
+@pytest.fixture
+def client(tmp_path):
+    """A TestClient bound to a throw-away data directory."""
+    paths = AppPaths.resolve(tmp_path / "data")
+    app = create_app(paths, version="0.1.0-test")
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def project(client, sample_tree):
+    """A registered project, returned as the API payload."""
+    response = client.post("/api/projects", json={"root_path": str(sample_tree), "name": "sample"})
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def _scan_to_terminal(client, scan_id: str, timeout: float = 15.0) -> dict:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        payload = client.get(f"/api/scans/{scan_id}").json()
+        if payload["status"] in {"completed", "partial", "failed", "cancelled"}:
+            return payload
+        time.sleep(0.02)
+    raise AssertionError(f"scan {scan_id} did not finish within {timeout}s")
+
+
+class TestHealth:
+    def test_reports_version_schema_and_paths(self, client, tmp_path) -> None:
+        response = client.get("/api/health")
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["status"] == "ok"
+        assert payload["version"] == "0.1.0-test"
+        assert payload["schema_version"] >= 1
+        assert payload["db_path"].endswith("cryptaloom.sqlite3")
+        assert str(tmp_path / "data") in payload["data_dir"]
+
+    def test_api_advertises_no_cors_headers(self, client) -> None:
+        for origin in ("https://evil.example", "null", "http://127.0.0.1:5173"):
+            response = client.get("/api/health", headers={"Origin": origin})
+            assert response.status_code == 200
+            assert "access-control-allow-origin" not in response.headers
+
+
+class TestSummary:
+    def test_empty_database_reports_zero_findings_without_claiming_safety(self, client) -> None:
+        payload = client.get("/api/summary").json()
+
+        assert payload["projects"]["total"] == 0
+        assert payload["scans"] == {
+            "scans_total": 0,
+            "scans_finished": 0,
+            "scans_active": 0,
+            "recent": [],
+        }
+        assert payload["coverage"]["files_scanned"] == 0
+        assert payload["coverage"]["languages"] == {}
+        # Detection is wired, so the block is available; the counts are zero
+        # because nothing was scanned, not because the project is clean.
+        assets = payload["assets"]
+        assert assets["available"] is True
+        assert assets["measured"] == {
+            "total": 0,
+            "confirmed": 0,
+            "candidate": 0,
+            "degraded": 0,
+        }
+        assert "不等于去重后的密码资产" in assets["note"]
+        assert "不表示运行时" in assets["limitation"]
+
+    def test_summary_describes_the_loaded_rule_books(self, client) -> None:
+        payload = client.get("/api/summary").json()
+
+        detection = payload["detection"]
+        assert detection["enabled"] is True
+        assert detection["rules"] > 0
+        assert detection["api_detection_rules"] > 0
+        assert detection["algorithm_registry_rules"] > 0
+        assert detection["library_rules"] > 0
+        assert detection["rules"] == (
+            detection["api_detection_rules"]
+            + detection["algorithm_registry_rules"]
+            + detection["library_rules"]
+        )
+        assert detection["rule_packs"]
+        assert detection["languages"] == ["python", "c", "cpp"]
+
+
+class TestProjects:
+    def test_create_lists_and_reads_back(self, client, sample_tree) -> None:
+        created = client.post(
+            "/api/projects", json={"root_path": str(sample_tree), "name": "sample"}
+        ).json()
+
+        assert created["project_id"].startswith("prj_")
+        assert created["name"] == "sample"
+        assert created["root_path"].endswith("sample")
+        assert created["platform_info"]["system"]
+
+        listed = client.get("/api/projects").json()
+        assert [item["project_id"] for item in listed] == [created["project_id"]]
+        assert client.get(f"/api/projects/{created['project_id']}").json() == created
+
+    def test_name_defaults_to_the_directory_name(self, client, sample_tree) -> None:
+        payload = client.post("/api/projects", json={"root_path": str(sample_tree)}).json()
+        assert payload["name"] == sample_tree.name
+
+    def test_duplicate_root_conflicts(self, client, project, sample_tree) -> None:
+        response = client.post("/api/projects", json={"root_path": str(sample_tree)})
+        assert response.status_code == 409
+        assert "already registered" in response.json()["detail"]
+
+    def test_missing_path_is_a_configuration_error(self, client, tmp_path) -> None:
+        response = client.post("/api/projects", json={"root_path": str(tmp_path / "nope")})
+        assert response.status_code == 400
+        assert "does not exist" in response.json()["detail"]
+
+    def test_file_path_is_rejected(self, client, sample_tree) -> None:
+        response = client.post(
+            "/api/projects", json={"root_path": str(sample_tree / "requirements.txt")}
+        )
+        assert response.status_code == 400
+        assert "not a directory" in response.json()["detail"]
+
+    def test_unknown_fields_are_refused(self, client, sample_tree) -> None:
+        """Clients may not set server-owned facts such as project_id."""
+        response = client.post(
+            "/api/projects",
+            json={"root_path": str(sample_tree), "project_id": "prj_forged"},
+        )
+        assert response.status_code == 422
+
+    def test_empty_root_path_is_refused(self, client) -> None:
+        assert client.post("/api/projects", json={"root_path": ""}).status_code == 422
+
+    def test_unknown_project_is_404(self, client) -> None:
+        response = client.get("/api/projects/prj_000000000000000000000000")
+        assert response.status_code == 404
+        assert "not found" in response.json()["detail"]
+
+    def test_scan_config_update_is_persisted(self, client, project) -> None:
+        response = client.put(
+            f"/api/projects/{project['project_id']}/scan-config",
+            json={"scan_config": {"max_depth": 7, "excluded_dirs": ["vendor"]}},
+        )
+        assert response.status_code == 200
+        updated = response.json()
+        assert updated["scan_config"]["max_depth"] == 7
+        assert updated["scan_config"]["excluded_dirs"] == ["vendor"]
+        assert updated["updated_at"] >= project["updated_at"]
+
+    def test_scan_config_update_on_unknown_project_is_404(self, client) -> None:
+        response = client.put(
+            "/api/projects/prj_000000000000000000000000/scan-config",
+            json={"scan_config": {"max_depth": 2}},
+        )
+        assert response.status_code == 404
+
+    def test_delete_then_delete_again_is_404(self, client, project) -> None:
+        assert client.delete(f"/api/projects/{project['project_id']}").status_code == 204
+        assert client.delete(f"/api/projects/{project['project_id']}").status_code == 404
+        assert client.get("/api/projects").json() == []
+
+
+class TestScans:
+    def test_scan_runs_to_completion_and_records_real_entries(self, client, project) -> None:
+        started = client.post(f"/api/projects/{project['project_id']}/scans")
+        assert started.status_code == 202
+        assert started.json()["status"] == "queued"
+
+        finished = _scan_to_terminal(client, started.json()["scan_id"])
+        assert finished["status"] == "completed"
+        # Two sources (main.py, sign.c) and one manifest (requirements.txt).
+        assert finished["summary"]["files_scanned"] == 3
+        assert finished["scope"]["languages"] == ["c", "python"]
+        assert finished["errors"] == []
+
+        entries = client.get(f"/api/scans/{finished['scan_id']}/entries").json()
+        assert entries["counts"] == {"source": 2, "manifest": 1, "excluded_dir": 2}
+        assert entries["limit"] == 200
+        assert entries["offset"] == 0
+        paths = {item["path"] for item in entries["items"]}
+        assert {"src/app/main.py", "requirements.txt"} <= paths
+
+    def test_entries_can_be_filtered_and_paged(self, client, project) -> None:
+        scan = _scan_to_terminal(
+            client, client.post(f"/api/projects/{project['project_id']}/scans").json()["scan_id"]
+        )
+        source_only = client.get(
+            f"/api/scans/{scan['scan_id']}/entries", params={"entry_type": "source", "limit": 1}
+        ).json()
+        assert source_only["counts"]["source"] == 2
+        assert len(source_only["items"]) == 1
+        assert source_only["items"][0]["entry_type"] == "source"
+
+    def test_scan_list_filters_by_project_and_limit(self, client, project) -> None:
+        client.post(f"/api/projects/{project['project_id']}/scans")
+        runs = client.get("/api/scans", params={"project_id": project["project_id"]}).json()
+        assert len(runs) == 1
+        assert runs[0]["project_id"] == project["project_id"]
+        assert client.get("/api/scans", params={"limit": 0}).status_code == 422
+        assert client.get("/api/scans", params={"limit": 10_000}).status_code == 422
+
+    def test_entries_for_unknown_scan_is_404(self, client) -> None:
+        assert client.get("/api/scans/scn_000000000000000000000000/entries").status_code == 404
+
+    def test_cancelling_a_finished_scan_conflicts(self, client, project) -> None:
+        scan = _scan_to_terminal(
+            client, client.post(f"/api/projects/{project['project_id']}/scans").json()["scan_id"]
+        )
+        response = client.post(f"/api/scans/{scan['scan_id']}/cancel")
+        assert response.status_code == 409
+        assert "already finished" in response.json()["detail"]
+
+    def test_scan_of_unknown_project_is_404(self, client) -> None:
+        response = client.post("/api/projects/prj_000000000000000000000000/scans")
+        assert response.status_code == 404
+
+
+class TestSettings:
+    def test_defaults_are_exposed(self, client) -> None:
+        values = client.get("/api/settings").json()["values"]
+        assert values["default_scan_config"]["max_depth"] == 64
+
+    def test_update_round_trips(self, client) -> None:
+        response = client.put(
+            "/api/settings", json={"key": "default_scan_config", "value": {"max_depth": 5}}
+        )
+        assert response.status_code == 200
+        assert response.json()["values"]["default_scan_config"]["max_depth"] == 5
+
+    def test_invalid_scan_config_shape_is_refused(self, client) -> None:
+        response = client.put(
+            "/api/settings", json={"key": "default_scan_config", "value": {"max_depth": 0}}
+        )
+        assert response.status_code == 400
+        assert "max_depth" in response.json()["detail"]
+
+    def test_unknown_key_is_refused(self, client) -> None:
+        response = client.put("/api/settings", json={"key": "telemetry", "value": True})
+        assert response.status_code == 409
+        assert "unknown setting" in response.json()["detail"]
+
+
+class TestAdmin:
+    def test_clear_data_requires_confirmation(self, client, project) -> None:
+        response = client.post("/api/admin/clear-data", json={})
+        assert response.status_code == 400
+        assert "confirm" in response.json()["detail"]
+        # Nothing was deleted.
+        assert client.get("/api/projects").json()
+
+    def test_clear_data_removes_rows(self, client, project) -> None:
+        response = client.post("/api/admin/clear-data", json={"confirm": True})
+        assert response.status_code == 200
+        assert response.json()["ok"] is True
+        assert client.get("/api/projects").json() == []
+
+    def test_shutdown_is_501_when_not_wired(self, client) -> None:
+        response = client.post("/api/admin/shutdown")
+        assert response.status_code == 501
+        assert "not wired" in response.json()["detail"]
+
+    def test_shutdown_invokes_the_hook(self, tmp_path) -> None:
+        calls: list[str] = []
+        app = create_app(
+            AppPaths.resolve(tmp_path / "data"),
+            version="0.1.0-test",
+            shutdown=lambda: calls.append("stop"),
+        )
+        with TestClient(app) as wired:
+            response = wired.post("/api/admin/shutdown")
+        assert response.status_code == 200
+        assert calls == ["stop"]
+
+
+class TestLoopbackGuard:
+    @pytest.mark.parametrize(
+        "host",
+        ["127.0.0.1", "127.1.2.3", "localhost", "LOCALHOST", "::1", "[::1]"],
+    )
+    def test_loopback_hosts_are_recognised(self, host: str) -> None:
+        assert is_loopback(host) is True
+        assert warn_if_public(host) is None
+
+    @pytest.mark.parametrize(
+        "host",
+        ["0.0.0.0", "192.168.1.10", "example.com", ""],  # noqa: S104 - inputs under test
+    )
+    def test_public_hosts_are_warned_about(self, host: str) -> None:
+        assert is_loopback(host) is False
+        warning = warn_if_public(host)
+        assert warning is not None
+        assert "no authentication" in warning
+
+
+DETECTION_FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "detection"
+GRAPH_FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "dependency" / "project"
+
+
+class TestGraph:
+    def test_empty_project_graph_is_not_a_404(self, client, tmp_path) -> None:
+        project = client.post(
+            "/api/projects", json={"root_path": str(tmp_path), "name": "empty"}
+        ).json()
+        payload = client.get(f"/api/projects/{project['project_id']}/graph").json()
+        assert payload["counts"]["nodes"] == 0
+        assert payload["built_from_scan"] is None
+        assert payload["nodes"] == []
+
+    def test_scan_exposes_typed_graph_and_filters(self, client) -> None:
+        project = client.post(
+            "/api/projects", json={"root_path": str(GRAPH_FIXTURES), "name": "graph"}
+        ).json()
+        scan = _scan_to_terminal(
+            client, client.post(f"/api/projects/{project['project_id']}/scans").json()["scan_id"]
+        )
+        payload = client.get(f"/api/projects/{project['project_id']}/graph").json()
+        assert payload["built_from_scan"] == scan["scan_id"]
+        assert payload["counts"]["nodes"] > 0
+        assert payload["counts"]["edges"] > 0
+        assert payload["counts"]["by_relation"]["depends_on"] > 0
+        assert payload["counts"]["by_relation"]["calls_api"] > 0
+        assert all(edge["source_uri"] for edge in payload["edges"])
+
+        packages = client.get(
+            f"/api/projects/{project['project_id']}/graph", params={"kind": "package"}
+        ).json()
+        assert packages["nodes"]
+        assert all(node["kind"] == "package" for node in packages["nodes"])
+
+        filtered = client.get(
+            f"/api/projects/{project['project_id']}/graph", params={"relation": "calls_api"}
+        ).json()
+        assert filtered["edges"]
+        assert all(edge["relation"] == "calls_api" for edge in filtered["edges"])
+
+    def test_focus_trace_returns_connected_evidence_neighborhood(self, client) -> None:
+        project = client.post(
+            "/api/projects", json={"root_path": str(GRAPH_FIXTURES), "name": "trace"}
+        ).json()
+        _scan_to_terminal(
+            client, client.post(f"/api/projects/{project['project_id']}/scans").json()["scan_id"]
+        )
+        graph = client.get(f"/api/projects/{project['project_id']}/graph").json()
+        algorithm = next(node for node in graph["nodes"] if node["kind"] == "algorithm")
+
+        trace = client.get(
+            f"/api/projects/{project['project_id']}/graph",
+            params={"focus": algorithm["node_id"], "depth": 3},
+        ).json()
+        kinds = {node["kind"] for node in trace["nodes"]}
+        assert {"algorithm", "api", "source_file", "library"} <= kinds
+        assert trace["focus_node_id"] == algorithm["node_id"]
+        assert trace["depth"] == 3
+        node_ids = {node["node_id"] for node in trace["nodes"]}
+        assert all(
+            edge["source_id"] in node_ids and edge["target_id"] in node_ids
+            for edge in trace["edges"]
+        )
+        assert trace["counts"]["by_relation"]["implements_algorithm"] >= 1
+
+        packages = client.get(
+            f"/api/projects/{project['project_id']}/graph", params={"kind": "package"}
+        ).json()
+        assert set(packages["counts"]["by_kind"]) == {"package"}
+        missing = client.get(
+            f"/api/projects/{project['project_id']}/graph",
+            params={"focus": "nod_missing"},
+        )
+        assert missing.status_code == 404
+        conflict = client.get(
+            f"/api/projects/{project['project_id']}/graph",
+            params={"focus": algorithm["node_id"], "kind": "algorithm"},
+        )
+        assert conflict.status_code == 400
+
+    def test_unknown_project_and_bad_filter_stay_distinct(self, client) -> None:
+        assert client.get("/api/projects/prj_missing/graph").status_code == 404
+        project = client.post(
+            "/api/projects", json={"root_path": str(GRAPH_FIXTURES), "name": "graph"}
+        ).json()
+        response = client.get(
+            f"/api/projects/{project['project_id']}/graph", params={"kind": "not-a-kind"}
+        )
+        assert response.status_code == 400
+
+
+class TestScanFindings:
+    """The findings endpoint is the only way the UI can show a detection."""
+
+    def test_a_scan_returns_its_findings(self, client) -> None:
+        project = client.post(
+            "/api/projects", json={"root_path": str(DETECTION_FIXTURES), "name": "fixtures"}
+        ).json()
+        scan = _scan_to_terminal(
+            client, client.post(f"/api/projects/{project['project_id']}/scans").json()["scan_id"]
+        )
+
+        payload = client.get(f"/api/scans/{scan['scan_id']}/findings", params={"limit": 5}).json()
+
+        assert payload["total"] > 0
+        assert payload["matched"] == payload["total"]
+        assert len(payload["items"]) == 5
+        assert payload["counts"]["by_status"]["confirmed_static"] > 0
+
+    def test_a_filtered_listing_reports_the_filtered_total(self, client) -> None:
+        project = client.post(
+            "/api/projects", json={"root_path": str(DETECTION_FIXTURES), "name": "fixtures"}
+        ).json()
+        scan = _scan_to_terminal(
+            client, client.post(f"/api/projects/{project['project_id']}/scans").json()["scan_id"]
+        )
+
+        filtered = client.get(
+            f"/api/scans/{scan['scan_id']}/findings",
+            params={"rule_id": "crypto.api.c.gmssl.sm2_encrypt", "limit": 50},
+        ).json()
+
+        # `total` stays the whole scan; `matched` is what paging must use.
+        assert filtered["total"] > filtered["matched"]
+        assert filtered["matched"] == len(filtered["items"]) == 3
+        assert {item["symbol"] for item in filtered["items"]} == {
+            "sm2_encrypt",
+            "sm2_encrypt_ex",
+            "sm2_do_encrypt",
+        }

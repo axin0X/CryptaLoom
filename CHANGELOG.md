@@ -1,0 +1,98 @@
+# Changelog
+
+本文件记录所有值得注意的变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
+
+## [1.1.0] - 2026-11-22
+
+v1.1「品牌迁移、检测可信度与基础质量」：**CryptaLoom 品牌、人工标注 benchmark、C/C++ 解析与库归属、语义质量、扫描性能与四格式统一覆盖统计。v1.1.0 是仓库首个正式 GitHub Release，发布 wheel、sdist、安装脚本与 SHA256；Electron 桌面包继续暂停，不随本次发布。**
+
+### Added
+
+- **v1.1.3 人工标注检测 benchmark**：新增 `benchmarks/` 合成语料 22 个文件（development 14 / heldout 8；Python/C/C++）与 223 个规范化调用点真值（dev 153 / heldout 70），三分 `crypto`/`non_crypto`/`out_of_scope` 与 `positive`/`negative`/`boundary`；真值来自 API 语义知识而非规则输出，标注诚实记为 `single_review`、`origin.kind=synthetic`、Apache-2.0。新增 `scripts/benchmark_detection.py`、PowerShell 入口 `scripts/run_detection_benchmark.ps1`、`tests/unit/test_detection_benchmark.py`（8 用例）与首份基线 `docs/reports/benchmarks/v1.1.3-baseline.json`。指标逐项带分子/分母，candidate 不计为误报，解析率不当作 recall。
+- **v1.1.4 C 规则缺口补齐**：`crypto.api.c.wolfssl` 增加 `wc_InitRng`/`wc_RNG_GenerateBlock`/`wc_RNG_GenerateByte`（usage=random），`crypto.api.c.libsodium` 增加 `crypto_box_seal`（usage=public_key_encryption，x25519）；两包升至 1.1.0，新增正例夹具调用与 `tests/unit/test_v114_c_rule_gaps.py`（5 用例）。
+- **v1.1.5 语义规则补齐**：stdlib 拆分 `random.source`（仅 `os.urandom`，library=os）并新增 `random.secrets`（`secrets.*`，library=secrets）；cryptography 新增 `ec.generate_private_key`（algorithm=ec、usage=unknown）；`crypto.libraries` 登记 `secrets` 并升至 1.3.0。新增 `tests/unit/test_v115_semantic_quality.py`（9 个反例）。
+- **v1.1.6 性能治理**：`detection/engine.py` 增加按字节规模选择 auto worker（`AUTO_BYTES_PER_WORKER=2_000_000`），`detection/pool.py` 增加 `analyze_files` 批量入口；新增 `scripts/profile_scan_stages.py`、`tests/unit/test_v116_scan_performance.py`（3 用例）与前后性能数据。600 文件同机数据集：auto 7.54 s/373.3 MB → 4.63 s/91.8 MB（−39% 时间 / −75% 内存），findings/parsed/graph/assets 完全一致。
+- **v1.1.7 统一扫描覆盖统计**：scan summary 新增 `files_unsupported` 与 `findings_unknown`；报告 `coverage` 新增统一 `statistics`/`findings_breakdown`/`rule_coverage`/`note`，JSON/HTML/SARIF/Web UI 全部从同一 summary 派生；HTML 与扫描记录页新增覆盖/命中状态表；新增 `tests/unit/test_v117_coverage_report.py`（2 用例，断言四格式逐字段一致）。
+
+### Changed
+
+- **规则库规模**：10 包 / 143 条规则 = 107 `api_detection` + 24 `algorithm_registry` + 12 `library`，262 个检测符号；`crypto.api.python.stdlib`、`crypto.api.python.cryptography`、`crypto.api.c.libsodium`、`crypto.api.c.wolfssl` 均升至 1.1.0/1.2.0，`crypto.libraries` 升至 1.3.0。
+- **语义求值**：keyed BLAKE2（`key=` 参数存在）判为 MAC 而非摘要；`secrets` 调用归到 `secrets` 库而非 stdlib/os；新增 EC 私钥生成识别。语义守卫允许 evaluator 基于参数证据细化用途/operation，但偏离规则默认值必须在 `semantic_basis` 给出超出基础注释的 documented 理由。
+- **扫描并行策略**：auto 不再无条件取 CPU 上限，小字节项目回退串行；显式 `--workers N` 不受影响。批处理保持提交顺序、逐文件错误隔离、finding 上限与取消语义。
+- **文档与报告**：新增 `docs/reports/v1.1.3`–`v1.1.7` 版本报告与 `v1.1-summary.md`；同步 README、规则覆盖/编写指南、Web UI、数据模型、报告索引与 benchmark 说明中的计数、覆盖口径和已知限制。
+- **文档现状同步（v1.1.7 收口）**：README/README.en、CONTRIBUTING、SECURITY、兼容矩阵、发布流程、架构总览/分发、开发环境与安装页统一到 v1.1.7 里程碑；明确当时发行版本为 `1.0.0`、无 tag/Release、桌面包暂停发布（v1.1.0 发布已改变该状态），并修正数据模型页对 v1.0 历史扫描缺失 summary 键的读取说明。
+- **文档复核（2026-11-22）**：修正发布产物可用性措辞（无公开 Release）、PRD 中 v1.0 安装/升级“未实现”的过期表述、Playwright 6→8、历史试点报告规则数 138→当前 143，并补跑检测 benchmark 归档 `docs/reports/benchmarks/v1.1.7-after.json`。
+
+### Fixed
+
+- **benchmark 真值分类**：产品 `UsageType` 不含 `key_generation`/`library_initialization`/`password_hashing`/`password_verification`；相关站点统一标 `usage_determinable=false`、真值 usage=unknown，Argon2 pwhash 对齐 `kdf`、`X509_verify` 对齐 `certificate`，C 的 EVP 选择子标 `out_of_scope`。
+- **覆盖报告不再暗示全部成功**：不支持语言（JS/TS/Java/Go/Rust）与解析失败独立计数，不再与成功分析混同；candidate/unknown/confirmed/parse failure 分开展示，并明确“未发现密码调用不代表代码中不存在密码学”。
+- **v1.0 性能误解**：auto worker 在小文件项目上比串行慢 1.78×、内存高 4.1× 的根因是进程启动/注册表反序列化与逐文件 IPC；已用字节启发式与批处理修正，且不改变任何扫描结果。
+
+### Added（此前批次：C 规则包）
+
+- **独立 C 密码库规则包**：新增 `crypto.api.c.mbedtls`（7 条 / 20 符号）、`crypto.api.c.libsodium`（8 条 / 18 符号）、`crypto.api.c.wolfssl`（8 条 / 28 符号），覆盖 AES-GCM、ChaCha20-Poly1305、Ed25519、Argon2id、TLS 上下文/握手/记录 IO 与 SHA-256；`crypto.libraries` 登记 `mbedtls`、`libsodium`、`wolfssl` 并升至 1.2.0。该批加入后为 10 包 / 138 条 = 103 检测 + 24 算法 + 11 库、257 个检测符号；v1.1.4–v1.1.5 再增至 143 条 / 262 符号。
+- **9 个新夹具**：`mbedtls`、`libsodium`、`wolfssl` 各一组 positive/negative/boundary C 文件，C 夹具总数 34。
+
+### Changed
+
+- **CryptaLoom 品牌统一（v1.1.2）**：仓库名、Python 包与 import 命名空间 `cryptaloom`、CLI `cryptaloom`、`python -m cryptaloom`、wheel 文件名、`cryptaloom.sqlite3`、默认数据目录、`CRYPTALOOM_*` 环境变量、报告 schema（`cryptaloom.report/v1` 等）、SARIF `automationDetails.id`/fingerprint 键/`informationUri`、规则包前缀、API `title`、报告 generator、Web UI 标题与品牌标记、安装/卸载提示、`action.yml` 与 Electron `appId`/`productName` 全部统一为 CryptaLoom。不保留旧名称别名。
+- **桌面壳打包与发布暂停**（ADR-0015，v1.1.1 决策）：`release.yml` 的 `desktop` job 保留但以 `if: false` 关闭，`publish` 不再依赖它，GitHub Release 只含 `python-dist` 产物；`ci.yml` 的 `desktop` job 改为仅做 `main.js`/`preload.js` 语法检查与运行时解析检查，不再构建安装包、不再上传桌面 artifact。原因：Electron 22.3.27 已于 2023-10-10 结束上游安全维护（Chromium 108 / Node 16.17.1），且安装包未签名。CLI 与本地 Web 继续维护。
+- **CI 不再锁定 Electron 版本**：移除 `desktop` job 中的硬断言（`electron !== '22.3.27'` 即抛错），改为只打印声明的版本；升级由 ADR-0015 决策并单独验证，不再被 CI 阻断。
+- **C/C++ 条件编译恢复解析**：常规 tree-sitter 解析报错时，把 `#if`/`#ifdef`/`#ifndef`/`#elif`/`#else`/`#endif` 行替换为等长空格后重解析；仅在错误数严格减少时采用，`#if 0` 仍按常量求值丢弃。命中带 `preprocessor_relaxed=true`，引擎强制 `candidate`/C1 并写明“无法确认该分支会被编译”。
+- **库归属证据门从 OpenSSL 推广到全部已登记 C 库**：`_library_conflict()` 要求同库公开头文件（`openssl/`、`gmssl/`、`mbedtls/`、`sodium`、`wolfssl/`、`wolfcrypt/`）或本库源码树路径（`crypto/`、`ssl/`、`providers/`、`src/libsodium/`、`library/`、`tf-psa-crypto/`、`wolfcrypt/src/`）作为正向证据；`semantic_basis` 记录 `attribution:<library>:public_header|project_internal_header|symbol_only`，`symbol_only` 强制 candidate/C1。
+- **有界传递 include 证据**：对引号 include 向下解析一层，允许测试 harness（如 `cmptest.h` → `sodium.h`）记录公开头文件来源；只在扫描根内解析，拒绝绝对路径与 `..`，且不展开公开密码头自身的条件兼容分支（避免 wolfSSL 的 OpenSSL 兼容 include 污染归属）。
+- 文档同步：`docs/rules-coverage.md`、`docs/rules-authoring.md`、`docs/architecture/overview.md`、`docs/user-guide/cli.md`、`docs/detection-boundaries.md` §11.7、`rules/README.md`、`README.md`、`README.en.md`。
+
+### Fixed
+
+- **真实 C/C++ 解析率**：9 仓库矩阵从 69.4%（6,632/9,562）提升到 78.54%（7,510/9,562）；独立探针从 68.9%（6,507/9,445）提升到 78.19%（7,385/9,445），1,388 个文件通过条件编译放宽解析恢复；失败从 2,927 降到 2,052。
+- **独立库误归因**：Botan 的 `src/lib/compat/sodium/sodium.h` 仍为 libsodium candidate；wolfSSL 自带 OpenSSL 兼容层仍为 `library=openssl` candidate；libsodium 自身测试的 `test/default/*.c` 经 `cmptest.h` 传递包含后由 13 条 confirmed 提升到 84 条，剩余 3 条因 `cmptest.h` 自身语法错误保持 candidate。
+- 新规则包在 v7 矩阵中共 580 条 confirmed（libsodium 84、Mbed TLS 12、wolfSSL 484）；总 findings 10,695 = confirmed 3,413 + candidate 7,282。
+
+## [1.0.0] - 2026-11-22
+
+v1.0「稳定版与可分发」：**在 v0.9 验证闭环之上完成打包、per-user 安装/卸载、Electron 桌面壳、GitHub Action/SARIF、外部规则包、数据库备份恢复、跨版本兼容、性能基线、真实开源试点与发布流程。桌面要求按最新任务书从 Tauri 改为 Electron 22。Windows 7 仅桌面外壳兼容，官方 CLI 仍要求 Python 3.11+；安装包 unsigned。静态命中、单次验证和计划接受仍不代表风险、合规或迁移完成。**
+
+### Added
+
+- **SARIF 2.1.0**：`ReportFormat.sarif` 与 `build_sarif()`；每条结果 `level=note` 并声明静态识别，含规则、相对 URI、`partialFingerprints`、finding/scan/algorithm/status 属性、invocations/limitations/coverage；CLI `report --format sarif` 与 API `format=sarif`。
+- **GitHub composite Action**：根 `action.yml` 与 `scripts/ci_scan.py`；生成 JSON/HTML/SARIF，写 `GITHUB_OUTPUT`/`GITHUB_STEP_SUMMARY`，接受扫描退出码 0/3，可选 `--fail-on-scan-failure`；默认只上传报告 artifact，不上传源码。
+- **数据库备份/恢复**：`Database.backup_to()`/`restore_from()`（online backup、integrity check、schema 识别、拒绝覆盖/同库/外来库/更新 schema）；CLI `data backup`、`data restore --yes`，恢复前自动写 `pre-restore-<timestamp>.db`；`data clear` 保留。
+- **分发**：`hatch_build.py` 把 `apps/web/dist` 打入 wheel 的 `cryptaloom/web`；`scripts/package.py` 构建 wheel/安装脚本/SHA256；`packaging/windows/install.ps1|uninstall.ps1` 与 `packaging/linux/install.sh|uninstall.sh` 为 per-user 安装，卸载默认保留数据，`-PurgeData`/`--purge-data` 才删除并校验路径。
+- **Electron 桌面壳**：删除 `apps/desktop/src-tauri`，新增固定 Electron `22.3.27` + electron-builder `26.18.0` 的 `main.js`/`preload.js`；发现或启动本地 CLI、健康检查后加载 `http://127.0.0.1:8765/`、单实例复用、只清理自己启动的进程树、错误页、CSP、导航锁、sandbox/contextIsolation、默认关闭硬件加速；Windows NSIS per-user 与 Linux AppImage/deb，`build.npmRebuild=false`。
+- **外部规则包**：`rules/registry.py::build_runtime_registry()` 读取 `CRYPTALOOM_RULE_PACKS`，加载 YAML/JSON，复用 Pydantic/质量门/重复 ID 校验；重复 `rule_pack_id` 启动失败；CLI/API 全部改用 runtime registry。
+- **跨版本兼容测试**：v7 建库/项目保留/迁移 v8、v7 备份恢复后再迁移、旧库升级后 API health 返回 1.0.0/schema 8 且项目可读。
+- **日志脱敏**：验证命令 adapter 对 argv、stdout、stderr 的临时目录和 secret 替换为 `<temp>`/`<redacted>` 后再截断；测试覆盖 stdout/stderr 双泄漏。
+- **性能基准** `scripts/benchmark_scan.py`：600 文件、1,200 调用、进程树峰值采样；`docs/reports/performance-baseline-v1.0.md` 与 JSON。
+- **真实 OSS 试点**：`latchset/jwcrypto 1.6.1`（commit `f957dd83…`）扫描 18/12 文件、45 findings，PQC 8/12/25、Guomi 31/12/2，证据在 `docs/reports/pilots/jwcrypto-1.0.0/`，分析见 `docs/reports/jwcrypto-pilot.md`。
+- **发布与文档**：`docs/compatibility.md`、`user-guide/install.md`、`user-guide/github-action.md`、`architecture/distribution.md`、`plugin-development.md`、`rules-update-process.md`、`security-boundaries.md`、`release-process.md`、`reports/v1.0-acceptance-report.md`；`scripts/checksums.py`；CI/release 的 Electron 与安装脚本往返 job。
+
+### Changed
+
+- 版本升至 `1.0.0`；SQLite schema 保持 v8；根/Web/Desktop 版本一致。
+- `apps/web/src/api.ts` 通过 `window.cryptaloomDesktop.apiBaseUrl` 识别桌面壳，移除 Tauri 检测；由于 Electron UI 与 API 同源，`api/app.py` 删除全部 CORS 中间件，API 不再返回 CORS 头。
+- `scripts/generate_icons.py` 图标输出改为 `apps/desktop/assets`；`scripts/package.py` 文档改为 Electron。
+- `ci.yml` desktop job 改为 Electron 22 语法/版本/构建检查；distribution job 增加 Windows/Linux 安装脚本隔离 HOME 往返；新增 composite Action 实跑 job；`release.yml` 构建 NSIS/AppImage/deb 并生成跨产物 `SHA256SUMS`。
+- 任务书桌面要求改为 Electron；README/README.en/CHANGELOG 更新到 v1.0。
+
+### Fixed
+
+- **C++ 头文件解析覆盖率**：`.h` 先按 C 解析，报错才回退 C++ 并按 ERROR/missing 数量选树；解析视图归一化 `*_API`、`*_EXPORT`、`__declspec`、`*_DEPRECATED`、`*_BEGIN_NAMESPACE`、`EXTERN_C_BEGIN`、`extern template class` 等声明标注，并限制只改写声明位置，避免把 `FN_NOEXCEPT = 256`、`WIN32_FILE_ATTRIBUTE_DATA` 这类值/类型当成宏清空。原始 excerpt/行号不变。真实 Poco 1.15.4 解析成功从 1,952/7,628（25.6%）提升到 7,198/7,628（94.4%），剩余 430 失败；已知 OpenSSL 命中集合未变化。新增 `tests/integration/test_cpp_oss_regression.py` 与每周 `cpp-oss-regression` workflow，固定 Poco commit 并断言解析率 ≥90%、失败 ≤600。
+- **真实密码/TLS 仓库矩阵与库归属**：新增 `scripts/benchmark_crypto_oss.py`、`scripts/summarize_crypto_oss.py`，覆盖 OpenSSL、Tongsuo、GmSSL、Mbed TLS、wolfSSL、Botan、Crypto++、libsodium、OpenSSH portable 共 9 个固定 commit 仓库；第二批 Crypto++/Botan/OpenSSL/wolfSSL 声明宏归一化把整体独立探针解析率从约 61.0% 提升到 68.9%（6,507/9,445），Crypto++ 16.2%→70.7%、Botan 75.2%→90.2%。检测引擎新增 `_library_conflict()`：外部密码库头文件或缺少 `openssl/` 证据的 `HMAC` 家族命中降级为 `candidate`/C1，`ssl_local.h` 作为 OpenSSL 本地证据；Botan 3 条、Crypto++ 4 条、wolfSSL 99 条共 106 条原 confirmed 被纠正，独立库的 C/C++ OpenSSL confirmed 清零。证据见 `docs/reports/crypto-oss-matrix-2026-11-22.md` 与 `docs/reports/pilots/crypto-oss-20261122/summary.json`。
+- electron-builder 在 workspace 下 prune 掉 `7zip-bin` 导致 `ENOENT chmod 7za.exe`：显式安装 workspace devDependencies，并用 `build.npmRebuild=false` 阻止生产依赖重装。
+- 桌面图标原放在 `apps/desktop/build/`，被 `.gitignore` 的 `build/` 规则排除，导致 CI 找不到 `icon.ico`；图标迁移到 `apps/desktop/assets/`，`buildResources` 与 Windows/Linux 图标路径同步。
+- Linux deb 构建缺少 `homepage`、作者邮箱与 maintainer；补齐 `package.json` 元数据与 `linux.maintainer`。
+- Ubuntu runner 上执行 `electron --version` 触发 SUID sandbox fatal；版本检查设置 `ELECTRON_DISABLE_SANDBOX=1` 并传 `--no-sandbox`。
+- Electron 关闭窗口后遗留后端：只终止自己启动的进程树（Windows `taskkill /T /F`），复用已有服务时不杀。
+- Windows 安装脚本文案与 Electron 对齐；CLI 安装目录 `CryptaLoom` 与桌面 `CryptaLoom Desktop` 分离，避免互相覆盖。
+
+### Security
+
+- Electron 22.3.27 已 EOL，固定版本是为 Windows 7 外壳兼容；风险与缓解写入 `docs/security-boundaries.md`。
+- API 无认证但默认仅绑定 loopback；无 CORS 头；Electron `sandbox=true`、`nodeIntegration=false`、`contextIsolation=true`。
+- 安装包 unsigned；SHA256 只证明完整性，不证明发布者身份。
+
+### Validation
+
+- 详细证据、实测范围与未达标项见 [`docs/reports/v1.0-acceptance-report.md`](docs/reports/v1.0-acceptance-report.md)。Windows 安装/启动/卸载与 Electron 窗口已实测；Linux 脚本与 Electron 构建由 CI 覆盖，本地未实机验证；Windows 7 完整功能不在支持范围。

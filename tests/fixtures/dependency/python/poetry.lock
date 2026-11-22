@@ -1,0 +1,17 @@
+[[package]]
+name = "cryptography"
+version = "42.0.5"
+description = "cryptography is a package designed to expose cryptographic primitives"
+optional = false
+
+[[package]]
+name = "cffi"
+version = "1.16.0"
+description = "Foreign Function Interface for Python"
+optional = false
+
+[[package]]
+name = "pycryptodome"
+version = "3.20.0"
+description = "Cryptographic library for Python"
+optional = false

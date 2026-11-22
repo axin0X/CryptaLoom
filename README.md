@@ -1,0 +1,242 @@
+# CryptaLoom
+
+> **项目标识：** 仓库名、Python 包名 `cryptaloom`、CLI 命令、数据库文件 `cryptaloom.sqlite3`、数据目录与 `CRYPTALOOM_*` 环境变量统一使用 **CryptaLoom** 拼写。
+
+**密码资产发现、分析与迁移平台**  
+Cryptographic Discovery, Assessment & Migration Platform
+
+[![CI](https://github.com/axin0X/CryptaLoom/actions/workflows/ci.yml/badge.svg)](https://github.com/axin0X/CryptaLoom/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://www.python.org/)
+[![Status](https://img.shields.io/badge/status-v1.1.0-brightgreen.svg)](docs/reports/v1.1-summary.md)
+
+**语言 / Language：** 中文 ｜ [English](README.en.md)
+
+> 在本地发现密码 API 与依赖，建立证据化资产图，执行独立的 PQC/Guomi 评估与迁移计划，并在受控条件下验证迁移证据。源码不上传，扫描不执行被扫描项目的代码。
+
+---
+
+## 当前状态：v1.1.0 正式发布（v1.1.1–v1.1.7 里程碑收口）
+
+v1.0 收口了安装/卸载、Electron 桌面壳、GitHub Action、SARIF、规则插件入口、数据库备份恢复、跨版本兼容、性能基线、真实开源试点和发布流程。v1.1.1–v1.1.7 在保持数据与契约兼容的前提下，补上了可重复的人工标注 benchmark、C/C++ 规则缺口、语义/库归属修正、自动并行性能治理和四格式统一的扫描覆盖统计（见 [v1.1 汇总](docs/reports/v1.1-summary.md)）。它仍是**静态分析 + 受控验证**工具，不是风险、合规或全系统安全认证产品。
+
+**发行版本说明**：`__version__ = "1.1.0"`（`cryptaloom --version`），tag/Release `v1.1.0` 已发布；Release 内含 `cryptaloom-1.1.0` wheel、sdist、Windows/Linux 安装脚本压缩包 `cryptaloom-1.1.0-install-scripts.zip` 与 `SHA256SUMS`。Electron 桌面壳打包仍暂停，v1.1.0 Release 不含桌面安装包；下文 1.0.0 桌面文件名仅指本地保留的历史产物。
+
+### 已交付
+
+- **CLI**：`doctor`、`project`、`scan`、`assess pqc|guomi`、`plan`、`validation`、`report`、`graph`、`serve`、`data backup|restore|clear`；退出码 0–6
+- **本地 API + 10 页 Web UI**：总览、资产、PQC、Guomi、迁移计划、迁移验证、关系图、项目、扫描记录、设置；默认仅绑定 `127.0.0.1`
+- **检测与资产图**：10 个内置规则包 / 143 条规则（107 条语义检测、262 个符号 + 24 条算法登记 + 12 条库登记）；跨扫描去重资产、证据/置信度/状态三轴、JSON/HTML/SARIF 报告；覆盖统计四格式同源（eligible/scanned/parsed/failed/unsupported/unknown 分开）
+- **PQC 与 Guomi**：两套独立规则包和策略引擎，不共享 verdict；7 维双目标比较、任务 DAG、不可变计划、人工决定
+- **迁移验证**：四类功能模板、OpenSSL/GmSSL/Tongsuo/liboqs 探测与适配、六态执行/证据分离、迁移前后扫描差异、argv/日志脱敏
+- **v1.0/v1.1 分发**：含 Web 资源的 wheel、sdist、Windows/Linux per-user 安装与卸载、Electron 22 桌面壳、GitHub composite Action、SARIF 2.1.0、release 工作流（v1.1.0 首次执行）与 SHA256 清单
+- **稳定性**：SQLite schema v8 前向迁移、`data backup/restore`（完整性与 schema 校验）、外部规则包运行时加载、v7→v8/API 兼容测试
+- **证据**：600 文件性能基线、`latchset/jwcrypto 1.6.1` 真实 OSS 试点、Windows 安装/桌面启动实测
+
+### 明确不做
+
+- ❌ 自动改码、证书轮换、自动启用混合方案
+- ❌ 未授权网络扫描、完整数据流分析、C4 运行时证据
+- ❌ 把静态命中说成风险/漏洞，把单次测试说成系统安全，把 Guomi 候选说成合规认证
+- ❌ 为 Windows 7 内置 Python 引擎（Electron 22 外壳可启动，但官方 CLI 需要 Python 3.11+；详见[兼容矩阵](docs/compatibility.md)）
+
+总览同时区分**原始规则命中**与**跨扫描去重资产**。`completed`/`partial` 报告是截至该扫描的 findings 快照；`failed`/`cancelled` 明确展示项目当前基线，不伪造快照。
+
+---
+
+## 安装
+
+完整步骤见 [安装、升级与卸载](docs/user-guide/install.md)。[v1.1.0 Release](https://github.com/axin0X/CryptaLoom/releases/tag/v1.1.0) 提供 wheel、sdist、安装脚本压缩包 `cryptaloom-1.1.0-install-scripts.zip` 与 `SHA256SUMS`；下载后解压脚本包即可得到下文 `install/...` 目录结构。Electron 安装包自 v1.1.1 起暂停发布，不属于本次 Release。
+
+### Windows（CLI）
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File .\install\windows\install.ps1 `
+  -Wheel .\cryptaloom-1.1.0-py3-none-any.whl
+cryptaloom doctor
+```
+
+### Linux（CLI）
+
+```bash
+bash install/linux/install.sh cryptaloom-1.1.0-py3-none-any.whl
+export PATH="$HOME/.local/bin:$PATH"
+cryptaloom doctor
+```
+
+### Electron 桌面壳（可选，已暂停发布）
+
+如果你保留了 1.0.0 安装包（本地构建或历史产物），Windows 运行 `CryptaLoom-1.0.0-win-x64.exe`；Linux 使用 AppImage 或 deb；v1.1.0 Release 不含桌面安装包。桌面壳要求先安装 CLI，并只连接本机 `127.0.0.1:8765`。安装包为 unsigned，其安全边界见 [security-boundaries.md](docs/security-boundaries.md)。
+
+> **自 v1.1.1 起暂停新的桌面包构建与发布**（[ADR-0015](docs/adr/0015-electron-runtime-eol-disposition.md)）：所用 Electron 22.3.27 已于 2023-10-10 结束上游安全维护（Chromium 108 / Node 16.17.1），CI 也不再锁定该版本。上面提到的 1.0.0 安装包是历史产物（未随 v1.1.0 Release 发布，也不在版本控制内），如你本地保留仍可安装，但不再更新；日常使用请优先 CLI 与 `cryptaloom serve`。
+
+---
+
+## 两分钟体验
+
+```powershell
+# 登记一个你有权读取的目录
+cryptaloom project add .\your-repo --name my-service
+
+# 扫描（真实遍历 + 静态检测）
+cryptaloom scan prj_xxxxxxxxxxxxxxxxxxxxxxxx
+
+# 覆盖范围与命中
+cryptaloom report scn_xxxxxxxxxxxxxxxxxxxxxxxx
+
+# 导出三种报告
+cryptaloom report scn_xxxxxxxxxxxxxxxxxxxxxxxx --format json  --output report.json
+cryptaloom report scn_xxxxxxxxxxxxxxxxxxxxxxxx --format html  --output report.html
+cryptaloom report scn_xxxxxxxxxxxxxxxxxxxxxxxx --format sarif --output report.sarif
+
+# 独立 PQC / Guomi 评估
+cryptaloom assess pqc   prj_xxxxxxxxxxxxxxxxxxxxxxxx --data-years 10 --migration-years 3 --protocol "TLS 1.3"
+cryptaloom assess guomi prj_xxxxxxxxxxxxxxxxxxxxxxxx --protocol "TLCP 1.1" --target-runtime gmssl
+
+# 双目标计划与人工决定
+cryptaloom plan create prj_xxxxxxxxxxxxxxxxxxxxxxxx --plan-version 1 --pqc-protocol "TLS 1.3" --guomi-protocol "TLCP 1.1"
+cryptaloom plan report prj_xxxxxxxxxxxxxxxxxxxxxxxx 1 --format html --output migration-plan.html
+
+# 关系图
+cryptaloom graph show prj_xxxxxxxxxxxxxxxxxxxxxxxx
+
+# 本地 UI
+cryptaloom serve   # http://127.0.0.1:8765/
+```
+
+Linux 将 `cryptaloom` 换成 `~/.local/bin/cryptaloom` 即可。完整命令、退出码与字段见 [CLI 指南](docs/user-guide/cli.md) 与 [Web UI 指南](docs/user-guide/web-ui.md)。
+
+---
+
+## GitHub Action
+
+```yaml
+permissions:
+  contents: read
+  security-events: write
+
+steps:
+  - uses: actions/checkout@v4
+  - uses: axin0X/CryptaLoom@v1.1.0
+    id: cryptaloom
+    with:
+      output-dir: cryptaloom-artifacts
+  - uses: github/codeql-action/upload-sarif@v3
+    with:
+      sarif_file: cryptaloom-artifacts/cryptaloom.sarif
+```
+
+Action 默认只上传三份报告，不上传源码；SARIF 结果为 `note` 并明确静态识别边界。仓库已有 `v1.1.0` tag/Release，示例固定到 `@v1.1.0`；开发分支才使用 `@main`。详见 [GitHub Action 指南](docs/user-guide/github-action.md)。
+
+---
+
+## 开发
+
+要求 Python 3.11+、Node 22、npm 10。
+
+```powershell
+git clone https://github.com/axin0X/CryptaLoom.git
+Set-Location .\CryptaLoom
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r .\requirements-dev.txt
+.\.venv\Scripts\python.exe -m pip install -e . --no-deps
+npm ci
+.\scripts\check.ps1
+```
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m pip install -e . --no-deps
+npm ci
+bash scripts/check.sh
+```
+
+Electron 开发：
+
+```powershell
+$env:CRYPTALOOM_BIN = (Resolve-Path '.venv\Scripts\cryptaloom.exe').Path
+npm run start --workspace cryptaloom-desktop
+```
+
+构建：`python scripts/package.py`（wheel/安装脚本/校验和）、`npm run dist:win|dist:linux --workspace cryptaloom-desktop`（Electron 本地自测；桌面包不进入发布流程）。所有测试与闸门以 `scripts/check.ps1`/`check.sh` 为准。
+
+---
+
+## 仓库结构
+
+```text
+src/cryptaloom/        # core/storage/discovery/rules/detection/semantic/inventory/
+                          # policies/migration/validation/adapters/api/cli/services
+apps/web/                 # React + TypeScript + Vite 本地 UI
+apps/desktop/             # Electron 22 thin shell (main.js/preload.js)
+packaging/                # Windows/Linux per-user 安装与卸载脚本
+scripts/                  # 打包、Action helper、基准、校验和、发布说明
+tests/                    # unit / integration / e2e / cross_platform / fixtures
+docs/                     # 架构、用户指南、ADR、验收、性能与试点
+action.yml                # GitHub composite Action
+```
+
+设计决策见 [架构总览](docs/architecture/overview.md)、[发布形态](docs/architecture/distribution.md) 与 [ADR](docs/adr/)。
+
+---
+
+## 文档
+
+| 文档 | 用途 |
+|---|---|
+| [PROJECT_PLAN_V1.md](docs/PROJECT_PLAN_V1.md) | 权威任务书：范围、架构、验收与版本路线 |
+| [安装/升级/卸载](docs/user-guide/install.md) | Windows/Linux CLI 与 Electron 安装、升级、卸载 |
+| [兼容性矩阵](docs/compatibility.md) | Python/OS/Electron/规则/数据库版本支持边界 |
+| [GitHub Action](docs/user-guide/github-action.md) | 扫描、SARIF、artifact、隐私默认值 |
+| [CLI 指南](docs/user-guide/cli.md) | 全部命令、退出码、示例 |
+| [Web UI 指南](docs/user-guide/web-ui.md) | 10 个页面、数字含义、隐私边界 |
+| [插件开发](docs/plugin-development.md) | 外部规则包、`CRYPTALOOM_RULE_PACKS`、失败语义 |
+| [规则开发](docs/rules-authoring.md) / [规则更新流程](docs/rules-update-process.md) | Schema、质量门、版本与回滚 |
+| [安全边界](docs/security-boundaries.md) | 能做什么、不能做什么、日志与 Electron 安全默认值 |
+| [发布流程](docs/release-process.md) | tag、CI、工件、校验、回滚 |
+| [检测边界](docs/detection-boundaries.md) | C0–C4、误报/漏报、结论范围 |
+| [PQC](docs/pqc-assessment.md) / [Guomi](docs/guomi-assessment.md) / [迁移计划](docs/migration-planning.md) / [验证](docs/validation.md) | 各引擎契约与限制 |
+| [v1.1 汇总](docs/reports/v1.1-summary.md) / [v1.1.7 覆盖报告](docs/reports/v1.1.7-coverage-report.md) | 当前里程碑：指标演进、性能前后、覆盖统计口径 |
+| [性能基线 v1.0](docs/reports/performance-baseline-v1.0.md) / [v1.1.6 性能治理](docs/reports/v1.1.6-scan-performance.md) | 600 文件基线、auto 模式前后对比 |
+| [jwcrypto 试点](docs/reports/jwcrypto-pilot.md) | 真实开源项目扫描、PQC/Guomi 与限制 |
+| [P0/P1 修复复扫 v7](docs/reports/crypto-oss-remediation-2026-11-22.md) / [一页汇总](docs/reports/crypto-oss-summary-2026-11-22.md) | 当前矩阵数据、库归属证据门、剩余边界 |
+| [v1.0 验收报告](docs/reports/v1.0-acceptance-report.md) | 逐项验收证据与未达标项（文末含 v7 补充） |
+| [CHANGELOG](CHANGELOG.md) | 版本变更 |
+
+---
+
+## 版本路线
+
+| 阶段 | 主题 | 状态 |
+|---|---|---|
+| P0–v0.5 | 底座、检测、语义、图、资产与报告 | ✅ |
+| v0.6 | 独立 PQC 评估 | ✅ |
+| v0.7 | Guomi、SM2 证书、TLCP 静态证据 | ✅ |
+| v0.8 | 双目标比较、任务 DAG、人工决定 | ✅ |
+| v0.9 | 验证任务、工具适配、扫描差异 | ✅ |
+| **v1.0** | **稳定版、打包、Electron 壳、Action、文档与试点** | ✅ 已交付（1.0.0 发行基线） |
+| **v1.1** | **人工标注 benchmark、C/语义质量、性能、统一覆盖报告** | ✅ 已发布（v1.1.0 Release；v1.1.7 里程碑收口） |
+
+---
+
+## 非目标与诚实性约束
+
+CryptaLoom 不会：
+
+- 因为发现某算法就宣称系统可被利用；
+- 因为发现 SM2/SM3/SM4 就宣称满足国密合规；
+- 把“没有发现”等同于“没有使用密码学”；
+- 用示例数据、硬编码数字或演示 fixture 冒充真实结果；
+- 把静态识别、单次验证或计划接受描述为风险、合规或迁移完成。
+
+这些约束落在数据模型、报告文案和测试中，详见 [安全边界](docs/security-boundaries.md) 与 [检测边界](docs/detection-boundaries.md)。
+
+## 贡献
+
+先读 [CONTRIBUTING.md](CONTRIBUTING.md)、[开发环境](docs/development/environment.md) 和 [规则更新流程](docs/rules-update-process.md)。安全漏洞按 [SECURITY.md](SECURITY.md) 私下报告。
+
+## 许可证
+
+[Apache-2.0](LICENSE) © 2026 The CryptaLoom Authors.

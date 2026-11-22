@@ -1,0 +1,11 @@
+{
+  "name": "graph-fixture",
+  "version": "0.0.1",
+  "private": true,
+  "dependencies": {
+    "crypto-js": "^4.2.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0"
+  }
+}

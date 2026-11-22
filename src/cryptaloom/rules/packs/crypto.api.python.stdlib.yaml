@@ -1,0 +1,425 @@
+rule_pack_id: crypto.api.python.stdlib
+rule_pack_version: 1.1.0
+description: Python 标准库密码 API 识别（hashlib / hmac / secrets / os / ssl）
+min_engine_version: 0.2.0
+
+# 匹配契约：symbols 是 import 解析后的完全限定调用名。引擎不会回退到子串
+# 搜索，因此 `key.sign(...)` 这类接收者类型未知的方法调用不会命中任何规则。
+rules:
+  - rule_id: crypto.api.python.hashlib.md5
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: hashlib
+    symbols:
+      - hashlib.md5
+    match_kind: qualified_call
+    semantic:
+      algorithm: md5
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 MD5 摘要 API；未判断该摘要用于完整性校验、签名前处理还是口令散列。
+      - 未覆盖通过 getattr 或字符串拼装得到的函数名。
+    references:
+      - identifier: Python 3 hashlib
+        title: hashlib — Secure hashes and message digests
+        version: "3.13"
+        url: https://docs.python.org/3/library/hashlib.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/stdlib_positive.py
+      negative:
+        - tests/fixtures/detection/python/stdlib_negative.py
+      boundary:
+        - tests/fixtures/detection/python/stdlib_alias.py
+        - tests/fixtures/detection/python/stdlib_syntax_error.py
+
+  - rule_id: crypto.api.python.hashlib.sha1
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: hashlib
+    symbols:
+      - hashlib.sha1
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha1
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SHA-1 摘要 API；未判断用途，也未判断是否仍处于兼容路径。
+    references:
+      - identifier: Python 3 hashlib
+        title: hashlib — Secure hashes and message digests
+        version: "3.13"
+        url: https://docs.python.org/3/library/hashlib.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/stdlib_positive.py
+      negative:
+        - tests/fixtures/detection/python/stdlib_negative.py
+      boundary:
+        - tests/fixtures/detection/python/stdlib_alias.py
+        - tests/fixtures/detection/python/stdlib_syntax_error.py
+
+  - rule_id: crypto.api.python.hashlib.sha256
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: hashlib
+    symbols:
+      - hashlib.sha256
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha256
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SHA-256 摘要 API；未判断是否作为 HMAC、KDF 或签名的内部步骤。
+    references:
+      - identifier: Python 3 hashlib
+        title: hashlib — Secure hashes and message digests
+        version: "3.13"
+        url: https://docs.python.org/3/library/hashlib.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/stdlib_positive.py
+      negative:
+        - tests/fixtures/detection/python/stdlib_negative.py
+      boundary:
+        - tests/fixtures/detection/python/stdlib_alias.py
+        - tests/fixtures/detection/python/stdlib_syntax_error.py
+
+  - rule_id: crypto.api.python.hashlib.sha512
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: hashlib
+    symbols:
+      - hashlib.sha512
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha512
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SHA-512 摘要 API；未判断用途。
+    references:
+      - identifier: Python 3 hashlib
+        title: hashlib — Secure hashes and message digests
+        version: "3.13"
+        url: https://docs.python.org/3/library/hashlib.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/stdlib_positive.py
+      negative:
+        - tests/fixtures/detection/python/stdlib_negative.py
+      boundary:
+        - tests/fixtures/detection/python/stdlib_alias.py
+        - tests/fixtures/detection/python/stdlib_syntax_error.py
+
+  - rule_id: crypto.api.python.hashlib.sha3_256
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: hashlib
+    symbols:
+      - hashlib.sha3_256
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha3-256
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SHA3-256 摘要 API；未判断用途。
+    references:
+      - identifier: Python 3 hashlib
+        title: hashlib — Secure hashes and message digests
+        version: "3.13"
+        url: https://docs.python.org/3/library/hashlib.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/stdlib_positive.py
+      negative:
+        - tests/fixtures/detection/python/stdlib_negative.py
+      boundary:
+        - tests/fixtures/detection/python/stdlib_alias.py
+        - tests/fixtures/detection/python/stdlib_syntax_error.py
+
+  - rule_id: crypto.api.python.hashlib.new
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: hashlib
+    symbols:
+      - hashlib.new
+    match_kind: qualified_call
+    semantic:
+      algorithm: unknown
+      usage: message_digest
+      operation: hash_by_name
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 算法由第一个参数决定；v0.3 只提取可证明的字符串字面量，变量仍使 algorithm 保持 unknown。
+      - 未判断摘要用途。
+    references:
+      - identifier: Python 3 hashlib
+        title: hashlib.new(name, data=b'')
+        version: "3.13"
+        url: https://docs.python.org/3/library/hashlib.html#hashlib.new
+    tests:
+      positive:
+        - tests/fixtures/detection/python/stdlib_positive.py
+      negative:
+        - tests/fixtures/detection/python/stdlib_negative.py
+      boundary:
+        - tests/fixtures/detection/python/stdlib_alias.py
+
+  - rule_id: crypto.api.python.hashlib.kdf
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: hashlib
+    symbols:
+      - hashlib.pbkdf2_hmac
+      - hashlib.scrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: unknown
+      usage: kdf
+      operation: derive_key
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了口令派生 API；未判断迭代次数、盐长度或输出长度是否合规，参数提取属于 v0.3。
+    references:
+      - identifier: Python 3 hashlib
+        title: hashlib — Key derivation
+        version: "3.13"
+        url: https://docs.python.org/3/library/hashlib.html#key-derivation
+    tests:
+      positive:
+        - tests/fixtures/detection/python/stdlib_positive.py
+      negative:
+        - tests/fixtures/detection/python/stdlib_negative.py
+      boundary:
+        - tests/fixtures/detection/python/stdlib_alias.py
+
+  - rule_id: crypto.api.python.hmac.digest
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: hmac
+    symbols:
+      - hmac.new
+      - hmac.digest
+    match_kind: qualified_call
+    semantic:
+      algorithm: unknown
+      usage: mac
+      operation: mac_compute
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 HMAC API；v0.3 可从可证明的摘要参数提取底层摘要，变量参数保持 unknown。
+      - 未判断该 MAC 用于消息认证、KDF 中间步骤还是其他目的。
+    references:
+      - identifier: Python 3 hmac
+        title: hmac — Keyed-Hashing for Message Authentication
+        version: "3.13"
+        url: https://docs.python.org/3/library/hmac.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/stdlib_positive.py
+      negative:
+        - tests/fixtures/detection/python/stdlib_negative.py
+      boundary:
+        - tests/fixtures/detection/python/stdlib_alias.py
+
+  - rule_id: crypto.api.python.random.source
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: os
+    symbols:
+      - os.urandom
+    match_kind: qualified_call
+    semantic:
+      algorithm: not_applicable
+      usage: random
+      operation: random_bytes
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 本规则只覆盖操作系统熵源 os.urandom；random 模块的伪随机数不在密码资产范围内，未纳入。
+      - 熵源 API 不选择具体算法，因此 algorithm 记为 not_applicable，而不是 unknown。
+      - 仅确认调用了熵源 API，未证明其输出被用作密钥或 IV。
+    references:
+      - identifier: Python 3 os.urandom
+        title: os — Miscellaneous operating system interfaces
+        version: "3.13"
+        url: https://docs.python.org/3/library/os.html#os.urandom
+    tests:
+      positive:
+        - tests/fixtures/detection/python/stdlib_positive.py
+      negative:
+        - tests/fixtures/detection/python/stdlib_negative.py
+      boundary:
+        - tests/fixtures/detection/python/stdlib_alias.py
+
+  - rule_id: crypto.api.python.random.secrets
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: secrets
+    symbols:
+      - secrets.token_bytes
+      - secrets.token_hex
+      - secrets.token_urlsafe
+    match_kind: qualified_call
+    semantic:
+      algorithm: not_applicable
+      usage: random
+      operation: random_bytes
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - secrets 模块基于 os.urandom 封装，库归属记为 secrets 而非 os，以反映调用方实际使用的标准库模块。
+      - 熵源 API 不选择具体算法，因此 algorithm 记为 not_applicable，而不是 unknown。
+      - 仅确认调用了熵源 API，未证明其输出被用作密钥或 IV。
+    references:
+      - identifier: Python 3 secrets
+        title: secrets — Generate secure random numbers for managing secrets
+        version: "3.13"
+        url: https://docs.python.org/3/library/secrets.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/stdlib_positive.py
+      negative:
+        - tests/fixtures/detection/python/stdlib_negative.py
+      boundary:
+        - tests/fixtures/detection/python/stdlib_alias.py
+
+  - rule_id: crypto.api.python.ssl.context
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: ssl
+    symbols:
+      - ssl.SSLContext
+      - ssl.create_default_context
+    match_kind: qualified_call
+    semantic:
+      algorithm: not_applicable
+      usage: protocol
+      operation: tls_context
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认构造了 TLS 上下文；未判断协议版本、套件或对端身份校验策略。
+      - TLS 上下文不选择单一算法，因此 algorithm 记为 not_applicable；构造器本身记为 configuration。
+      - 协议配置读取需要配置分析，不在 v0.2 范围内。
+    references:
+      - identifier: Python 3 ssl
+        title: ssl — TLS/SSL wrapper for socket objects
+        version: "3.13"
+        url: https://docs.python.org/3/library/ssl.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/stdlib_positive.py
+      negative:
+        - tests/fixtures/detection/python/stdlib_negative.py
+      boundary:
+        - tests/fixtures/detection/python/stdlib_alias.py
+
+  - rule_id: crypto.api.python.hashlib.blake2
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: hashlib
+    symbols:
+      - hashlib.blake2b
+      - hashlib.blake2s
+    match_kind: qualified_call
+    semantic:
+      algorithm: unknown
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 BLAKE2 摘要 API；具体变体由符号名决定，摘要长度参数未提取。
+      - 未判断该摘要用于完整性校验、KDF 还是其他组合用途。
+    references:
+      - identifier: Python 3 hashlib
+        title: hashlib — BLAKE2
+        version: "3.13"
+        url: https://docs.python.org/3/library/hashlib.html#hashlib.blake2b
+      - identifier: RFC 7693
+        title: The BLAKE2 Cryptographic Hash and Message Authentication Code
+        url: https://www.rfc-editor.org/rfc/rfc7693
+    tests:
+      positive:
+        - tests/fixtures/detection/python/stdlib_positive.py
+      negative:
+        - tests/fixtures/detection/python/stdlib_negative.py
+      boundary:
+        - tests/fixtures/detection/python/stdlib_alias.py
+
+  - rule_id: crypto.api.python.hashlib.sha384
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: hashlib
+    symbols:
+      - hashlib.sha384
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha384
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SHA-384 摘要 API；未判断是否作为 HMAC、KDF 或签名内部步骤。
+    references:
+      - identifier: FIPS 180-4
+        title: Secure Hash Standard (SHS)
+        url: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
+      - identifier: Python 3 hashlib
+        title: hashlib — SHA-384
+        version: "3.13"
+        url: https://docs.python.org/3/library/hashlib.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/stdlib_positive.py
+      negative:
+        - tests/fixtures/detection/python/stdlib_negative.py
+      boundary:
+        - tests/fixtures/detection/python/stdlib_alias.py

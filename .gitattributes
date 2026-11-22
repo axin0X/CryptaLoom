@@ -1,0 +1,25 @@
+# Normalise line endings across Windows and Linux checkouts.
+* text=auto eol=lf
+
+# Windows entry points keep CRLF so Windows PowerShell 5.1 and cmd.exe behave
+# predictably; POSIX scripts keep LF so they stay executable in containers.
+*.ps1 text eol=crlf
+*.psm1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.sh text eol=lf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+*.gz binary
+*.sqlite3 binary
+
+# Generated lock files are committed but never merged line by line.
+package-lock.json -diff linguist-generated

@@ -1,0 +1,437 @@
+rule_pack_id: crypto.algorithms
+rule_pack_version: 1.2.0
+description: 算法注册表（PROJECT_PLAN §7.5、§12 v0.2 第 1 条；v0.7 增补 SM9/ZUC）
+min_engine_version: 0.3.0
+
+# 这里回答的是「这个算法是什么」，不是「它够不够安全」。
+# 注册表不参与匹配，也不会产生 finding：`algorithm_registry` 规则一旦声明
+# symbols 就会被模型拒绝（见 RuleDefinition._check_rule_type_payload）。
+#
+# 每条 api_detection 规则里的 `semantic.algorithm` 必须能在此登记（`unknown`
+# 除外），否则 RuleRegistry.unresolved_references() 会报告它，内置规则包由
+# tests/integration/test_rule_coverage.py 强制通过。
+rules:
+  - rule_id: crypto.algo.aes
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: aes
+      name: AES
+      family: block_cipher
+      usages:
+        - symmetric_encryption
+        - symmetric_decryption
+        - aead
+      references:
+        - identifier: FIPS 197
+          title: Advanced Encryption Standard (AES)
+          version: "2001"
+          url: https://csrc.nist.gov/pubs/fips/197/final
+      notes: 密钥长度 128/192/256 位；工作模式（CBC/GCM/…）由调用方选择，注册表不推断。
+
+  - rule_id: crypto.algo.ec
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: ec
+      name: 椭圆曲线密码（ECDH / ECDSA）
+      family: elliptic_curve
+      usages:
+        - key_exchange
+        - digital_signature
+        - signature_verification
+      references:
+        - identifier: SEC 1
+          title: Elliptic Curve Cryptography, Version 2.0
+          version: "2.0"
+          url: https://www.secg.org/sec1-v2.pdf
+        - identifier: NIST SP 800-56A
+          title: Recommendation for Pair-Wise Key-Establishment Schemes Using Discrete Logarithm Cryptography
+          url: https://csrc.nist.gov/pubs/sp/800/56/a/r3/final
+      notes: 曲线参数（P-256 / secp256k1 / SM2 曲线等）不在注册表符号层面可见；v0.3 仅在调用参数可证明时由语义层提取。
+
+  - rule_id: crypto.algo.ecdh
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: ecdh
+      name: ECDH
+      family: elliptic_curve_key_agreement
+      usages:
+        - key_exchange
+      references:
+        - identifier: NIST SP 800-56A
+          title: Recommendation for Pair-Wise Key-Establishment Schemes Using Discrete Logarithm Cryptography
+          url: https://csrc.nist.gov/pubs/sp/800/56/a/r3/final
+      notes: 与 ECDSA 签名用途严格区分；本登记项只描述算法，不证明对端身份已绑定。
+
+  - rule_id: crypto.algo.hkdf
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: hkdf
+      name: HKDF
+      family: kdf
+      usages:
+        - kdf
+      references:
+        - identifier: RFC 5869
+          title: HMAC-based Extract-and-Expand Key Derivation Function (HKDF)
+          url: https://www.rfc-editor.org/rfc/rfc5869
+      notes: 底层摘要算法由调用参数决定，规则只能确认「用了 HKDF」。
+
+  - rule_id: crypto.algo.md5
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: md5
+      name: MD5
+      family: hash
+      usages:
+        - message_digest
+        - mac
+      references:
+        - identifier: RFC 1321
+          title: The MD5 Message-Digest Algorithm
+          url: https://www.rfc-editor.org/rfc/rfc1321
+      notes: 已知可构造碰撞；RFC 6151 明确其不适合用于数字签名等安全用途。登记为事实，不构成风险评估。
+
+  - rule_id: crypto.algo.pbkdf2
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: pbkdf2
+      name: PBKDF2
+      family: kdf
+      usages:
+        - kdf
+      references:
+        - identifier: RFC 8018
+          title: PKCS #5 v2.1 - Password-Based Cryptography Specification
+          url: https://www.rfc-editor.org/rfc/rfc8018
+      notes: 迭代次数与盐长度决定实际强度，二者都由调用参数决定；v0.3 在参数可证明时提取，否则保持 unknown。
+
+  - rule_id: crypto.algo.rsa
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: rsa
+      name: RSA
+      family: integer_factorization
+      usages:
+        - digital_signature
+        - signature_verification
+        - public_key_encryption
+        - public_key_decryption
+        - key_exchange
+      references:
+        - identifier: RFC 8017
+          title: PKCS #1 - RSA Cryptography Specifications Version 2.2
+          url: https://www.rfc-editor.org/rfc/rfc8017
+      notes: 密钥长度与填充方案（PKCS#1 v1.5 / OAEP / PSS）决定安全性，规则分别在 padding_* 条目中识别。
+
+  - rule_id: crypto.algo.sha1
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: sha1
+      name: SHA-1
+      family: hash
+      usages:
+        - message_digest
+        - mac
+      references:
+        - identifier: FIPS 180-4
+          title: Secure Hash Standard (SHS)
+          url: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
+      notes: 已知可构造碰撞；NIST 自 2013 年起不再批准其用于数字签名。登记为事实，不构成风险评估。
+
+  - rule_id: crypto.algo.sha256
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: sha256
+      name: SHA-256
+      family: hash
+      usages:
+        - message_digest
+        - mac
+        - kdf
+      references:
+        - identifier: FIPS 180-4
+          title: Secure Hash Standard (SHS)
+          url: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
+
+  - rule_id: crypto.algo.sha3-256
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: sha3-256
+      name: SHA3-256
+      family: hash
+      usages:
+        - message_digest
+      references:
+        - identifier: FIPS 202
+          title: SHA-3 Standard - Permutation-Based Hash and Extendable-Output Functions
+          url: https://csrc.nist.gov/pubs/fips/202/final
+
+  - rule_id: crypto.algo.sha512
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: sha512
+      name: SHA-512
+      family: hash
+      usages:
+        - message_digest
+        - mac
+        - kdf
+      references:
+        - identifier: FIPS 180-4
+          title: Secure Hash Standard (SHS)
+          url: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
+
+  - rule_id: crypto.algo.sm2
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: sm2
+      name: SM2
+      family: elliptic_curve
+      usages:
+        - digital_signature
+        - signature_verification
+        - public_key_encryption
+        - public_key_decryption
+        - key_exchange
+      references:
+        - identifier: GB/T 32918.1-2016
+          title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第 1 部分：总则
+        - identifier: GB/T 32918.2-2016
+          title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第 2 部分：数字签名算法
+      notes: 签名与加密使用不同的预处理流程，规则按符号拆分为 sign/encrypt/decrypt 三条。
+
+  - rule_id: crypto.algo.sm3
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: sm3
+      name: SM3
+      family: hash
+      usages:
+        - message_digest
+      references:
+        - identifier: GB/T 32905-2016
+          title: 信息安全技术 SM3 密码杂凑算法
+      notes: 输出 256 位，结构上属于 Merkle–Damgård 类，与 SHA-256 不兼容。
+
+  - rule_id: crypto.algo.sm3-hmac
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: sm3-hmac
+      name: HMAC-SM3
+      family: mac
+      usages:
+        - mac
+      references:
+        - identifier: RFC 2104
+          title: HMAC - Keyed-Hashing for Message Authentication
+          url: https://www.rfc-editor.org/rfc/rfc2104
+      notes: HMAC 构造 + SM3 作为底层摘要。v0.2 未引用单独的国标编号，因此这里只引用构造标准，不声称存在对应的独立标准。
+
+  - rule_id: crypto.algo.sm4
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: sm4
+      name: SM4
+      family: block_cipher
+      usages:
+        - symmetric_encryption
+        - symmetric_decryption
+      references:
+        - identifier: GB/T 32907-2016
+          title: 信息安全技术 SM4 分组密码算法
+      notes: 分组与密钥均为 128 位；工作模式由调用方选择。
+
+  - rule_id: crypto.algo.sm9
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: sm9
+      name: SM9
+      family: identity_based
+      usages:
+        - digital_signature
+        - signature_verification
+        - public_key_encryption
+        - public_key_decryption
+        - key_exchange
+        - key_encapsulation
+      references:
+        - identifier: GM/T 0044.1-2025
+          title: SM9 标识密码算法 第 1 部分：总则
+        - identifier: GM/T 0044.2-2025
+          title: SM9 标识密码算法 第 2 部分：数字签名算法
+        - identifier: GM/T 0044.3-2025
+          title: SM9 标识密码算法 第 3 部分：密钥交换协议
+        - identifier: GM/T 0044.4-2025
+          title: SM9 标识密码算法 第 4 部分：密钥封装机制和公钥加密算法
+      notes: 标识密码依赖 KGC 主密钥与用户标识；不能按普通证书公钥体系直接替换 RSA/ECDSA。
+
+  - rule_id: crypto.algo.zuc
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: zuc
+      name: ZUC（祖冲之序列密码算法，128 位密钥）
+      family: stream_cipher
+      usages:
+        - symmetric_encryption
+        - symmetric_decryption
+        - mac
+      references:
+        - identifier: GM/T 0001.1-2012
+          title: 祖冲之序列密码算法 第 1 部分：算法描述
+        - identifier: GM/T 0001.2-2012
+          title: 祖冲之序列密码算法 第 2 部分：基于祖冲之算法的机密性算法
+        - identifier: GM/T 0001.3-2012
+          title: 祖冲之序列密码算法 第 3 部分：基于祖冲之算法的完整性算法
+      notes: 主要面向 3GPP LTE 的 128-EEA3/128-EIA3；不能把任意流密码无条件映射为 ZUC。
+
+  - rule_id: crypto.algo.zuc256
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: zuc256
+      name: ZUC-256
+      family: stream_cipher
+      usages:
+        - symmetric_encryption
+        - symmetric_decryption
+        - mac
+      references:
+        - identifier: GM/T 0001.4-2024
+          title: 祖冲之序列密码算法 第 4 部分：鉴别式加密机制
+      notes: 256 位密钥扩展；与 128 位 ZUC 的参数和 IV 长度不同，规则不得合并。
+
+  - rule_id: crypto.algo.sha384
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: sha384
+      name: SHA-384
+      family: hash
+      usages:
+        - message_digest
+      references:
+        - identifier: FIPS 180-4
+          title: Secure Hash Standard (SHS)
+          url: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
+      notes: SHA-512 的截断变体，输出 384 位；注册表不判断其是否用于签名或 KDF 内部。
+
+  - rule_id: crypto.algo.blake2b
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: blake2b
+      name: BLAKE2b
+      family: hash
+      usages:
+        - message_digest
+        - mac
+      references:
+        - identifier: RFC 7693
+          title: The BLAKE2 Cryptographic Hash and Message Authentication Code
+          url: https://www.rfc-editor.org/rfc/rfc7693
+      notes: 可变摘要长度；作为 MAC 使用时需要密钥，注册表不推断调用方式。
+
+  - rule_id: crypto.algo.blake2s
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: blake2s
+      name: BLAKE2s
+      family: hash
+      usages:
+        - message_digest
+        - mac
+      references:
+        - identifier: RFC 7693
+          title: The BLAKE2 Cryptographic Hash and Message Authentication Code
+          url: https://www.rfc-editor.org/rfc/rfc7693
+      notes: 面向 32 位平台的 BLAKE2 变体；注册表只登记算法身份。
+
+  - rule_id: crypto.algo.chacha20
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: chacha20
+      name: ChaCha20 / ChaCha20-Poly1305
+      family: stream_cipher
+      usages:
+        - symmetric_encryption
+        - symmetric_decryption
+        - aead
+      references:
+        - identifier: RFC 8439
+          title: ChaCha20 and Poly1305 for IETF Protocols
+          url: https://www.rfc-editor.org/rfc/rfc8439
+      notes: 单独的 ChaCha20 不提供认证；ChaCha20-Poly1305 才属于 AEAD。
+
+  - rule_id: crypto.algo.ed25519
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: ed25519
+      name: Ed25519
+      family: edwards_curve_signature
+      usages:
+        - digital_signature
+        - signature_verification
+      references:
+        - identifier: RFC 8032
+          title: "EdDSA: Ed25519 and Ed448"
+          url: https://www.rfc-editor.org/rfc/rfc8032
+      notes: 签名算法与 X25519 密钥交换严格区分，即使二者都基于 Curve25519。
+
+  - rule_id: crypto.algo.x25519
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: x25519
+      name: X25519
+      family: elliptic_curve_key_agreement
+      usages:
+        - key_exchange
+      references:
+        - identifier: RFC 7748
+          title: Elliptic Curves for Security
+          url: https://www.rfc-editor.org/rfc/rfc7748
+      notes: 只描述密钥交换；不证明对端公钥经过身份绑定，也不与 Ed25519 签名混用。

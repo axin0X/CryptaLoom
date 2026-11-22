@@ -1,0 +1,785 @@
+rule_pack_id: crypto.api.c.gmssl
+rule_pack_version: 1.2.0
+description: GmSSL 3.x 国密低层 API 识别，含 SM2/SM3/SM4/SM9/ZUC 用途语义
+min_engine_version: 0.3.0
+
+# 符号依据 GmSSL 3.x 公开头文件 include/gmssl/{sm2,sm3,sm4}.h。GmSSL 2.x 的
+# 接口名不同（例如 sm3_final），本包不覆盖；升级规则需递增 rule_version。
+# C++ 项目通过 registry 的 C→C++ 规则继承自动适用本包。
+rules:
+  - rule_id: crypto.api.c.gmssl.sm2_sign
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - sm2_sign
+      - sm2_sign_init
+      - sm2_sign_update
+      - sm2_sign_finish
+      - sm2_do_sign
+    match_kind: call
+    semantic:
+      algorithm: sm2
+      usage: digital_signature
+      operation: sign
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SM2 签名接口；未提取用户标识（ID）与摘要来源，SM2 的 Z 值计算依赖 ID。
+      - 未判断签名结果是否被使用。
+    references:
+      - identifier: GB/T 32918.2
+        title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法
+        url: https://openstd.samr.gov.cn/
+      - identifier: GmSSL sm2.h
+        title: GmSSL include/gmssl/sm2.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm2.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.sm2_verify
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - sm2_verify
+      - sm2_verify_init
+      - sm2_verify_update
+      - sm2_verify_finish
+      - sm2_do_verify
+    match_kind: call
+    semantic:
+      algorithm: sm2
+      usage: signature_verification
+      operation: verify
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了验签接口；未判断返回值是否被检查，也未判断对端证书是否可信。
+    references:
+      - identifier: GB/T 32918.2
+        title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法
+        url: https://openstd.samr.gov.cn/
+      - identifier: GmSSL sm2.h
+        title: GmSSL include/gmssl/sm2.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm2.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.sm2_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - sm2_encrypt
+      - sm2_encrypt_ex
+      - sm2_do_encrypt
+    match_kind: call
+    semantic:
+      algorithm: sm2
+      usage: public_key_encryption
+      operation: encrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SM2 公钥加密；未判断明文长度是否超出 SM2 单次加密上限。
+    references:
+      - identifier: GB/T 32918.4
+        title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法
+        url: https://openstd.samr.gov.cn/
+      - identifier: GmSSL sm2.h
+        title: GmSSL include/gmssl/sm2.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm2.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.sm2_decrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - sm2_do_decrypt
+    match_kind: call
+    semantic:
+      algorithm: sm2
+      usage: public_key_decryption
+      operation: decrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - GmSSL 3.x 的解密入口是 sm2_do_decrypt；未判断解密失败时是否做了统一的错误处理（防填充预言）。
+    references:
+      - identifier: GB/T 32918.4
+        title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法
+        url: https://openstd.samr.gov.cn/
+      - identifier: GmSSL sm2.h
+        title: GmSSL include/gmssl/sm2.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm2.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.sm3
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - sm3_init
+      - sm3_update
+      - sm3_finish
+    match_kind: call
+    semantic:
+      algorithm: sm3
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SM3 摘要接口；未判断摘要用途。
+      - GmSSL 2.x 的终止函数名为 sm3_final，本规则不覆盖。
+    references:
+      - identifier: GB/T 32905
+        title: 信息安全技术 SM3 密码杂凑算法
+        url: https://openstd.samr.gov.cn/
+      - identifier: GmSSL sm3.h
+        title: GmSSL include/gmssl/sm3.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm3.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.sm3_hmac
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - sm3_hmac_init
+      - sm3_hmac_update
+      - sm3_hmac_finish
+    match_kind: call
+    semantic:
+      algorithm: sm3-hmac
+      usage: mac
+      operation: mac_compute
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SM3-HMAC；未判断 MAC 比较是否使用常数时间比较。
+    references:
+      - identifier: GB/T 32905
+        title: 信息安全技术 SM3 密码杂凑算法
+        url: https://openstd.samr.gov.cn/
+      - identifier: GmSSL sm3.h
+        title: GmSSL include/gmssl/sm3.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm3.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.sm4_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - sm4_set_encrypt_key
+      - sm4_encrypt
+      - sm4_encrypt_blocks
+      - sm4_cbc_encrypt_blocks
+      - sm4_cbc_padding_encrypt
+      - sm4_ctr_encrypt
+      - sm4_cfb_encrypt
+      - sm4_ofb_encrypt
+      - sm4_xts_encrypt
+    match_kind: call
+    semantic:
+      algorithm: sm4
+      usage: symmetric_encryption
+      operation: encrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - SM4 的加密与解密共用同一族函数名；方向由设置的是加密密钥还是解密密钥决定，规则只记录可观察的符号。
+      - 工作模式由 Public API 符号或初始化参数决定；模式、填充、认证标签语义由语义层提取，无法确定时进入 unknown。
+      - 仅确认调用了加密接口；不证明 IV/CTR 唯一性、密钥生命周期或上层是否做了 Encrypt-then-MAC。
+    references:
+      - identifier: GB/T 32907
+        title: 信息安全技术 SM4 分组密码算法
+        url: https://openstd.samr.gov.cn/
+      - identifier: GmSSL sm4.h
+        title: GmSSL include/gmssl/sm4.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm4.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_positive.c
+        - tests/fixtures/detection/c/gmssl_v07_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.sm4_decrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - sm4_set_decrypt_key
+      - sm4_cbc_decrypt_blocks
+      - sm4_cbc_padding_decrypt
+      - sm4_cfb_decrypt
+      - sm4_xts_decrypt
+    match_kind: call
+    semantic:
+      algorithm: sm4
+      usage: symmetric_decryption
+      operation: decrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SM4 解密接口；未判断 IV 的来源与唯一性。
+    references:
+      - identifier: GB/T 32907
+        title: 信息安全技术 SM4 分组密码算法
+        url: https://openstd.samr.gov.cn/
+      - identifier: GmSSL sm4.h
+        title: GmSSL include/gmssl/sm4.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm4.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_positive.c
+        - tests/fixtures/detection/c/gmssl_v07_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.sm3_pbkdf2
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - sm3_pbkdf2
+    match_kind: call
+    semantic:
+      algorithm: sm3
+      usage: kdf
+      operation: derive_key
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了基于 SM3 的 PBKDF2；未提取迭代次数，无法判断强度。
+    references:
+      - identifier: GB/T 32905
+        title: 信息安全技术 SM3 密码杂凑算法
+        url: https://openstd.samr.gov.cn/
+      - identifier: GmSSL sm3.h
+        title: GmSSL include/gmssl/sm3.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm3.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.sm2_ecdh
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - sm2_do_ecdh
+      - sm2_ecdh
+    match_kind: call
+    semantic:
+      algorithm: sm2
+      usage: key_exchange
+      operation: derive_shared_secret
+      operation_type: key_exchange
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 这是 SM2 曲线的 ECDH 原语，不是带身份确认的 SM2 密钥交换协议；二者不得合并。
+      - 不证明对端公钥经过身份绑定或共享密钥被安全使用。
+    references:
+      - identifier: GmSSL sm2.h
+        title: GmSSL include/gmssl/sm2.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm2.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_keyexchange_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_keyexchange_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.sm2_key_exchange
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - sm2_key_exchange
+      - sm2_key_exchange_compute_confirm
+      - sm2_key_exchange_verify_confirm
+    match_kind: call
+    semantic:
+      algorithm: sm2
+      usage: key_exchange
+      operation: key_exchange
+      operation_type: key_exchange
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 不证明双方 ID 正确、确认值被检查或共享密钥进入后续协议。
+      - 与 SM2 签名、公钥加密使用互斥用途，不得按算法名合并。
+    references:
+      - identifier: GB/T 32918.3
+        title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第3部分：密钥交换协议
+        url: https://openstd.samr.gov.cn/
+      - identifier: GmSSL sm2.h
+        title: GmSSL include/gmssl/sm2.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm2.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_keyexchange_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_keyexchange_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.sm4_aead_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - sm4_gcm_encrypt
+      - sm4_ccm_encrypt
+    match_kind: call
+    semantic:
+      algorithm: sm4
+      usage: aead
+      operation: encrypt
+      operation_type: encrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SM4-GCM/CCM 认证加密接口；tag 长度和 IV 唯一性由语义层记录，不能由符号证明。
+      - 不证明 AAD 覆盖了协议字段或解密端校验了 tag。
+    references:
+      - identifier: GB/T 32907
+        title: 信息安全技术 SM4 分组密码算法
+        url: https://openstd.samr.gov.cn/
+      - identifier: GmSSL sm4.h
+        title: GmSSL include/gmssl/sm4.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm4.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_v07_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.sm4_aead_decrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - sm4_gcm_decrypt
+      - sm4_ccm_decrypt
+    match_kind: call
+    semantic:
+      algorithm: sm4
+      usage: aead
+      operation: decrypt
+      operation_type: decrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SM4-GCM/CCM 认证解密接口；不证明 tag 校验失败时失败关闭。
+    references:
+      - identifier: GB/T 32907
+        title: 信息安全技术 SM4 分组密码算法
+        url: https://openstd.samr.gov.cn/
+      - identifier: GmSSL sm4.h
+        title: GmSSL include/gmssl/sm4.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm4.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_v07_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.sm9_sign
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - sm9_sign_init
+      - sm9_sign_update
+      - sm9_sign_finish
+      - sm9_do_sign
+    match_kind: call
+    semantic:
+      algorithm: sm9
+      usage: digital_signature
+      operation: sign
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SM9 签名接口；签名者私钥由 KGC 派生，代码中不一定能观察到 KGC 信任链。
+      - SM9 签名与 SM2 签名用途相同但信任模型不同，不得按“国密签名”合并。
+    references:
+      - identifier: GM/T 0044.2-2025
+        title: SM9 标识密码算法 第 2 部分：数字签名算法
+      - identifier: GmSSL sm9.h
+        title: GmSSL include/gmssl/sm9.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm9.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_v07_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.sm9_verify
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - sm9_verify_init
+      - sm9_verify_update
+      - sm9_verify_finish
+      - sm9_do_verify
+    match_kind: call
+    semantic:
+      algorithm: sm9
+      usage: signature_verification
+      operation: verify
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SM9 验签接口；未判断用户标识与 KGC 主公钥是否可信。
+    references:
+      - identifier: GM/T 0044.2-2025
+        title: SM9 标识密码算法 第 2 部分：数字签名算法
+      - identifier: GmSSL sm9.h
+        title: GmSSL include/gmssl/sm9.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm9.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_v07_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.sm9_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - sm9_encrypt
+      - sm9_do_encrypt
+    match_kind: call
+    semantic:
+      algorithm: sm9
+      usage: public_key_encryption
+      operation: encrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SM9 公钥加密接口；明文长度上限与 C1/C3/C2 格式由实现约束，代码层未必可见。
+    references:
+      - identifier: GM/T 0044.4-2025
+        title: SM9 标识密码算法 第 4 部分：密钥封装机制和公钥加密算法
+      - identifier: GmSSL sm9.h
+        title: GmSSL include/gmssl/sm9.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm9.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_v07_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.sm9_decrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - sm9_decrypt
+      - sm9_do_decrypt
+    match_kind: call
+    semantic:
+      algorithm: sm9
+      usage: public_key_decryption
+      operation: decrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SM9 解密接口；不证明解密失败时的错误处理与密文完整性校验。
+    references:
+      - identifier: GM/T 0044.4-2025
+        title: SM9 标识密码算法 第 4 部分：密钥封装机制和公钥加密算法
+      - identifier: GmSSL sm9.h
+        title: GmSSL include/gmssl/sm9.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm9.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_v07_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.sm9_kem
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - sm9_kem_encrypt
+      - sm9_kem_decrypt
+    match_kind: call
+    semantic:
+      algorithm: sm9
+      usage: key_encapsulation
+      operation: key_encapsulation
+      operation_type: key_encapsulation
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SM9 KEM 接口；KEM 的封装密钥长度与 KDF 由调用参数决定，符号本身不能证明。
+    references:
+      - identifier: GM/T 0044.4-2025
+        title: SM9 标识密码算法 第 4 部分：密钥封装机制和公钥加密算法
+      - identifier: GmSSL sm9.h
+        title: GmSSL include/gmssl/sm9.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm9.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_v07_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.sm9_key_exchange
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - sm9_key_exchange
+      - sm9_key_exchange_compute_confirm
+      - sm9_key_exchange_verify_confirm
+      - sm9_exch_step_1A
+      - sm9_exch_step_1B
+      - sm9_exch_step_2A
+    match_kind: call
+    semantic:
+      algorithm: sm9
+      usage: key_exchange
+      operation: key_exchange
+      operation_type: key_exchange
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SM9 密钥交换族接口；未证明双方标识、确认值和会话密钥派生都正确。
+    references:
+      - identifier: GM/T 0044.3-2025
+        title: SM9 标识密码算法 第 3 部分：密钥交换协议
+      - identifier: GmSSL sm9.h
+        title: GmSSL include/gmssl/sm9.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm9.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_v07_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.zuc_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - zuc_init
+      - zuc_generate_keystream
+      - zuc_generate_keyword
+      - zuc_encrypt
+      - zuc_encrypt_init
+      - zuc_encrypt_update
+      - zuc_encrypt_finish
+      - zuc_eea_encrypt
+      - zuc256_init
+      - zuc256_generate_keystream
+      - zuc256_generate_keyword
+    match_kind: call
+    semantic:
+      algorithm: zuc
+      usage: symmetric_encryption
+      operation: encrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - ZUC 的密钥流生成与加密在部分 API 中分成两个调用；仅命中密钥流生成不能证明数据已被加密。
+      - zuc256_* 符号按密钥长度记录为 zuc256，但符号名有时复用 zuc256_init；语义层按符号前缀区分。
+    references:
+      - identifier: GM/T 0001.1-2012
+        title: 祖冲之序列密码算法 第 1 部分：算法描述
+      - identifier: GM/T 0001.2-2012
+        title: 祖冲之序列密码算法 第 2 部分：基于祖冲之算法的机密性算法
+      - identifier: GmSSL zuc.h
+        title: GmSSL include/gmssl/zuc.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/zuc.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_v07_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.zuc_mac
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - zuc_mac_init
+      - zuc_mac_update
+      - zuc_mac_finish
+      - zuc_eia_generate_mac
+      - zuc256_mac_init
+      - zuc256_mac_update
+      - zuc256_mac_finish
+    match_kind: call
+    semantic:
+      algorithm: zuc
+      usage: mac
+      operation: mac
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 ZUC MAC 接口；MAC 长度和比较方式由参数/调用方决定，规则不推断其安全性。
+    references:
+      - identifier: GM/T 0001.3-2012
+        title: 祖冲之序列密码算法 第 3 部分：基于祖冲之算法的完整性算法
+      - identifier: GmSSL zuc.h
+        title: GmSSL include/gmssl/zuc.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/zuc.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_v07_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+
+  - rule_id: crypto.api.c.gmssl.x509_cert
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: gmssl
+    symbols:
+      - x509_cert_new_from_file
+      - x509_certs_new_from_file
+      - x509_cert_get_details
+      - x509_certs_verify_tlcp
+    match_kind: call
+    semantic:
+      algorithm: sm2
+      usage: certificate
+      operation: certificate
+      operation_type: certificate
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 GmSSL 证书加载/解析/校验接口；不证明证书链、主机名或吊销状态被完整校验。
+      - 证书文件内容与证书链的独立解析由 Guomi 证书检查器完成，不依赖此调用。
+    references:
+      - identifier: GM/T 0015-2023
+        title: 数字证书格式
+      - identifier: GmSSL x509_cer.h
+        title: GmSSL include/gmssl/x509_cer.h
+        url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/x509_cer.h
+    tests:
+      positive:
+        - tests/fixtures/detection/c/gmssl_v07_positive.c
+      negative:
+        - tests/fixtures/detection/c/gmssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/gmssl_v07_boundary.c

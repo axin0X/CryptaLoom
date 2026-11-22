@@ -1,0 +1,179 @@
+"""Graph integrity helpers: dedupe, dangling-endpoint removal, cycle detection."""
+
+from __future__ import annotations
+
+import itertools
+from dataclasses import dataclass, field
+
+from cryptaloom.core.enums import GraphNodeKind, GraphRelation
+from cryptaloom.core.models import GraphEdge, GraphNode
+
+__all__ = ["GraphValidation", "validate_graph"]
+
+DEFAULT_MAX_NODES = 4000
+DEFAULT_MAX_EDGES = 8000
+
+#: Each relation has a fixed meaning, so its endpoints must have fixed kinds.
+#: A project can contain a module/file, a package provides a library, and only
+#: a source file calls an API. Unknown or swapped endpoints are a build bug.
+_ENDPOINT_KINDS: dict[GraphRelation, tuple[frozenset[GraphNodeKind], frozenset[GraphNodeKind]]] = {
+    GraphRelation.CONTAINS: (
+        frozenset({GraphNodeKind.PROJECT, GraphNodeKind.MODULE, GraphNodeKind.SOURCE_FILE}),
+        frozenset({GraphNodeKind.MODULE, GraphNodeKind.SOURCE_FILE, GraphNodeKind.ASSET}),
+    ),
+    GraphRelation.DEPENDS_ON: (
+        frozenset({GraphNodeKind.PROJECT}),
+        frozenset({GraphNodeKind.PACKAGE}),
+    ),
+    GraphRelation.LINK_HINT: (
+        frozenset({GraphNodeKind.PROJECT}),
+        frozenset({GraphNodeKind.LIBRARY}),
+    ),
+    GraphRelation.PROVIDES_LIBRARY: (
+        frozenset({GraphNodeKind.PACKAGE}),
+        frozenset({GraphNodeKind.LIBRARY}),
+    ),
+    GraphRelation.CALLS_API: (
+        frozenset({GraphNodeKind.SOURCE_FILE}),
+        frozenset({GraphNodeKind.API}),
+    ),
+    GraphRelation.USES_LIBRARY: (
+        frozenset({GraphNodeKind.SOURCE_FILE}),
+        frozenset({GraphNodeKind.LIBRARY}),
+    ),
+    GraphRelation.IMPLEMENTS_ALGORITHM: (
+        frozenset({GraphNodeKind.API, GraphNodeKind.ASSET}),
+        frozenset({GraphNodeKind.ALGORITHM}),
+    ),
+}
+
+
+@dataclass(slots=True)
+class GraphValidation:
+    nodes: list[GraphNode] = field(default_factory=list)
+    edges: list[GraphEdge] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
+    cycles: list[tuple[str, ...]] = field(default_factory=list)
+    dropped_duplicate_edges: int = 0
+    dropped_cycles: int = 0
+    truncated: bool = False
+
+
+def validate_graph(
+    nodes: list[GraphNode],
+    edges: list[GraphEdge],
+    *,
+    max_nodes: int = DEFAULT_MAX_NODES,
+    max_edges: int = DEFAULT_MAX_EDGES,
+) -> GraphValidation:
+    """Return a graph that is safe to persist and render.
+
+    The order is deliberate: size cap, node dedupe, edge dedupe, endpoint check,
+    cycle removal. A cycle is removed rather than persisted because a cyclic
+    dependency view would make the future graph UI and traversal loop forever;
+    the removal is reported, not hidden.
+    """
+    result = GraphValidation()
+    seen_nodes: set[str] = set()
+    for node in nodes:
+        if node.node_id in seen_nodes:
+            continue
+        if len(result.nodes) >= max_nodes:
+            result.truncated = True
+            result.warnings.append(
+                f"graph node limit {max_nodes} reached; remaining nodes were not stored"
+            )
+            break
+        seen_nodes.add(node.node_id)
+        result.nodes.append(node)
+
+    known = {node.node_id for node in result.nodes}
+    node_by_id = {node.node_id: node for node in result.nodes}
+    seen_edges: set[str] = set()
+    for edge in edges:
+        if edge.edge_id in seen_edges:
+            result.dropped_duplicate_edges += 1
+            continue
+        if edge.source_id not in known or edge.target_id not in known:
+            result.errors.append(f"graph edge {edge.edge_id!r} dropped: endpoint node is missing")
+            continue
+        allowed = _ENDPOINT_KINDS.get(edge.relation)
+        if allowed is not None:
+            source_kind = node_by_id[edge.source_id].kind
+            target_kind = node_by_id[edge.target_id].kind
+            if source_kind not in allowed[0] or target_kind not in allowed[1]:
+                result.errors.append(
+                    f"graph edge {edge.edge_id!r} dropped: {edge.relation.value} cannot connect "
+                    f"{source_kind.value} -> {target_kind.value}"
+                )
+                continue
+        if len(result.edges) >= max_edges:
+            result.truncated = True
+            result.warnings.append(
+                f"graph edge limit {max_edges} reached; remaining edges were not stored"
+            )
+            break
+        seen_edges.add(edge.edge_id)
+        result.edges.append(edge)
+
+    while True:
+        cycle = _find_cycle(result.edges)
+        if cycle is None:
+            break
+        cycle_edges = _cycle_edges(result.edges, cycle)
+        if not cycle_edges:
+            break
+        result.cycles.append(cycle)
+        dropped = cycle_edges[-1]
+        result.edges.remove(dropped)
+        result.dropped_cycles += 1
+        result.warnings.append(
+            "graph cycle detected and one closing edge was dropped: " + " -> ".join(cycle)
+        )
+    return result
+
+
+def _find_cycle(edges: list[GraphEdge]) -> tuple[str, ...] | None:
+    adjacency: dict[str, list[str]] = {}
+    for edge in edges:
+        adjacency.setdefault(edge.source_id, []).append(edge.target_id)
+
+    visited: set[str] = set()
+    active: set[str] = set()
+    path: list[str] = []
+
+    def visit(node: str) -> tuple[str, ...] | None:
+        visited.add(node)
+        active.add(node)
+        path.append(node)
+        for target in adjacency.get(node, ()):
+            if target in active:
+                start = path.index(target)
+                return (*path[start:], target)
+            if target not in visited:
+                found = visit(target)
+                if found is not None:
+                    return found
+        path.pop()
+        active.remove(node)
+        return None
+
+    for node in adjacency:
+        if node in visited:
+            continue
+        found = visit(node)
+        if found is not None:
+            return found
+    return None
+
+
+def _cycle_edges(edges: list[GraphEdge], cycle: tuple[str, ...]) -> list[GraphEdge]:
+    """Return the edges that form ``cycle`` (last one is the safe removal)."""
+    found: list[GraphEdge] = []
+    for source, target in itertools.pairwise(cycle):
+        for edge in edges:
+            if edge.source_id == source and edge.target_id == target:
+                found.append(edge)
+                break
+    return found

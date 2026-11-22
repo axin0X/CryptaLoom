@@ -1,0 +1,394 @@
+# 检测规则覆盖清单（v0.3–v1.1.0 Release；v1.1.7 内容）
+
+| 项目 | 内容 |
+|---|---|
+| 状态 | v0.3–v0.7 的 115 条内置检测/登记规则，加上 2026-11-22 的 Mbed TLS / libsodium / wolfSSL 三个独立 C 规则包（+23 条），以及 v1.1.4/v1.1.5 的 4 条检测规则与 1 条库登记，共 **143 条**；v0.6/v0.7 各自新增独立策略规则包，不混入检测注册表；v1.0 未新增内置规则，增加外部规则包运行时加载；v1.1.7 只统一覆盖报告，未新增规则 |
+| 上游依据 | `docs/PROJECT_PLAN_V1.md` §12 v0.2–v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.4–v1.1.5 |
+| 代码映射 | `src/cryptaloom/rules/packs/*.yaml`、`policies/pqc/packs/*.yaml`、`policies/guomi/packs/*.yaml`、`detection/`、`semantic/evaluator.py`、`inventory/` |
+| 机器可读 | `cryptaloom rules list --json`、`GET /api/rules`（检测规则）；`cryptaloom assess pqc --json`（PQC 策略）、`cryptaloom assess guomi --json`（Guomi 策略） |
+| 语义说明 | [`semantics.md`](./semantics.md)、[`pqc-assessment.md`](./pqc-assessment.md)、[`guomi-assessment.md`](./guomi-assessment.md)、[`dependency-analysis.md`](./dependency-analysis.md) |
+
+这份文档回答：**检测规则到底能识别什么、语义依据是什么、验证在哪里**。PQC 算法登记和迁移规则、Guomi 国密适配规则是两套独立策略包，分别见 [`pqc-assessment.md`](./pqc-assessment.md) 与 [`guomi-assessment.md`](./guomi-assessment.md)，不计入下表的 143 条检测/登记规则。v1.0 的外部规则包（`CRYPTALOOM_RULE_PACKS` / `CRYPTALOOM_RULE_PACKS`）不计入内置计数，通过 `rules list` 查看实际加载的包与规则；其字段和验收要求见 [`plugin-development.md`](./plugin-development.md)。本文档不回答「系统是否安全」「是否满足国密要求」——那些不是本工具的结论（见 `docs/detection-boundaries.md` §8）。
+
+## 1. 总览
+
+| 指标 | 数值 |
+|---|---|
+| 规则包 | 10（检测包 8：Python 3、C 5；注册表包 2） |
+| 规则总数 | **143**（全部 `enabled: true`）：**107** `api_detection` + 24 `algorithm_registry` + **12** `library` |
+| 受检符号 | **262**（只属于检测规则；注册表规则不参与匹配） |
+| 分析语言 | Python、C、C++（C++ 继承 C 规则集） |
+| 每条规则的信噪比背书 | 1 组正例 + 1 组负例 + 1 组边界夹具（Schema 强制，缺失即加载失败） |
+| 最高静态置信度 | C2：精确调用点；C3：规则要求 `DATA_FLOW` 且检测器证明局部绑定；C4 静态不产出 |
+
+| 规则包 | 语言 | 规则数 | 符号数 | 包版本 | 覆盖库 |
+|---|---|---|---|---|---|
+| `crypto.api.python.stdlib` | python | 13 | 19 | 1.1.0 | `hashlib`、`hmac`、`os`、`secrets`、`ssl` |
+| `crypto.api.python.cryptography` | python | 22 | 25 | 1.2.0 | `cryptography`（pyca/hazmat）+ RSA/ECDSA/ECDH 局部绑定伪符号 |
+| `crypto.api.python.pycryptodome` | python | 6 | 6 | 1.0.0 | `Crypto.*`（PyCryptodome） |
+| `crypto.api.c.openssl` | c | 19 | 56 | 1.1.0 | OpenSSL / Tongsuo（EVP 高层 + 经典低层） |
+| `crypto.api.c.gmssl` | c | 22 | 86 | 1.2.0 | GmSSL 3.x（SM2 / SM3 / SM4 / SM9 / ZUC，含 X.509） |
+| `crypto.api.c.mbedtls` | c | 7 | 20 | 1.0.0 | Mbed TLS 3.x/4.x（SHA-256/512、AES-GCM、ECDSA、TLS、CTR-DRBG） |
+| `crypto.api.c.libsodium` | c | 9 | 19 | 1.1.0 | libsodium 1.0.x（ChaCha20-Poly1305、Ed25519、Argon2id、sealed box） |
+| `crypto.api.c.wolfssl` | c | 9 | 31 | 1.1.0 | wolfSSL/wolfCrypt（TLS、SHA-256、AES-GCM、Ed25519、DRBG） |
+| `crypto.algorithms` | 语言无关 | 24 | — | 1.2.0 | 算法事实登记（不产生 finding；v0.7 增补 SM9/ZUC） |
+| `crypto.libraries` | 语言无关 | 12 | — | 1.3.0 | 库事实登记（v0.7 版本范围；2026-11-22 增补 mbedtls/libsodium/wolfssl/secrets） |
+
+包版本按内容变化独立递增：stdlib/libsodium/wolfssl 为 `1.1.0`，cryptography 为 `1.2.0`，`crypto.libraries` 为 `1.3.0`；未改内容的 PyCryptodome、Mbed TLS、alg/openssl/gmssl 保持原版本。扫描记录把包版本写入 `scans.rule_pack_versions`，因此「这条 finding 是哪套规则、哪个版本产生的」可回溯。
+
+注册表回答「算法/库是什么」，检测规则回答「代码里出现了哪个符号、在做什么」。后者的 `semantic.algorithm`（非 `unknown`）与 `library` 必须能在注册表中解析，否则 `RuleRegistry.unresolved_references()` 报错。注册表规则声明 `symbols` 会被加载器拒绝。
+
+---
+
+## 2. 匹配与语义契约
+
+| 语言 | `match_kind` | 匹配对象 | 说明 |
+|---|---|---|---|
+| Python | `qualified_call` | AST `Call` 节点的**解析后限定名** | import 别名、函数内 import；未还原的名字保持原样。v0.3 另在同一作用域追踪已知 key factory 绑定，发出内部伪符号 |
+| C / C++ | `call` | `call_expression` 的**函数名** | 支持 `identifier`、`field_expression`、C++ `qualified_identifier`；裸名精确匹配，不推断头文件 |
+
+不可协商的约束：
+
+1. **符号级精确**，不使用正则/通配。`hashlib.md5_extra` 不匹配 `hashlib.md5`；`sm2_sign_local` 不匹配 `sm2_sign`。
+2. **纯文本线索永不构成确认调用**。未解析文件降级为 `SOURCE_TEXT` + `candidate` + C0，由 `Finding` 模型强制。
+3. **证据强度决定状态**，不由规则作者随意声明。C3 只有「规则要求 `DATA_FLOW` + 检测器证明局部绑定」同时成立才产生；否则封顶 C2。
+4. **语义按 `rule_id` 精确求值**，不按变量名猜用途。参数值必须可证明；变量/表达式生成 `unknown_reason` 并进入 `needs_review`。
+5. **`unknown` 不降级调用置信度**。已确认调用仍是 `confirmed_static`，只是语义字段未知且需复核。`not_applicable` 是已判定结论：熵源、TLS 上下文不选择具体算法，因此不进入 `unknown_fields`，也不强制复核。
+6. **构造器不是它配置的操作**。`PSS(...)`、`Cipher(...)`、`AES.new(...)` 记 `operation_type: configuration`；方向只能由后续 sign/encrypt/decrypt 调用证明。
+7. **被遮蔽的名字不解析**。Python 模块/函数参数/局部赋值/嵌套 def/class/comprehension 目标名会遮蔽 import；检测器宁可少报，也不把本地同名对象当成库调用。
+8. **静态扫描不产出 C4**。每条 finding 固定附带「静态分析无法证明代码在运行时实际执行」。
+
+---
+
+## 3. Python 规则清单
+
+### 3.1 `crypto.api.python.stdlib`（13 条 / 19 符号）
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.python.hashlib.md5` | `hashlib.md5` | md5 | message_digest | hash | C2 |
+| `crypto.api.python.hashlib.sha1` | `hashlib.sha1` | sha1 | message_digest | hash | C2 |
+| `crypto.api.python.hashlib.sha256` | `hashlib.sha256` | sha256 | message_digest | hash | C2 |
+| `crypto.api.python.hashlib.sha512` | `hashlib.sha512` | sha512 | message_digest | hash | C2 |
+| `crypto.api.python.hashlib.sha3_256` | `hashlib.sha3_256` | sha3-256 | message_digest | hash | C2 |
+| `crypto.api.python.hashlib.sha384` | `hashlib.sha384` | sha384 | message_digest | hash | C2 |
+| `crypto.api.python.hashlib.blake2` | `hashlib.blake2b`、`hashlib.blake2s` | blake2b / blake2s | message_digest | hash | C2 |
+| `crypto.api.python.hashlib.new` | `hashlib.new` | 由实参提取 | message_digest | hash | C2 |
+| `crypto.api.python.hashlib.kdf` | `hashlib.pbkdf2_hmac`、`hashlib.scrypt` | pbkdf2 / scrypt | kdf | kdf | C2 |
+| `crypto.api.python.hmac.digest` | `hmac.new`、`hmac.digest` | `hmac-<digest>`（由实参提取） | mac | mac | C2 |
+| `crypto.api.python.random.source` | `os.urandom` | not_applicable | random | random | C2 |
+| `crypto.api.python.random.secrets` | `secrets.token_bytes`、`secrets.token_hex`、`secrets.token_urlsafe` | not_applicable | random | random | C2 |
+| `crypto.api.python.ssl.context` | `ssl.SSLContext`、`ssl.create_default_context` | not_applicable | protocol | configuration | C2 |
+
+`hashlib.new` 的算法来自可证明的字符串实参时提取；变量实参保持 `unknown`。`hashlib.blake2b` / `blake2s` 由符号本身确定变体，不靠参数猜。`hmac.new(..., "sha256")` 提取底层摘要为 `hmac-sha256`；摘要参数是变量时保持 `unknown`。
+
+### 3.2 `crypto.api.python.cryptography`（22 条 / 25 符号）
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.python.cryptography.padding_pss` | `...padding.PSS` | rsa | digital_signature | configuration | C2 |
+| `crypto.api.python.cryptography.padding_oaep` | `...padding.OAEP` | rsa | public_key_encryption | configuration | C2 |
+| `crypto.api.python.cryptography.padding_pkcs1v15` | `...padding.PKCS1v15` | rsa | unknown（构造方向未定） | configuration | C2 |
+| `crypto.api.python.cryptography.hash_sha256` | `...hashes.SHA256` | sha256 | message_digest | hash | C2 |
+| `crypto.api.python.cryptography.hash_sha384` | `...hashes.SHA384` | sha384 | message_digest | hash | C2 |
+| `crypto.api.python.cryptography.rsa_keygen` | `...rsa.generate_private_key` | rsa | unknown | unknown | C2 |
+| `crypto.api.python.cryptography.ec_keygen` | `...ec.generate_private_key` | ec | unknown | unknown | C2 |
+| `crypto.api.python.cryptography.ecdh` | `...ec.ECDH` | ec | key_exchange | key_exchange | C2 |
+| `crypto.api.python.cryptography.ecdsa` | `...ec.ECDSA` | ec | digital_signature | configuration | C2 |
+| `crypto.api.python.cryptography.kdf_hkdf` | `...kdf.hkdf.HKDF` | hkdf | kdf | kdf | C2 |
+| `crypto.api.python.cryptography.cipher` | `...ciphers.Cipher` | 由实参提取 | unknown（构造方向未定） | configuration | C2 |
+| `crypto.api.python.cryptography.aesgcm` | `...ciphers.aead.AESGCM` | aes | aead | configuration | C2 |
+| `crypto.api.python.cryptography.chacha20poly1305` | `...ciphers.aead.ChaCha20Poly1305` | chacha20 | aead | configuration | C2 |
+| `crypto.api.python.cryptography.ed25519_key` | `...ed25519.Ed25519PrivateKey.generate`、`...Ed25519PublicKey.from_public_bytes` | ed25519 | digital_signature | configuration | C2 |
+| `crypto.api.python.cryptography.x25519_key` | `...x25519.X25519PrivateKey.generate`、`...X25519PublicKey.from_public_bytes` | x25519 | key_exchange | configuration | C2 |
+| `crypto.api.python.cryptography.rsa_sign` | `crypto.rsa.private_key.sign`* | rsa | digital_signature | sign | C3 |
+| `crypto.api.python.cryptography.rsa_verify` | `crypto.rsa.public_key.verify`* | rsa | signature_verification | verify | C3 |
+| `crypto.api.python.cryptography.rsa_encrypt` | `crypto.rsa.public_key.encrypt`* | rsa | public_key_encryption | encrypt | C3 |
+| `crypto.api.python.cryptography.rsa_decrypt` | `crypto.rsa.private_key.decrypt`* | rsa | public_key_decryption | decrypt | C3 |
+| `crypto.api.python.cryptography.ecdsa_sign` | `crypto.ec.private_key.sign`* | ec | digital_signature | sign | C3 |
+| `crypto.api.python.cryptography.ecdsa_verify` | `crypto.ec.public_key.verify`* | ec | signature_verification | verify | C3 |
+| `crypto.api.python.cryptography.ecdh_exchange` | `crypto.ec.private_key.exchange`*、`crypto.ec.public_key.exchange`* | ec | key_exchange | key_exchange | C3 |
+
+\* 内部伪符号：只有检测器证明接收者来自同一作用域内的已知 RSA/EC 工厂（或其 `.public_key()` 派生）才发出。裸 `sign()`、未知接收者、函数参数、`getattr` 均不命中。`ecdsa` 构造器的用途可以是 `digital_signature`，但 `operation=configuration`，因为同一对象可 sign 或 verify。
+
+现代 AEAD/密钥规则只证明“构造了该方案/该密钥对象”，不把 `AESGCM(key)` 记成 encrypt、不把 `Ed25519PrivateKey.generate()` 记成 sign；方向与执行由后续 `encrypt`/`decrypt`/`sign`/`verify` 调用证明。
+
+### 3.3 `crypto.api.python.pycryptodome`（6 条 / 6 符号）
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.python.pycryptodome.aes` | `Crypto.Cipher.AES.new` | aes | unknown（模式≠方向） | configuration | C2 |
+| `crypto.api.python.pycryptodome.chacha20poly1305` | `Crypto.Cipher.ChaCha20_Poly1305.new` | chacha20 | aead | configuration | C2 |
+| `crypto.api.python.pycryptodome.md5` | `Crypto.Hash.MD5.new` | md5 | message_digest | hash | C2 |
+| `crypto.api.python.pycryptodome.sha256` | `Crypto.Hash.SHA256.new` | sha256 | message_digest | hash | C2 |
+| `crypto.api.python.pycryptodome.rsa_keygen` | `Crypto.PublicKey.RSA.generate` | rsa | unknown | unknown | C2 |
+| `crypto.api.python.pycryptodome.pbkdf2` | `Crypto.Protocol.KDF.PBKDF2` | pbkdf2 | kdf | kdf | C2 |
+
+---
+
+## 4. C / C++ 规则清单
+
+C++ 单向继承 C 规则（`_INHERITS_FROM[cpp] = (c,)`），因此 **66 条** C 检测规则对 `.cpp` 同样生效；C 不继承 C++ 规则。
+
+### 4.1 `crypto.api.c.openssl`（19 条 / 56 符号）
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.c.openssl.digest_sign` | `EVP_DigestSignInit`、`EVP_DigestSign`、`EVP_DigestSignFinal` | unknown | digital_signature | sign | C2 |
+| `crypto.api.c.openssl.digest_verify` | `EVP_DigestVerifyInit`、`EVP_DigestVerify`、`EVP_DigestVerifyFinal` | unknown | signature_verification | verify | C2 |
+| `crypto.api.c.openssl.symmetric_encrypt` | `EVP_EncryptInit_ex`、`EVP_EncryptInit_ex2`、`EVP_EncryptUpdate`、`EVP_EncryptFinal_ex` | 由 EVP_CIPHER 实参提取 | symmetric_encryption | encrypt | C2 |
+| `crypto.api.c.openssl.symmetric_decrypt` | `EVP_DecryptInit_ex`、`EVP_DecryptInit_ex2`、`EVP_DecryptUpdate`、`EVP_DecryptFinal_ex` | 由 EVP_CIPHER 实参提取 | symmetric_decryption | decrypt | C2 |
+| `crypto.api.c.openssl.key_exchange` | `EVP_PKEY_derive_init`、`EVP_PKEY_derive_set_peer`、`EVP_PKEY_derive` | unknown | key_exchange | key_exchange | C2 |
+| `crypto.api.c.openssl.ecdh` | `ECDH_compute_key` | ecdh | key_exchange | key_exchange | C2 |
+| `crypto.api.c.openssl.public_key_encrypt` | `EVP_PKEY_encrypt`、`RSA_public_encrypt` | RSA_ 符号为 rsa，其余 unknown | public_key_encryption | encrypt | C2 |
+| `crypto.api.c.openssl.public_key_decrypt` | `EVP_PKEY_decrypt`、`RSA_private_decrypt` | RSA_ 符号为 rsa，其余 unknown | public_key_decryption | decrypt | C2 |
+| `crypto.api.c.openssl.digest` | `EVP_DigestInit_ex`、`EVP_DigestUpdate`、`EVP_DigestFinal_ex`、`EVP_Digest` | 由 EVP_MD 实参提取 | message_digest | hash | C2 |
+| `crypto.api.c.openssl.mac` | `HMAC_Init_ex`、`HMAC_Update`、`HMAC_Final`、`HMAC` | 由 EVP_MD 实参提取 | mac | mac | C2 |
+| `crypto.api.c.openssl.pbkdf2` | `PKCS5_PBKDF2_HMAC`、`PKCS5_PBKDF2_HMAC_SHA1` | pbkdf2 | kdf | kdf | C2 |
+| `crypto.api.c.openssl.random` | `RAND_bytes`、`RAND_priv_bytes` | not_applicable | random | random | C2 |
+| `crypto.api.c.openssl.md5` | `MD5_Init`、`MD5_Update`、`MD5_Final`、`MD5` | md5 | message_digest | hash | C2 |
+| `crypto.api.c.openssl.sha1` | `SHA1_Init`、`SHA1_Update`、`SHA1_Final`、`SHA1` | sha1 | message_digest | hash | C2 |
+| `crypto.api.c.openssl.certificate_verify` | `X509_verify` | unknown | certificate | certificate | C2 |
+| `crypto.api.c.openssl.rsa_keygen` | `RSA_generate_key_ex`、`RSA_generate_key` | rsa | unknown | unknown | C2 |
+| `crypto.api.c.openssl.pkey_keygen` | `EVP_PKEY_keygen_init`、`EVP_PKEY_keygen` | unknown | unknown | unknown | C2 |
+| `crypto.api.c.openssl.mac_evp` | `EVP_MAC_fetch`、`EVP_MAC_CTX_new`、`EVP_MAC_init`、`EVP_MAC_update`、`EVP_MAC_final` | unknown | mac | mac | C2 |
+| `crypto.api.c.openssl.tls_context` | `SSL_CTX_new`、`TLS_method`、`TLS_server_method`、`TLS_client_method` | not_applicable | protocol | configuration | C2 |
+
+EVP 签名/验签的摘要参数可提取为 `digest`，但签名算法仍是 `unknown`：`EVP_sha256()` 不能证明 `EVP_PKEY` 是 RSA、ECDSA 还是 SM2。`RSA_public_encrypt` 的 padding 来自第 5 个实参；变量保持 unknown，不再错误声称固定 PKCS#1 v1.5。`EVP_PKEY_keygen_init` 只是上下文构造，单独出现不证明生成了密钥；`EVP_MAC_fetch` 同理只证明算法实现被取用，不证明 MAC 已计算。
+
+### 4.2 `crypto.api.c.gmssl`（22 条 / 86 符号）
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.c.gmssl.sm2_sign` | `sm2_sign`、`sm2_sign_init`、`sm2_sign_update`、`sm2_sign_finish`、`sm2_do_sign` | sm2 | digital_signature | sign | C2 |
+| `crypto.api.c.gmssl.sm2_verify` | `sm2_verify`、`sm2_verify_init`、`sm2_verify_update`、`sm2_verify_finish`、`sm2_do_verify` | sm2 | signature_verification | verify | C2 |
+| `crypto.api.c.gmssl.sm2_encrypt` | `sm2_encrypt`、`sm2_encrypt_ex`、`sm2_do_encrypt` | sm2 | public_key_encryption | encrypt | C2 |
+| `crypto.api.c.gmssl.sm2_decrypt` | `sm2_do_decrypt` | sm2 | public_key_decryption | decrypt | C2 |
+| `crypto.api.c.gmssl.sm2_ecdh` | `sm2_do_ecdh`、`sm2_ecdh` | sm2 | key_exchange | key_exchange | C2 |
+| `crypto.api.c.gmssl.sm2_key_exchange` | `sm2_key_exchange`、`sm2_key_exchange_compute_confirm`、`sm2_key_exchange_verify_confirm` | sm2 | key_exchange | key_exchange | C2 |
+| `crypto.api.c.gmssl.sm3` | `sm3_init`、`sm3_update`、`sm3_finish` | sm3 | message_digest | hash | C2 |
+| `crypto.api.c.gmssl.sm3_hmac` | `sm3_hmac_init`、`sm3_hmac_update`、`sm3_hmac_finish` | sm3-hmac | mac | mac | C2 |
+| `crypto.api.c.gmssl.sm3_pbkdf2` | `sm3_pbkdf2` | sm3 | kdf | derive_key | C2 |
+| `crypto.api.c.gmssl.sm4_encrypt` | `sm4_set_encrypt_key`、`sm4_encrypt`、`sm4_encrypt_blocks`、`sm4_cbc_encrypt_blocks`、`sm4_cbc_padding_encrypt`、`sm4_ctr_encrypt`、`sm4_cfb_encrypt`、`sm4_ofb_encrypt`、`sm4_xts_encrypt` | sm4 | symmetric_encryption | encrypt | C2 |
+| `crypto.api.c.gmssl.sm4_decrypt` | `sm4_set_decrypt_key`、`sm4_cbc_decrypt_blocks`、`sm4_cbc_padding_decrypt`、`sm4_cfb_decrypt`、`sm4_xts_decrypt` | sm4 | symmetric_decryption | decrypt | C2 |
+| `crypto.api.c.gmssl.sm4_aead_encrypt` | `sm4_gcm_encrypt`、`sm4_ccm_encrypt` | sm4 | aead | encrypt | C2 |
+| `crypto.api.c.gmssl.sm4_aead_decrypt` | `sm4_gcm_decrypt`、`sm4_ccm_decrypt` | sm4 | aead | decrypt | C2 |
+| `crypto.api.c.gmssl.sm9_sign` | `sm9_sign_init`、`sm9_sign_update`、`sm9_sign_finish`、`sm9_do_sign` | sm9 | digital_signature | sign | C2 |
+| `crypto.api.c.gmssl.sm9_verify` | `sm9_verify_init`、`sm9_verify_update`、`sm9_verify_finish`、`sm9_do_verify` | sm9 | signature_verification | verify | C2 |
+| `crypto.api.c.gmssl.sm9_encrypt` | `sm9_encrypt`、`sm9_do_encrypt` | sm9 | public_key_encryption | encrypt | C2 |
+| `crypto.api.c.gmssl.sm9_decrypt` | `sm9_decrypt`、`sm9_do_decrypt` | sm9 | public_key_decryption | decrypt | C2 |
+| `crypto.api.c.gmssl.sm9_kem` | `sm9_kem_encrypt`、`sm9_kem_decrypt` | sm9 | key_encapsulation | key_encapsulation | C2 |
+| `crypto.api.c.gmssl.sm9_key_exchange` | `sm9_key_exchange`、`sm9_key_exchange_compute_confirm`、`sm9_key_exchange_verify_confirm`、`sm9_exch_step_1A`、`sm9_exch_step_1B`、`sm9_exch_step_2A` | sm9 | key_exchange | key_exchange | C2 |
+| `crypto.api.c.gmssl.zuc_encrypt` | `zuc_init`、`zuc_generate_keystream`、`zuc_generate_keyword`、`zuc_encrypt`、`zuc_encrypt_init`、`zuc_encrypt_update`、`zuc_encrypt_finish`、`zuc_eea_encrypt`、`zuc256_init`、`zuc256_generate_keystream`、`zuc256_generate_keyword` | zuc / zuc256 | symmetric_encryption | encrypt | C2 |
+| `crypto.api.c.gmssl.zuc_mac` | `zuc_mac_init`、`zuc_mac_update`、`zuc_mac_finish`、`zuc_eia_generate_mac`、`zuc256_mac_init`、`zuc256_mac_update`、`zuc256_mac_finish` | zuc / zuc256 | mac | mac | C2 |
+| `crypto.api.c.gmssl.x509_cert` | `x509_cert_new_from_file`、`x509_certs_new_from_file`、`x509_cert_get_details`、`x509_certs_verify_tlcp` | sm2 | certificate | certificate | C2 |
+
+符号取自 GmSSL 3.x 的公开头文件 `include/gmssl/{sm2,sm3,sm4,sm9,zuc,x509_cer}.h` 真实声明。密钥交换的确认消息属于同一密钥建立流程，不拆成独立验签规则；SM2 ECDH 原语与带身份确认的 SM2 密钥交换协议分开登记。SM4 的 GCM/CCM 认证加密与普通分组加密分开，ZUC-128/ZUC-256 按符号前缀区分。X.509 规则只证明调用了证书接口，证书内容由 Guomi 证书检查器独立解析。
+
+---
+
+### 4.3 Mbed TLS / libsodium / wolfSSL（25 条 / 70 符号）
+
+三个独立 C 包只匹配本库公开 API，库归属由符号名与公开头文件证据共同支撑；`symbol_only` 强制 candidate/C1。逐符号清单如下（v1.1.4 新增的行以包版本 1.1.0 标记）。
+
+**`crypto.api.c.mbedtls`（7 条 / 20 符号，1.0.0）**
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.c.mbedtls.sha256` | `mbedtls_sha256_starts`、`mbedtls_sha256_update`、`mbedtls_sha256_finish`、`mbedtls_sha256_ret` | sha256 | message_digest | hash | C2 |
+| `crypto.api.c.mbedtls.sha512` | `mbedtls_sha512_starts`、`mbedtls_sha512_update`、`mbedtls_sha512_finish`、`mbedtls_sha512_ret` | sha512 | message_digest | hash | C2 |
+| `crypto.api.c.mbedtls.aes_gcm_encrypt` | `mbedtls_gcm_encrypt` | aes | aead | encrypt | C2 |
+| `crypto.api.c.mbedtls.aes_gcm_decrypt` | `mbedtls_gcm_decrypt` | aes | aead | encrypt | C2 |
+| `crypto.api.c.mbedtls.ecdsa_sign` | `mbedtls_ecdsa_sign`、`mbedtls_ecdsa_sign_det_ext`、`mbedtls_ecdsa_write_signature`、`mbedtls_ecdsa_write_signature_det` | ec | digital_signature | sign | C2 |
+| `crypto.api.c.mbedtls.tls_config` | `mbedtls_ssl_config_defaults`、`mbedtls_ssl_conf_min_tls_version`、`mbedtls_ssl_conf_max_tls_version`、`mbedtls_ssl_setup` | not_applicable | protocol | configuration | C2 |
+| `crypto.api.c.mbedtls.ctr_drbg` | `mbedtls_ctr_drbg_random`、`mbedtls_ctr_drbg_seed` | not_applicable | random | random | C2 |
+
+**`crypto.api.c.libsodium`（9 条 / 19 符号，1.1.0）**
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.c.libsodium.chacha20poly1305_encrypt` | `crypto_aead_chacha20poly1305_encrypt`、`crypto_aead_chacha20poly1305_encrypt_detached` | chacha20 | aead | encrypt | C2 |
+| `crypto.api.c.libsodium.chacha20poly1305_decrypt` | `crypto_aead_chacha20poly1305_decrypt`、`crypto_aead_chacha20poly1305_decrypt_detached` | chacha20 | aead | encrypt | C2 |
+| `crypto.api.c.libsodium.xchacha20poly1305_encrypt` | `crypto_aead_xchacha20poly1305_ietf_encrypt`、`crypto_aead_xchacha20poly1305_ietf_encrypt_detached` | chacha20 | aead | encrypt | C2 |
+| `crypto.api.c.libsodium.xchacha20poly1305_decrypt` | `crypto_aead_xchacha20poly1305_ietf_decrypt`、`crypto_aead_xchacha20poly1305_ietf_decrypt_detached` | chacha20 | aead | encrypt | C2 |
+| `crypto.api.c.libsodium.ed25519_sign` | `crypto_sign_ed25519`、`crypto_sign_ed25519_detached`、`crypto_sign_ed25519_keypair`、`crypto_sign_ed25519_seed_keypair` | ed25519 | digital_signature | sign | C2 |
+| `crypto.api.c.libsodium.ed25519_verify` | `crypto_sign_ed25519_open`、`crypto_sign_ed25519_verify_detached` | ed25519 | signature_verification | verify | C2 |
+| `crypto.api.c.libsodium.argon2id_pwhash` | `crypto_pwhash`、`crypto_pwhash_str`、`crypto_pwhash_str_verify` | unknown | kdf | kdf | C2 |
+| `crypto.api.c.libsodium.init` | `sodium_init` | not_applicable | unknown | configuration | C2 |
+| `crypto.api.c.libsodium.box_seal` | `crypto_box_seal` | x25519 | public_key_encryption | encrypt | C2 |
+
+**`crypto.api.c.wolfssl`（9 条 / 31 符号，1.1.0）**
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.c.wolfssl.tls_context` | `wolfSSL_Init`、`wolfSSL_CTX_new`、`wolfSSL_new`、`wolfSSL_CTX_set_min_proto_version`、`wolfSSL_CTX_set_cipher_list` | not_applicable | protocol | configuration | C2 |
+| `crypto.api.c.wolfssl.tls_handshake` | `wolfSSL_connect`、`wolfSSL_accept` | not_applicable | protocol | protocol | C2 |
+| `crypto.api.c.wolfssl.tls_io` | `wolfSSL_write`、`wolfSSL_read` | not_applicable | protocol | protocol | C2 |
+| `crypto.api.c.wolfssl.sha256` | `wc_InitSha256`、`wc_Sha256Update`、`wc_Sha256Final` | sha256 | message_digest | hash | C2 |
+| `crypto.api.c.wolfssl.aes_gcm_encrypt` | `wc_AesGcmEncrypt`、`wc_AesGcmEncryptInit`、`wc_AesGcmEncryptUpdate`、`wc_AesGcmEncryptFinal` | aes | aead | encrypt | C2 |
+| `crypto.api.c.wolfssl.aes_gcm_decrypt` | `wc_AesGcmDecrypt`、`wc_AesGcmDecryptInit`、`wc_AesGcmDecryptUpdate`、`wc_AesGcmDecryptFinal` | aes | aead | encrypt | C2 |
+| `crypto.api.c.wolfssl.ed25519_sign` | `wc_ed25519_init`、`wc_ed25519_sign_msg`、`wc_ed25519_sign_msg_ex` | ed25519 | digital_signature | sign | C2 |
+| `crypto.api.c.wolfssl.ed25519_verify` | `wc_ed25519_verify_msg`、`wc_ed25519_verify_msg_ex`、`wc_ed25519_verify_msg_init`、`wc_ed25519_verify_msg_update`、`wc_ed25519_verify_msg_final` | ed25519 | signature_verification | verify | C2 |
+| `crypto.api.c.wolfssl.random` | `wc_InitRng`、`wc_RNG_GenerateBlock`、`wc_RNG_GenerateByte` | not_applicable | random | random | C2 |
+
+## 5. Fixture 矩阵
+
+正例必须让每条规则的每个符号真实调用；负例必须整体零命中；边界夹具固定误报/漏报与未知值行为。
+
+### 5.1 Python（18 个夹具）
+
+| 夹具 | 角色 | 命中 | 覆盖规则 |
+|---|---|---|---|
+| `python/stdlib_positive.py` | 正例 | 19 | 12 |
+| `python/stdlib_negative.py` | 负例 | 0 | — |
+| `python/stdlib_alias.py` | 边界：别名解析 | 5 | 5 |
+| `python/stdlib_syntax_error.py` | 边界：C0 降级 | 3 | 3（全部 `degraded`） |
+| `python/cryptography_positive.py` | 正例（v0.2 API） | 13 | 9 |
+| `python/cryptography_negative.py` | 负例 | 0 | — |
+| `python/cryptography_boundary.py` | 边界 | 4 | 2 |
+| `python/cryptography_semantic_positive.py` | 正例：RSA/ECDSA/ECDH 用途与参数 | 26 | 13 |
+| `python/cryptography_semantic_negative.py` | 负例：裸方法名/未知接收者/字符串 | 0 | — |
+| `python/cryptography_modern_positive.py` | 正例：AESGCM/ChaCha20/Ed25519/X25519/SHA-384 | 7 | 5 |
+| `python/cryptography_modern_negative.py` | 负例：只导入/字符串/同名本地函数 | 0 | — |
+| `python/cryptography_modern_boundary.py` | 边界：别名、参数遮蔽、`getattr`、嵌套摘要 | 2 | 2 |
+| `python/pycryptodome_positive.py` | 正例 | 5 | 5 |
+| `python/pycryptodome_negative.py` | 负例 | 0 | — |
+| `python/pycryptodome_boundary.py` | 边界 | 2 | 2 |
+| `python/pycryptodome_modern_positive.py` | 正例：ChaCha20_Poly1305 | 1 | 1 |
+| `python/pycryptodome_modern_negative.py` | 负例 | 0 | — |
+| `python/pycryptodome_modern_boundary.py` | 边界：别名、参数遮蔽、`getattr` | 1 | 1 |
+
+### 5.2 C（34 个夹具）
+
+| 夹具 | 角色 | 命中 | 覆盖规则 |
+|---|---|---|---|
+| `c/gmssl_positive.c` | 正例 | 27 | 9 |
+| `c/gmssl_negative.c` | 负例 | 0 | — |
+| `c/gmssl_boundary.c` | 边界：宏/函数指针；`#if 0` 死分支 | 0 | — |
+| `c/gmssl_keyexchange_positive.c` | 正例：SM2 密钥交换 | 5 | 2 |
+| `c/gmssl_keyexchange_boundary.c` | 边界：动态参数/宏别名 | 1 | 1 |
+| `c/gmssl_v07_positive.c` | 正例：SM4 AEAD、SM9 全用途、ZUC、X.509 | 60 | 13 |
+| `c/gmssl_v07_boundary.c` | 边界：参数遮蔽/同名局部函数 | 0 | — |
+| `c/openssl_sign_positive.c` | 正例 | 8 | 3 |
+| `c/openssl_sign_negative.c` | 负例 | 0 | — |
+| `c/openssl_sign_boundary.c` | 边界；`#if 0` 死分支 | 0 | — |
+| `c/openssl_cipher_positive.c` | 正例 | 8 | 2 |
+| `c/openssl_cipher_negative.c` | 负例 | 0 | — |
+| `c/openssl_cipher_boundary.c` | 边界 | 0 | — |
+| `c/openssl_digest_positive.c` | 正例 | 17 | 5 |
+| `c/openssl_digest_negative.c` | 负例 | 0 | — |
+| `c/openssl_digest_boundary.c` | 边界 | 0 | — |
+| `c/openssl_kdf_positive.c` | 正例 | 4 | 2 |
+| `c/openssl_kdf_negative.c` | 负例 | 0 | — |
+| `c/openssl_kdf_boundary.c` | 边界 | 0 | — |
+| `c/openssl_keyexchange_positive.c` | 正例（含 ECDH 独立规则） | 8 | 4 |
+| `c/openssl_keyexchange_negative.c` | 负例 | 0 | — |
+| `c/openssl_keyexchange_boundary.c` | 边界 | 0 | — |
+| `c/openssl_modern_positive.c` | 正例：keygen / EVP_MAC / TLS context | 13 | 3 |
+| `c/openssl_modern_negative.c` | 负例 | 0 | — |
+| `c/openssl_modern_boundary.c` | 边界：宏别名/函数指针漏报，未知 `#ifdef` 保持活跃 | 1 | 1 |
+| `c/mbedtls_positive.c` | 正例：SHA-256/512、AES-GCM、ECDSA、TLS、CTR-DRBG | 20 | 7 |
+| `c/mbedtls_negative.c` | 负例 | 0 | — |
+| `c/mbedtls_boundary.c` | 边界：宏别名；`#if 0` 死分支 | 0 | — |
+| `c/libsodium_positive.c` | 正例：ChaCha20/XChaCha20-Poly1305、Ed25519、Argon2id、sealed box | 19 | 9 |
+| `c/libsodium_negative.c` | 负例 | 0 | — |
+| `c/libsodium_boundary.c` | 边界：宏别名；`#if 0` 死分支 | 0 | — |
+| `c/wolfssl_positive.c` | 正例：TLS、SHA-256、AES-GCM、Ed25519、DRBG | 31 | 9 |
+| `c/wolfssl_negative.c` | 负例 | 0 | — |
+| `c/wolfssl_boundary.c` | 边界：宏别名；`#if 0` 死分支 | 0 | — |
+
+注：Python 18 个 + C 34 个 = 52 个夹具文件。两个边界夹具各有 1 次预期命中：`gmssl_keyexchange_boundary.c` 是动态实参仍确认调用；`openssl_modern_boundary.c` 是未知 `#ifdef` 分支保持活跃。`#if 0` 死分支已不再命中，相关旧注释与断言同步改写。v1.1.4/v1.1.5 的增量调用点已并入对应正例夹具（`cryptography_positive.py` 增加 EC keypair、`libsodium_positive.c` 增加 `crypto_box_seal`、`wolfssl_positive.c` 增加 DRBG 三调用）；表中未逐行重算的命中数仍为 v0.7 基线，准确值以 `test_rule_coverage` 实际输出为准。
+
+---
+
+## 6. 测试如何守住承诺
+
+| 文件 | 例数 | 覆盖内容 |
+|---|---|---|
+| `tests/integration/test_rule_coverage.py` | 630 | 规则 ↔ 夹具矩阵、符号完整性、匹配契约、死分支边界 |
+| `tests/integration/test_semantic_rules.py` | 220 | 逐规则语义 verdict、负例零命中、边界可分析、RSA/ECDSA/SM2 互斥、modern AEAD/密钥、参数与 unknown、SQLite/API |
+| `tests/unit/test_semantic_models.py` | 12 | C0/C2/C3/C4 证据匹配、三轴分离、unknown→needs_review、configuration / not_applicable |
+| `tests/unit/test_python_detector.py` | 40 | import 别名、遮蔽、`getattr`、降级、参数与局部绑定 |
+| `tests/unit/test_c_detector.py` | 58 | 裸调用、成员调用、C++ 限定名、参数节点、`#if 0`、条件编译放宽、include 线索与传递证据 |
+| `tests/unit/test_rule_loader.py` | 36 | YAML/JSON 加载、结构校验、版本闸门 |
+| `tests/unit/test_rule_schema.py` | 24 | Schema 与 10 包一致、`operation_type` 词表 parity |
+| `tests/unit/test_rule_registry.py` | 15 | `rule_id` 唯一性、语言继承、引用解析 |
+| `tests/integration/test_detection_engine.py` | 30 | 置信度策略、C3 条件、库归属证据、条件编译候选、计数、上限 |
+| `tests/integration/test_scan_detection.py` | 15 | 落库、迁移 v3/v4、重扫、跨进程安全 |
+| `tests/integration/test_scan_service.py` | 13 | 同步扫描、取消、恢复、后台线程 + spawn 池 |
+| `tests/integration/test_parallel_detection.py` | 2 | 串并行结果一致、不可读文件 |
+| `tests/integration/test_cli.py::TestRulesCommand` | 3 | `rules list` 文本 / JSON / verbose |
+
+最近一次完整验证（2026-11-22，v1.1.7 收口，Windows 11 / Python 3.13.4）：
+
+```text
+pytest -q -p no:cacheprovider
+  1991 passed, 2 skipped
+  coverage: 86%（branch，闸门 85%，82 个源文件）
+
+ruff check .                  All checks passed（246 文件）
+ruff format --check .         246 files already formatted
+mypy (strict, src only)      Success: no issues found in 82 source files
+npm run lint / typecheck / test / build
+                             27 frontend tests passed；vite build 通过
+```
+
+---
+
+## 7. 已知误报 / 漏报
+
+完整清单见 `docs/detection-boundaries.md` §10–§11。与本清单直接相关的部分：
+
+| 类别 | 现象 | 方向 | 是否被测试固定 |
+|---|---|---|---|
+| 非常量死分支 | `#if FEATURE`/`#ifdef` 的未选分支仍可能被报告 | 保守误报 | 是（未知条件保持活跃） |
+| 宏别名 | `#define SIGN(...) sm2_sign(...)` 展开前不可见 | 漏报 | 是 |
+| 函数指针 | `(*fn)(...)`、`signer(...)` 无符号名 | 漏报 | 是 |
+| 同名局部函数 | `sm2_sign_local` 不匹配 `sm2_sign` | 正确行为 | 是 |
+| 未知接收者方法 | `some_key.sign(...)` 不触发伪符号规则 | 有意漏报 | 是 |
+| 跨函数工厂 | `make_key()` 返回值再 `.sign()` | 有意漏报 | 是（文档披露） |
+| 未导入名字 | `padding.PSS()` 若从未导入，不假设属于某库 | 正确行为 | 是 |
+| 被遮蔽的 Python 名 | 参数/局部赋值/lambda/嵌套 def 遮蔽 import 后不命中 | 正确行为（保守漏报） | 是 |
+| 语法错误文件 | 只能给出 C0/`SOURCE_TEXT` 候选 | 降级 | 是 |
+| 字符串/注释中的调用 | 不算命中 | 正确行为 | 是 |
+| 变量 padding / 动态长度 | 参数对象存在但值 `unknown` | 正确行为 | 是 |
+| include 线索 | `#include <openssl/...>` 只写入 limitations | 不证明库归属 | 是 |
+
+---
+
+## 8. 检测规则明确不覆盖的部分（v0.7 基线；2026-11-22 补注）
+
+| 缺口 | 说明 |
+|---|---|
+| 其他语言 | Java / Go / Rust / JS / TS 只发现不解析 |
+| 其他密码库 | BouncyCastle、Botan、Crypto++、Nettle、LibreSSL、BoringSSL、Node `crypto`、Go `crypto/*` 无规则；Mbed TLS、libsodium、wolfSSL 已覆盖常用 API，但不是全量 API |
+| 配置文件与依赖清单 | 检测规则不读取配置；依赖清单由 `inventory` 解析成图边，不产生 API 命中 |
+| 证书内容 | 不解析 X.509；`X509_verify` 只是 API 调用 |
+| 调用链 | 不跨函数、不跟踪返回值、不建模类字段；C3 仅限同作用域局部绑定 |
+| 运行时 | 无 tracing / 探测，不产出 C4 |
+| 资产聚合 | v0.5 已实现跨扫描去重资产；但资产仍只来自静态 findings，不等于运行时资产或完整调用链 |
+| 策略评估与迁移 | PQC/Guomi 评估由独立 `policies/*` 包提供，迁移计划与验证是 v0.8/v0.9 功能；它们不属于检测规则覆盖范围 |
+| `#include` 推理 | 只记录密码相关头文件作为线索，不区分同名库函数与自研函数 |
+
+---
+
+## 9. 复现与核对
+
+```powershell
+# 规则清单（人读，含 operation_type）
+python -m cryptaloom rules list --verbose
+
+# 规则清单（机读）
+python -m cryptaloom rules list --json
+
+# 规则 ↔ 夹具矩阵
+python -m pytest tests/integration/test_rule_coverage.py -q
+
+# 语义验收矩阵
+python -m pytest tests/integration/test_semantic_rules.py tests/unit/test_semantic_models.py -q
+
+# 单条规则
+python -m pytest tests/integration/test_semantic_rules.py -k "rsa_sign" -q
+```
+
+`rules list --verbose` 会打印每条规则的符号、`match_kind`、算法、用途、`operation_type`、证据上限和三个夹具路径，可与本文档逐行对照。

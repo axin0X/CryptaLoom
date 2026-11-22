@@ -1,0 +1,8 @@
+{
+  "name": "graph-fixture",
+  "version": "0.0.1",
+  "dependencies": [
+    "openssl",
+    {"name": "gmssl", "version>=": "3.1.1"}
+  ]
+}

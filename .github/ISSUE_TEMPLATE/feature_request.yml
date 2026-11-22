@@ -1,0 +1,87 @@
+name: Feature or rule request
+description: Propose a capability, a detection rule or a policy rule pack
+title: '[feature] '
+labels: ['enhancement', 'needs-triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Detection and policy rules have an extra requirement: every rule needs a
+        positive, a negative and (where relevant) a boundary fixture. See
+        `docs/rules-authoring.md`.
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Request type
+      options:
+        - Detection rule (algorithm / API / library)
+        - Policy rule (PQC / Guomi)
+        - Discovery capability (new language, manifest format, certificate)
+        - Migration planning capability
+        - Validation adapter
+        - CLI / API / UI capability
+        - Documentation / tooling
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can a user not do today? Avoid describing a solution only.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behaviour
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence and sources
+      description: |
+        For rules and assessments: which standard, API documentation or library
+        version supports this? Which fixture demonstrates a true positive and a
+        false positive? Unverifiable sources cannot be accepted.
+      placeholder: |
+        Source: FIPS 203 (version, section)
+        Positive fixture: ...
+        Negative fixture: ...
+    validations:
+      required: false
+
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Target milestone
+      options:
+        - v0.1
+        - v0.2
+        - v0.3
+        - v0.4
+        - v0.5
+        - v0.6
+        - v0.7
+        - v0.8
+        - v0.9
+        - v1.0
+        - not scheduled
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Constraints acknowledged
+      options:
+        - label: The proposal does not require executing scanned project code by default.
+          required: true
+        - label: The proposal does not claim compliance certification or proven security.
+          required: true
+        - label: I understand Windows and Linux both need to pass CI for this change.
+          required: true

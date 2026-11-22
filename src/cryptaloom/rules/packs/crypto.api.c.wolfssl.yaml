@@ -1,0 +1,293 @@
+rule_pack_id: crypto.api.c.wolfssl
+rule_pack_version: 1.1.0
+description: wolfSSL/wolfCrypt API 识别，覆盖 TLS 会话、SHA-256、AES-GCM、Ed25519 与 DRBG 随机数
+min_engine_version: 0.3.0
+
+# 符号依据 wolfSSL 公开头文件 wolfssl/ssl.h 与 wolfssl/wolfcrypt/*.h。
+# wolfSSL 自带 OpenSSL 兼容层（wolfSSL_* 与部分 EVP_*），本包只匹配
+# wolfSSL 自有前缀，避免把兼容层符号重复归因到 OpenSSL 规则。
+rules:
+  - rule_id: crypto.api.c.wolfssl.tls_context
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: wolfssl
+    symbols:
+      - wolfSSL_Init
+      - wolfSSL_CTX_new
+      - wolfSSL_new
+      - wolfSSL_CTX_set_min_proto_version
+      - wolfSSL_CTX_set_cipher_list
+    match_kind: call
+    semantic:
+      algorithm: not_applicable
+      usage: protocol
+      operation: tls_configuration
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认创建/配置了 wolfSSL 上下文；未解析协议版本常量与密码套件列表内容。
+    references:
+      - identifier: wolfSSL ssl.h
+        title: wolfSSL API - SSL/TLS
+        url: https://www.wolfssl.com/documentation/manuals/wolfssl/ssl_8h.html
+    tests:
+      positive:
+        - tests/fixtures/detection/c/wolfssl_positive.c
+      negative:
+        - tests/fixtures/detection/c/wolfssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/wolfssl_boundary.c
+
+  - rule_id: crypto.api.c.wolfssl.tls_handshake
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: wolfssl
+    symbols:
+      - wolfSSL_connect
+      - wolfSSL_accept
+    match_kind: call
+    semantic:
+      algorithm: not_applicable
+      usage: protocol
+      operation: tls_handshake
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认触发了 TLS 握手；未判断握手失败路径或证书校验回调结果。
+    references:
+      - identifier: wolfSSL ssl.h
+        title: wolfSSL API - SSL/TLS
+        url: https://www.wolfssl.com/documentation/manuals/wolfssl/ssl_8h.html
+    tests:
+      positive:
+        - tests/fixtures/detection/c/wolfssl_positive.c
+      negative:
+        - tests/fixtures/detection/c/wolfssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/wolfssl_boundary.c
+
+  - rule_id: crypto.api.c.wolfssl.tls_io
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: wolfssl
+    symbols:
+      - wolfSSL_write
+      - wolfSSL_read
+    match_kind: call
+    semantic:
+      algorithm: not_applicable
+      usage: protocol
+      operation: tls_record_io
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 TLS 记录读写；未判断返回长度是否被完整处理。
+    references:
+      - identifier: wolfSSL ssl.h
+        title: wolfSSL API - SSL/TLS
+        url: https://www.wolfssl.com/documentation/manuals/wolfssl/ssl_8h.html
+    tests:
+      positive:
+        - tests/fixtures/detection/c/wolfssl_positive.c
+      negative:
+        - tests/fixtures/detection/c/wolfssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/wolfssl_boundary.c
+
+  - rule_id: crypto.api.c.wolfssl.sha256
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: wolfssl
+    symbols:
+      - wc_InitSha256
+      - wc_Sha256Update
+      - wc_Sha256Final
+    match_kind: call
+    semantic:
+      algorithm: sha256
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 wolfCrypt SHA-256；未判断输出是否被截断或用于 HMAC。
+    references:
+      - identifier: wolfSSL sha256.h
+        title: wolfCrypt API - SHA-256
+        url: https://www.wolfssl.com/documentation/manuals/wolfcrypt/group__sha256.html
+    tests:
+      positive:
+        - tests/fixtures/detection/c/wolfssl_positive.c
+      negative:
+        - tests/fixtures/detection/c/wolfssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/wolfssl_boundary.c
+
+  - rule_id: crypto.api.c.wolfssl.aes_gcm_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: wolfssl
+    symbols:
+      - wc_AesGcmEncrypt
+      - wc_AesGcmEncryptInit
+      - wc_AesGcmEncryptUpdate
+      - wc_AesGcmEncryptFinal
+    match_kind: call
+    semantic:
+      algorithm: aes
+      usage: aead
+      operation: encrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 AES-GCM 加密；未判断 IV 唯一性与 AAD 覆盖范围。
+    references:
+      - identifier: wolfSSL aes.h
+        title: wolfCrypt API - AES-GCM
+        url: https://www.wolfssl.com/documentation/manuals/wolfcrypt/group__aes.html
+    tests:
+      positive:
+        - tests/fixtures/detection/c/wolfssl_positive.c
+      negative:
+        - tests/fixtures/detection/c/wolfssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/wolfssl_boundary.c
+
+  - rule_id: crypto.api.c.wolfssl.aes_gcm_decrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: wolfssl
+    symbols:
+      - wc_AesGcmDecrypt
+      - wc_AesGcmDecryptInit
+      - wc_AesGcmDecryptUpdate
+      - wc_AesGcmDecryptFinal
+    match_kind: call
+    semantic:
+      algorithm: aes
+      usage: aead
+      operation: decrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 AES-GCM 解密；未判断认证标签校验失败时的错误处理。
+    references:
+      - identifier: wolfSSL aes.h
+        title: wolfCrypt API - AES-GCM
+        url: https://www.wolfssl.com/documentation/manuals/wolfcrypt/group__aes.html
+    tests:
+      positive:
+        - tests/fixtures/detection/c/wolfssl_positive.c
+      negative:
+        - tests/fixtures/detection/c/wolfssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/wolfssl_boundary.c
+
+  - rule_id: crypto.api.c.wolfssl.ed25519_sign
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: wolfssl
+    symbols:
+      - wc_ed25519_init
+      - wc_ed25519_sign_msg
+      - wc_ed25519_sign_msg_ex
+    match_kind: call
+    semantic:
+      algorithm: ed25519
+      usage: digital_signature
+      operation: sign
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 Ed25519 签名；未判断私钥导入来源与消息是否含域分离前缀。
+    references:
+      - identifier: wolfSSL ed25519.h
+        title: wolfCrypt API - Ed25519
+        url: https://www.wolfssl.com/documentation/manuals/wolfcrypt/group__ed25519.html
+    tests:
+      positive:
+        - tests/fixtures/detection/c/wolfssl_positive.c
+      negative:
+        - tests/fixtures/detection/c/wolfssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/wolfssl_boundary.c
+
+  - rule_id: crypto.api.c.wolfssl.ed25519_verify
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: wolfssl
+    symbols:
+      - wc_ed25519_verify_msg
+      - wc_ed25519_verify_msg_ex
+      - wc_ed25519_verify_msg_init
+      - wc_ed25519_verify_msg_update
+      - wc_ed25519_verify_msg_final
+    match_kind: call
+    semantic:
+      algorithm: ed25519
+      usage: signature_verification
+      operation: verify
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 Ed25519 验签；未判断公钥信任来源或失败分支。
+    references:
+      - identifier: wolfSSL ed25519.h
+        title: wolfCrypt API - Ed25519
+        url: https://www.wolfssl.com/documentation/manuals/wolfcrypt/group__ed25519.html
+    tests:
+      positive:
+        - tests/fixtures/detection/c/wolfssl_positive.c
+      negative:
+        - tests/fixtures/detection/c/wolfssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/wolfssl_boundary.c
+
+  - rule_id: crypto.api.c.wolfssl.random
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: wolfssl
+    symbols:
+      - wc_InitRng
+      - wc_RNG_GenerateBlock
+      - wc_RNG_GenerateByte
+    match_kind: call
+    semantic:
+      algorithm: not_applicable
+      usage: random
+      operation: random_bytes
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 wolfCrypt DRBG 接口；未证明种子来源熵质量，也未判断输出是否被用作密钥或 IV。
+      - DRBG 接口不选择具体算法，因此 algorithm 记为 not_applicable。
+    references:
+      - identifier: wolfSSL random.h
+        title: wolfCrypt API - Random Number Generation
+        url: https://www.wolfssl.com/documentation/manuals/wolfcrypt/group__random.html
+    tests:
+      positive:
+        - tests/fixtures/detection/c/wolfssl_positive.c
+      negative:
+        - tests/fixtures/detection/c/wolfssl_negative.c
+      boundary:
+        - tests/fixtures/detection/c/wolfssl_boundary.c

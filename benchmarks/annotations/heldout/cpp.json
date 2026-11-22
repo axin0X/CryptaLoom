@@ -1,0 +1,174 @@
+{
+  "benchmark_schema": "cryptaloom.detection-benchmark/v1",
+  "split": "heldout",
+  "language": "cpp",
+  "review": "single_review",
+  "samples": [
+    {
+      "sample_id": "h-cpp-sodium",
+      "path": "samples/heldout/cpp/h_cpp_sodium.cpp",
+      "language": "cpp",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "",
+      "callsites": [
+        {
+          "site_id": "hcpp-sod-box",
+          "line": 16,
+          "anchor": "return crypto_box_seal(out,",
+          "occurrence": 1,
+          "match_symbol": "crypto_box_seal",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "public_key_encryption",
+            "library": "libsodium",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "sealed-box anonymous public-key encryption; currently a rule gap"
+        },
+        {
+          "site_id": "hcpp-sod-pwhash",
+          "line": 23,
+          "anchor": "return crypto_pwhash_str(out, password, password_len,",
+          "occurrence": 1,
+          "match_symbol": "crypto_pwhash_str",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "kdf",
+            "library": "libsodium",
+            "algorithm": "argon2"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "Argon2 password hash string；对齐产品用途分类（Argon2 口令哈希建模为 KDF）"
+        },
+        {
+          "site_id": "hcpp-sod-pwverify",
+          "line": 30,
+          "anchor": "return crypto_pwhash_str_verify(stored, password, password_len);",
+          "occurrence": 1,
+          "match_symbol": "crypto_pwhash_str_verify",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "unknown",
+            "library": "libsodium",
+            "algorithm": "argon2"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "verifies a stored password hash; direction is verification；产品用途分类不含该用途，以 operation 轴表达，usage 记 unknown 为设计结论"
+        }
+      ]
+    },
+    {
+      "sample_id": "h-cpp-macro",
+      "path": "samples/heldout/cpp/h_cpp_macro.cpp",
+      "language": "cpp",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "",
+      "callsites": [
+        {
+          "site_id": "hcpp-mac-def",
+          "line": 9,
+          "anchor": "#define DIGEST256",
+          "occurrence": 1,
+          "match_symbol": "EVP_Digest",
+          "expected": "non_crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "macro definition body is not an executed call"
+        },
+        {
+          "site_id": "hcpp-mac-rand",
+          "line": 13,
+          "anchor": "return RAND_bytes(out, out_len);",
+          "occurrence": 1,
+          "match_symbol": "RAND_bytes",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "random",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "CSPRNG inside an inline wrapper"
+        },
+        {
+          "site_id": "hcpp-mac-use",
+          "line": 20,
+          "anchor": "return DIGEST256(msg, msg_len, out, out_len);",
+          "occurrence": 1,
+          "match_symbol": "DIGEST256",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "message_digest",
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "crypto call behind a macro alias"
+        },
+        {
+          "site_id": "hcpp-mac-wrapper",
+          "line": 25,
+          "anchor": "return fill_random(out, out_len);",
+          "occurrence": 1,
+          "match_symbol": "fill_random",
+          "expected": "non_crypto",
+          "kind": "negative",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "call to a local wrapper, not a crypto API"
+        },
+        {
+          "site_id": "hcpp-mac-shadow",
+          "line": 36,
+          "anchor": "return RAND_bytes_like(x);",
+          "occurrence": 1,
+          "match_symbol": "RAND_bytes_like",
+          "expected": "non_crypto",
+          "kind": "negative",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "local constexpr helper"
+        }
+      ]
+    }
+  ]
+}

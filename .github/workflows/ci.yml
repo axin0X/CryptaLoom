@@ -1,0 +1,420 @@
+name: CI
+
+# Cross-platform acceptance gate for every stage (PROJECT_PLAN §10.4).
+# Windows and Linux are both first-class delivery platforms: a Linux-only pass
+# must not be treated as a release signal, and vice versa.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PIP_DISABLE_PIP_VERSION_CHECK: '1'
+
+jobs:
+  python:
+    name: python ${{ matrix.python-version }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ['3.11', '3.13']
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install pinned toolchain
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+          python -m pip install -e . --no-deps
+
+      - name: Verify interpreter and host
+        run: python -c "import platform, sys; print(sys.version); print(platform.platform())"
+
+      - name: ruff check
+        run: python -m ruff check .
+
+      - name: ruff format --check
+        run: python -m ruff format --check .
+
+      - name: mypy
+        run: python -m mypy
+
+      - name: pytest (unit + integration + e2e, coverage gate)
+        run: python -m pytest --cov --cov-report=term-missing --cov-report=xml --cov-fail-under=85
+
+      - name: Install smoke check
+        run: python -m cryptaloom --version
+
+      - name: CLI smoke check (register, scan, report)
+        shell: bash
+        run: |
+          # The CLI emits UTF-8 on every platform, so every reader must say so:
+          # a bare open() would use the host code page and mangle the Chinese
+          # disclosure text on Windows (that is a caller bug, not a CLI bug).
+          export CRYPTALOOM_DATA_DIR="$RUNNER_TEMP/cc-smoke"
+          python -m cryptaloom project add . --name repo --json > project.json
+          project_id=$(python -c "import json;print(json.load(open('project.json',encoding='utf-8'))['project_id'])")
+          # A scan of this repo is expected to be `partial`: the detection
+          # fixtures deliberately include a Python 2 syntax-error file. The CLI
+          # signals an incomplete scan with exit code 3 (EXIT_SCAN_INCOMPLETE),
+          # so `bash -e` would abort here before we can inspect the status.
+          # Capture the code explicitly, then require it to agree with status.
+          set +e
+          python -m cryptaloom scan "$project_id" --json --quiet > scan.json
+          scan_rc=$?
+          set -e
+          status=$(python -c "import json;print(json.load(open('scan.json',encoding='utf-8'))['status'])")
+          case "$status" in
+            completed) expected_rc=0 ;;
+            partial)   expected_rc=3 ;;
+            *) echo "unexpected scan status: $status" >&2; exit 1 ;;
+          esac
+          echo "scan status: $status (exit $scan_rc, expected $expected_rc)"
+          if [ "$scan_rc" -ne "$expected_rc" ]; then
+            echo "scan exit code $scan_rc does not match status $status" >&2
+            exit 1
+          fi
+          scan_id=$(python -c "import json;print(json.load(open('scan.json',encoding='utf-8'))['scan_id'])")
+          python -m cryptaloom report "$scan_id" --format json > report.json
+          python -c "import json;d=json.load(open('report.json',encoding='utf-8'));assert d['assets']['available'] is True;print('detection wired: findings measured, not assumed')"
+
+      - name: Upload coverage artifact
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-xml
+          path: coverage.xml
+          if-no-files-found: ignore
+
+  web:
+    name: web ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: eslint
+        run: npm run lint
+
+      - name: prettier --check
+        run: npm run format:check
+
+      - name: tsc --noEmit
+        run: npm run typecheck
+
+      - name: vitest
+        run: npm run test
+
+      - name: vite build
+        run: npm run build
+
+      - name: Assert UI contains no bundled source maps
+        if: runner.os == 'Linux'
+        run: |
+          if find apps/web/dist -name '*.map' | grep -q .; then
+            echo "source maps must not be published in the shipped build" >&2
+            exit 1
+          fi
+
+  browser:
+    name: playwright / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      CRYPTALOOM_PYTHON: python
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install backend
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+          python -m pip install -e . --no-deps
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Install Chromium (Linux)
+        if: runner.os == 'Linux'
+        run: npx playwright install --with-deps chromium
+
+      - name: Install Chromium (Windows)
+        if: runner.os == 'Windows'
+        run: npx playwright install chromium
+
+      - name: Run real-browser v0.5 acceptance
+        run: npm run test:e2e
+
+      - name: Upload Playwright failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-${{ matrix.os }}
+          path: test-results/
+          if-no-files-found: ignore
+
+  distribution:
+    name: distribution / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install build toolchain
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+          python -m pip install -e . --no-deps
+          npm ci
+
+      - name: Build release directory (bundled web + wheel + installers)
+        run: python scripts/package.py --output-dir release
+
+      - name: Verify wheel carries the Web UI and install scripts
+        shell: bash
+        run: |
+          python - <<'PY'
+          import glob, zipfile
+          wheel = glob.glob('release/cryptaloom-*.whl')[0]
+          with zipfile.ZipFile(wheel) as archive:
+              names = set(archive.namelist())
+          assert 'cryptaloom/web/index.html' in names, sorted(names)[:20]
+          assert any(name.startswith('cryptaloom/web/assets/') for name in names)
+          print('wheel web assets: ok')
+          PY
+
+      - name: Install wheel into an isolated target and verify bundled UI discovery
+        shell: bash
+        run: |
+          python -m pip install --target "$RUNNER_TEMP/cc-site" release/*.whl
+          PYTHONPATH="$RUNNER_TEMP/cc-site" python - <<'PY'
+          from cryptaloom.api.app import default_static_dir
+          static = default_static_dir()
+          assert static is not None and (static / 'index.html').is_file(), static
+          print(f'installed Web UI: {static}')
+          PY
+          PYTHONPATH="$RUNNER_TEMP/cc-site" python -m cryptaloom --version
+
+      - name: Install and uninstall with the Linux script
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          export HOME="$RUNNER_TEMP/cc-home"
+          mkdir -p "$HOME"
+          bash release/install/linux/install.sh "$(ls release/*.whl | head -1)"
+          "$HOME/.local/bin/cryptaloom" --version
+          bash release/install/linux/uninstall.sh
+          test ! -e "$HOME/.local/opt/cryptaloom"
+          test ! -e "$HOME/.local/bin/cryptaloom"
+          echo 'linux installer round-trip: ok'
+
+      - name: Install and uninstall with the Windows script
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $homeDir = Join-Path $env:RUNNER_TEMP 'cc-home'
+          New-Item -ItemType Directory -Force -Path $homeDir | Out-Null
+          $env:LOCALAPPDATA = $homeDir
+          $wheel = (Get-ChildItem release\*.whl | Select-Object -First 1).FullName
+          powershell -NoProfile -ExecutionPolicy Bypass -File release\install\windows\install.ps1 -Wheel $wheel -NoPath
+          & (Join-Path $homeDir 'Programs\CryptaLoom\bin\cryptaloom.cmd') --version
+          powershell -NoProfile -ExecutionPolicy Bypass -File release\install\windows\uninstall.ps1 -PurgeData
+          if (Test-Path (Join-Path $homeDir 'Programs\CryptaLoom')) { throw 'install root was not removed' }
+          if (Test-Path (Join-Path $homeDir 'Programs\CryptaLoom\bin\cryptaloom.cmd')) { throw 'cryptaloom launcher survived uninstall' }
+          Write-Output 'windows installer round-trip: ok'
+
+      - name: Exercise the composite GitHub Action helper
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/action-project"
+          printf 'import hashlib\nhashlib.sha256(b"x")\n' > "$RUNNER_TEMP/action-project/sample.py"
+          PYTHONPATH="$RUNNER_TEMP/cc-site" python scripts/ci_scan.py \
+            --path "$RUNNER_TEMP/action-project" \
+            --output-dir "$RUNNER_TEMP/action-output" \
+            --data-dir "$RUNNER_TEMP/action-data"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import os
+          out = Path(os.environ['RUNNER_TEMP']) / 'action-output'
+          assert (out / 'cryptaloom.sarif').is_file()
+          assert (out / 'cryptaloom-report.json').is_file()
+          assert (out / 'cryptaloom-report.html').is_file()
+          sarif = json.loads((out / 'cryptaloom.sarif').read_text(encoding='utf-8'))
+          assert sarif['version'] == '2.1.0'
+          assert sarif['runs'][0]['tool']['driver']['name'] == 'CryptaLoom'
+          print('action artifacts: ok')
+          PY
+          python -c "import yaml; d=yaml.safe_load(open('action.yml',encoding='utf-8')); assert d['runs']['using']=='composite'; assert d['outputs']['sarif-path']"
+
+      - name: Upload distribution artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: cryptaloom-release-${{ matrix.os }}
+          path: release/
+          if-no-files-found: error
+
+  action:
+    name: composite action
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Create sample project
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/action-project"
+          printf 'import hashlib\nhashlib.sha256(b"x")\n' > "$RUNNER_TEMP/action-project/sample.py"
+
+      - name: Run local composite action
+        id: scan
+        uses: ./
+        with:
+          path: ${{ runner.temp }}/action-project
+          output-dir: ${{ runner.temp }}/action-output
+          upload-artifact: 'false'
+
+      - name: Verify composite action outputs
+        shell: bash
+        run: |
+          test "${{ steps.scan.outputs.scan-status }}" = "completed"
+          test -s "${{ steps.scan.outputs.sarif-path }}"
+          test -s "${{ steps.scan.outputs.json-path }}"
+          test -s "${{ steps.scan.outputs.html-path }}"
+          echo 'composite action: ok'
+
+  # Desktop shell packaging is PAUSED (ADR-0015): the shipped Electron runtime is EOL
+  # (22.3.27 / Chromium 108 / Node 16.17.1) and the installer is unsigned, so no new
+  # desktop package may be produced. This job now only proves the shell sources still
+  # parse and the pinned runtime still resolves. It deliberately does NOT enforce an
+  # Electron version: an upgrade is validated per ADR-0015 and must not be blocked by CI.
+  desktop:
+    name: desktop / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Check desktop shell sources
+        env:
+          ELECTRON_DISABLE_SANDBOX: '1'
+        run: |
+          node --check apps/desktop/main.js
+          node --check apps/desktop/preload.js
+          node -e "const p=require('./apps/desktop/package.json'); console.log('declared electron:', p.devDependencies.electron)"
+          npx --no-install electron --no-sandbox --version
+
+  dependencies:
+    name: dependency audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Audit pinned Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pip-audit
+          python -m pip_audit -r requirements-dev.txt
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Audit npm dependencies (critical only)
+        run: |
+          npm ci --ignore-scripts
+          npm audit --audit-level=critical

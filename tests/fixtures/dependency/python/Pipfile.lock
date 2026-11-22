@@ -1,0 +1,8 @@
+{
+  "_meta": {"hash": {"sha256": "fixture"}},
+  "default": {
+    "cryptography": {"version": "==42.0.5"},
+    "cffi": {"version": "==1.16.0"}
+  },
+  "develop": {}
+}

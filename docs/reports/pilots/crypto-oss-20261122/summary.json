@@ -1,0 +1,4264 @@
+{
+  "generated_at_utc": "2026-11-22T06:34:23Z",
+  "version": "cryptaloom 1.0.0",
+  "python": "3.13.4",
+  "aggregate": {
+    "projects": 9,
+    "source_files": 9445,
+    "source_bytes": 227436141,
+    "scan_files_analyzed": 9562,
+    "scan_files_parsed": 7510,
+    "scan_files_parse_failed": 2052,
+    "scan_parse_rate": 0.7854,
+    "probe_files": 9445,
+    "probe_failures": 2060,
+    "probe_parse_rate": 0.7819,
+    "findings_total": 10695,
+    "findings_confirmed": 3413,
+    "findings_candidate": 7282,
+    "findings_by_library": {
+      "hashlib": 27,
+      "libsodium": 106,
+      "os": 4,
+      "openssl": 5143,
+      "ssl": 2,
+      "gmssl": 1146,
+      "mbedtls": 45,
+      "cryptography": 9,
+      "wolfssl": 4213
+    }
+  },
+  "projects": [
+    {
+      "repository": {
+        "key": "botan",
+        "name": "Botan",
+        "url": "https://github.com/randombit/botan.git",
+        "kind": "C++ crypto library (independent API)",
+        "path": "C:\\Users\\lixin\\Documents\\GitHub\\CryptaLoom\\release-test\\crypto-oss\\botan",
+        "commit": "2cb8de4935905d9f8e88704795852503878422cd",
+        "commit_date": "2026-11-21T11:18:23-05:00",
+        "source_files": 1580,
+        "source_bytes": 15832865,
+        "source_files_by_suffix": {
+          ".c": 1,
+          ".cpp": 971,
+          ".h": 608
+        }
+      },
+      "scan": {
+        "project_id": "prj_9ea10e8393f0478993a353e0",
+        "scan_id": "scn_f38d8a06c230409292598d97",
+        "status": "partial",
+        "wall_s": 5.486,
+        "exit_code": 3,
+        "summary": {
+          "files_scanned": 1652,
+          "bytes_scanned": 17006731,
+          "files_skipped": 2,
+          "dirs_excluded": 1,
+          "files_ignored": 2635,
+          "files_gitignored": 0,
+          "dirs_gitignored": 0,
+          "errors": 134,
+          "files_analyzed": 1651,
+          "files_parsed": 1517,
+          "files_parse_failed": 134,
+          "findings_total": 28,
+          "findings_confirmed": 20,
+          "findings_candidate": 8,
+          "findings_degraded": 0,
+          "rules_evaluated": 103,
+          "rules_loaded": 103,
+          "graph_nodes": 2081,
+          "graph_edges": 2147,
+          "graph_dependencies": 1,
+          "graph_direct_dependencies": 1,
+          "graph_transitive_dependencies": 0,
+          "graph_link_hints": 0,
+          "graph_truncated": 0,
+          "assets_total": 28
+        },
+        "findings_by_rule": {
+          "crypto.api.python.hashlib.sha256": 9,
+          "crypto.api.c.libsodium.ed25519_sign": 4,
+          "crypto.api.python.random.source": 4,
+          "crypto.api.c.openssl.mac": 3,
+          "crypto.api.python.hashlib.sha3_256": 3,
+          "crypto.api.python.ssl.context": 2,
+          "crypto.api.c.libsodium.ed25519_verify": 1,
+          "crypto.api.python.hashlib.kdf": 1,
+          "crypto.api.python.hashlib.new": 1
+        },
+        "findings_by_library": {
+          "hashlib": 14,
+          "libsodium": 5,
+          "os": 4,
+          "openssl": 3,
+          "ssl": 2
+        },
+        "findings_by_status": {
+          "candidate": 8,
+          "confirmed_static": 20
+        },
+        "sample_findings": [
+          {
+            "path": "src/lib/compat/sodium/sodium.h",
+            "line": 1295,
+            "symbol": "crypto_sign_ed25519_seed_keypair",
+            "rule_id": "crypto.api.c.libsodium.ed25519_sign",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "src/lib/compat/sodium/sodium.h",
+            "line": 1299,
+            "symbol": "crypto_sign_ed25519_keypair",
+            "rule_id": "crypto.api.c.libsodium.ed25519_sign",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "src/lib/compat/sodium/sodium.h",
+            "line": 1304,
+            "symbol": "crypto_sign_ed25519_detached",
+            "rule_id": "crypto.api.c.libsodium.ed25519_sign",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "src/lib/compat/sodium/sodium.h",
+            "line": 1308,
+            "symbol": "crypto_sign_ed25519_verify_detached",
+            "rule_id": "crypto.api.c.libsodium.ed25519_verify",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "src/lib/compat/sodium/sodium_25519.cpp",
+            "line": 49,
+            "symbol": "crypto_sign_ed25519_seed_keypair",
+            "rule_id": "crypto.api.c.libsodium.ed25519_sign",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "src/lib/tls/tls13/tls_cipher_state.cpp",
+            "line": 365,
+            "symbol": "HMAC",
+            "rule_id": "crypto.api.c.openssl.mac",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "src/lib/tls/tls13/tls_cipher_state.cpp",
+            "line": 379,
+            "symbol": "HMAC",
+            "rule_id": "crypto.api.c.openssl.mac",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "src/lib/tls/tls13/tls_cipher_state.cpp",
+            "line": 394,
+            "symbol": "HMAC",
+            "rule_id": "crypto.api.c.openssl.mac",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "src/scripts/ci/download_ci_dep.py",
+            "line": 42,
+            "symbol": "hashlib.sha256",
+            "rule_id": "crypto.api.python.hashlib.sha256",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/scripts/dev_tools/gen_dilithium_kat.py",
+            "line": 65,
+            "symbol": "hashlib.sha3_256",
+            "rule_id": "crypto.api.python.hashlib.sha3_256",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/scripts/dev_tools/gen_kyber_kat.py",
+            "line": 87,
+            "symbol": "hashlib.sha256",
+            "rule_id": "crypto.api.python.hashlib.sha256",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/scripts/dev_tools/gen_pqc_dsa_kats.py",
+            "line": 33,
+            "symbol": "hashlib.sha3_256",
+            "rule_id": "crypto.api.python.hashlib.sha3_256",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          }
+        ]
+      },
+      "parse_probe": {
+        "files": 1580,
+        "bytes": 15832865,
+        "failures": 134,
+        "parse_rate": 0.9152,
+        "by_suffix": {
+          ".c": 1,
+          ".cpp": 971,
+          ".h": 608
+        },
+        "fail_by_suffix": {
+          ".cpp": 42,
+          ".h": 92
+        },
+        "header_cpp_fallbacks": 585,
+        "conditional_relaxed_files": 39,
+        "parse_languages": {
+          "cpp": 1556,
+          "c": 24
+        },
+        "categories": {
+          "other": 129,
+          "explicit_operator_call": 1,
+          "leading_macro_call": 3,
+          "preprocessor": 1
+        },
+        "first_tokens": [
+          [
+            "class",
+            33
+          ],
+          [
+            "const",
+            19
+          ],
+          [
+            "void",
+            8
+          ],
+          [
+            "std::span<const",
+            5
+          ],
+          [
+            "explicit",
+            4
+          ],
+          [
+            "return",
+            4
+          ],
+          [
+            "enum",
+            3
+          ],
+          [
+            "static",
+            2
+          ],
+          [
+            "std::vector<uint8_t>",
+            2
+          ],
+          [
+            "std::optional<size_t>",
+            2
+          ],
+          [
+            "BOTAN_MALLOC_FN",
+            2
+          ],
+          [
+            "using",
+            2
+          ],
+          [
+            "template",
+            2
+          ],
+          [
+            "inline",
+            2
+          ],
+          [
+            "X86_64",
+            1
+          ],
+          [
+            "MSVC",
+            1
+          ],
+          [
+            "TLS_Server()",
+            1
+          ],
+          [
+            "}",
+            1
+          ],
+          [
+            "DTLS_Association_Options",
+            1
+          ],
+          [
+            "for(const",
+            1
+          ],
+          [
+            "std::map<std::string,",
+            1
+          ],
+          [
+            "static_cast<bool",
+            1
+          ],
+          [
+            "std::vector<MockSignature>",
+            1
+          ],
+          [
+            "p256_explicit.set_parameter_encoding(Botan::EC_G",
+            1
+          ],
+          [
+            "yield",
+            1
+          ],
+          [
+            "size_t",
+            1
+          ],
+          [
+            "ENCRYPTION",
+            1
+          ],
+          [
+            "IEEE_1363",
+            1
+          ],
+          [
+            "CLOSE_NOTIFY",
+            1
+          ],
+          [
+            "std::string",
+            1
+          ]
+        ],
+        "examples": {
+          "other": [
+            {
+              "path": "src\\bogo_shim\\bogo_shim.cpp",
+              "suffix": ".cpp",
+              "line": 1667,
+              "language": "cpp",
+              "errors": 1,
+              "context": "const std::vector<std::string>& identities = {},"
+            },
+            {
+              "path": "src\\build-data\\detect_arch.cpp",
+              "suffix": ".cpp",
+              "line": 6,
+              "language": "cpp",
+              "errors": 2,
+              "context": "X86_64"
+            },
+            {
+              "path": "src\\build-data\\detect_version.cpp",
+              "suffix": ".cpp",
+              "line": 17,
+              "language": "cpp",
+              "errors": 3,
+              "context": "MSVC _MSC_VER"
+            },
+            {
+              "path": "src\\cli\\argparse.h",
+              "suffix": ".h",
+              "line": 22,
+              "language": "cpp",
+              "errors": 2,
+              "context": "const std::vector<std::string>& extra_flags = {},"
+            },
+            {
+              "path": "src\\cli\\tls_helpers.h",
+              "suffix": ".h",
+              "line": 245,
+              "language": "cpp",
+              "errors": 1,
+              "context": "const std::vector<std::string>& ids = {},"
+            },
+            {
+              "path": "src\\cli\\tls_server.cpp",
+              "suffix": ".cpp",
+              "line": 137,
+              "language": "cpp",
+              "errors": 1,
+              "context": "TLS_Server() :"
+            },
+            {
+              "path": "src\\examples\\hybrid_key_encapsulation.cpp",
+              "suffix": ".cpp",
+              "line": 117,
+              "language": "cpp",
+              "errors": 6,
+              "context": "class Hybrid_PrivateKey : public virtual Botan::Private_Key,"
+            },
+            {
+              "path": "src\\fuzzer\\fuzzers.h",
+              "suffix": ".h",
+              "line": 70,
+              "language": "cpp",
+              "errors": 4,
+              "context": "} while(0)"
+            }
+          ],
+          "explicit_operator_call": [
+            {
+              "path": "src\\lib\\utils\\strong_type.h",
+              "suffix": ".h",
+              "line": 212,
+              "language": "cpp",
+              "errors": 2,
+              "context": "decltype(auto) operator[](U&& i) const noexcept(noexcept(this->get().operator[](i))) {"
+            }
+          ],
+          "leading_macro_call": [
+            {
+              "path": "src\\lib\\utils\\cpuid\\cpuid_x86\\cpuid_x86.cpp",
+              "suffix": ".cpp",
+              "line": 56,
+              "language": "cpp",
+              "errors": 1,
+              "context": "BOTAN_FUNC_ISA(\"xsave\") uint64_t xgetbv() {"
+            },
+            {
+              "path": "src\\lib\\ffi\\ffi_tls\\ffi_tls_impl.h",
+              "suffix": ".h",
+              "line": 79,
+              "language": "cpp",
+              "errors": 3,
+              "context": "BOTAN_FFI_DECLARE_SHARED_STRUCT(botan_tls_policy_struct, const Botan::TLS::Policy, 0x19781017);"
+            },
+            {
+              "path": "src\\lib\\entropy\\rdseed\\rdseed.cpp",
+              "suffix": ".cpp",
+              "line": 24,
+              "language": "cpp",
+              "errors": 1,
+              "context": "BOTAN_FUNC_ISA(\"rdseed,sse2\") bool read_rdseed(secure_vector<uint32_t>& seed) {"
+            }
+          ],
+          "preprocessor": [
+            {
+              "path": "src\\lib\\pubkey\\sphincsplus\\sphincsplus_common\\sphincsplus.cpp",
+              "suffix": ".cpp",
+              "line": 29,
+              "language": "cpp",
+              "errors": 1,
+              "context": "#if !defined(BOTAN_HAS_SPHINCS_PLUS_WITH_SHA2) and !defined(BOTAN_HAS_SPHINCS_PLUS_WITH_SHAKE) and \\"
+            }
+          ]
+        },
+        "elapsed_s": 11.735
+      }
+    },
+    {
+      "repository": {
+        "key": "cryptopp",
+        "name": "Crypto++",
+        "url": "https://github.com/weidai11/cryptopp.git",
+        "kind": "C++ crypto library (independent API)",
+        "path": "C:\\Users\\lixin\\Documents\\GitHub\\CryptaLoom\\release-test\\crypto-oss\\cryptopp",
+        "commit": "5873a73a231c95771f5bbf3466a484952fb22780",
+        "commit_date": "2026-10-01T21:17:50-04:00",
+        "source_files": 464,
+        "source_bytes": 6176369,
+        "source_files_by_suffix": {
+          ".cpp": 272,
+          ".h": 192
+        }
+      },
+      "scan": {
+        "project_id": "prj_18f5ebf908c8423ca2954e01",
+        "scan_id": "scn_fffb8ed7c947422b885b7d10",
+        "status": "partial",
+        "wall_s": 5.046,
+        "exit_code": 3,
+        "summary": {
+          "files_scanned": 464,
+          "bytes_scanned": 6176369,
+          "files_skipped": 0,
+          "dirs_excluded": 1,
+          "files_ignored": 221,
+          "files_gitignored": 1,
+          "dirs_gitignored": 0,
+          "errors": 126,
+          "files_analyzed": 464,
+          "files_parsed": 338,
+          "files_parse_failed": 126,
+          "findings_total": 4,
+          "findings_confirmed": 0,
+          "findings_candidate": 4,
+          "findings_degraded": 0,
+          "rules_evaluated": 64,
+          "rules_loaded": 103,
+          "graph_nodes": 468,
+          "graph_edges": 467,
+          "graph_dependencies": 0,
+          "graph_direct_dependencies": 0,
+          "graph_transitive_dependencies": 0,
+          "graph_link_hints": 0,
+          "graph_truncated": 0,
+          "assets_total": 4
+        },
+        "findings_by_rule": {
+          "crypto.api.c.openssl.mac": 4
+        },
+        "findings_by_library": {
+          "openssl": 4
+        },
+        "findings_by_status": {
+          "candidate": 4
+        },
+        "sample_findings": [
+          {
+            "path": "drbg.h",
+            "line": 603,
+            "symbol": "HMAC_Update",
+            "rule_id": "crypto.api.c.openssl.mac",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "drbg.h",
+            "line": 625,
+            "symbol": "HMAC_Update",
+            "rule_id": "crypto.api.c.openssl.mac",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "drbg.h",
+            "line": 646,
+            "symbol": "HMAC_Update",
+            "rule_id": "crypto.api.c.openssl.mac",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "drbg.h",
+            "line": 661,
+            "symbol": "HMAC_Update",
+            "rule_id": "crypto.api.c.openssl.mac",
+            "status": "candidate",
+            "confidence": "C1"
+          }
+        ]
+      },
+      "parse_probe": {
+        "files": 464,
+        "bytes": 6176369,
+        "failures": 126,
+        "parse_rate": 0.7284,
+        "by_suffix": {
+          ".cpp": 272,
+          ".h": 192
+        },
+        "fail_by_suffix": {
+          ".cpp": 79,
+          ".h": 47
+        },
+        "header_cpp_fallbacks": 163,
+        "conditional_relaxed_files": 41,
+        "parse_languages": {
+          "cpp": 435,
+          "c": 29
+        },
+        "categories": {
+          "other": 106,
+          "leading_macro_call": 13,
+          "preprocessor": 6,
+          "operator_declaration": 1
+        },
+        "first_tokens": [
+          [
+            "namespace",
+            31
+          ],
+          [
+            "const",
+            14
+          ],
+          [
+            "static",
+            10
+          ],
+          [
+            "return",
+            9
+          ],
+          [
+            "template",
+            6
+          ],
+          [
+            "//",
+            5
+          ],
+          [
+            ":",
+            5
+          ],
+          [
+            "#if",
+            4
+          ],
+          [
+            "CRYPTOPP_COMPILE_ASSERT(BLOCKSIZE",
+            3
+          ],
+          [
+            "typedef",
+            2
+          ],
+          [
+            "CRYPTOPP_NOINLINE",
+            2
+          ],
+          [
+            "extern",
+            2
+          ],
+          [
+            "ALIGN",
+            2
+          ],
+          [
+            "NameValuePairs::ThrowIfTypeMismatch(m_name,",
+            1
+          ],
+          [
+            "void*",
+            1
+          ],
+          [
+            "vgetq_lane_u64(vreinterpretq_u64_u8(b),1))));",
+            1
+          ],
+          [
+            "FILTER_END_NO_MESSAGE_END",
+            1
+          ],
+          [
+            "SLOW_ROUND(lh,",
+            1
+          ],
+          [
+            "//////////////////////////////",
+            1
+          ],
+          [
+            "];",
+            1
+          ],
+          [
+            "_mm256_loadu_si256(const_cast<MAYBE_CONST",
+            1
+          ],
+          [
+            "#",
+            1
+          ],
+          [
+            "CRYPTOPP_CONST_OR_CONSTEXPR",
+            1
+          ],
+          [
+            "0x00000000L,",
+            1
+          ],
+          [
+            "RandomNumberGenerator",
+            1
+          ],
+          [
+            "REGISTER",
+            1
+          ],
+          [
+            "ALIGN(16)",
+            1
+          ],
+          [
+            "#define",
+            1
+          ],
+          [
+            "GF_MUL_32BY128(=,",
+            1
+          ],
+          [
+            "CRYPTOPP_COMPILE_ASSERT((T_BlockSize",
+            1
+          ]
+        ],
+        "examples": {
+          "other": [
+            {
+              "path": "adv_simd.h",
+              "suffix": ".h",
+              "line": 1,
+              "language": "cpp",
+              "errors": 5,
+              "context": "// adv_simd.h - written and placed in the public domain by Jeffrey Walton"
+            },
+            {
+              "path": "algparam.h",
+              "suffix": ".h",
+              "line": 164,
+              "language": "cpp",
+              "errors": 8,
+              "context": "NameValuePairs::ThrowIfTypeMismatch(m_name, typeid(T *), *m_valueType);"
+            },
+            {
+              "path": "allocate.h",
+              "suffix": ".h",
+              "line": 48,
+              "language": "c",
+              "errors": 2,
+              "context": "void* CRYPTOPP_API AlignedAllocate(size_t size);"
+            },
+            {
+              "path": "ariatab.cpp",
+              "suffix": ".cpp",
+              "line": 11,
+              "language": "cpp",
+              "errors": 5,
+              "context": "const word32 S1[256]={"
+            },
+            {
+              "path": "arm_simd.h",
+              "suffix": ".h",
+              "line": 306,
+              "language": "cpp",
+              "errors": 1,
+              "context": "vgetq_lane_u64(vreinterpretq_u64_u8(b),1))));"
+            },
+            {
+              "path": "base32.h",
+              "suffix": ".h",
+              "line": 92,
+              "language": "cpp",
+              "errors": 2,
+              "context": "static const int * CRYPTOPP_API GetDefaultDecodingLookupArray();"
+            },
+            {
+              "path": "base64.h",
+              "suffix": ".h",
+              "line": 88,
+              "language": "cpp",
+              "errors": 2,
+              "context": "static const int * CRYPTOPP_API GetDecodingLookupArray();"
+            },
+            {
+              "path": "basecode.cpp",
+              "suffix": ".cpp",
+              "line": 234,
+              "language": "cpp",
+              "errors": 1,
+              "context": "FILTER_END_NO_MESSAGE_END"
+            }
+          ],
+          "leading_macro_call": [
+            {
+              "path": "camellia.cpp",
+              "suffix": ".cpp",
+              "line": 230,
+              "language": "cpp",
+              "errors": 8,
+              "context": "SLOW_ROUND(lh, ll, rh, rl, KS(1,0), KS(1,1))"
+            },
+            {
+              "path": "donna_sse.cpp",
+              "suffix": ".cpp",
+              "line": 100,
+              "language": "cpp",
+              "errors": 9,
+              "context": "ALIGN(16) bignum25519 f;"
+            },
+            {
+              "path": "gcm.cpp",
+              "suffix": ".cpp",
+              "line": 465,
+              "language": "cpp",
+              "errors": 66,
+              "context": "GF_MUL_32BY128(=, 0, 0, 0)"
+            },
+            {
+              "path": "iterhash.h",
+              "suffix": ".h",
+              "line": 134,
+              "language": "cpp",
+              "errors": 3,
+              "context": "CRYPTOPP_COMPILE_ASSERT((T_BlockSize & (T_BlockSize - 1)) == 0);\t// blockSize is a power of 2"
+            },
+            {
+              "path": "keccak.h",
+              "suffix": ".h",
+              "line": 96,
+              "language": "cpp",
+              "errors": 1,
+              "context": "CRYPTOPP_COMPILE_ASSERT(BLOCKSIZE < 200);"
+            },
+            {
+              "path": "oids.h",
+              "suffix": ".h",
+              "line": 23,
+              "language": "c",
+              "errors": 154,
+              "context": "DEFINE_OID(1, iso)"
+            },
+            {
+              "path": "poly1305.h",
+              "suffix": ".h",
+              "line": 45,
+              "language": "cpp",
+              "errors": 2,
+              "context": "CRYPTOPP_COMPILE_ASSERT(T::DEFAULT_KEYLENGTH == 16);"
+            },
+            {
+              "path": "rijndael.cpp",
+              "suffix": ".cpp",
+              "line": 600,
+              "language": "cpp",
+              "errors": 141,
+              "context": "QUARTER_ROUND_FE(s3, t0, t1, t2, t3)"
+            }
+          ],
+          "preprocessor": [
+            {
+              "path": "config_cxx.h",
+              "suffix": ".h",
+              "line": 72,
+              "language": "c",
+              "errors": 2,
+              "context": "#  if !(defined(__has_include) && __has_include(<forward_list>))"
+            },
+            {
+              "path": "fltrimpl.h",
+              "suffix": ".h",
+              "line": 45,
+              "language": "c",
+              "errors": 2,
+              "context": "#define FILTER_OUTPUT2_MODIFIABLE(site, statement, output, length, messageEnd)\t\\"
+            },
+            {
+              "path": "lsh256_avx.cpp",
+              "suffix": ".cpp",
+              "line": 21,
+              "language": "cpp",
+              "errors": 2,
+              "context": "#if defined(CRYPTOPP_AVX2_AVAILABLE) && defined(CRYPTOPP_ENABLE_64BIT_SSE)"
+            },
+            {
+              "path": "lsh256_sse.cpp",
+              "suffix": ".cpp",
+              "line": 22,
+              "language": "cpp",
+              "errors": 3,
+              "context": "#if defined(CRYPTOPP_SSSE3_AVAILABLE) && defined(CRYPTOPP_ENABLE_64BIT_SSE)"
+            },
+            {
+              "path": "lsh512_avx.cpp",
+              "suffix": ".cpp",
+              "line": 21,
+              "language": "cpp",
+              "errors": 2,
+              "context": "#if defined(CRYPTOPP_AVX2_AVAILABLE) && defined(CRYPTOPP_ENABLE_64BIT_SSE)"
+            },
+            {
+              "path": "lsh512_sse.cpp",
+              "suffix": ".cpp",
+              "line": 21,
+              "language": "cpp",
+              "errors": 2,
+              "context": "#if defined(CRYPTOPP_SSSE3_AVAILABLE) && defined(CRYPTOPP_ENABLE_64BIT_SSE)"
+            }
+          ],
+          "operator_declaration": [
+            {
+              "path": "dll.cpp",
+              "suffix": ".cpp",
+              "line": 159,
+              "language": "cpp",
+              "errors": 2,
+              "context": "return operator new (size);"
+            }
+          ]
+        },
+        "elapsed_s": 7.729
+      }
+    },
+    {
+      "repository": {
+        "key": "gmssl",
+        "name": "GmSSL",
+        "url": "https://github.com/guanzhi/GmSSL.git",
+        "kind": "Chinese national cryptography library",
+        "path": "C:\\Users\\lixin\\Documents\\GitHub\\CryptaLoom\\release-test\\crypto-oss\\gmssl",
+        "commit": "24ae482701a7b124826c382fffc55c19f76d475d",
+        "commit_date": "2026-06-30T13:50:11+08:00",
+        "source_files": 381,
+        "source_bytes": 5768166,
+        "source_files_by_suffix": {
+          ".c": 287,
+          ".h": 94
+        }
+      },
+      "scan": {
+        "project_id": "prj_da1fe1069bec45ebba9104cb",
+        "scan_id": "scn_20e39ee5dee4419ab1370043",
+        "status": "partial",
+        "wall_s": 8.989,
+        "exit_code": 3,
+        "summary": {
+          "files_scanned": 382,
+          "bytes_scanned": 5802337,
+          "files_skipped": 0,
+          "dirs_excluded": 1,
+          "files_ignored": 34,
+          "files_gitignored": 0,
+          "dirs_gitignored": 0,
+          "errors": 27,
+          "files_analyzed": 381,
+          "files_parsed": 354,
+          "files_parse_failed": 27,
+          "findings_total": 1146,
+          "findings_confirmed": 1074,
+          "findings_candidate": 72,
+          "findings_degraded": 0,
+          "rules_evaluated": 64,
+          "rules_loaded": 103,
+          "graph_nodes": 1552,
+          "graph_edges": 5768,
+          "graph_dependencies": 1,
+          "graph_direct_dependencies": 1,
+          "graph_transitive_dependencies": 0,
+          "graph_link_hints": 10,
+          "graph_truncated": 0,
+          "assets_total": 1146
+        },
+        "findings_by_rule": {
+          "crypto.api.c.gmssl.sm3": 511,
+          "crypto.api.c.gmssl.sm4_encrypt": 217,
+          "crypto.api.c.gmssl.sm4_decrypt": 63,
+          "crypto.api.c.gmssl.sm3_hmac": 47,
+          "crypto.api.c.gmssl.sm2_sign": 46,
+          "crypto.api.c.gmssl.sm4_aead_encrypt": 44,
+          "crypto.api.c.gmssl.sm4_aead_decrypt": 39,
+          "crypto.api.c.gmssl.sm2_verify": 33,
+          "crypto.api.c.gmssl.zuc_encrypt": 32,
+          "crypto.api.c.gmssl.x509_cert": 17,
+          "crypto.api.c.gmssl.sm2_key_exchange": 15,
+          "crypto.api.c.gmssl.sm9_key_exchange": 15,
+          "crypto.api.c.gmssl.zuc_mac": 15,
+          "crypto.api.c.gmssl.sm9_sign": 11,
+          "crypto.api.c.gmssl.sm9_verify": 11,
+          "crypto.api.c.gmssl.sm2_encrypt": 6,
+          "crypto.api.c.gmssl.sm2_decrypt": 5,
+          "crypto.api.c.gmssl.sm3_pbkdf2": 5,
+          "crypto.api.c.gmssl.sm9_decrypt": 4,
+          "crypto.api.c.gmssl.sm9_encrypt": 4,
+          "crypto.api.c.gmssl.sm9_kem": 4,
+          "crypto.api.c.gmssl.sm2_ecdh": 2
+        },
+        "findings_by_library": {
+          "gmssl": 1146
+        },
+        "findings_by_status": {
+          "candidate": 72,
+          "confirmed_static": 1074
+        },
+        "sample_findings": [
+          {
+            "path": "src/block_cipher.c",
+            "line": 133,
+            "symbol": "sm4_set_encrypt_key",
+            "rule_id": "crypto.api.c.gmssl.sm4_encrypt",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "src/block_cipher.c",
+            "line": 138,
+            "symbol": "sm4_set_decrypt_key",
+            "rule_id": "crypto.api.c.gmssl.sm4_decrypt",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "src/block_cipher.c",
+            "line": 143,
+            "symbol": "sm4_encrypt",
+            "rule_id": "crypto.api.c.gmssl.sm4_encrypt",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "src/cms.c",
+            "line": 342,
+            "symbol": "sm4_set_encrypt_key",
+            "rule_id": "crypto.api.c.gmssl.sm4_encrypt",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/cms.c",
+            "line": 343,
+            "symbol": "sm4_cbc_padding_encrypt",
+            "rule_id": "crypto.api.c.gmssl.sm4_encrypt",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/cms.c",
+            "line": 393,
+            "symbol": "sm4_set_decrypt_key",
+            "rule_id": "crypto.api.c.gmssl.sm4_decrypt",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/cms.c",
+            "line": 394,
+            "symbol": "sm4_cbc_padding_decrypt",
+            "rule_id": "crypto.api.c.gmssl.sm4_decrypt",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/cms.c",
+            "line": 734,
+            "symbol": "sm3_update",
+            "rule_id": "crypto.api.c.gmssl.sm3",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/cms.c",
+            "line": 735,
+            "symbol": "sm3_finish",
+            "rule_id": "crypto.api.c.gmssl.sm3",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/cms.c",
+            "line": 803,
+            "symbol": "sm3_update",
+            "rule_id": "crypto.api.c.gmssl.sm3",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/cms.c",
+            "line": 804,
+            "symbol": "sm3_finish",
+            "rule_id": "crypto.api.c.gmssl.sm3",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/cms.c",
+            "line": 806,
+            "symbol": "sm2_verify",
+            "rule_id": "crypto.api.c.gmssl.sm2_verify",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          }
+        ]
+      },
+      "parse_probe": {
+        "files": 381,
+        "bytes": 5768166,
+        "failures": 26,
+        "parse_rate": 0.9318,
+        "by_suffix": {
+          ".c": 287,
+          ".h": 94
+        },
+        "fail_by_suffix": {
+          ".c": 19,
+          ".h": 7
+        },
+        "header_cpp_fallbacks": 1,
+        "conditional_relaxed_files": 88,
+        "parse_languages": {
+          "c": 380,
+          "cpp": 1
+        },
+        "categories": {
+          "other": 18,
+          "preprocessor": 8
+        },
+        "first_tokens": [
+          [
+            "#include",
+            8
+          ],
+          [
+            "ULONG",
+            6
+          ],
+          [
+            "\"\\n\"",
+            4
+          ],
+          [
+            "void",
+            2
+          ],
+          [
+            "__declspec(align(4096))",
+            2
+          ],
+          [
+            "__constant",
+            2
+          ],
+          [
+            "/*",
+            1
+          ],
+          [
+            "typedef",
+            1
+          ]
+        ],
+        "examples": {
+          "other": [
+            {
+              "path": "src\\lms_cl.c",
+              "suffix": ".c",
+              "line": 718,
+              "language": "c",
+              "errors": 32,
+              "context": "void sm3_hash_lmots_step(__global const uchar *I, uint q, ushort i, uchar j,"
+            },
+            {
+              "path": "src\\sm2_z256_table.c",
+              "suffix": ".c",
+              "line": 20,
+              "language": "c",
+              "errors": 2,
+              "context": "__declspec(align(4096))"
+            },
+            {
+              "path": "src\\sm3_cl.c",
+              "suffix": ".c",
+              "line": 15,
+              "language": "c",
+              "errors": 28,
+              "context": "__constant uint K[64] = {"
+            },
+            {
+              "path": "src\\sm4_aesni.c",
+              "suffix": ".c",
+              "line": 1,
+              "language": "c",
+              "errors": 31,
+              "context": "/*"
+            },
+            {
+              "path": "src\\sm4_cl.c",
+              "suffix": ".c",
+              "line": 260,
+              "language": "c",
+              "errors": 12,
+              "context": "__constant unsigned char SBOX[256] = {"
+            },
+            {
+              "path": "src\\sm9_z256_table.c",
+              "suffix": ".c",
+              "line": 20,
+              "language": "c",
+              "errors": 2,
+              "context": "__declspec(align(4096))"
+            },
+            {
+              "path": "src\\xmss_cl.c",
+              "suffix": ".c",
+              "line": 611,
+              "language": "c",
+              "errors": 39,
+              "context": "void sm3_hash_parts_3(__private const uchar a[32], __private const uchar b[32],"
+            },
+            {
+              "path": "tools\\quic_help.h",
+              "suffix": ".h",
+              "line": 35,
+              "language": "c",
+              "errors": 1,
+              "context": "\"\\n\""
+            }
+          ],
+          "preprocessor": [
+            {
+              "path": "tools\\quic_client.c",
+              "suffix": ".c",
+              "line": 44,
+              "language": "c",
+              "errors": 1,
+              "context": "#include \"quic_help.h\""
+            },
+            {
+              "path": "tools\\quic_server.c",
+              "suffix": ".c",
+              "line": 39,
+              "language": "c",
+              "errors": 1,
+              "context": "#include \"quic_help.h\""
+            },
+            {
+              "path": "tools\\tlcp_client.c",
+              "suffix": ".c",
+              "line": 55,
+              "language": "c",
+              "errors": 1,
+              "context": "#include \"tlcp_help.h\""
+            },
+            {
+              "path": "tools\\tlcp_server.c",
+              "suffix": ".c",
+              "line": 54,
+              "language": "c",
+              "errors": 1,
+              "context": "#include \"tlcp_help.h\""
+            },
+            {
+              "path": "tools\\tls12_client.c",
+              "suffix": ".c",
+              "line": 47,
+              "language": "c",
+              "errors": 1,
+              "context": "#include \"tls12_help.h\""
+            },
+            {
+              "path": "tools\\tls12_server.c",
+              "suffix": ".c",
+              "line": 42,
+              "language": "c",
+              "errors": 1,
+              "context": "#include \"tls12_help.h\""
+            },
+            {
+              "path": "tools\\tls13_client.c",
+              "suffix": ".c",
+              "line": 211,
+              "language": "c",
+              "errors": 1,
+              "context": "#include \"tls13_help.h\""
+            },
+            {
+              "path": "tools\\tls13_server.c",
+              "suffix": ".c",
+              "line": 54,
+              "language": "c",
+              "errors": 1,
+              "context": "#include \"tls13_help.h\""
+            }
+          ]
+        },
+        "elapsed_s": 3.793
+      }
+    },
+    {
+      "repository": {
+        "key": "libsodium",
+        "name": "libsodium",
+        "url": "https://github.com/jedisct1/libsodium.git",
+        "kind": "C crypto library (independent API)",
+        "path": "C:\\Users\\lixin\\Documents\\GitHub\\CryptaLoom\\release-test\\crypto-oss\\libsodium",
+        "commit": "7614ada615839697b4c176796f2f83eda004eb5b",
+        "commit_date": "2026-11-18T11:06:06+01:00",
+        "source_files": 456,
+        "source_bytes": 5692041,
+        "source_files_by_suffix": {
+          ".c": 254,
+          ".h": 202
+        }
+      },
+      "scan": {
+        "project_id": "prj_7b90689daa3f4f31afddc51f",
+        "scan_id": "scn_eefa0406dd9f4dc1ac86a7d5",
+        "status": "partial",
+        "wall_s": 3.726,
+        "exit_code": 3,
+        "summary": {
+          "files_scanned": 456,
+          "bytes_scanned": 2920315,
+          "files_skipped": 1,
+          "dirs_excluded": 2,
+          "files_ignored": 298,
+          "files_gitignored": 0,
+          "dirs_gitignored": 0,
+          "errors": 59,
+          "files_analyzed": 456,
+          "files_parsed": 397,
+          "files_parse_failed": 59,
+          "findings_total": 87,
+          "findings_confirmed": 84,
+          "findings_candidate": 3,
+          "findings_degraded": 0,
+          "rules_evaluated": 103,
+          "rules_loaded": 103,
+          "graph_nodes": 671,
+          "graph_edges": 901,
+          "graph_dependencies": 0,
+          "graph_direct_dependencies": 0,
+          "graph_transitive_dependencies": 0,
+          "graph_link_hints": 0,
+          "graph_truncated": 0,
+          "assets_total": 87
+        },
+        "findings_by_rule": {
+          "crypto.api.c.libsodium.argon2id_pwhash": 41,
+          "crypto.api.c.libsodium.xchacha20poly1305_decrypt": 10,
+          "crypto.api.c.libsodium.chacha20poly1305_decrypt": 9,
+          "crypto.api.c.libsodium.ed25519_sign": 8,
+          "crypto.api.c.libsodium.chacha20poly1305_encrypt": 6,
+          "crypto.api.c.libsodium.xchacha20poly1305_encrypt": 6,
+          "crypto.api.c.libsodium.init": 4,
+          "crypto.api.c.libsodium.ed25519_verify": 3
+        },
+        "findings_by_library": {
+          "libsodium": 87
+        },
+        "findings_by_status": {
+          "candidate": 3,
+          "confirmed_static": 84
+        },
+        "sample_findings": [
+          {
+            "path": "src/libsodium/crypto_aead/chacha20poly1305/aead_chacha20poly1305.c",
+            "line": 92,
+            "symbol": "crypto_aead_chacha20poly1305_encrypt_detached",
+            "rule_id": "crypto.api.c.libsodium.chacha20poly1305_encrypt",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/libsodium/crypto_aead/chacha20poly1305/aead_chacha20poly1305.c",
+            "line": 260,
+            "symbol": "crypto_aead_chacha20poly1305_decrypt_detached",
+            "rule_id": "crypto.api.c.libsodium.chacha20poly1305_decrypt",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/libsodium/crypto_aead/xchacha20poly1305/aead_xchacha20poly1305.c",
+            "line": 188,
+            "symbol": "crypto_aead_xchacha20poly1305_ietf_encrypt_detached",
+            "rule_id": "crypto.api.c.libsodium.xchacha20poly1305_encrypt",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/libsodium/crypto_aead/xchacha20poly1305/aead_xchacha20poly1305.c",
+            "line": 238,
+            "symbol": "crypto_aead_xchacha20poly1305_ietf_decrypt_detached",
+            "rule_id": "crypto.api.c.libsodium.xchacha20poly1305_decrypt",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/libsodium/crypto_sign/crypto_sign.c",
+            "line": 50,
+            "symbol": "crypto_sign_ed25519_seed_keypair",
+            "rule_id": "crypto.api.c.libsodium.ed25519_sign",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/libsodium/crypto_sign/crypto_sign.c",
+            "line": 56,
+            "symbol": "crypto_sign_ed25519_keypair",
+            "rule_id": "crypto.api.c.libsodium.ed25519_sign",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/libsodium/crypto_sign/crypto_sign.c",
+            "line": 64,
+            "symbol": "crypto_sign_ed25519",
+            "rule_id": "crypto.api.c.libsodium.ed25519_sign",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/libsodium/crypto_sign/crypto_sign.c",
+            "line": 72,
+            "symbol": "crypto_sign_ed25519_open",
+            "rule_id": "crypto.api.c.libsodium.ed25519_verify",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/libsodium/crypto_sign/crypto_sign.c",
+            "line": 80,
+            "symbol": "crypto_sign_ed25519_detached",
+            "rule_id": "crypto.api.c.libsodium.ed25519_sign",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/libsodium/crypto_sign/crypto_sign.c",
+            "line": 87,
+            "symbol": "crypto_sign_ed25519_verify_detached",
+            "rule_id": "crypto.api.c.libsodium.ed25519_verify",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/libsodium/crypto_sign/ed25519/ref10/keypair.c",
+            "line": 39,
+            "symbol": "crypto_sign_ed25519_seed_keypair",
+            "rule_id": "crypto.api.c.libsodium.ed25519_sign",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "src/libsodium/crypto_sign/ed25519/ref10/open.c",
+            "line": 85,
+            "symbol": "crypto_sign_ed25519_verify_detached",
+            "rule_id": "crypto.api.c.libsodium.ed25519_verify",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          }
+        ]
+      },
+      "parse_probe": {
+        "files": 456,
+        "bytes": 5692041,
+        "failures": 59,
+        "parse_rate": 0.8706,
+        "by_suffix": {
+          ".c": 254,
+          ".h": 202
+        },
+        "fail_by_suffix": {
+          ".c": 40,
+          ".h": 19
+        },
+        "header_cpp_fallbacks": 4,
+        "conditional_relaxed_files": 87,
+        "parse_languages": {
+          "c": 452,
+          "cpp": 4
+        },
+        "categories": {
+          "preprocessor": 4,
+          "leading_macro_call": 26,
+          "other": 29
+        },
+        "first_tokens": [
+          [
+            "SODIUM_C99(.stream",
+            10
+          ],
+          [
+            "typedef",
+            9
+          ],
+          [
+            "CRYPTO_ALIGN(64)",
+            6
+          ],
+          [
+            "static",
+            5
+          ],
+          [
+            "struct",
+            5
+          ],
+          [
+            "{",
+            4
+          ],
+          [
+            "SODIUM_C99(.encrypt",
+            3
+          ],
+          [
+            "#",
+            2
+          ],
+          [
+            "const",
+            2
+          ],
+          [
+            "SODIUM_C99(.hi",
+            2
+          ],
+          [
+            "#/**/undef/**/",
+            1
+          ],
+          [
+            "BOOL",
+            1
+          ],
+          [
+            "BOOLEAN",
+            1
+          ],
+          [
+            "(defined(__DragonFly_version)",
+            1
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "QUARTERROUND(x0,",
+            1
+          ],
+          [
+            "CRYPTO_ALIGN(16)",
+            1
+          ],
+          [
+            "SODIUM_C99(.mult",
+            1
+          ],
+          [
+            "#define",
+            1
+          ],
+          [
+            "ARX(X3,",
+            1
+          ],
+          [
+            "SODIUM_C99(.encrypt_detached",
+            1
+          ]
+        ],
+        "examples": {
+          "preprocessor": [
+            {
+              "path": "test\\default\\cmptest.h",
+              "suffix": ".h",
+              "line": 6,
+              "language": "c",
+              "errors": 3,
+              "context": "#/**/undef/**/ NDEBUG"
+            },
+            {
+              "path": "src\\libsodium\\sodium\\utils.c",
+              "suffix": ".c",
+              "line": 46,
+              "language": "c",
+              "errors": 2,
+              "context": "#   endif"
+            },
+            {
+              "path": "src\\libsodium\\crypto_pwhash\\scryptsalsa208sha256\\pwhash_scryptsalsa208sha256.c",
+              "suffix": ".c",
+              "line": 14,
+              "language": "c",
+              "errors": 1,
+              "context": "#define SETTING_SIZE(saltbytes)                                              \\"
+            },
+            {
+              "path": "src\\libsodium\\crypto_core\\ed25519\\ref10\\ed25519_ref10.c",
+              "suffix": ".c",
+              "line": 691,
+              "language": "c",
+              "errors": 4,
+              "context": "# include \"fe_51/base.h\""
+            }
+          ],
+          "leading_macro_call": [
+            {
+              "path": "src\\libsodium\\crypto_ipcrypt\\ipcrypt_aesni.c",
+              "suffix": ".c",
+              "line": 483,
+              "language": "c",
+              "errors": 16,
+              "context": "SODIUM_C99(.encrypt =) encrypt,         SODIUM_C99(.decrypt =) decrypt,"
+            },
+            {
+              "path": "src\\libsodium\\crypto_ipcrypt\\ipcrypt_armcrypto.c",
+              "suffix": ".c",
+              "line": 531,
+              "language": "c",
+              "errors": 16,
+              "context": "SODIUM_C99(.encrypt =) encrypt,         SODIUM_C99(.decrypt =) decrypt,"
+            },
+            {
+              "path": "src\\libsodium\\crypto_ipcrypt\\ipcrypt_soft.c",
+              "suffix": ".c",
+              "line": 478,
+              "language": "c",
+              "errors": 16,
+              "context": "SODIUM_C99(.encrypt =) encrypt,         SODIUM_C99(.decrypt =) decrypt,"
+            },
+            {
+              "path": "src\\libsodium\\crypto_stream\\salsa20\\ref\\salsa20_ref.c",
+              "suffix": ".c",
+              "line": 116,
+              "language": "c",
+              "errors": 4,
+              "context": "SODIUM_C99(.stream =) stream_ref,"
+            },
+            {
+              "path": "src\\libsodium\\crypto_stream\\salsa20\\xmm6\\salsa20_xmm6.c",
+              "suffix": ".c",
+              "line": 27,
+              "language": "c",
+              "errors": 4,
+              "context": "SODIUM_C99(.stream =) stream_salsa20_xmm6,"
+            },
+            {
+              "path": "src\\libsodium\\crypto_stream\\salsa20\\xmm6int\\salsa20_xmm6int-avx2.c",
+              "suffix": ".c",
+              "line": 126,
+              "language": "c",
+              "errors": 4,
+              "context": "SODIUM_C99(.stream =) stream_avx2,"
+            },
+            {
+              "path": "src\\libsodium\\crypto_stream\\salsa20\\xmm6int\\salsa20_xmm6int-avx512.c",
+              "suffix": ".c",
+              "line": 132,
+              "language": "c",
+              "errors": 4,
+              "context": "SODIUM_C99(.stream =) stream_avx512,"
+            },
+            {
+              "path": "src\\libsodium\\crypto_stream\\salsa20\\xmm6int\\salsa20_xmm6int-neon.c",
+              "suffix": ".c",
+              "line": 177,
+              "language": "c",
+              "errors": 4,
+              "context": "SODIUM_C99(.stream =) stream_neon,"
+            }
+          ],
+          "other": [
+            {
+              "path": "src\\libsodium\\sodium\\core.c",
+              "suffix": ".c",
+              "line": 222,
+              "language": "c",
+              "errors": 1,
+              "context": "BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpReserved) {"
+            },
+            {
+              "path": "src\\libsodium\\sodium\\runtime.c",
+              "suffix": ".c",
+              "line": 201,
+              "language": "c",
+              "errors": 7,
+              "context": "static int"
+            },
+            {
+              "path": "src\\libsodium\\randombytes\\internal\\randombytes_internal_random.c",
+              "suffix": ".c",
+              "line": 71,
+              "language": "c",
+              "errors": 24,
+              "context": "BOOLEAN NTAPI RtlGenRandom(PVOID RandomBuffer, ULONG RandomBufferLength);"
+            },
+            {
+              "path": "src\\libsodium\\randombytes\\sysrandom\\randombytes_sysrandom.c",
+              "suffix": ".c",
+              "line": 38,
+              "language": "c",
+              "errors": 23,
+              "context": "(defined(__DragonFly_version) && __DragonFly_version >= 500700)"
+            },
+            {
+              "path": "src\\libsodium\\include\\sodium\\crypto_aead_aes256gcm.h",
+              "suffix": ".h",
+              "line": 59,
+              "language": "c",
+              "errors": 3,
+              "context": "typedef struct CRYPTO_ALIGN(16) crypto_aead_aes256gcm_state_ {"
+            },
+            {
+              "path": "src\\libsodium\\include\\sodium\\crypto_core_keccak1600.h",
+              "suffix": ".h",
+              "line": 23,
+              "language": "c",
+              "errors": 3,
+              "context": "typedef struct CRYPTO_ALIGN(16) crypto_core_keccak1600_state {"
+            },
+            {
+              "path": "src\\libsodium\\include\\sodium\\crypto_generichash_blake2b.h",
+              "suffix": ".h",
+              "line": 25,
+              "language": "c",
+              "errors": 3,
+              "context": "typedef struct CRYPTO_ALIGN(64) crypto_generichash_blake2b_state {"
+            },
+            {
+              "path": "src\\libsodium\\include\\sodium\\crypto_hash_sha3.h",
+              "suffix": ".h",
+              "line": 16,
+              "language": "c",
+              "errors": 5,
+              "context": "typedef struct CRYPTO_ALIGN(16) crypto_hash_sha3256_state {"
+            }
+          ]
+        },
+        "elapsed_s": 3.133
+      }
+    },
+    {
+      "repository": {
+        "key": "mbedtls",
+        "name": "Mbed TLS",
+        "url": "https://github.com/Mbed-TLS/mbedtls.git",
+        "kind": "TLS / crypto library (independent API)",
+        "path": "C:\\Users\\lixin\\Documents\\GitHub\\CryptaLoom\\release-test\\crypto-oss\\mbedtls",
+        "commit": "0e2cc5fdac71ffbddb4b463189b042f8d7a5cf35",
+        "commit_date": "2026-11-17T11:54:08Z",
+        "source_files": 132,
+        "source_bytes": 3273687,
+        "source_files_by_suffix": {
+          ".c": 70,
+          ".h": 62
+        }
+      },
+      "scan": {
+        "project_id": "prj_32da04fa198b495b907d013d",
+        "scan_id": "scn_4793946f0f8f497a89949289",
+        "status": "partial",
+        "wall_s": 3.318,
+        "exit_code": 3,
+        "summary": {
+          "files_scanned": 172,
+          "bytes_scanned": 3526479,
+          "files_skipped": 0,
+          "dirs_excluded": 1,
+          "files_ignored": 159,
+          "files_gitignored": 0,
+          "dirs_gitignored": 0,
+          "errors": 42,
+          "files_analyzed": 150,
+          "files_parsed": 108,
+          "files_parse_failed": 42,
+          "findings_total": 45,
+          "findings_confirmed": 12,
+          "findings_candidate": 33,
+          "findings_degraded": 0,
+          "rules_evaluated": 103,
+          "rules_loaded": 103,
+          "graph_nodes": 226,
+          "graph_edges": 249,
+          "graph_dependencies": 38,
+          "graph_direct_dependencies": 38,
+          "graph_transitive_dependencies": 0,
+          "graph_link_hints": 0,
+          "graph_truncated": 0,
+          "assets_total": 45
+        },
+        "findings_by_rule": {
+          "crypto.api.c.mbedtls.tls_config": 45
+        },
+        "findings_by_library": {
+          "mbedtls": 45
+        },
+        "findings_by_status": {
+          "candidate": 33,
+          "confirmed_static": 12
+        },
+        "sample_findings": [
+          {
+            "path": "programs/fuzz/fuzz_client.c",
+            "line": 74,
+            "symbol": "mbedtls_ssl_config_defaults",
+            "rule_id": "crypto.api.c.mbedtls.tls_config",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "programs/fuzz/fuzz_client.c",
+            "line": 125,
+            "symbol": "mbedtls_ssl_setup",
+            "rule_id": "crypto.api.c.mbedtls.tls_config",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "programs/fuzz/fuzz_dtlsclient.c",
+            "line": 57,
+            "symbol": "mbedtls_ssl_config_defaults",
+            "rule_id": "crypto.api.c.mbedtls.tls_config",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "programs/fuzz/fuzz_dtlsclient.c",
+            "line": 69,
+            "symbol": "mbedtls_ssl_setup",
+            "rule_id": "crypto.api.c.mbedtls.tls_config",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "programs/fuzz/fuzz_dtlsserver.c",
+            "line": 75,
+            "symbol": "mbedtls_ssl_config_defaults",
+            "rule_id": "crypto.api.c.mbedtls.tls_config",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "programs/fuzz/fuzz_dtlsserver.c",
+            "line": 98,
+            "symbol": "mbedtls_ssl_setup",
+            "rule_id": "crypto.api.c.mbedtls.tls_config",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "programs/fuzz/fuzz_server.c",
+            "line": 89,
+            "symbol": "mbedtls_ssl_config_defaults",
+            "rule_id": "crypto.api.c.mbedtls.tls_config",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "programs/fuzz/fuzz_server.c",
+            "line": 149,
+            "symbol": "mbedtls_ssl_setup",
+            "rule_id": "crypto.api.c.mbedtls.tls_config",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "programs/ssl/dtls_client.c",
+            "line": 141,
+            "symbol": "mbedtls_ssl_config_defaults",
+            "rule_id": "crypto.api.c.mbedtls.tls_config",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "programs/ssl/dtls_client.c",
+            "line": 157,
+            "symbol": "mbedtls_ssl_setup",
+            "rule_id": "crypto.api.c.mbedtls.tls_config",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "programs/ssl/dtls_server.c",
+            "line": 177,
+            "symbol": "mbedtls_ssl_config_defaults",
+            "rule_id": "crypto.api.c.mbedtls.tls_config",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "programs/ssl/dtls_server.c",
+            "line": 208,
+            "symbol": "mbedtls_ssl_setup",
+            "rule_id": "crypto.api.c.mbedtls.tls_config",
+            "status": "candidate",
+            "confidence": "C1"
+          }
+        ]
+      },
+      "parse_probe": {
+        "files": 132,
+        "bytes": 3273687,
+        "failures": 42,
+        "parse_rate": 0.6818,
+        "by_suffix": {
+          ".c": 70,
+          ".h": 62
+        },
+        "fail_by_suffix": {
+          ".c": 33,
+          ".h": 9
+        },
+        "header_cpp_fallbacks": 0,
+        "conditional_relaxed_files": 46,
+        "parse_languages": {
+          "c": 132
+        },
+        "categories": {
+          "leading_macro_call": 5,
+          "other": 31,
+          "preprocessor": 6
+        },
+        "first_tokens": [
+          [
+            "static",
+            9
+          ],
+          [
+            "int",
+            4
+          ],
+          [
+            "#define",
+            2
+          ],
+          [
+            "exit:",
+            2
+          ],
+          [
+            "defined(PSA_WANT_ALG_FFDH))",
+            2
+          ],
+          [
+            "!defined(MBEDTLS_PEM_PARSE_C)",
+            2
+          ],
+          [
+            "#ifdef",
+            2
+          ],
+          [
+            "MBEDTLS_PRINTF_ATTRIBUTE(5,",
+            1
+          ],
+          [
+            "if",
+            1
+          ],
+          [
+            "#if",
+            1
+          ],
+          [
+            "#ifndef",
+            1
+          ],
+          [
+            "dst->hostname",
+            1
+          ],
+          [
+            "/*",
+            1
+          ],
+          [
+            "MBEDTLS_X509_CRT_ERROR_INFO_LIST",
+            1
+          ],
+          [
+            "FN_OID_TYPED_FROM_ASN1(oid_x520_attr_t,",
+            1
+          ],
+          [
+            "TEST_CA_CRT_RSA_SHA256_PEM",
+            1
+          ],
+          [
+            "}",
+            1
+          ],
+          [
+            "!defined(MBEDTLS_TIMING_C)",
+            1
+          ],
+          [
+            "MBEDTLS_PRINTF_ATTRIBUTE(1,",
+            1
+          ],
+          [
+            "!defined(MBEDTLS_SSL_TLS_C)",
+            1
+          ],
+          [
+            "MBEDTLS_SSL_SIG_ALG(MBEDTLS_SSL_HASH_SHA512)",
+            1
+          ],
+          [
+            "(defined(PSA_WANT_ALG_SHA_256)",
+            1
+          ],
+          [
+            "CHECK_PADDING_SIGNED(long",
+            1
+          ],
+          [
+            "!defined(EFI32)",
+            1
+          ],
+          [
+            "!defined(MBEDTLS_PK_PARSE_C)",
+            1
+          ],
+          [
+            "!defined(MBEDTLS_X509_CRT_PARSE_C)",
+            1
+          ]
+        ],
+        "examples": {
+          "leading_macro_call": [
+            {
+              "path": "library\\debug.c",
+              "suffix": ".c",
+              "line": 76,
+              "language": "c",
+              "errors": 1,
+              "context": "MBEDTLS_PRINTF_ATTRIBUTE(5, 6)"
+            },
+            {
+              "path": "library\\x509_oid.c",
+              "suffix": ".c",
+              "line": 260,
+              "language": "c",
+              "errors": 19,
+              "context": "FN_OID_TYPED_FROM_ASN1(oid_x520_attr_t, x520_attr, oid_x520_attr_type)"
+            },
+            {
+              "path": "programs\\ssl\\ssl_context_info.c",
+              "suffix": ".c",
+              "line": 162,
+              "language": "c",
+              "errors": 1,
+              "context": "MBEDTLS_PRINTF_ATTRIBUTE(1, 2)"
+            },
+            {
+              "path": "programs\\ssl\\ssl_test_common_source.c",
+              "suffix": ".c",
+              "line": 296,
+              "language": "c",
+              "errors": 3,
+              "context": "MBEDTLS_SSL_SIG_ALG(MBEDTLS_SSL_HASH_SHA512)"
+            },
+            {
+              "path": "programs\\test\\selftest.c",
+              "suffix": ".c",
+              "line": 477,
+              "language": "c",
+              "errors": 4,
+              "context": "CHECK_PADDING_SIGNED(long long,   LLONG);"
+            }
+          ],
+          "other": [
+            {
+              "path": "library\\debug_internal.h",
+              "suffix": ".h",
+              "line": 26,
+              "language": "c",
+              "errors": 2,
+              "context": "int mbedtls_debug_snprintf(char *dest, size_t maxlen,"
+            },
+            {
+              "path": "library\\net_sockets.c",
+              "suffix": ".c",
+              "line": 176,
+              "language": "c",
+              "errors": 2,
+              "context": "if (connect(ctx->fd, cur->ai_addr, MSVC_INT_CAST cur->ai_addrlen) == 0) {"
+            },
+            {
+              "path": "library\\ssl_cache.c",
+              "suffix": ".c",
+              "line": 36,
+              "language": "c",
+              "errors": 2,
+              "context": "static int ssl_cache_find_entry(mbedtls_ssl_cache_context *cache,"
+            },
+            {
+              "path": "library\\ssl_client.c",
+              "suffix": ".c",
+              "line": 25,
+              "language": "c",
+              "errors": 15,
+              "context": "static int ssl_write_hostname_ext(mbedtls_ssl_context *ssl,"
+            },
+            {
+              "path": "library\\ssl_client.h",
+              "suffix": ".h",
+              "line": 16,
+              "language": "c",
+              "errors": 1,
+              "context": "int mbedtls_ssl_write_client_hello(mbedtls_ssl_context *ssl);"
+            },
+            {
+              "path": "library\\ssl_msg.c",
+              "suffix": ".c",
+              "line": 58,
+              "language": "c",
+              "errors": 43,
+              "context": "int mbedtls_ct_hmac(mbedtls_svc_key_id_t key,"
+            },
+            {
+              "path": "library\\ssl_ticket.c",
+              "suffix": ".c",
+              "line": 61,
+              "language": "c",
+              "errors": 2,
+              "context": "static int ssl_ticket_gen_key(mbedtls_ssl_ticket_context *ctx,"
+            },
+            {
+              "path": "library\\ssl_tls.c",
+              "suffix": ".c",
+              "line": 231,
+              "language": "c",
+              "errors": 83,
+              "context": "dst->hostname = NULL;"
+            }
+          ],
+          "preprocessor": [
+            {
+              "path": "library\\mps_trace.h",
+              "suffix": ".h",
+              "line": 136,
+              "language": "c",
+              "errors": 1,
+              "context": "#define MBEDTLS_MPS_TRACE_RETURN(val)         \\"
+            },
+            {
+              "path": "library\\ssl_ciphersuites.c",
+              "suffix": ".c",
+              "line": 37,
+              "language": "c",
+              "errors": 78,
+              "context": "#if defined(MBEDTLS_SSL_CIPHERSUITES)"
+            },
+            {
+              "path": "library\\ssl_misc.h",
+              "suffix": ".h",
+              "line": 10,
+              "language": "c",
+              "errors": 80,
+              "context": "#ifndef MBEDTLS_SSL_MISC_H"
+            },
+            {
+              "path": "tests\\include\\test\\ssl_helpers_internal.h",
+              "suffix": ".h",
+              "line": 23,
+              "language": "c",
+              "errors": 1,
+              "context": "#define MBEDTLS_SSL_TLS1_3_LABEL(name, string)          \\"
+            },
+            {
+              "path": "include\\mbedtls\\ssl.h",
+              "suffix": ".h",
+              "line": 5833,
+              "language": "c",
+              "errors": 1,
+              "context": "#ifdef __cplusplus"
+            },
+            {
+              "path": "include\\mbedtls\\ssl_ciphersuites.h",
+              "suffix": ".h",
+              "line": 299,
+              "language": "c",
+              "errors": 1,
+              "context": "#ifdef __cplusplus"
+            }
+          ]
+        },
+        "elapsed_s": 2.533
+      }
+    },
+    {
+      "repository": {
+        "key": "openssh",
+        "name": "OpenSSH portable",
+        "url": "https://github.com/openssh/openssh-portable.git",
+        "kind": "C crypto consumer (OpenSSL-backed)",
+        "path": "C:\\Users\\lixin\\Documents\\GitHub\\CryptaLoom\\release-test\\crypto-oss\\openssh",
+        "commit": "fa4b2a82be7df9768272cfabc2d78e4a12c2b3c0",
+        "commit_date": "2026-11-18T20:46:43+11:00",
+        "source_files": 450,
+        "source_bytes": 6026691,
+        "source_files_by_suffix": {
+          ".c": 310,
+          ".cc": 24,
+          ".h": 116
+        }
+      },
+      "scan": {
+        "project_id": "prj_5737392fc8ae4068bebe789d",
+        "scan_id": "scn_800b1502bdf041c19fe5cfc3",
+        "status": "partial",
+        "wall_s": 4.435,
+        "exit_code": 3,
+        "summary": {
+          "files_scanned": 469,
+          "bytes_scanned": 6047495,
+          "files_skipped": 0,
+          "dirs_excluded": 1,
+          "files_ignored": 420,
+          "files_gitignored": 4,
+          "dirs_gitignored": 0,
+          "errors": 43,
+          "files_analyzed": 450,
+          "files_parsed": 407,
+          "files_parse_failed": 43,
+          "findings_total": 42,
+          "findings_confirmed": 24,
+          "findings_candidate": 18,
+          "findings_degraded": 0,
+          "rules_evaluated": 64,
+          "rules_loaded": 103,
+          "graph_nodes": 516,
+          "graph_edges": 560,
+          "graph_dependencies": 0,
+          "graph_direct_dependencies": 0,
+          "graph_transitive_dependencies": 0,
+          "graph_link_hints": 6,
+          "graph_truncated": 0,
+          "assets_total": 42
+        },
+        "findings_by_rule": {
+          "crypto.api.c.libsodium.ed25519_sign": 10,
+          "crypto.api.c.openssl.digest_verify": 7,
+          "crypto.api.c.openssl.digest": 6,
+          "crypto.api.c.openssl.pkey_keygen": 6,
+          "crypto.api.c.openssl.digest_sign": 5,
+          "crypto.api.c.libsodium.ed25519_verify": 4,
+          "crypto.api.c.openssl.random": 3,
+          "crypto.api.c.openssl.ecdh": 1
+        },
+        "findings_by_library": {
+          "openssl": 28,
+          "libsodium": 14
+        },
+        "findings_by_status": {
+          "candidate": 18,
+          "confirmed_static": 24
+        },
+        "sample_findings": [
+          {
+            "path": "crypto_api.h",
+            "line": 37,
+            "symbol": "EVP_Digest",
+            "rule_id": "crypto.api.c.openssl.digest",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "digest-openssl.c",
+            "line": 126,
+            "symbol": "EVP_DigestInit_ex",
+            "rule_id": "crypto.api.c.openssl.digest",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "digest-openssl.c",
+            "line": 147,
+            "symbol": "EVP_DigestUpdate",
+            "rule_id": "crypto.api.c.openssl.digest",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "digest-openssl.c",
+            "line": 168,
+            "symbol": "EVP_DigestFinal_ex",
+            "rule_id": "crypto.api.c.openssl.digest",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "digest-openssl.c",
+            "line": 197,
+            "symbol": "EVP_Digest",
+            "rule_id": "crypto.api.c.openssl.digest",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "ed25519-openssl.c",
+            "line": 57,
+            "symbol": "EVP_PKEY_keygen_init",
+            "rule_id": "crypto.api.c.openssl.pkey_keygen",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "ed25519-openssl.c",
+            "line": 61,
+            "symbol": "EVP_PKEY_keygen",
+            "rule_id": "crypto.api.c.openssl.pkey_keygen",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "ed25519-openssl.c",
+            "line": 152,
+            "symbol": "EVP_DigestSignInit",
+            "rule_id": "crypto.api.c.openssl.digest_sign",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "ed25519-openssl.c",
+            "line": 157,
+            "symbol": "EVP_DigestSign",
+            "rule_id": "crypto.api.c.openssl.digest_sign",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "ed25519-openssl.c",
+            "line": 201,
+            "symbol": "EVP_DigestVerifyInit",
+            "rule_id": "crypto.api.c.openssl.digest_verify",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "ed25519-openssl.c",
+            "line": 205,
+            "symbol": "EVP_DigestVerify",
+            "rule_id": "crypto.api.c.openssl.digest_verify",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "ed25519.c",
+            "line": 4513,
+            "symbol": "crypto_sign_ed25519_seed_keypair",
+            "rule_id": "crypto.api.c.libsodium.ed25519_sign",
+            "status": "candidate",
+            "confidence": "C1"
+          }
+        ]
+      },
+      "parse_probe": {
+        "files": 450,
+        "bytes": 6026691,
+        "failures": 42,
+        "parse_rate": 0.9067,
+        "by_suffix": {
+          ".c": 310,
+          ".cc": 24,
+          ".h": 116
+        },
+        "fail_by_suffix": {
+          ".c": 30,
+          ".h": 12
+        },
+        "header_cpp_fallbacks": 1,
+        "conditional_relaxed_files": 35,
+        "parse_languages": {
+          "c": 425,
+          "cpp": 25
+        },
+        "categories": {
+          "other": 21,
+          "leading_macro_call": 16,
+          "preprocessor": 5
+        },
+        "first_tokens": [
+          [
+            "if",
+            5
+          ],
+          [
+            "TAILQ_HEAD(,",
+            3
+          ],
+          [
+            "QUARTERROUND(",
+            2
+          ],
+          [
+            "/*",
+            2
+          ],
+          [
+            "void",
+            2
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "#define",
+            2
+          ],
+          [
+            "sshpam_thread_conv(int",
+            1
+          ],
+          [
+            "#ifdef",
+            1
+          ],
+          [
+            "logwtmp(line,",
+            1
+          ],
+          [
+            "split_equals",
+            1
+          ],
+          [
+            "_CK_DECLARE_FUNCTION",
+            1
+          ],
+          [
+            "BPF_STMT(BPF_LD+BPF_W+BPF_ABS,",
+            1
+          ],
+          [
+            "SSHD_CONFIG_ENTRIES",
+            1
+          ],
+          [
+            "u_int",
+            1
+          ],
+          [
+            "PAPPEND(\"READ\")",
+            1
+          ],
+          [
+            "RB_GENERATE_STATIC(idname_tree,",
+            1
+          ],
+          [
+            "RB_HEAD(penalties_by_addr,",
+            1
+          ],
+          [
+            "#",
+            1
+          ],
+          [
+            "TAILQ_HEAD(conlist,",
+            1
+          ],
+          [
+            "TAILQ_FOREACH_REVERSE(id,",
+            1
+          ],
+          [
+            "TAILQ_FOREACH(item,",
+            1
+          ],
+          [
+            "TAILQ_FOREACH(k,",
+            1
+          ],
+          [
+            "TTYCHAR(VINTR,",
+            1
+          ],
+          [
+            "G_DEFINE_AUTOPTR_CLEANUP_FUNC(PromptState,",
+            1
+          ],
+          [
+            "(void)",
+            1
+          ],
+          [
+            "}",
+            1
+          ],
+          [
+            "value",
+            1
+          ],
+          [
+            "char",
+            1
+          ],
+          [
+            "#if",
+            1
+          ]
+        ],
+        "examples": {
+          "other": [
+            {
+              "path": "auth-pam.c",
+              "suffix": ".c",
+              "line": 372,
+              "language": "c",
+              "errors": 6,
+              "context": "sshpam_thread_conv(int n, sshpam_const struct pam_message **msg,"
+            },
+            {
+              "path": "clientloop.c",
+              "suffix": ".c",
+              "line": 608,
+              "language": "c",
+              "errors": 3,
+              "context": "if (timespeccmp(&now, &chaff_until, >=)) {"
+            },
+            {
+              "path": "krl.c",
+              "suffix": ".c",
+              "line": 62,
+              "language": "c",
+              "errors": 21,
+              "context": "/* Tree of key IDs */"
+            },
+            {
+              "path": "libcrux_internal.h",
+              "suffix": ".h",
+              "line": 1,
+              "language": "c",
+              "errors": 1920,
+              "context": "/*  $OpenBSD: libcrux_internal.h,v 1.1 2026/06/14 03:59:34 djm Exp $ */"
+            },
+            {
+              "path": "loginrec.c",
+              "suffix": ".c",
+              "line": 1489,
+              "language": "c",
+              "errors": 1,
+              "context": "logwtmp(line, \"\", \"\");"
+            },
+            {
+              "path": "misc-agent.c",
+              "suffix": ".c",
+              "line": 457,
+              "language": "c",
+              "errors": 1,
+              "context": "if (timespeccmp(mtimp, &now, >)) {"
+            },
+            {
+              "path": "misc.c",
+              "suffix": ".c",
+              "line": 508,
+              "language": "c",
+              "errors": 8,
+              "context": "split_equals ? WHITESPACE QUOTE \"=\" : WHITESPACE QUOTE);"
+            },
+            {
+              "path": "pkcs11.h",
+              "suffix": ".h",
+              "line": 999,
+              "language": "c",
+              "errors": 313,
+              "context": "_CK_DECLARE_FUNCTION (C_Initialize, (void *init_args));"
+            }
+          ],
+          "leading_macro_call": [
+            {
+              "path": "chacha.c",
+              "suffix": ".c",
+              "line": 140,
+              "language": "c",
+              "errors": 8,
+              "context": "QUARTERROUND( x0, x4, x8,x12)"
+            },
+            {
+              "path": "packet.c",
+              "suffix": ".c",
+              "line": 235,
+              "language": "c",
+              "errors": 1,
+              "context": "TAILQ_HEAD(, packet) outgoing;"
+            },
+            {
+              "path": "packet.h",
+              "suffix": ".h",
+              "line": 76,
+              "language": "c",
+              "errors": 2,
+              "context": "TAILQ_HEAD(, key_entry) private_keys;"
+            },
+            {
+              "path": "sandbox-seccomp-filter.c",
+              "suffix": ".c",
+              "line": 108,
+              "language": "c",
+              "errors": 38,
+              "context": "BPF_STMT(BPF_LD+BPF_W+BPF_ABS, \\"
+            },
+            {
+              "path": "sftp-server.c",
+              "suffix": ".c",
+              "line": 284,
+              "language": "c",
+              "errors": 6,
+              "context": "PAPPEND(\"READ\")"
+            },
+            {
+              "path": "sftp-usergroup.c",
+              "suffix": ".c",
+              "line": 51,
+              "language": "c",
+              "errors": 1,
+              "context": "RB_GENERATE_STATIC(idname_tree, idname, entry, idname_cmp)"
+            },
+            {
+              "path": "srclimit.c",
+              "suffix": ".c",
+              "line": 64,
+              "language": "c",
+              "errors": 6,
+              "context": "RB_HEAD(penalties_by_addr, penalty) penalties_by_addr4, penalties_by_addr6;"
+            },
+            {
+              "path": "ssh-keyscan.c",
+              "suffix": ".c",
+              "line": 120,
+              "language": "c",
+              "errors": 4,
+              "context": "TAILQ_HEAD(conlist, Connection) tq;\t/* Timeout Queue */"
+            }
+          ],
+          "preprocessor": [
+            {
+              "path": "gss-serv-krb5.c",
+              "suffix": ".c",
+              "line": 29,
+              "language": "c",
+              "errors": 1,
+              "context": "#ifdef GSSAPI"
+            },
+            {
+              "path": "ssh-agent.c",
+              "suffix": ".c",
+              "line": 87,
+              "language": "c",
+              "errors": 5,
+              "context": "# define DEFAULT_ALLOWED_PROVIDERS \"/usr/lib*/*,/usr/local/lib*/*\""
+            },
+            {
+              "path": "openbsd-compat\\glob.c",
+              "suffix": ".c",
+              "line": 77,
+              "language": "c",
+              "errors": 2,
+              "context": "#if !defined(HAVE_GLOB) || !defined(GLOB_HAS_ALTDIRFUNC) || \\"
+            },
+            {
+              "path": "openbsd-compat\\sys-queue.h",
+              "suffix": ".h",
+              "line": 186,
+              "language": "c",
+              "errors": 9,
+              "context": "#define SLIST_HEAD(name, type)\t\t\t\t\t\t\\"
+            },
+            {
+              "path": "openbsd-compat\\sys-tree.h",
+              "suffix": ".h",
+              "line": 64,
+              "language": "cpp",
+              "errors": 40,
+              "context": "#define SPLAY_HEAD(name, type)\t\t\t\t\t\t\\"
+            }
+          ]
+        },
+        "elapsed_s": 4.327
+      }
+    },
+    {
+      "repository": {
+        "key": "openssl",
+        "name": "OpenSSL",
+        "url": "https://github.com/openssl/openssl.git",
+        "kind": "TLS / crypto library (OpenSSL API)",
+        "path": "C:\\Users\\lixin\\Documents\\GitHub\\CryptaLoom\\release-test\\crypto-oss\\openssl",
+        "commit": "9e9aae5eabec596d82b8ae7dbb1d9997e5c406a0",
+        "commit_date": "2026-11-22T04:59:15+01:00",
+        "source_files": 2192,
+        "source_bytes": 33941887,
+        "source_files_by_suffix": {
+          ".c": 1700,
+          ".h": 492
+        }
+      },
+      "scan": {
+        "project_id": "prj_fcf2147856374589bee8bd5d",
+        "scan_id": "scn_bcf2128347674e5390a683cb",
+        "status": "partial",
+        "wall_s": 14.707,
+        "exit_code": 3,
+        "summary": {
+          "files_scanned": 2225,
+          "bytes_scanned": 34068299,
+          "files_skipped": 8,
+          "dirs_excluded": 1,
+          "files_ignored": 3940,
+          "files_gitignored": 15,
+          "dirs_gitignored": 2,
+          "errors": 200,
+          "files_analyzed": 2203,
+          "files_parsed": 1644,
+          "files_parse_failed": 559,
+          "findings_total": 2464,
+          "findings_confirmed": 908,
+          "findings_candidate": 1556,
+          "findings_degraded": 0,
+          "rules_evaluated": 103,
+          "rules_loaded": 103,
+          "graph_nodes": 3341,
+          "graph_edges": 5272,
+          "graph_dependencies": 1,
+          "graph_direct_dependencies": 1,
+          "graph_transitive_dependencies": 0,
+          "graph_link_hints": 21,
+          "graph_truncated": 0,
+          "assets_total": 2517
+        },
+        "findings_by_rule": {
+          "crypto.api.c.openssl.tls_context": 543,
+          "crypto.api.c.openssl.digest": 517,
+          "crypto.api.c.openssl.mac_evp": 287,
+          "crypto.api.c.openssl.symmetric_encrypt": 270,
+          "crypto.api.c.openssl.symmetric_decrypt": 186,
+          "crypto.api.c.openssl.pkey_keygen": 130,
+          "crypto.api.c.openssl.key_exchange": 103,
+          "crypto.api.c.openssl.digest_sign": 84,
+          "crypto.api.c.openssl.random": 70,
+          "crypto.api.c.openssl.mac": 68,
+          "crypto.api.c.openssl.digest_verify": 54,
+          "crypto.api.c.openssl.sha1": 38,
+          "crypto.api.c.openssl.public_key_decrypt": 34,
+          "crypto.api.c.openssl.public_key_encrypt": 33,
+          "crypto.api.c.openssl.md5": 32,
+          "crypto.api.c.openssl.certificate_verify": 5,
+          "crypto.api.c.openssl.pbkdf2": 4,
+          "crypto.api.c.openssl.ecdh": 2,
+          "crypto.api.c.openssl.rsa_keygen": 2,
+          "crypto.api.python.cryptography.cipher": 1,
+          "crypto.api.python.hashlib.sha256": 1
+        },
+        "findings_by_library": {
+          "openssl": 2462,
+          "hashlib": 1,
+          "cryptography": 1
+        },
+        "findings_by_status": {
+          "candidate": 1556,
+          "confirmed_static": 908
+        },
+        "sample_findings": [
+          {
+            "path": "apps/ciphers.c",
+            "line": 92,
+            "symbol": "TLS_server_method",
+            "rule_id": "crypto.api.c.openssl.tls_context",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "apps/cmp.c",
+            "line": 1504,
+            "symbol": "SSL_CTX_new",
+            "rule_id": "crypto.api.c.openssl.tls_context",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "apps/cmp.c",
+            "line": 1504,
+            "symbol": "TLS_client_method",
+            "rule_id": "crypto.api.c.openssl.tls_context",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "apps/cms.c",
+            "line": 1173,
+            "symbol": "EVP_EncryptInit_ex",
+            "rule_id": "crypto.api.c.openssl.symmetric_encrypt",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "apps/dgst.c",
+            "line": 432,
+            "symbol": "EVP_DigestInit_ex",
+            "rule_id": "crypto.api.c.openssl.digest",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "apps/dgst.c",
+            "line": 681,
+            "symbol": "EVP_DigestVerifyFinal",
+            "rule_id": "crypto.api.c.openssl.digest_verify",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "apps/dgst.c",
+            "line": 692,
+            "symbol": "EVP_DigestSignFinal",
+            "rule_id": "crypto.api.c.openssl.digest_sign",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "apps/dgst.c",
+            "line": 701,
+            "symbol": "EVP_DigestSignFinal",
+            "rule_id": "crypto.api.c.openssl.digest_sign",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "apps/dgst.c",
+            "line": 748,
+            "symbol": "EVP_DigestVerify",
+            "rule_id": "crypto.api.c.openssl.digest_verify",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "apps/dgst.c",
+            "line": 753,
+            "symbol": "EVP_DigestSign",
+            "rule_id": "crypto.api.c.openssl.digest_sign",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "apps/dgst.c",
+            "line": 758,
+            "symbol": "EVP_DigestSign",
+            "rule_id": "crypto.api.c.openssl.digest_sign",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "apps/dsaparam.c",
+            "line": 230,
+            "symbol": "EVP_PKEY_keygen_init",
+            "rule_id": "crypto.api.c.openssl.pkey_keygen",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          }
+        ]
+      },
+      "parse_probe": {
+        "files": 2192,
+        "bytes": 33941887,
+        "failures": 559,
+        "parse_rate": 0.745,
+        "by_suffix": {
+          ".c": 1700,
+          ".h": 492
+        },
+        "fail_by_suffix": {
+          ".c": 456,
+          ".h": 103
+        },
+        "header_cpp_fallbacks": 14,
+        "conditional_relaxed_files": 297,
+        "parse_languages": {
+          "c": 2178,
+          "cpp": 14
+        },
+        "categories": {
+          "leading_macro_call": 127,
+          "other": 418,
+          "preprocessor": 14
+        },
+        "first_tokens": [
+          [
+            "static",
+            122
+          ],
+          [
+            "}",
+            58
+          ],
+          [
+            "/*",
+            29
+          ],
+          [
+            "int",
+            16
+          ],
+          [
+            "OPT_TEST_DECLARE_USAGE(\"certfile",
+            12
+          ],
+          [
+            "struct",
+            11
+          ],
+          [
+            "*/",
+            11
+          ],
+          [
+            "typedef",
+            10
+          ],
+          [
+            "#define",
+            10
+          ],
+          [
+            "return",
+            8
+          ],
+          [
+            "{",
+            6
+          ],
+          [
+            "BOOL",
+            4
+          ],
+          [
+            "time_t",
+            4
+          ],
+          [
+            "||",
+            4
+          ],
+          [
+            "OSSL_SAFE_MATH_SIGNED(int,",
+            4
+          ],
+          [
+            "void",
+            4
+          ],
+          [
+            "if",
+            4
+          ],
+          [
+            "DECLARE_OBJ_BSEARCH_CMP_FN(const",
+            4
+          ],
+          [
+            "OPT_TEST_DECLARE_USAGE(\"certdir\\n\")",
+            3
+          ],
+          [
+            "OPT_TEST_DECLARE_USAGE(\"\\n\")",
+            3
+          ],
+          [
+            "const",
+            3
+          ],
+          [
+            "PROV_CIPHER_FUNC(int,",
+            3
+          ],
+          [
+            "OSSL_FIPS_IND_INIT(ctx)",
+            3
+          ],
+          [
+            "V_ASN1_INTEGER,",
+            3
+          ],
+          [
+            "else",
+            2
+          ],
+          [
+            "\"",
+            2
+          ],
+          [
+            "#ifndef",
+            2
+          ],
+          [
+            "OPT_TEST_DECLARE_USAGE(\"cert.pem\\n\")",
+            2
+          ],
+          [
+            "OPT_TEST_DECLARE_USAGE(\"configfile\\n\")",
+            2
+          ],
+          [
+            "&&",
+            2
+          ]
+        ],
+        "examples": {
+          "leading_macro_call": [
+            {
+              "path": "apps\\list.c",
+              "suffix": ".c",
+              "line": 73,
+              "language": "c",
+              "errors": 28,
+              "context": "IS_FETCHABLE(cipher, EVP_CIPHER)"
+            },
+            {
+              "path": "crypto\\core_namemap.c",
+              "suffix": ".c",
+              "line": 21,
+              "language": "c",
+              "errors": 4,
+              "context": "HT_DEF_KEY_FIELD_CHAR_ARRAY(name, NAMEMAP_NAME_LEN)"
+            },
+            {
+              "path": "crypto\\initthread.c",
+              "suffix": ".c",
+              "line": 47,
+              "language": "c",
+              "errors": 6,
+              "context": "DEFINE_SPECIAL_STACK_OF(THREAD_EVENT_HANDLER_PTR, THREAD_EVENT_HANDLER *)"
+            },
+            {
+              "path": "crypto\\param_build_set.c",
+              "suffix": ".c",
+              "line": 20,
+              "language": "c",
+              "errors": 1,
+              "context": "DEFINE_SPECIAL_STACK_OF_CONST(BIGNUM_const, BIGNUM)"
+            },
+            {
+              "path": "fuzz\\hashtable.c",
+              "suffix": ".c",
+              "line": 28,
+              "language": "c",
+              "errors": 2,
+              "context": "HT_START_KEY_DEFN(fuzzer_key)"
+            },
+            {
+              "path": "fuzz\\provider.c",
+              "suffix": ".c",
+              "line": 51,
+              "language": "c",
+              "errors": 10,
+              "context": "DEFINE_ALGORITHMS(digests, EVP_MD)"
+            },
+            {
+              "path": "test\\asynciotest.c",
+              "suffix": ".c",
+              "line": 393,
+              "language": "c",
+              "errors": 1,
+              "context": "OPT_TEST_DECLARE_USAGE(\"certname privkey\\n\")"
+            },
+            {
+              "path": "test\\cert_comp_test.c",
+              "suffix": ".c",
+              "line": 249,
+              "language": "c",
+              "errors": 1,
+              "context": "OPT_TEST_DECLARE_USAGE(\"certdir\\n\")"
+            }
+          ],
+          "other": [
+            {
+              "path": "apps\\openssl.c",
+              "suffix": ".c",
+              "line": 158,
+              "language": "c",
+              "errors": 1,
+              "context": "static STACK_OF(tracedata) *trace_data_stack;"
+            },
+            {
+              "path": "apps\\passwd.c",
+              "suffix": ".c",
+              "line": 462,
+              "language": "c",
+              "errors": 1,
+              "context": "* effect\" warning */"
+            },
+            {
+              "path": "apps\\speed.c",
+              "suffix": ".c",
+              "line": 57,
+              "language": "c",
+              "errors": 8,
+              "context": "BOOL"
+            },
+            {
+              "path": "apps\\s_client.c",
+              "suffix": ".c",
+              "line": 3436,
+              "language": "c",
+              "errors": 2,
+              "context": "else if (!ssl_pending && FD_ISSET(fileno_stdout(), &writefds))"
+            },
+            {
+              "path": "crypto\\dllmain.c",
+              "suffix": ".c",
+              "line": 28,
+              "language": "c",
+              "errors": 2,
+              "context": "BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved);"
+            },
+            {
+              "path": "crypto\\info.c",
+              "suffix": ".c",
+              "line": 152,
+              "language": "c",
+              "errors": 2,
+              "context": "0, \"\");"
+            },
+            {
+              "path": "crypto\\init.c",
+              "suffix": ".c",
+              "line": 110,
+              "language": "c",
+              "errors": 6,
+              "context": "ossl_init_load_crypto_strings)"
+            },
+            {
+              "path": "crypto\\mem.c",
+              "suffix": ".c",
+              "line": 35,
+              "language": "c",
+              "errors": 3,
+              "context": "static TSAN_QUALIFIER int malloc_count;"
+            }
+          ],
+          "preprocessor": [
+            {
+              "path": "ms\\uplink.c",
+              "suffix": ".c",
+              "line": 118,
+              "language": "c",
+              "errors": 27,
+              "context": "#define LAZY(i)                                 \\"
+            },
+            {
+              "path": "providers\\baseprov.c",
+              "suffix": ".c",
+              "line": 68,
+              "language": "c",
+              "errors": 7,
+              "context": "#define ENCODER_PROVIDER \"base\""
+            },
+            {
+              "path": "providers\\defltprov.c",
+              "suffix": ".c",
+              "line": 734,
+              "language": "c",
+              "errors": 7,
+              "context": "#define ENCODER_PROVIDER \"default\""
+            },
+            {
+              "path": "test\\bad_dtls_test.c",
+              "suffix": ".c",
+              "line": 112,
+              "language": "c",
+              "errors": 5,
+              "context": "#define SS_SESSID_OFS 15 /* Session ID goes here */"
+            },
+            {
+              "path": "test\\dtlstest.c",
+              "suffix": ".c",
+              "line": 2481,
+              "language": "c",
+              "errors": 5,
+              "context": "#ifndef OPENSSL_NO_DTLS1_3"
+            },
+            {
+              "path": "ssl\\quic\\quic_local.h",
+              "suffix": ".h",
+              "line": 301,
+              "language": "c",
+              "errors": 1,
+              "context": "#define IMPLEMENT_quic_meth_func(version, func_name, q_accept, \\"
+            },
+            {
+              "path": "providers\\implementations\\encode_decode\\decode_pem2der.c",
+              "suffix": ".c",
+              "line": 141,
+              "language": "c",
+              "errors": 2,
+              "context": "#define PKCS8_LAST_IDX 1"
+            },
+            {
+              "path": "include\\arch\\riscv_arch.h",
+              "suffix": ".h",
+              "line": 20,
+              "language": "c",
+              "errors": 7,
+              "context": "#/*"
+            }
+          ]
+        },
+        "elapsed_s": 23.292
+      }
+    },
+    {
+      "repository": {
+        "key": "tongsuo",
+        "name": "Tongsuo",
+        "url": "https://github.com/Tongsuo-Project/Tongsuo.git",
+        "kind": "OpenSSL-compatible TLS library with Chinese algorithms",
+        "path": "C:\\Users\\lixin\\Documents\\GitHub\\CryptaLoom\\release-test\\crypto-oss\\tongsuo",
+        "commit": "ddf053edb75305a191ea06fe22a19c2f589714d1",
+        "commit_date": "2026-11-18T14:11:28+08:00",
+        "source_files": 2181,
+        "source_bytes": 33315769,
+        "source_files_by_suffix": {
+          ".c": 1608,
+          ".h": 573
+        }
+      },
+      "scan": {
+        "project_id": "prj_a4cc1ef976f7495a880c8033",
+        "scan_id": "scn_aae3e02856944a6091420f87",
+        "status": "partial",
+        "wall_s": 25.598,
+        "exit_code": 3,
+        "summary": {
+          "files_scanned": 2193,
+          "bytes_scanned": 33354513,
+          "files_skipped": 8,
+          "dirs_excluded": 1,
+          "files_ignored": 21308,
+          "files_gitignored": 0,
+          "dirs_gitignored": 0,
+          "errors": 200,
+          "files_analyzed": 2188,
+          "files_parsed": 1635,
+          "files_parse_failed": 553,
+          "findings_total": 2067,
+          "findings_confirmed": 787,
+          "findings_candidate": 1280,
+          "findings_degraded": 0,
+          "rules_evaluated": 103,
+          "rules_loaded": 103,
+          "graph_nodes": 3175,
+          "graph_edges": 4858,
+          "graph_dependencies": 0,
+          "graph_direct_dependencies": 0,
+          "graph_transitive_dependencies": 0,
+          "graph_link_hints": 5,
+          "graph_truncated": 0,
+          "assets_total": 2136
+        },
+        "findings_by_rule": {
+          "crypto.api.c.openssl.digest": 520,
+          "crypto.api.c.openssl.tls_context": 339,
+          "crypto.api.c.openssl.symmetric_encrypt": 185,
+          "crypto.api.c.openssl.mac_evp": 144,
+          "crypto.api.c.openssl.pkey_keygen": 115,
+          "crypto.api.c.openssl.symmetric_decrypt": 107,
+          "crypto.api.c.openssl.digest_sign": 99,
+          "crypto.api.c.openssl.random": 95,
+          "crypto.api.c.openssl.key_exchange": 87,
+          "crypto.api.c.openssl.mac": 76,
+          "crypto.api.c.openssl.digest_verify": 73,
+          "crypto.api.c.openssl.sha1": 60,
+          "crypto.api.c.openssl.public_key_encrypt": 55,
+          "crypto.api.c.openssl.md5": 54,
+          "crypto.api.c.openssl.public_key_decrypt": 45,
+          "crypto.api.c.openssl.pbkdf2": 6,
+          "crypto.api.c.openssl.certificate_verify": 3,
+          "crypto.api.c.openssl.ecdh": 3,
+          "crypto.api.c.openssl.rsa_keygen": 1
+        },
+        "findings_by_library": {
+          "openssl": 2067
+        },
+        "findings_by_status": {
+          "candidate": 1280,
+          "confirmed_static": 787
+        },
+        "sample_findings": [
+          {
+            "path": "apps/ciphers.c",
+            "line": 93,
+            "symbol": "TLS_server_method",
+            "rule_id": "crypto.api.c.openssl.tls_context",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "apps/cmp.c",
+            "line": 1382,
+            "symbol": "SSL_CTX_new",
+            "rule_id": "crypto.api.c.openssl.tls_context",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "apps/cmp.c",
+            "line": 1382,
+            "symbol": "TLS_client_method",
+            "rule_id": "crypto.api.c.openssl.tls_context",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "apps/cms.c",
+            "line": 1029,
+            "symbol": "EVP_EncryptInit_ex",
+            "rule_id": "crypto.api.c.openssl.symmetric_encrypt",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "apps/dgst.c",
+            "line": 362,
+            "symbol": "EVP_DigestVerifyInit",
+            "rule_id": "crypto.api.c.openssl.digest_verify",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "apps/dgst.c",
+            "line": 369,
+            "symbol": "EVP_DigestSignInit",
+            "rule_id": "crypto.api.c.openssl.digest_sign",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "apps/dgst.c",
+            "line": 400,
+            "symbol": "EVP_DigestInit_ex",
+            "rule_id": "crypto.api.c.openssl.digest",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "apps/dgst.c",
+            "line": 642,
+            "symbol": "EVP_DigestVerifyFinal",
+            "rule_id": "crypto.api.c.openssl.digest_verify",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "apps/dgst.c",
+            "line": 653,
+            "symbol": "EVP_DigestSignFinal",
+            "rule_id": "crypto.api.c.openssl.digest_sign",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "apps/dgst.c",
+            "line": 662,
+            "symbol": "EVP_DigestSignFinal",
+            "rule_id": "crypto.api.c.openssl.digest_sign",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "apps/dgst.c",
+            "line": 716,
+            "symbol": "EVP_DigestVerify",
+            "rule_id": "crypto.api.c.openssl.digest_verify",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "apps/dgst.c",
+            "line": 723,
+            "symbol": "EVP_DigestSign",
+            "rule_id": "crypto.api.c.openssl.digest_sign",
+            "status": "candidate",
+            "confidence": "C1"
+          }
+        ]
+      },
+      "parse_probe": {
+        "files": 2181,
+        "bytes": 33315769,
+        "failures": 553,
+        "parse_rate": 0.7464,
+        "by_suffix": {
+          ".c": 1608,
+          ".h": 573
+        },
+        "fail_by_suffix": {
+          ".c": 449,
+          ".h": 104
+        },
+        "header_cpp_fallbacks": 12,
+        "conditional_relaxed_files": 372,
+        "parse_languages": {
+          "c": 2169,
+          "cpp": 12
+        },
+        "categories": {
+          "other": 395,
+          "leading_macro_call": 145,
+          "preprocessor": 13
+        },
+        "first_tokens": [
+          [
+            "static",
+            106
+          ],
+          [
+            "}",
+            58
+          ],
+          [
+            "int",
+            23
+          ],
+          [
+            "/*",
+            20
+          ],
+          [
+            "struct",
+            11
+          ],
+          [
+            "OPT_TEST_DECLARE_USAGE(\"certfile",
+            10
+          ],
+          [
+            "typedef",
+            8
+          ],
+          [
+            "IMPLEMENT_DYNAMIC_CHECK_FN()",
+            7
+          ],
+          [
+            "#define",
+            7
+          ],
+          [
+            "*/",
+            7
+          ],
+          [
+            "return",
+            7
+          ],
+          [
+            "void",
+            7
+          ],
+          [
+            "ASN1_EX_TEMPLATE_TYPE(ASN1_TFLG_SEQUENCE_OF,",
+            6
+          ],
+          [
+            "&&",
+            5
+          ],
+          [
+            "{",
+            5
+          ],
+          [
+            "DECLARE_OBJ_BSEARCH_CMP_FN(const",
+            5
+          ],
+          [
+            "BOOL",
+            4
+          ],
+          [
+            "else",
+            4
+          ],
+          [
+            "time_t",
+            4
+          ],
+          [
+            "#",
+            4
+          ],
+          [
+            "!defined(OPENSSL_NO_WBSM4_WSISE)",
+            3
+          ],
+          [
+            "||",
+            3
+          ],
+          [
+            "OPT_TEST_DECLARE_USAGE(\"certdir\\n\")",
+            3
+          ],
+          [
+            "OSSL_SAFE_MATH_SIGNED(int,",
+            3
+          ],
+          [
+            "OSSL_FIPS_IND_INIT(ctx)",
+            3
+          ],
+          [
+            "ASN1_ITYPE_PRIMITIVE,",
+            3
+          ],
+          [
+            "if",
+            3
+          ],
+          [
+            "M_check_autoarg(ctx,",
+            3
+          ],
+          [
+            "defined(__x86_64)",
+            3
+          ],
+          [
+            "BLOCK_CIPHER_ecb_loop()",
+            3
+          ]
+        ],
+        "examples": {
+          "other": [
+            {
+              "path": "apps\\bulletproofs.c",
+              "suffix": ".c",
+              "line": 61,
+              "language": "c",
+              "errors": 2,
+              "context": "{\"curve_name\", OPT_CURVE_NAME, 's', \"The curve name of the bulletproofs public parameter, default: \" STR(BULLETPROOFS_CURVE_DEFAULT) \"\"},"
+            },
+            {
+              "path": "apps\\enc.c",
+              "suffix": ".c",
+              "line": 52,
+              "language": "c",
+              "errors": 8,
+              "context": "!defined(OPENSSL_NO_WBSM4_WSISE)"
+            },
+            {
+              "path": "apps\\openssl.c",
+              "suffix": ".c",
+              "line": 156,
+              "language": "c",
+              "errors": 1,
+              "context": "static STACK_OF(tracedata) *trace_data_stack;"
+            },
+            {
+              "path": "apps\\passwd.c",
+              "suffix": ".c",
+              "line": 454,
+              "language": "c",
+              "errors": 1,
+              "context": "* effect\" warning */"
+            },
+            {
+              "path": "apps\\speed.c",
+              "suffix": ".c",
+              "line": 72,
+              "language": "c",
+              "errors": 10,
+              "context": "BOOL"
+            },
+            {
+              "path": "apps\\s_client.c",
+              "suffix": ".c",
+              "line": 3368,
+              "language": "c",
+              "errors": 2,
+              "context": "else if (!ssl_pending && FD_ISSET(fileno_stdout(), &writefds))"
+            },
+            {
+              "path": "apps\\s_server.c",
+              "suffix": ".c",
+              "line": 3151,
+              "language": "c",
+              "errors": 2,
+              "context": "static count = 0;"
+            },
+            {
+              "path": "crypto\\arm_arch.h",
+              "suffix": ".h",
+              "line": 201,
+              "language": "c",
+              "errors": 11,
+              "context": ".pushsection .note.gnu.property, \"a\";"
+            }
+          ],
+          "leading_macro_call": [
+            {
+              "path": "apps\\list.c",
+              "suffix": ".c",
+              "line": 55,
+              "language": "c",
+              "errors": 28,
+              "context": "IS_FETCHABLE(cipher, EVP_CIPHER)"
+            },
+            {
+              "path": "crypto\\core_namemap.c",
+              "suffix": ".c",
+              "line": 19,
+              "language": "c",
+              "errors": 5,
+              "context": "HT_DEF_KEY_FIELD_CHAR_ARRAY(name, 64)"
+            },
+            {
+              "path": "crypto\\initthread.c",
+              "suffix": ".c",
+              "line": 46,
+              "language": "c",
+              "errors": 3,
+              "context": "DEFINE_SPECIAL_STACK_OF(THREAD_EVENT_HANDLER_PTR, THREAD_EVENT_HANDLER *)"
+            },
+            {
+              "path": "crypto\\param_build_set.c",
+              "suffix": ".c",
+              "line": 20,
+              "language": "c",
+              "errors": 1,
+              "context": "DEFINE_SPECIAL_STACK_OF_CONST(BIGNUM_const, BIGNUM)"
+            },
+            {
+              "path": "engines\\e_bnsoft.c",
+              "suffix": ".c",
+              "line": 107,
+              "language": "c",
+              "errors": 2,
+              "context": "IMPLEMENT_DYNAMIC_CHECK_FN()"
+            },
+            {
+              "path": "engines\\e_bntest.c",
+              "suffix": ".c",
+              "line": 138,
+              "language": "c",
+              "errors": 2,
+              "context": "IMPLEMENT_DYNAMIC_CHECK_FN()"
+            },
+            {
+              "path": "engines\\e_dasync.c",
+              "suffix": ".c",
+              "line": 376,
+              "language": "c",
+              "errors": 2,
+              "context": "IMPLEMENT_DYNAMIC_CHECK_FN()"
+            },
+            {
+              "path": "engines\\e_ecptest.c",
+              "suffix": ".c",
+              "line": 86,
+              "language": "c",
+              "errors": 2,
+              "context": "IMPLEMENT_DYNAMIC_CHECK_FN()"
+            }
+          ],
+          "preprocessor": [
+            {
+              "path": "ms\\uplink.c",
+              "suffix": ".c",
+              "line": 113,
+              "language": "c",
+              "errors": 27,
+              "context": "#  define LAZY(i)         \\"
+            },
+            {
+              "path": "providers\\baseprov.c",
+              "suffix": ".c",
+              "line": 72,
+              "language": "c",
+              "errors": 7,
+              "context": "#define ENCODER_PROVIDER \"base\""
+            },
+            {
+              "path": "test\\bad_dtls_test.c",
+              "suffix": ".c",
+              "line": 93,
+              "language": "c",
+              "errors": 5,
+              "context": "#define SS_SESSID_OFS 15 /* Session ID goes here */"
+            },
+            {
+              "path": "ssl\\quic\\quic_local.h",
+              "suffix": ".h",
+              "line": 301,
+              "language": "c",
+              "errors": 1,
+              "context": "# define IMPLEMENT_quic_meth_func(version, func_name, q_accept, \\"
+            },
+            {
+              "path": "providers\\fips\\fipsprov.c",
+              "suffix": ".c",
+              "line": 187,
+              "language": "c",
+              "errors": 5,
+              "context": "#define OSSL_FIPS_PARAM(structname, paramname, initvalue) \\"
+            },
+            {
+              "path": "providers\\smtc\\smtcprov.c",
+              "suffix": ".c",
+              "line": 419,
+              "language": "c",
+              "errors": 7,
+              "context": "#define ENCODER_PROVIDER \"smtc\""
+            },
+            {
+              "path": "providers\\implementations\\digests\\sha3_prov.c",
+              "suffix": ".c",
+              "line": 664,
+              "language": "c",
+              "errors": 14,
+              "context": "#define IMPLEMENT_SHAKE_functions(bitlen)                                      \\"
+            },
+            {
+              "path": "providers\\implementations\\encode_decode\\decode_pem2der.c",
+              "suffix": ".c",
+              "line": 143,
+              "language": "c",
+              "errors": 2,
+              "context": "#define PKCS8_LAST_IDX 1"
+            }
+          ]
+        },
+        "elapsed_s": 26.139
+      }
+    },
+    {
+      "repository": {
+        "key": "wolfssl",
+        "name": "wolfSSL",
+        "url": "https://github.com/wolfSSL/wolfssl.git",
+        "kind": "TLS / crypto library (independent API)",
+        "path": "C:\\Users\\lixin\\Documents\\GitHub\\CryptaLoom\\release-test\\crypto-oss\\wolfssl",
+        "commit": "206e9a5b84c4fd6c51235619645d019f38d672ea",
+        "commit_date": "2026-11-21T15:38:06-06:00",
+        "source_files": 1609,
+        "source_bytes": 117408666,
+        "source_files_by_suffix": {
+          ".c": 823,
+          ".cpp": 3,
+          ".h": 783
+        }
+      },
+      "scan": {
+        "project_id": "prj_2898605b928040e58e9119a1",
+        "scan_id": "scn_f824a5c4d9614ad8ad694f06",
+        "status": "partial",
+        "wall_s": 19.229,
+        "exit_code": 3,
+        "summary": {
+          "files_scanned": 1771,
+          "bytes_scanned": 76114719,
+          "files_skipped": 17,
+          "dirs_excluded": 1,
+          "files_ignored": 2519,
+          "files_gitignored": 3,
+          "dirs_gitignored": 1,
+          "errors": 200,
+          "files_analyzed": 1619,
+          "files_parsed": 1110,
+          "files_parse_failed": 509,
+          "findings_total": 4812,
+          "findings_confirmed": 504,
+          "findings_candidate": 4308,
+          "findings_degraded": 0,
+          "rules_evaluated": 103,
+          "rules_loaded": 103,
+          "graph_nodes": 2519,
+          "graph_edges": 3762,
+          "graph_dependencies": 6,
+          "graph_direct_dependencies": 6,
+          "graph_transitive_dependencies": 0,
+          "graph_link_hints": 0,
+          "graph_truncated": 0,
+          "assets_total": 4812
+        },
+        "findings_by_rule": {
+          "crypto.api.c.wolfssl.tls_context": 1923,
+          "crypto.api.c.wolfssl.tls_io": 929,
+          "crypto.api.c.wolfssl.tls_handshake": 599,
+          "crypto.api.c.wolfssl.aes_gcm_encrypt": 224,
+          "crypto.api.c.wolfssl.sha256": 212,
+          "crypto.api.c.wolfssl.aes_gcm_decrypt": 169,
+          "crypto.api.c.openssl.symmetric_decrypt": 146,
+          "crypto.api.c.openssl.symmetric_encrypt": 126,
+          "crypto.api.c.wolfssl.ed25519_sign": 106,
+          "crypto.api.c.openssl.tls_context": 67,
+          "crypto.api.c.openssl.mac": 52,
+          "crypto.api.c.wolfssl.ed25519_verify": 51,
+          "crypto.api.c.openssl.key_exchange": 31,
+          "crypto.api.c.openssl.pkey_keygen": 24,
+          "crypto.api.c.openssl.rsa_keygen": 24,
+          "crypto.api.c.openssl.digest": 19,
+          "crypto.api.c.openssl.md5": 19,
+          "crypto.api.c.openssl.random": 17,
+          "crypto.api.c.openssl.public_key_decrypt": 13,
+          "crypto.api.c.openssl.public_key_encrypt": 12,
+          "crypto.api.c.openssl.ecdh": 10,
+          "crypto.api.python.hashlib.sha1": 9,
+          "crypto.api.c.openssl.sha1": 7,
+          "crypto.api.c.openssl.digest_sign": 5,
+          "crypto.api.c.openssl.pbkdf2": 4,
+          "crypto.api.python.cryptography.hash_sha256": 4,
+          "crypto.api.c.openssl.certificate_verify": 3,
+          "crypto.api.python.hashlib.sha256": 3,
+          "crypto.api.python.cryptography.padding_pkcs1v15": 2,
+          "crypto.api.python.cryptography.ecdsa": 1,
+          "crypto.api.python.cryptography.ecdsa_sign": 1
+        },
+        "findings_by_library": {
+          "wolfssl": 4213,
+          "openssl": 579,
+          "hashlib": 12,
+          "cryptography": 8
+        },
+        "findings_by_status": {
+          "candidate": 4308,
+          "confirmed_static": 504
+        },
+        "sample_findings": [
+          {
+            "path": "IDE/AURIX/wolf_main.c",
+            "line": 121,
+            "symbol": "wolfSSL_Init",
+            "rule_id": "crypto.api.c.wolfssl.tls_context",
+            "status": "confirmed_static",
+            "confidence": "C2"
+          },
+          {
+            "path": "IDE/ECLIPSE/DEOS/tls_wolfssl.c",
+            "line": 181,
+            "symbol": "wolfSSL_Init",
+            "rule_id": "crypto.api.c.wolfssl.tls_context",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "IDE/ECLIPSE/DEOS/tls_wolfssl.c",
+            "line": 185,
+            "symbol": "wolfSSL_CTX_new",
+            "rule_id": "crypto.api.c.wolfssl.tls_context",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "IDE/ECLIPSE/DEOS/tls_wolfssl.c",
+            "line": 209,
+            "symbol": "wolfSSL_new",
+            "rule_id": "crypto.api.c.wolfssl.tls_context",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "IDE/ECLIPSE/DEOS/tls_wolfssl.c",
+            "line": 229,
+            "symbol": "wolfSSL_connect",
+            "rule_id": "crypto.api.c.wolfssl.tls_handshake",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "IDE/ECLIPSE/DEOS/tls_wolfssl.c",
+            "line": 245,
+            "symbol": "wolfSSL_write",
+            "rule_id": "crypto.api.c.wolfssl.tls_io",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "IDE/ECLIPSE/DEOS/tls_wolfssl.c",
+            "line": 255,
+            "symbol": "wolfSSL_read",
+            "rule_id": "crypto.api.c.wolfssl.tls_io",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "IDE/ECLIPSE/DEOS/tls_wolfssl.c",
+            "line": 422,
+            "symbol": "wolfSSL_Init",
+            "rule_id": "crypto.api.c.wolfssl.tls_context",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "IDE/ECLIPSE/DEOS/tls_wolfssl.c",
+            "line": 426,
+            "symbol": "wolfSSL_CTX_new",
+            "rule_id": "crypto.api.c.wolfssl.tls_context",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "IDE/ECLIPSE/DEOS/tls_wolfssl.c",
+            "line": 480,
+            "symbol": "wolfSSL_new",
+            "rule_id": "crypto.api.c.wolfssl.tls_context",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "IDE/ECLIPSE/DEOS/tls_wolfssl.c",
+            "line": 523,
+            "symbol": "wolfSSL_read",
+            "rule_id": "crypto.api.c.wolfssl.tls_io",
+            "status": "candidate",
+            "confidence": "C1"
+          },
+          {
+            "path": "IDE/ECLIPSE/DEOS/tls_wolfssl.c",
+            "line": 545,
+            "symbol": "wolfSSL_write",
+            "rule_id": "crypto.api.c.wolfssl.tls_io",
+            "status": "candidate",
+            "confidence": "C1"
+          }
+        ]
+      },
+      "parse_probe": {
+        "files": 1609,
+        "bytes": 117408666,
+        "failures": 519,
+        "parse_rate": 0.6774,
+        "by_suffix": {
+          ".c": 823,
+          ".cpp": 3,
+          ".h": 783
+        },
+        "fail_by_suffix": {
+          ".c": 380,
+          ".h": 139
+        },
+        "header_cpp_fallbacks": 7,
+        "conditional_relaxed_files": 383,
+        "parse_languages": {
+          "c": 1599,
+          "cpp": 10
+        },
+        "categories": {
+          "other": 402,
+          "preprocessor": 104,
+          "leading_macro_call": 13
+        },
+        "first_tokens": [
+          [
+            "static",
+            93
+          ],
+          [
+            "#ifdef",
+            69
+          ],
+          [
+            "/*",
+            35
+          ],
+          [
+            "WC_OMIT_FRAME_POINTER",
+            27
+          ],
+          [
+            "#ifndef",
+            18
+          ],
+          [
+            "ALIGN16",
+            13
+          ],
+          [
+            "else",
+            12
+          ],
+          [
+            "#if",
+            11
+          ],
+          [
+            "return",
+            10
+          ],
+          [
+            "int",
+            10
+          ],
+          [
+            "THREAD_RETURN",
+            8
+          ],
+          [
+            "WC_ASU_ALIGN64",
+            7
+          ],
+          [
+            "WOLFSSL_SMALL_STACK_STATIC",
+            6
+          ],
+          [
+            "void",
+            6
+          ],
+          [
+            "defined(WOLFSSL_HAVE_SP_ECC)",
+            6
+          ],
+          [
+            "}",
+            6
+          ],
+          [
+            "MCDC_FM_MAYBE_UNUSED",
+            6
+          ],
+          [
+            "WC_MAYBE_UNUSED",
+            5
+          ],
+          [
+            "MCDC_FH_MAYBE_UNUSED",
+            5
+          ],
+          [
+            "if",
+            4
+          ],
+          [
+            "WOLFSSL_TEST_VIS",
+            4
+          ],
+          [
+            "const",
+            4
+          ],
+          [
+            "*",
+            3
+          ],
+          [
+            "*/",
+            3
+          ],
+          [
+            "defined(HAVE_FIPS_VERSION)",
+            3
+          ],
+          [
+            "(defined(LINUXKM_LKCAPI_REGISTER_ALL_KCONFIG)",
+            2
+          ],
+          [
+            "#define",
+            2
+          ],
+          [
+            "PRAGMA_DIAG_PUSH",
+            2
+          ],
+          [
+            "(HAVE_FIPS_VERSION",
+            2
+          ],
+          [
+            "ALIGN8",
+            2
+          ]
+        ],
+        "examples": {
+          "other": [
+            {
+              "path": "bsdkm\\wolfkmod.c",
+              "suffix": ".c",
+              "line": 794,
+              "language": "c",
+              "errors": 2,
+              "context": "aes.streamData = NULL;"
+            },
+            {
+              "path": "bsdkm\\wolfkmod_aes.c",
+              "suffix": ".c",
+              "line": 167,
+              "language": "c",
+              "errors": 6,
+              "context": "WOLFSSL_SMALL_STACK_STATIC const byte p[] ="
+            },
+            {
+              "path": "linuxkm\\arm64_vector_register_glue.c",
+              "suffix": ".c",
+              "line": 77,
+              "language": "c",
+              "errors": 6,
+              "context": "static DEFINE_PER_CPU(struct wc_svr_arm64_cpu_state, wc_svr_arm64_state);"
+            },
+            {
+              "path": "linuxkm\\linuxkm-fips-hash.c",
+              "suffix": ".c",
+              "line": 99,
+              "language": "c",
+              "errors": 14,
+              "context": "static const struct option long_options[] = {"
+            },
+            {
+              "path": "linuxkm\\linuxkm_memory.c",
+              "suffix": ".c",
+              "line": 526,
+              "language": "c",
+              "errors": 1,
+              "context": "defined(WOLFCRYPT_FIPS_CORE_DYNAMIC_HASH_VALUE_SUPPORT)"
+            },
+            {
+              "path": "linuxkm\\linuxkm_wc_port.h",
+              "suffix": ".h",
+              "line": 493,
+              "language": "c",
+              "errors": 27,
+              "context": "extern void __my_fortify_panic(const char *name) __noreturn __cold;"
+            },
+            {
+              "path": "linuxkm\\lkcapi_dh_glue.c",
+              "suffix": ".c",
+              "line": 31,
+              "language": "c",
+              "errors": 6,
+              "context": "(defined(LINUXKM_LKCAPI_REGISTER_ALL_KCONFIG) && defined(CONFIG_CRYPTO_DH))) && \\"
+            },
+            {
+              "path": "linuxkm\\lkcapi_ecdh_glue.c",
+              "suffix": ".c",
+              "line": 32,
+              "language": "c",
+              "errors": 9,
+              "context": "(defined(LINUXKM_LKCAPI_REGISTER_ALL_KCONFIG) && defined(CONFIG_CRYPTO_ECDH))) && \\"
+            }
+          ],
+          "preprocessor": [
+            {
+              "path": "linuxkm\\lkcapi_aes_glue.c",
+              "suffix": ".c",
+              "line": 23,
+              "language": "c",
+              "errors": 23,
+              "context": "#ifndef WC_SKIP_INCLUDED_C_FILES"
+            },
+            {
+              "path": "linuxkm\\lkcapi_falcon_glue.c",
+              "suffix": ".c",
+              "line": 256,
+              "language": "c",
+              "errors": 2,
+              "context": "#define KM_FALCON_SIG_ALG_DEF(level_tag)                             \\"
+            },
+            {
+              "path": "src\\keys.c",
+              "suffix": ".c",
+              "line": 1501,
+              "language": "c",
+              "errors": 7,
+              "context": "#if defined(WOLFSSL_SM2) && defined(WOLFSSL_SM3) && \\"
+            },
+            {
+              "path": "src\\ssl_sess.c",
+              "suffix": ".c",
+              "line": 24,
+              "language": "c",
+              "errors": 46,
+              "context": "#if !defined(WOLFSSL_SSL_SESS_INCLUDED)"
+            },
+            {
+              "path": "testsuite\\testsuite.c",
+              "suffix": ".c",
+              "line": 44,
+              "language": "c",
+              "errors": 5,
+              "context": "#ifndef SINGLE_THREADED"
+            },
+            {
+              "path": "wolfssl\\error-ssl.h",
+              "suffix": ".h",
+              "line": 304,
+              "language": "c",
+              "errors": 1,
+              "context": "#ifdef __cplusplus"
+            },
+            {
+              "path": "wolfssl\\ocsp.h",
+              "suffix": ".h",
+              "line": 224,
+              "language": "c",
+              "errors": 1,
+              "context": "#ifdef __cplusplus"
+            },
+            {
+              "path": "wolfssl\\sniffer.h",
+              "suffix": ".h",
+              "line": 354,
+              "language": "c",
+              "errors": 1,
+              "context": "#ifdef __cplusplus"
+            }
+          ],
+          "leading_macro_call": [
+            {
+              "path": "wolfcrypt\\src\\dsa.c",
+              "suffix": ".c",
+              "line": 268,
+              "language": "c",
+              "errors": 2,
+              "context": "XMEMSET(cBuf, 0, (size_t)cSz);"
+            },
+            {
+              "path": "wolfcrypt\\src\\evp_pk.c",
+              "suffix": ".c",
+              "line": 156,
+              "language": "c",
+              "errors": 32,
+              "context": "WC_ALLOC_VAR_EX(rsa, RsaKey, 1, NULL, DYNAMIC_TYPE_RSA, return 0);"
+            },
+            {
+              "path": "wolfcrypt\\src\\port\\af_alg\\afalg_hash.c",
+              "suffix": ".c",
+              "line": 315,
+              "language": "c",
+              "errors": 1,
+              "context": "WOLFSSL_MSG(\"Alignment issue. Message size needs to be divisible by 4\")"
+            },
+            {
+              "path": "wolfcrypt\\src\\port\\caam\\wolfcaam_fsl_nxp.c",
+              "suffix": ".c",
+              "line": 42,
+              "language": "c",
+              "errors": 18,
+              "context": "AT_NONCACHEABLE_SECTION(static caam_job_ring_interface_t jr0);"
+            },
+            {
+              "path": "tests\\unit-mcdc\\test_asn_fault_whitebox.c",
+              "suffix": ".c",
+              "line": 775,
+              "language": "c",
+              "errors": 12,
+              "context": "WB_KEYDEC_NULLGUARD(wc_Ed25519PrivateKeyDecode, ed25519_key, \":34037\")"
+            },
+            {
+              "path": "tests\\unit-mcdc\\test_cryptocb_whitebox.c",
+              "suffix": ".c",
+              "line": 610,
+              "language": "c",
+              "errors": 4,
+              "context": "WB_DRIVE3(aes.devId,"
+            },
+            {
+              "path": "tests\\unit-mcdc\\test_sp_fault_common.h",
+              "suffix": ".h",
+              "line": 328,
+              "language": "c",
+              "errors": 3,
+              "context": "SP_FAULT_DEFINE_DIRECT(256, 32, ECC_SECP256R1)"
+            },
+            {
+              "path": "IDE\\AURIX\\Cpu0_Main.c",
+              "suffix": ".c",
+              "line": 36,
+              "language": "c",
+              "errors": 1,
+              "context": "IFX_ALIGN(4) IfxCpu_syncEvent g_cpuSyncEvent = 0;"
+            }
+          ]
+        },
+        "elapsed_s": 102.213
+      }
+    }
+  ]
+}

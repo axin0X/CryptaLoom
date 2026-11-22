@@ -1,0 +1,99 @@
+# 安全、隐私与能力边界（v1.0 基线；v1.1.0 Release 未变）
+
+本页是发布前必须核对的安全默认值清单。它同时说明产品**不能**做什么，避免把静态命中、单次验证或计划接受当作风险、合规或全系统安全结论。
+
+## 1. 产品能力边界
+
+CryptaLoom 是静态密码资产发现与迁移辅助工具，不是渗透测试、漏洞扫描或合规认证产品。
+
+可以做：
+
+- 识别源码中的密码 API 调用、参数、用途、证据强度；
+- 建立依赖/资产图，追踪声明与调用；
+- 生成 PQC/Guomi 两套独立评估与迁移计划；
+- 在用户显式提供工具和输入时执行有限功能验证；
+- 导出 JSON/HTML/SARIF 供审计与 CI 使用。
+
+不可以做：
+
+- 因为发现 RSA/MD5/SHA-1 就断言系统“有漏洞”或“可被攻破”；
+- 因为发现 SM2/SM3/SM4 就断言“满足国密合规”或“已通过认证”；
+- 把静态命中、依赖声明、二进制特征或配置声明混为一谈；
+- 把一次通过的功能测试说成全系统安全、迁移完成或运行时证明；
+- 自动改码、自动轮换证书、自动启用混合方案；
+- 把“没有发现”当成“没有使用密码学”。
+
+## 2. 数据与隐私默认值
+
+| 项目 | 默认 |
+|---|---|
+| 源码上传 | 无；全部本地处理 |
+| 遥测 | 无 |
+| API 绑定 | `127.0.0.1`；公开绑定会打印警告，仍需用户显式选择 |
+| 扫描执行 | 不执行被扫描项目的代码、构建脚本或安装钩子 |
+| 外部工具 | 只在用户显式 `--probe-tools` / 验证运行时调用 |
+| 网络 | 只允许回环；TLS 握手需要显式 `--authorize-network HOST:PORT` 或 API `network_authorized=true` |
+| 日志 | 命令行 argv 和 stdout/stderr 摘要脱敏临时路径与密码；完整日志不入库 |
+| 报告 | 包含相对路径、符号和脱敏参数；不包含源码片段全文 |
+| Electron | sandbox/contextIsolation，无 Node 渲染器，只加载回环页面 |
+
+## 3. 日志与命令脱敏
+
+`validation/adapters/runner.py` 对子进程 argv、stdout、stderr 都执行：
+
+1. 临时目录替换为 `<temp>`；
+2. 显式密码/密钥值替换为 `<redacted>`；
+3. 超长输出截断，只保留摘要和 digest。
+
+测试 `tests/unit/test_validation_runner.py` 让子进程同时把临时路径和 secret 打到 stdout/stderr，断言摘要中都不出现原文。**这只覆盖验证命令适配器，不代表所有未来日志都自动安全。**
+
+## 4. 文件遍历与资源限制
+
+- `max_depth` 默认 64；
+- 单文件默认 2 MiB；
+- 单次扫描条目上限 `MAX_ENTRIES_PER_SCAN`；
+- 不跟随符号链接；权限错误、编码错误、超大文件、解析失败显式计入 skipped/partial；
+- 扫描资源耗尽或取消时落为 `failed`/`cancelled`，不伪造 completed；
+- 性能基线见 [`reports/performance-baseline-v1.0.md`](reports/performance-baseline-v1.0.md)。
+
+这些限制是可用性边界，不是安全沙箱。不要在未隔离的宿主上扫描不可信的大型仓库而不监控资源。
+
+## 5. 本地 API
+
+- 无 CORS 头，因此任意网页不能读取 API 响应；
+- UI 与 API 同源，由本地服务提供；
+- 无认证，因为默认只绑定回环且不带凭据；若用户把 `--host` 改为非回环地址，必须自行加防火墙/反向代理认证；
+- 请求体大小和并发由 uvicorn/Starlette 默认值约束，未做无限流式上传；
+- 报告下载来自本地数据库，不加载远程 URL。
+
+## 6. Electron 桌面壳
+
+已启用：
+
+- `nodeIntegration=false`、`contextIsolation=true`、`sandbox=true`；
+- preload 只暴露只读 API base、平台和版本；
+- 阻止窗口导航到非回环 origin；外部 `https` 链接交给系统浏览器；
+- 注入 CSP，禁止 object/frame embedding；
+- 只终止自己启动的后端进程树，复用已有服务时不杀；
+- 不把后端 stderr 写入窗口；调试日志需 `CRYPTALOOM_DESKTOP_DEBUG=1`。
+
+必须披露：
+
+- Electron 22.3.27 已结束上游安全维护（2023-10-10，Chromium 108.0.5359.215 / Node 16.17.1），固定该版本的原因曾是 Windows 7 兼容；
+- **自 v1.1.1 起桌面壳打包与发布已暂停**（ADR-0015）：不再产出新的安装包，`ci.yml` 的 `desktop` job 只做语法与运行时解析检查，**不再锁定 Electron 版本**；本地保留的 1.0.0 安装包仍可用但其运行时无补丁；
+- `npm audit` 全量审计仍报告 Electron 22 与 `extract-zip` 的高危公告；electron-builder 26.18.0 已消除旧 `tar` critical，但无法在不放弃 Electron 22 的前提下清零 Electron 链高危；
+- 因此 Chromium 的已知漏洞不能通过“保持 22.3.27”修复，只能通过减少攻击面缓解，或按 ADR-0015 升级到受支持 major；
+- 官方 CLI 仍要求 Python 3.11+，Windows 7 完整功能不在支持范围；
+- 已构建的历史安装包未签名，Windows SmartScreen 可能警告。
+
+## 7. GitHub Action
+
+- 默认只上传报告 artifact，不上传源码；
+- `data-dir` 必须放在 `runner.temp`；
+- SARIF 全部为 `note`，消息明确静态识别；
+- Action 以当前仓库代码安装 CLI，生产使用应固定 tag/SHA；
+- 第三方 Action（checkout/setup-python/upload-artifact/codeql）仍受 GitHub 供应链安全约束。
+
+## 8. 安全报告
+
+漏洞请按 [`SECURITY.md`](../SECURITY.md) 私下报告，不要开公开 Issue。报告中不要附带生产密钥、客户源码或未脱敏扫描输出。

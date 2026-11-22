@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.20)
+project(graph_fixture C)
+find_package(OpenSSL REQUIRED)
+find_package(Tongsuo REQUIRED)
+add_executable(app src/hash.c)
+target_link_libraries(app PRIVATE OpenSSL::Crypto ssl crypto)

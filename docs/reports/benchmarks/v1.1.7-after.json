@@ -1,0 +1,1395 @@
+{
+  "splits": {
+    "development": {
+      "benchmark_schema": "cryptaloom.detection-benchmark/v1",
+      "engine_version": "1.1.0",
+      "split": "development",
+      "review": "single_review",
+      "results": {
+        "python": {
+          "files": {
+            "supported": 5,
+            "parsed_strict": 5,
+            "parsed_relaxed": 0,
+            "parse_failed": 0,
+            "read_failed": 0,
+            "parse_coverage": {
+              "numerator": 5,
+              "denominator": 5,
+              "value": 1.0
+            },
+            "strict_parse_coverage": {
+              "numerator": 5,
+              "denominator": 5,
+              "value": 1.0
+            }
+          },
+          "sites": {
+            "crypto": 60,
+            "non_crypto": 4,
+            "out_of_scope": 9,
+            "confirmed_tp": 52,
+            "candidate_tp": 0,
+            "missed": 8,
+            "by_kind": {
+              "negative": {},
+              "boundary": {
+                "missed": 8,
+                "confirmed": 11
+              },
+              "positive": {
+                "confirmed": 41
+              }
+            }
+          },
+          "predictions": {
+            "total": 52,
+            "confirmed": 52,
+            "candidate": 0,
+            "confirmed_false_positives": 0,
+            "candidate_false_positives": 0
+          },
+          "confirmed_recall": {
+            "numerator": 52,
+            "denominator": 60,
+            "value": 0.8667
+          },
+          "candidate_inclusive_recall": {
+            "numerator": 52,
+            "denominator": 60,
+            "value": 0.8667
+          },
+          "confirmed_precision": {
+            "numerator": 52,
+            "denominator": 52,
+            "value": 1.0
+          },
+          "candidate_rate": {
+            "numerator": 0,
+            "denominator": 52,
+            "value": 0.0
+          },
+          "semantic_accuracy": {
+            "numerator": 37,
+            "denominator": 37,
+            "value": 1.0
+          },
+          "library_attribution_accuracy": {
+            "numerator": 52,
+            "denominator": 52,
+            "value": 1.0
+          },
+          "confirmed_unknown_rate": {
+            "numerator": 13,
+            "denominator": 52,
+            "value": 0.25
+          },
+          "usage_confusion": [
+            {
+              "truth": "aead",
+              "predicted": "aead",
+              "count": 4
+            },
+            {
+              "truth": "digital_signature",
+              "predicted": "digital_signature",
+              "count": 4
+            },
+            {
+              "truth": "kdf",
+              "predicted": "kdf",
+              "count": 2
+            },
+            {
+              "truth": "key_exchange",
+              "predicted": "key_exchange",
+              "count": 2
+            },
+            {
+              "truth": "mac",
+              "predicted": "mac",
+              "count": 1
+            },
+            {
+              "truth": "message_digest",
+              "predicted": "message_digest",
+              "count": 16
+            },
+            {
+              "truth": "protocol",
+              "predicted": "protocol",
+              "count": 1
+            },
+            {
+              "truth": "public_key_decryption",
+              "predicted": "public_key_decryption",
+              "count": 1
+            },
+            {
+              "truth": "public_key_encryption",
+              "predicted": "public_key_encryption",
+              "count": 2
+            },
+            {
+              "truth": "random",
+              "predicted": "random",
+              "count": 2
+            },
+            {
+              "truth": "signature_verification",
+              "predicted": "signature_verification",
+              "count": 2
+            }
+          ],
+          "unknown_reasons": {
+            "规则 crypto.api.python.cryptography.rsa_keygen 将精确符号 cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key 定义为 rsa/unknown/unknown": 6,
+            "规则 crypto.api.python.cryptography.padding_pkcs1v15 将精确符号 cryptography.hazmat.primitives.asymmetric.padding.PKCS1v15 定义为 rsa/unknown/configuration; PKCS#1 v1.5 是填充配置对象，构造它不区分签名与加密; usage: PKCS#1 v1.5 同时用于签名和加密，单独构造无法区分": 2,
+            "规则 crypto.api.python.cryptography.ec_keygen 将精确符号 cryptography.hazmat.primitives.asymmetric.ec.generate_private_key 定义为 ec/unknown/unknown": 3,
+            "规则 crypto.api.python.pycryptodome.aes 将精确符号 Crypto.Cipher.AES.new 定义为 aes/unknown/configuration; usage: AES.new 同时服务于加密与解密，第二个参数是工作模式而非方向; AES.new 构造是密码参数配置；encrypt/decrypt 才决定方向": 1,
+            "规则 crypto.api.python.pycryptodome.rsa_keygen 将精确符号 Crypto.PublicKey.RSA.generate 定义为 rsa/unknown/unknown": 1
+          },
+          "missed_sites": [
+            {
+              "site_id": "dpy-std-hmac-digestmod",
+              "path": "samples/development/python/d_py_stdlib.py",
+              "line": 27,
+              "kind": "boundary",
+              "rationale": "SHA-256 constructor passed as HMAC digestmod; digest descriptor"
+            },
+            {
+              "site_id": "dpy-rsa-foreign-sign",
+              "path": "samples/development/python/d_py_rsa.py",
+              "line": 52,
+              "kind": "boundary",
+              "rationale": "sign call on a parameter key; receiver type not statically provable"
+            },
+            {
+              "site_id": "dpy-ec-aesgcm-enc",
+              "path": "samples/development/python/d_py_ec_aead.py",
+              "line": 26,
+              "kind": "boundary",
+              "rationale": "AEAD encrypt method; direction visible from method name"
+            },
+            {
+              "site_id": "dpy-ec-aesgcm-dec",
+              "path": "samples/development/python/d_py_ec_aead.py",
+              "line": 31,
+              "kind": "boundary",
+              "rationale": "AEAD decrypt method"
+            },
+            {
+              "site_id": "dpy-ec-chacha-enc",
+              "path": "samples/development/python/d_py_ec_aead.py",
+              "line": 36,
+              "kind": "boundary",
+              "rationale": "AEAD encrypt method"
+            },
+            {
+              "site_id": "dpy-pcd-aesenc",
+              "path": "samples/development/python/d_py_pycryptodome.py",
+              "line": 11,
+              "kind": "boundary",
+              "rationale": "encrypt method on an AES-CBC cipher"
+            },
+            {
+              "site_id": "dpy-pcd-chacha-enc",
+              "path": "samples/development/python/d_py_pycryptodome.py",
+              "line": 32,
+              "kind": "boundary",
+              "rationale": "AEAD encrypt method"
+            },
+            {
+              "site_id": "dpy-bnd-dynamic",
+              "path": "samples/development/python/d_py_boundary.py",
+              "line": 18,
+              "kind": "boundary",
+              "rationale": "hashlib factory chosen at runtime; all hashlib constructors are digests"
+            }
+          ],
+          "semantic_errors": [],
+          "library_errors": [],
+          "false_positives": []
+        },
+        "c": {
+          "files": {
+            "supported": 6,
+            "parsed_strict": 6,
+            "parsed_relaxed": 0,
+            "parse_failed": 0,
+            "read_failed": 0,
+            "parse_coverage": {
+              "numerator": 6,
+              "denominator": 6,
+              "value": 1.0
+            },
+            "strict_parse_coverage": {
+              "numerator": 6,
+              "denominator": 6,
+              "value": 1.0
+            }
+          },
+          "sites": {
+            "crypto": 51,
+            "non_crypto": 3,
+            "out_of_scope": 14,
+            "confirmed_tp": 44,
+            "candidate_tp": 5,
+            "missed": 2,
+            "by_kind": {
+              "negative": {},
+              "boundary": {
+                "confirmed": 2,
+                "missed": 2
+              },
+              "positive": {
+                "confirmed": 42,
+                "candidate": 5
+              }
+            }
+          },
+          "predictions": {
+            "total": 49,
+            "confirmed": 44,
+            "candidate": 5,
+            "confirmed_false_positives": 0,
+            "candidate_false_positives": 0
+          },
+          "confirmed_recall": {
+            "numerator": 44,
+            "denominator": 51,
+            "value": 0.8627
+          },
+          "candidate_inclusive_recall": {
+            "numerator": 49,
+            "denominator": 51,
+            "value": 0.9608
+          },
+          "confirmed_precision": {
+            "numerator": 44,
+            "denominator": 44,
+            "value": 1.0
+          },
+          "candidate_rate": {
+            "numerator": 5,
+            "denominator": 49,
+            "value": 0.102
+          },
+          "semantic_accuracy": {
+            "numerator": 47,
+            "denominator": 47,
+            "value": 1.0
+          },
+          "library_attribution_accuracy": {
+            "numerator": 49,
+            "denominator": 49,
+            "value": 1.0
+          },
+          "confirmed_unknown_rate": {
+            "numerator": 1,
+            "denominator": 44,
+            "value": 0.0227
+          },
+          "usage_confusion": [
+            {
+              "truth": "aead",
+              "predicted": "aead",
+              "count": 2
+            },
+            {
+              "truth": "certificate",
+              "predicted": "certificate",
+              "count": 1
+            },
+            {
+              "truth": "digital_signature",
+              "predicted": "digital_signature",
+              "count": 6
+            },
+            {
+              "truth": "kdf",
+              "predicted": "kdf",
+              "count": 2
+            },
+            {
+              "truth": "mac",
+              "predicted": "mac",
+              "count": 7
+            },
+            {
+              "truth": "message_digest",
+              "predicted": "message_digest",
+              "count": 15
+            },
+            {
+              "truth": "public_key_decryption",
+              "predicted": "public_key_decryption",
+              "count": 2
+            },
+            {
+              "truth": "public_key_encryption",
+              "predicted": "public_key_encryption",
+              "count": 2
+            },
+            {
+              "truth": "random",
+              "predicted": "random",
+              "count": 1
+            },
+            {
+              "truth": "signature_verification",
+              "predicted": "signature_verification",
+              "count": 5
+            },
+            {
+              "truth": "symmetric_decryption",
+              "predicted": "symmetric_decryption",
+              "count": 2
+            },
+            {
+              "truth": "symmetric_encryption",
+              "predicted": "symmetric_encryption",
+              "count": 2
+            }
+          ],
+          "unknown_reasons": {
+            "规则 crypto.api.c.openssl.rsa_keygen 将精确符号 RSA_generate_key_ex 定义为 rsa/unknown/unknown; attribution:openssl:public_header": 1
+          },
+          "missed_sites": [
+            {
+              "site_id": "dc-pp-macrouse",
+              "path": "samples/development/c/d_c_preprocessor.c",
+              "line": 28,
+              "kind": "boundary",
+              "rationale": "crypto call hidden behind a macro alias; expansion is provable from the #define"
+            },
+            {
+              "site_id": "dc-pp-indirect",
+              "path": "samples/development/c/d_c_preprocessor.c",
+              "line": 39,
+              "kind": "boundary",
+              "rationale": "indirect call through a pointer assigned from EVP_Digest"
+            }
+          ],
+          "semantic_errors": [],
+          "library_errors": [],
+          "false_positives": []
+        },
+        "cpp": {
+          "files": {
+            "supported": 3,
+            "parsed_strict": 2,
+            "parsed_relaxed": 0,
+            "parse_failed": 1,
+            "read_failed": 0,
+            "parse_coverage": {
+              "numerator": 2,
+              "denominator": 3,
+              "value": 0.6667
+            },
+            "strict_parse_coverage": {
+              "numerator": 2,
+              "denominator": 3,
+              "value": 0.6667
+            }
+          },
+          "sites": {
+            "crypto": 7,
+            "non_crypto": 2,
+            "out_of_scope": 3,
+            "confirmed_tp": 6,
+            "candidate_tp": 1,
+            "missed": 0,
+            "by_kind": {
+              "negative": {},
+              "boundary": {
+                "candidate": 1
+              },
+              "positive": {
+                "confirmed": 6
+              }
+            }
+          },
+          "predictions": {
+            "total": 7,
+            "confirmed": 6,
+            "candidate": 1,
+            "confirmed_false_positives": 0,
+            "candidate_false_positives": 0
+          },
+          "confirmed_recall": {
+            "numerator": 6,
+            "denominator": 7,
+            "value": 0.8571
+          },
+          "candidate_inclusive_recall": {
+            "numerator": 7,
+            "denominator": 7,
+            "value": 1.0
+          },
+          "confirmed_precision": {
+            "numerator": 6,
+            "denominator": 6,
+            "value": 1.0
+          },
+          "candidate_rate": {
+            "numerator": 1,
+            "denominator": 7,
+            "value": 0.1429
+          },
+          "semantic_accuracy": {
+            "numerator": 7,
+            "denominator": 7,
+            "value": 1.0
+          },
+          "library_attribution_accuracy": {
+            "numerator": 7,
+            "denominator": 7,
+            "value": 1.0
+          },
+          "confirmed_unknown_rate": {
+            "numerator": 0,
+            "denominator": 6,
+            "value": 0.0
+          },
+          "usage_confusion": [
+            {
+              "truth": "aead",
+              "predicted": "aead",
+              "count": 1
+            },
+            {
+              "truth": "mac",
+              "predicted": "mac",
+              "count": 1
+            },
+            {
+              "truth": "message_digest",
+              "predicted": "message_digest",
+              "count": 5
+            }
+          ],
+          "unknown_reasons": {},
+          "missed_sites": [],
+          "semantic_errors": [],
+          "library_errors": [],
+          "false_positives": []
+        },
+        "all": {
+          "files": {
+            "supported": 14,
+            "parsed_strict": 13,
+            "parsed_relaxed": 0,
+            "parse_failed": 1,
+            "read_failed": 0,
+            "parse_coverage": {
+              "numerator": 13,
+              "denominator": 14,
+              "value": 0.9286
+            },
+            "strict_parse_coverage": {
+              "numerator": 13,
+              "denominator": 14,
+              "value": 0.9286
+            }
+          },
+          "sites": {
+            "crypto": 118,
+            "non_crypto": 9,
+            "out_of_scope": 26,
+            "confirmed_tp": 102,
+            "candidate_tp": 6,
+            "missed": 10,
+            "by_kind": {
+              "negative": {},
+              "boundary": {
+                "missed": 10,
+                "confirmed": 13,
+                "candidate": 1
+              },
+              "positive": {
+                "confirmed": 89,
+                "candidate": 5
+              }
+            }
+          },
+          "predictions": {
+            "total": 108,
+            "confirmed": 102,
+            "candidate": 6,
+            "confirmed_false_positives": 0,
+            "candidate_false_positives": 0
+          },
+          "confirmed_recall": {
+            "numerator": 102,
+            "denominator": 118,
+            "value": 0.8644
+          },
+          "candidate_inclusive_recall": {
+            "numerator": 108,
+            "denominator": 118,
+            "value": 0.9153
+          },
+          "confirmed_precision": {
+            "numerator": 102,
+            "denominator": 102,
+            "value": 1.0
+          },
+          "candidate_rate": {
+            "numerator": 6,
+            "denominator": 108,
+            "value": 0.0556
+          },
+          "semantic_accuracy": {
+            "numerator": 91,
+            "denominator": 91,
+            "value": 1.0
+          },
+          "library_attribution_accuracy": {
+            "numerator": 108,
+            "denominator": 108,
+            "value": 1.0
+          },
+          "confirmed_unknown_rate": {
+            "numerator": 14,
+            "denominator": 102,
+            "value": 0.1373
+          },
+          "usage_confusion": [
+            {
+              "truth": "aead",
+              "predicted": "aead",
+              "count": 7
+            },
+            {
+              "truth": "certificate",
+              "predicted": "certificate",
+              "count": 1
+            },
+            {
+              "truth": "digital_signature",
+              "predicted": "digital_signature",
+              "count": 10
+            },
+            {
+              "truth": "kdf",
+              "predicted": "kdf",
+              "count": 4
+            },
+            {
+              "truth": "key_exchange",
+              "predicted": "key_exchange",
+              "count": 2
+            },
+            {
+              "truth": "mac",
+              "predicted": "mac",
+              "count": 9
+            },
+            {
+              "truth": "message_digest",
+              "predicted": "message_digest",
+              "count": 36
+            },
+            {
+              "truth": "protocol",
+              "predicted": "protocol",
+              "count": 1
+            },
+            {
+              "truth": "public_key_decryption",
+              "predicted": "public_key_decryption",
+              "count": 3
+            },
+            {
+              "truth": "public_key_encryption",
+              "predicted": "public_key_encryption",
+              "count": 4
+            },
+            {
+              "truth": "random",
+              "predicted": "random",
+              "count": 3
+            },
+            {
+              "truth": "signature_verification",
+              "predicted": "signature_verification",
+              "count": 7
+            },
+            {
+              "truth": "symmetric_decryption",
+              "predicted": "symmetric_decryption",
+              "count": 2
+            },
+            {
+              "truth": "symmetric_encryption",
+              "predicted": "symmetric_encryption",
+              "count": 2
+            }
+          ],
+          "unknown_reasons": {
+            "规则 crypto.api.python.cryptography.rsa_keygen 将精确符号 cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key 定义为 rsa/unknown/unknown": 6,
+            "规则 crypto.api.python.cryptography.padding_pkcs1v15 将精确符号 cryptography.hazmat.primitives.asymmetric.padding.PKCS1v15 定义为 rsa/unknown/configuration; PKCS#1 v1.5 是填充配置对象，构造它不区分签名与加密; usage: PKCS#1 v1.5 同时用于签名和加密，单独构造无法区分": 2,
+            "规则 crypto.api.python.cryptography.ec_keygen 将精确符号 cryptography.hazmat.primitives.asymmetric.ec.generate_private_key 定义为 ec/unknown/unknown": 3,
+            "规则 crypto.api.python.pycryptodome.aes 将精确符号 Crypto.Cipher.AES.new 定义为 aes/unknown/configuration; usage: AES.new 同时服务于加密与解密，第二个参数是工作模式而非方向; AES.new 构造是密码参数配置；encrypt/decrypt 才决定方向": 1,
+            "规则 crypto.api.python.pycryptodome.rsa_keygen 将精确符号 Crypto.PublicKey.RSA.generate 定义为 rsa/unknown/unknown": 1,
+            "规则 crypto.api.c.openssl.rsa_keygen 将精确符号 RSA_generate_key_ex 定义为 rsa/unknown/unknown; attribution:openssl:public_header": 1
+          },
+          "missed_sites": [
+            {
+              "site_id": "dpy-std-hmac-digestmod",
+              "path": "samples/development/python/d_py_stdlib.py",
+              "line": 27,
+              "kind": "boundary",
+              "rationale": "SHA-256 constructor passed as HMAC digestmod; digest descriptor"
+            },
+            {
+              "site_id": "dpy-rsa-foreign-sign",
+              "path": "samples/development/python/d_py_rsa.py",
+              "line": 52,
+              "kind": "boundary",
+              "rationale": "sign call on a parameter key; receiver type not statically provable"
+            },
+            {
+              "site_id": "dpy-ec-aesgcm-enc",
+              "path": "samples/development/python/d_py_ec_aead.py",
+              "line": 26,
+              "kind": "boundary",
+              "rationale": "AEAD encrypt method; direction visible from method name"
+            },
+            {
+              "site_id": "dpy-ec-aesgcm-dec",
+              "path": "samples/development/python/d_py_ec_aead.py",
+              "line": 31,
+              "kind": "boundary",
+              "rationale": "AEAD decrypt method"
+            },
+            {
+              "site_id": "dpy-ec-chacha-enc",
+              "path": "samples/development/python/d_py_ec_aead.py",
+              "line": 36,
+              "kind": "boundary",
+              "rationale": "AEAD encrypt method"
+            },
+            {
+              "site_id": "dpy-pcd-aesenc",
+              "path": "samples/development/python/d_py_pycryptodome.py",
+              "line": 11,
+              "kind": "boundary",
+              "rationale": "encrypt method on an AES-CBC cipher"
+            },
+            {
+              "site_id": "dpy-pcd-chacha-enc",
+              "path": "samples/development/python/d_py_pycryptodome.py",
+              "line": 32,
+              "kind": "boundary",
+              "rationale": "AEAD encrypt method"
+            },
+            {
+              "site_id": "dpy-bnd-dynamic",
+              "path": "samples/development/python/d_py_boundary.py",
+              "line": 18,
+              "kind": "boundary",
+              "rationale": "hashlib factory chosen at runtime; all hashlib constructors are digests"
+            },
+            {
+              "site_id": "dc-pp-macrouse",
+              "path": "samples/development/c/d_c_preprocessor.c",
+              "line": 28,
+              "kind": "boundary",
+              "rationale": "crypto call hidden behind a macro alias; expansion is provable from the #define"
+            },
+            {
+              "site_id": "dc-pp-indirect",
+              "path": "samples/development/c/d_c_preprocessor.c",
+              "line": 39,
+              "kind": "boundary",
+              "rationale": "indirect call through a pointer assigned from EVP_Digest"
+            }
+          ],
+          "semantic_errors": [],
+          "library_errors": [],
+          "false_positives": []
+        }
+      }
+    },
+    "heldout": {
+      "benchmark_schema": "cryptaloom.detection-benchmark/v1",
+      "engine_version": "1.1.0",
+      "split": "heldout",
+      "review": "single_review",
+      "results": {
+        "python": {
+          "files": {
+            "supported": 3,
+            "parsed_strict": 3,
+            "parsed_relaxed": 0,
+            "parse_failed": 0,
+            "read_failed": 0,
+            "parse_coverage": {
+              "numerator": 3,
+              "denominator": 3,
+              "value": 1.0
+            },
+            "strict_parse_coverage": {
+              "numerator": 3,
+              "denominator": 3,
+              "value": 1.0
+            }
+          },
+          "sites": {
+            "crypto": 30,
+            "non_crypto": 2,
+            "out_of_scope": 0,
+            "confirmed_tp": 18,
+            "candidate_tp": 0,
+            "missed": 12,
+            "by_kind": {
+              "negative": {},
+              "boundary": {
+                "missed": 12,
+                "confirmed": 1
+              },
+              "positive": {
+                "confirmed": 17
+              }
+            }
+          },
+          "predictions": {
+            "total": 18,
+            "confirmed": 18,
+            "candidate": 0,
+            "confirmed_false_positives": 0,
+            "candidate_false_positives": 0
+          },
+          "confirmed_recall": {
+            "numerator": 18,
+            "denominator": 30,
+            "value": 0.6
+          },
+          "candidate_inclusive_recall": {
+            "numerator": 18,
+            "denominator": 30,
+            "value": 0.6
+          },
+          "confirmed_precision": {
+            "numerator": 18,
+            "denominator": 18,
+            "value": 1.0
+          },
+          "candidate_rate": {
+            "numerator": 0,
+            "denominator": 18,
+            "value": 0.0
+          },
+          "semantic_accuracy": {
+            "numerator": 16,
+            "denominator": 16,
+            "value": 1.0
+          },
+          "library_attribution_accuracy": {
+            "numerator": 18,
+            "denominator": 18,
+            "value": 1.0
+          },
+          "confirmed_unknown_rate": {
+            "numerator": 2,
+            "denominator": 18,
+            "value": 0.1111
+          },
+          "usage_confusion": [
+            {
+              "truth": "kdf",
+              "predicted": "kdf",
+              "count": 2
+            },
+            {
+              "truth": "key_exchange",
+              "predicted": "key_exchange",
+              "count": 2
+            },
+            {
+              "truth": "mac",
+              "predicted": "mac",
+              "count": 3
+            },
+            {
+              "truth": "message_digest",
+              "predicted": "message_digest",
+              "count": 6
+            },
+            {
+              "truth": "protocol",
+              "predicted": "protocol",
+              "count": 1
+            },
+            {
+              "truth": "random",
+              "predicted": "random",
+              "count": 2
+            }
+          ],
+          "unknown_reasons": {
+            "规则 crypto.api.python.cryptography.cipher 将精确符号 cryptography.hazmat.primitives.ciphers.Cipher 定义为 unknown/unknown/configuration; 从 Cipher 参数解析出 {'algorithm': 'aes'}; usage: 单独的 Cipher 构造不区分 encryptor 与 decryptor; Cipher 构造是密码参数配置；encryptor()/decryptor() 才决定方向": 2
+          },
+          "missed_sites": [
+            {
+              "site_id": "hpy-cry-x25519-exchange",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 15,
+              "kind": "boundary",
+              "rationale": "X25519 exchange; receiver binding must recognise the x25519 factory"
+            },
+            {
+              "site_id": "hpy-cry-hkdf-derive",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 24,
+              "kind": "boundary",
+              "rationale": "derive method on the HKDF instance"
+            },
+            {
+              "site_id": "hpy-cry-aes-desc-enc",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 28,
+              "kind": "boundary",
+              "rationale": "AES algorithm descriptor"
+            },
+            {
+              "site_id": "hpy-cry-cbc-desc-enc",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 28,
+              "kind": "boundary",
+              "rationale": "CBC mode descriptor"
+            },
+            {
+              "site_id": "hpy-cry-encryptor",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 29,
+              "kind": "boundary",
+              "rationale": "encryptor() fixes the direction to encryption"
+            },
+            {
+              "site_id": "hpy-cry-enc-update",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 30,
+              "kind": "boundary",
+              "rationale": "streaming encryption update"
+            },
+            {
+              "site_id": "hpy-cry-enc-final",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 30,
+              "kind": "boundary",
+              "rationale": "streaming encryption final"
+            },
+            {
+              "site_id": "hpy-cry-aes-desc-dec",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 34,
+              "kind": "boundary",
+              "rationale": "AES algorithm descriptor"
+            },
+            {
+              "site_id": "hpy-cry-cbc-desc-dec",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 34,
+              "kind": "boundary",
+              "rationale": "CBC mode descriptor"
+            },
+            {
+              "site_id": "hpy-cry-decryptor",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 35,
+              "kind": "boundary",
+              "rationale": "decryptor() fixes the direction to decryption"
+            },
+            {
+              "site_id": "hpy-cry-dec-update",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 36,
+              "kind": "boundary",
+              "rationale": "streaming decryption update"
+            },
+            {
+              "site_id": "hpy-cry-dec-final",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 36,
+              "kind": "boundary",
+              "rationale": "streaming decryption final"
+            }
+          ],
+          "semantic_errors": [],
+          "library_errors": [],
+          "false_positives": []
+        },
+        "c": {
+          "files": {
+            "supported": 3,
+            "parsed_strict": 3,
+            "parsed_relaxed": 0,
+            "parse_failed": 0,
+            "read_failed": 0,
+            "parse_coverage": {
+              "numerator": 3,
+              "denominator": 3,
+              "value": 1.0
+            },
+            "strict_parse_coverage": {
+              "numerator": 3,
+              "denominator": 3,
+              "value": 1.0
+            }
+          },
+          "sites": {
+            "crypto": 25,
+            "non_crypto": 0,
+            "out_of_scope": 5,
+            "confirmed_tp": 20,
+            "candidate_tp": 5,
+            "missed": 0,
+            "by_kind": {
+              "negative": {},
+              "boundary": {},
+              "positive": {
+                "confirmed": 20,
+                "candidate": 5
+              }
+            }
+          },
+          "predictions": {
+            "total": 25,
+            "confirmed": 20,
+            "candidate": 5,
+            "confirmed_false_positives": 0,
+            "candidate_false_positives": 0
+          },
+          "confirmed_recall": {
+            "numerator": 20,
+            "denominator": 25,
+            "value": 0.8
+          },
+          "candidate_inclusive_recall": {
+            "numerator": 25,
+            "denominator": 25,
+            "value": 1.0
+          },
+          "confirmed_precision": {
+            "numerator": 20,
+            "denominator": 20,
+            "value": 1.0
+          },
+          "candidate_rate": {
+            "numerator": 5,
+            "denominator": 25,
+            "value": 0.2
+          },
+          "semantic_accuracy": {
+            "numerator": 23,
+            "denominator": 23,
+            "value": 1.0
+          },
+          "library_attribution_accuracy": {
+            "numerator": 25,
+            "denominator": 25,
+            "value": 1.0
+          },
+          "confirmed_unknown_rate": {
+            "numerator": 2,
+            "denominator": 20,
+            "value": 0.1
+          },
+          "usage_confusion": [
+            {
+              "truth": "digital_signature",
+              "predicted": "digital_signature",
+              "count": 3
+            },
+            {
+              "truth": "key_exchange",
+              "predicted": "key_exchange",
+              "count": 5
+            },
+            {
+              "truth": "message_digest",
+              "predicted": "message_digest",
+              "count": 4
+            },
+            {
+              "truth": "random",
+              "predicted": "random",
+              "count": 2
+            },
+            {
+              "truth": "signature_verification",
+              "predicted": "signature_verification",
+              "count": 1
+            },
+            {
+              "truth": "symmetric_decryption",
+              "predicted": "symmetric_decryption",
+              "count": 3
+            },
+            {
+              "truth": "symmetric_encryption",
+              "predicted": "symmetric_encryption",
+              "count": 5
+            }
+          ],
+          "unknown_reasons": {
+            "规则 crypto.api.c.openssl.pkey_keygen 将精确符号 EVP_PKEY_keygen_init 定义为 unknown/unknown/unknown; attribution:openssl:public_header": 1,
+            "规则 crypto.api.c.openssl.pkey_keygen 将精确符号 EVP_PKEY_keygen 定义为 unknown/unknown/unknown; attribution:openssl:public_header": 1
+          },
+          "missed_sites": [],
+          "semantic_errors": [],
+          "library_errors": [],
+          "false_positives": []
+        },
+        "cpp": {
+          "files": {
+            "supported": 2,
+            "parsed_strict": 2,
+            "parsed_relaxed": 0,
+            "parse_failed": 0,
+            "read_failed": 0,
+            "parse_coverage": {
+              "numerator": 2,
+              "denominator": 2,
+              "value": 1.0
+            },
+            "strict_parse_coverage": {
+              "numerator": 2,
+              "denominator": 2,
+              "value": 1.0
+            }
+          },
+          "sites": {
+            "crypto": 5,
+            "non_crypto": 3,
+            "out_of_scope": 0,
+            "confirmed_tp": 4,
+            "candidate_tp": 0,
+            "missed": 1,
+            "by_kind": {
+              "negative": {},
+              "boundary": {
+                "missed": 1
+              },
+              "positive": {
+                "confirmed": 4
+              }
+            }
+          },
+          "predictions": {
+            "total": 4,
+            "confirmed": 4,
+            "candidate": 0,
+            "confirmed_false_positives": 0,
+            "candidate_false_positives": 0
+          },
+          "confirmed_recall": {
+            "numerator": 4,
+            "denominator": 5,
+            "value": 0.8
+          },
+          "candidate_inclusive_recall": {
+            "numerator": 4,
+            "denominator": 5,
+            "value": 0.8
+          },
+          "confirmed_precision": {
+            "numerator": 4,
+            "denominator": 4,
+            "value": 1.0
+          },
+          "candidate_rate": {
+            "numerator": 0,
+            "denominator": 4,
+            "value": 0.0
+          },
+          "semantic_accuracy": {
+            "numerator": 3,
+            "denominator": 3,
+            "value": 1.0
+          },
+          "library_attribution_accuracy": {
+            "numerator": 4,
+            "denominator": 4,
+            "value": 1.0
+          },
+          "confirmed_unknown_rate": {
+            "numerator": 0,
+            "denominator": 4,
+            "value": 0.0
+          },
+          "usage_confusion": [
+            {
+              "truth": "kdf",
+              "predicted": "kdf",
+              "count": 1
+            },
+            {
+              "truth": "public_key_encryption",
+              "predicted": "public_key_encryption",
+              "count": 1
+            },
+            {
+              "truth": "random",
+              "predicted": "random",
+              "count": 1
+            }
+          ],
+          "unknown_reasons": {},
+          "missed_sites": [
+            {
+              "site_id": "hcpp-mac-use",
+              "path": "samples/heldout/cpp/h_cpp_macro.cpp",
+              "line": 20,
+              "kind": "boundary",
+              "rationale": "crypto call behind a macro alias"
+            }
+          ],
+          "semantic_errors": [],
+          "library_errors": [],
+          "false_positives": []
+        },
+        "all": {
+          "files": {
+            "supported": 8,
+            "parsed_strict": 8,
+            "parsed_relaxed": 0,
+            "parse_failed": 0,
+            "read_failed": 0,
+            "parse_coverage": {
+              "numerator": 8,
+              "denominator": 8,
+              "value": 1.0
+            },
+            "strict_parse_coverage": {
+              "numerator": 8,
+              "denominator": 8,
+              "value": 1.0
+            }
+          },
+          "sites": {
+            "crypto": 60,
+            "non_crypto": 5,
+            "out_of_scope": 5,
+            "confirmed_tp": 42,
+            "candidate_tp": 5,
+            "missed": 13,
+            "by_kind": {
+              "negative": {},
+              "boundary": {
+                "missed": 13,
+                "confirmed": 1
+              },
+              "positive": {
+                "confirmed": 41,
+                "candidate": 5
+              }
+            }
+          },
+          "predictions": {
+            "total": 47,
+            "confirmed": 42,
+            "candidate": 5,
+            "confirmed_false_positives": 0,
+            "candidate_false_positives": 0
+          },
+          "confirmed_recall": {
+            "numerator": 42,
+            "denominator": 60,
+            "value": 0.7
+          },
+          "candidate_inclusive_recall": {
+            "numerator": 47,
+            "denominator": 60,
+            "value": 0.7833
+          },
+          "confirmed_precision": {
+            "numerator": 42,
+            "denominator": 42,
+            "value": 1.0
+          },
+          "candidate_rate": {
+            "numerator": 5,
+            "denominator": 47,
+            "value": 0.1064
+          },
+          "semantic_accuracy": {
+            "numerator": 42,
+            "denominator": 42,
+            "value": 1.0
+          },
+          "library_attribution_accuracy": {
+            "numerator": 47,
+            "denominator": 47,
+            "value": 1.0
+          },
+          "confirmed_unknown_rate": {
+            "numerator": 4,
+            "denominator": 42,
+            "value": 0.0952
+          },
+          "usage_confusion": [
+            {
+              "truth": "digital_signature",
+              "predicted": "digital_signature",
+              "count": 3
+            },
+            {
+              "truth": "kdf",
+              "predicted": "kdf",
+              "count": 3
+            },
+            {
+              "truth": "key_exchange",
+              "predicted": "key_exchange",
+              "count": 7
+            },
+            {
+              "truth": "mac",
+              "predicted": "mac",
+              "count": 3
+            },
+            {
+              "truth": "message_digest",
+              "predicted": "message_digest",
+              "count": 10
+            },
+            {
+              "truth": "protocol",
+              "predicted": "protocol",
+              "count": 1
+            },
+            {
+              "truth": "public_key_encryption",
+              "predicted": "public_key_encryption",
+              "count": 1
+            },
+            {
+              "truth": "random",
+              "predicted": "random",
+              "count": 5
+            },
+            {
+              "truth": "signature_verification",
+              "predicted": "signature_verification",
+              "count": 1
+            },
+            {
+              "truth": "symmetric_decryption",
+              "predicted": "symmetric_decryption",
+              "count": 3
+            },
+            {
+              "truth": "symmetric_encryption",
+              "predicted": "symmetric_encryption",
+              "count": 5
+            }
+          ],
+          "unknown_reasons": {
+            "规则 crypto.api.python.cryptography.cipher 将精确符号 cryptography.hazmat.primitives.ciphers.Cipher 定义为 unknown/unknown/configuration; 从 Cipher 参数解析出 {'algorithm': 'aes'}; usage: 单独的 Cipher 构造不区分 encryptor 与 decryptor; Cipher 构造是密码参数配置；encryptor()/decryptor() 才决定方向": 2,
+            "规则 crypto.api.c.openssl.pkey_keygen 将精确符号 EVP_PKEY_keygen_init 定义为 unknown/unknown/unknown; attribution:openssl:public_header": 1,
+            "规则 crypto.api.c.openssl.pkey_keygen 将精确符号 EVP_PKEY_keygen 定义为 unknown/unknown/unknown; attribution:openssl:public_header": 1
+          },
+          "missed_sites": [
+            {
+              "site_id": "hpy-cry-x25519-exchange",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 15,
+              "kind": "boundary",
+              "rationale": "X25519 exchange; receiver binding must recognise the x25519 factory"
+            },
+            {
+              "site_id": "hpy-cry-hkdf-derive",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 24,
+              "kind": "boundary",
+              "rationale": "derive method on the HKDF instance"
+            },
+            {
+              "site_id": "hpy-cry-aes-desc-enc",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 28,
+              "kind": "boundary",
+              "rationale": "AES algorithm descriptor"
+            },
+            {
+              "site_id": "hpy-cry-cbc-desc-enc",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 28,
+              "kind": "boundary",
+              "rationale": "CBC mode descriptor"
+            },
+            {
+              "site_id": "hpy-cry-encryptor",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 29,
+              "kind": "boundary",
+              "rationale": "encryptor() fixes the direction to encryption"
+            },
+            {
+              "site_id": "hpy-cry-enc-update",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 30,
+              "kind": "boundary",
+              "rationale": "streaming encryption update"
+            },
+            {
+              "site_id": "hpy-cry-enc-final",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 30,
+              "kind": "boundary",
+              "rationale": "streaming encryption final"
+            },
+            {
+              "site_id": "hpy-cry-aes-desc-dec",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 34,
+              "kind": "boundary",
+              "rationale": "AES algorithm descriptor"
+            },
+            {
+              "site_id": "hpy-cry-cbc-desc-dec",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 34,
+              "kind": "boundary",
+              "rationale": "CBC mode descriptor"
+            },
+            {
+              "site_id": "hpy-cry-decryptor",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 35,
+              "kind": "boundary",
+              "rationale": "decryptor() fixes the direction to decryption"
+            },
+            {
+              "site_id": "hpy-cry-dec-update",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 36,
+              "kind": "boundary",
+              "rationale": "streaming decryption update"
+            },
+            {
+              "site_id": "hpy-cry-dec-final",
+              "path": "samples/heldout/python/h_py_cryptography.py",
+              "line": 36,
+              "kind": "boundary",
+              "rationale": "streaming decryption final"
+            },
+            {
+              "site_id": "hcpp-mac-use",
+              "path": "samples/heldout/cpp/h_cpp_macro.cpp",
+              "line": 20,
+              "kind": "boundary",
+              "rationale": "crypto call behind a macro alias"
+            }
+          ],
+          "semantic_errors": [],
+          "library_errors": [],
+          "false_positives": []
+        }
+      }
+    }
+  }
+}

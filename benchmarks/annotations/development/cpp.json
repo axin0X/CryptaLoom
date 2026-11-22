@@ -1,0 +1,257 @@
+{
+  "benchmark_schema": "cryptaloom.detection-benchmark/v1",
+  "split": "development",
+  "language": "cpp",
+  "review": "single_review",
+  "samples": [
+    {
+      "sample_id": "d-cpp-openssl",
+      "path": "samples/development/cpp/d_cpp_openssl.cpp",
+      "language": "cpp",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "",
+      "callsites": [
+        {
+          "site_id": "dcpp-ossl-digest",
+          "line": 17,
+          "anchor": "return EVP_Digest(msg.data(), msg.size(), out, out_len,",
+          "occurrence": 1,
+          "match_symbol": "EVP_Digest",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "EVP digest inside a C++ class method"
+        },
+        {
+          "site_id": "dcpp-ossl-digest-md",
+          "line": 18,
+          "anchor": "EVP_sha256(), nullptr) == 1;",
+          "occurrence": 1,
+          "match_symbol": "EVP_sha256",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "digest selector；EVP 选择子作为父操作参数提取，不计独立调用点"
+        },
+        {
+          "site_id": "dcpp-ossl-hmac",
+          "line": 25,
+          "anchor": "return HMAC(EVP_sha256(), key, static_cast<int>(key_len),",
+          "occurrence": 1,
+          "match_symbol": "HMAC",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "mac",
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "HMAC inside a C++ class method"
+        },
+        {
+          "site_id": "dcpp-ossl-hmac-md",
+          "line": 25,
+          "anchor": "HMAC(EVP_sha256(), key, static_cast",
+          "occurrence": 1,
+          "match_symbol": "EVP_sha256",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "digest selector；EVP 选择子作为父操作参数提取，不计独立调用点"
+        },
+        {
+          "site_id": "dcpp-ossl-method",
+          "line": 37,
+          "anchor": "hasher.digest(buffer, out, out_len)",
+          "occurrence": 1,
+          "match_symbol": "digest",
+          "expected": "non_crypto",
+          "kind": "negative",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "local class method, not a crypto API"
+        }
+      ]
+    },
+    {
+      "sample_id": "d-cpp-template",
+      "path": "samples/development/cpp/d_cpp_template.cpp",
+      "language": "cpp",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "",
+      "callsites": [
+        {
+          "site_id": "dcpp-tpl-init",
+          "line": 14,
+          "anchor": "wc_InitSha256(&sha)",
+          "occurrence": 1,
+          "match_symbol": "wc_InitSha256",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "wolfssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "wolfSSL SHA-256 init inside a template"
+        },
+        {
+          "site_id": "dcpp-tpl-upd",
+          "line": 17,
+          "anchor": "wc_Sha256Update(&sha, buffer.data(), buffer.size())",
+          "occurrence": 1,
+          "match_symbol": "wc_Sha256Update",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "wolfssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "wolfSSL SHA-256 update inside a template"
+        },
+        {
+          "site_id": "dcpp-tpl-fin",
+          "line": 20,
+          "anchor": "wc_Sha256Final(&sha, out)",
+          "occurrence": 1,
+          "match_symbol": "wc_Sha256Final",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "wolfssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "wolfSSL SHA-256 final inside a template"
+        },
+        {
+          "site_id": "dcpp-tpl-gcm",
+          "line": 27,
+          "anchor": "wc_AesGcmEncrypt(aes, out, in",
+          "occurrence": 1,
+          "match_symbol": "wc_AesGcmEncrypt",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "aead",
+            "library": "wolfssl",
+            "algorithm": "aes"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "wolfSSL AES-GCM encryption"
+        },
+        {
+          "site_id": "dcpp-tpl-shadow",
+          "line": 41,
+          "anchor": "return Sha256Update(x);",
+          "occurrence": 1,
+          "match_symbol": "Sha256Update",
+          "expected": "non_crypto",
+          "kind": "negative",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "local template named like a crypto primitive"
+        }
+      ]
+    },
+    {
+      "sample_id": "d-cpp-syntax-error",
+      "path": "samples/development/cpp/d_cpp_syntax_error.cpp",
+      "language": "cpp",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "missing closing brace is intentional",
+      "callsites": [
+        {
+          "site_id": "dcpp-err-digest",
+          "line": 13,
+          "anchor": "EVP_Digest(msg, msg_len, out, out_len, EVP_sha256(), nullptr)",
+          "occurrence": 1,
+          "match_symbol": "EVP_Digest",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "message_digest",
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "call in a file with broken syntax; must stay a degraded candidate"
+        },
+        {
+          "site_id": "dcpp-err-md",
+          "line": 13,
+          "anchor": "EVP_sha256(), nullptr) != 1",
+          "occurrence": 1,
+          "match_symbol": "EVP_sha256",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": "openssl",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "digest selector in the broken file；EVP 选择子作为父操作参数提取，不计独立调用点"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,187 @@
+rule_pack_id: crypto.api.python.pycryptodome
+rule_pack_version: 1.0.0
+description: PyCryptodome（Crypto.*）常用密码 API 识别
+min_engine_version: 0.2.0
+
+rules:
+  - rule_id: crypto.api.python.pycryptodome.aes
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - Crypto.Cipher.AES.new
+    match_kind: qualified_call
+    semantic:
+      algorithm: aes
+      usage: unknown
+      operation: cipher_construction
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - AES.new 同时服务于加密与解密；第二个参数是工作模式，v0.3 可提取模式但不推断方向。
+      - 构造器本身记为 configuration；encrypt/decrypt 方法调用才决定方向。
+      - 未提取密钥长度：key 通常来自变量，静态分析不能证明其位数。
+    references:
+      - identifier: PyCryptodome docs
+        title: Crypto.Cipher.AES
+        url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/aes.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.md5
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - Crypto.Hash.MD5.new
+    match_kind: qualified_call
+    semantic:
+      algorithm: md5
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 MD5 摘要；未判断用途，也未判断是否仅用于非安全场景。
+    references:
+      - identifier: PyCryptodome docs
+        title: Crypto.Hash.MD5
+        url: https://pycryptodome.readthedocs.io/en/latest/src/hash/md5.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.sha256
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - Crypto.Hash.SHA256.new
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha256
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 SHA-256 摘要；未判断用途。
+    references:
+      - identifier: PyCryptodome docs
+        title: Crypto.Hash.SHA256
+        url: https://pycryptodome.readthedocs.io/en/latest/src/hash/sha256.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.rsa_keygen
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - Crypto.PublicKey.RSA.generate
+    match_kind: qualified_call
+    semantic:
+      algorithm: rsa
+      usage: unknown
+      operation: key_generation
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认生成 RSA 密钥；未提取模长与用途。
+    references:
+      - identifier: PyCryptodome docs
+        title: Crypto.PublicKey.RSA
+        url: https://pycryptodome.readthedocs.io/en/latest/src/public_key/rsa.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.pbkdf2
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - Crypto.Protocol.KDF.PBKDF2
+    match_kind: qualified_call
+    semantic:
+      algorithm: pbkdf2
+      usage: kdf
+      operation: derive_key
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 PBKDF2；未提取迭代次数与 PRF 选择，无法判断强度。
+    references:
+      - identifier: RFC 8018
+        title: PKCS #5 v2.1 - PBKDF2
+        url: https://www.rfc-editor.org/rfc/rfc8018
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.chacha20poly1305
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - Crypto.Cipher.ChaCha20_Poly1305.new
+    match_kind: qualified_call
+    semantic:
+      algorithm: chacha20
+      usage: aead
+      operation: chacha20poly1305_constructor
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 构造 ChaCha20-Poly1305 只证明选择了该 AEAD 参数对象，不证明执行了加解密或验签。
+      - 不提取 nonce、AAD 或密钥长度，也不判断 nonce 重用风险。
+    references:
+      - identifier: RFC 8439
+        title: ChaCha20 and Poly1305 for IETF Protocols
+        url: https://www.rfc-editor.org/rfc/rfc8439
+      - identifier: PyCryptodome docs
+        title: Crypto.Cipher.ChaCha20_Poly1305
+        url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/chacha20_poly1305.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_modern_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_modern_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_modern_boundary.py

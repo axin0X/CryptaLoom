@@ -1,0 +1,4 @@
+# Direct runtime requirements
+cryptography>=41
+pycryptodome==3.20.0
+-r dev-requirements.txt

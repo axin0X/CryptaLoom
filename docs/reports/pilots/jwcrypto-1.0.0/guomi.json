@@ -1,0 +1,4862 @@
+{
+  "project_id": "prj_4ea9e56248a145fd8eba9088",
+  "profile": "guomi",
+  "status": "evaluated",
+  "compliance_claimed": false,
+  "rule_pack_id": "cryptaloom.guomi.policy",
+  "rule_pack_version": "1.0.0",
+  "context": {
+    "deployment_protocol": "TLCP 1.1",
+    "target_runtime": "gmssl",
+    "key_management_constraints": [],
+    "data_format_constraints": []
+  },
+  "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+  "total": 45,
+  "items": [
+    {
+      "assessment_id": "guomi_3ee8ef0e7ecb3b9ff2c546be",
+      "asset_id": "ast_0e44102ca1a51f2ced736945",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwk.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_166841361042a60765908c57",
+      "asset_id": "ast_10b75183ed6eddfab5726718",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [
+        "algorithm",
+        "usage",
+        "unsupported_algorithm_or_usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认实际协议、证书与参数集"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能推断合规或安全。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_63b29013fea12b4db8ac673e",
+      "asset_id": "ast_1451c805d9e913b833bf6b6d",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_7d82c660c777e23d088bc281",
+      "asset_id": "ast_2376a354238c61d3227cee82",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "not_guomi_target",
+      "verdict": "not_applicable",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "not_applicable 表示该 API 不选择具体密码算法（如熵源）；不属于国密算法替换对象。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:os",
+        "source:jwcrypto/jwk.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认该 API 确实不选择具体算法，并单独评审随机源。"
+      ],
+      "limitations": [
+        "not_applicable 只描述 API 语义，不证明配置或运行时行为安全。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.out_of_scope.random",
+        "rule_version": 1,
+        "rationale": "not_applicable 表示该 API 不选择具体密码算法（如熵源）；不属于国密算法替换对象。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_81202fbf7ed22d15e8d9cae5",
+      "asset_id": "ast_3903d77c6dfddcc8e692c6a5",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwk.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_fa07f2338ff6c163f9cc05d1",
+      "asset_id": "ast_3c358cf6ae037e051394aaad",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_f39297dd3ec2d8251eb377fe",
+      "asset_id": "ast_4577d77c1f129515601b6d1a",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_e7d9dc89aa89733cbdd67f1c",
+      "asset_id": "ast_4b79a7ec1869e60bcf85bee5",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [
+        "algorithm",
+        "usage",
+        "unsupported_algorithm_or_usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认实际协议、证书与参数集"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能推断合规或安全。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_1542940073f14fb779551525",
+      "asset_id": "ast_529ef095714904d152535d22",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": "signature",
+      "rationale": [
+        "RSA/DSA 签名路径可评审 SM2 或 SM9 签名候选；候选必须保留签名、验签和证书链的独立影响。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm2",
+          "name": "SM2",
+          "role": "signature",
+          "parameter_sets": [
+            "sm2p256v1"
+          ],
+          "rationale": "SM2 同一曲线族在签名、公钥加密/解密和密钥交换中使用不同流程；证书用途也需要单独记录。",
+          "preconditions": [
+            "盘点签名生成/验证方、证书链、长期验签需求和协议互操作。",
+            "确认资产用途是签名、密钥交换、公钥加密还是证书，不得仅凭算法名为 SM2 就合并结论。",
+            "确认 user_id、曲线参数、编码格式、密钥生命周期和对方互操作能力。",
+            "确认 TLCP 1.1 对 SM2 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM2 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "调用方需要从 RSA/ECDSA/ECDH API 切换到 SM2 对应签名、加密或密钥交换接口，签名与加密流程不能互换。"
+            },
+            {
+              "scope": "certificate",
+              "description": "证书公钥算法、曲线 OID、签名算法和信任链需要支持 SM2/SM3；证书用途与密钥用途需重新核对。"
+            },
+            {
+              "scope": "protocol",
+              "description": "协议层需要确认 SM2 身份认证、密钥交换和 TLCP/TLS profile，不能只在应用层替换函数名。"
+            },
+            {
+              "scope": "key_management",
+              "description": "SM2 私钥、user_id 绑定、密钥生成/轮换/撤销和 KGC（如涉及 SM9）流程需要重新设计。"
+            },
+            {
+              "scope": "data_format",
+              "description": "公钥、签名、密文和证书的 DER/编码长度会变化，历史数据和互操作报文需要兼容性验证。"
+            }
+          ],
+          "tradeoffs": [
+            "SM2 的签名、加密和密钥交换不是同一种操作；不得用一条替换规则覆盖三种用途。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32918.1-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            },
+            {
+              "identifier": "GB/T 32918.2-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            },
+            {
+              "identifier": "GB/T 32918.4-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        },
+        {
+          "algorithm_id": "sm9",
+          "name": "SM9",
+          "role": "signature",
+          "parameter_sets": [
+            "SM9-GM/T-0044-2025"
+          ],
+          "rationale": "SM9 是基于标识的密码算法，签名、加密、密钥交换和密钥封装依赖 KGC 主密钥与用户标识，不能按普通证书体系直接替换。",
+          "preconditions": [
+            "盘点签名生成/验证方、证书链、长期验签需求和协议互操作。",
+            "确认 KGC/主密钥托管、用户标识生命周期、跨域互操作和撤销机制。",
+            "确认具体用途是签名、加密、密钥交换还是 KEM，分别评审协议与数据格式。",
+            "确认 TLCP 1.1 对 SM9 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM9 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "需要引入 SM9 主密钥/用户私钥派生和标识参数，不能复用 RSA/ECDSA 的密钥对象或签名接口。"
+            },
+            {
+              "scope": "certificate",
+              "description": "SM9 通常不以传统 X.509 证书公钥承载身份；若仍使用证书，需说明标识与证书的绑定关系。"
+            },
+            {
+              "scope": "protocol",
+              "description": "协议需支持基于标识的身份认证、密钥交换或 KEM，并明确 KGC 信任边界。"
+            },
+            {
+              "scope": "key_management",
+              "description": "KGC 主密钥、用户私钥派生、标识变更、撤销和托管风险必须单独设计。"
+            },
+            {
+              "scope": "data_format",
+              "description": "用户标识、密文、签名和 KEM 封装数据的编码与长度需要重新定义。"
+            }
+          ],
+          "tradeoffs": [
+            "SM9 的标识密码特性带来密钥托管和跨域信任问题；没有 KGC 治理方案时不得自动推荐。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GM/T 0044.1-2025",
+              "title": "SM9 标识密码算法 第1部分：总则",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.2-2025",
+              "title": "SM9 标识密码算法 第2部分：数字签名算法",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.3-2025",
+              "title": "SM9 标识密码算法 第3部分：密钥交换协议",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.4-2025",
+              "title": "SM9 标识密码算法 第4部分：密钥封装机制和公钥加密算法",
+              "version": "2025",
+              "url": null
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "盘点签名生成/验证方、证书链、长期验签需求和协议互操作。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "静态资产不能证明签名路径的运行时覆盖，也不能证明迁移完成。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.signature.rsa",
+        "rule_version": 1,
+        "rationale": "RSA/DSA 签名路径可评审 SM2 或 SM9 签名候选；候选必须保留签名、验签和证书链的独立影响。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_0b7353b2f4c92179d553b672",
+      "asset_id": "ast_52e8d7a7ab7831b8346ffe27",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_26f87074df343a16bfeb6c97",
+      "asset_id": "ast_5a9b251cb7511c1fa03a8ba7",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_efe8f532f14bd54a524e388c",
+      "asset_id": "ast_5bbccfb2934fe89f39c661ea",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [
+        "usage",
+        "unsupported_algorithm_or_usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认实际协议、证书与参数集"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能推断合规或安全。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_336d2122779c16bf5b770122",
+      "asset_id": "ast_5d4178c902dd30bababb970b",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [
+        "usage",
+        "unsupported_algorithm_or_usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认实际协议、证书与参数集"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能推断合规或安全。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_1515ef459cdf82fa24255c42",
+      "asset_id": "ast_5d67adf9c2184c5af2261f3c",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_0f031a462ed87d23be1da683",
+      "asset_id": "ast_5f749042146c9d6584c4d5ac",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [
+        "algorithm",
+        "usage",
+        "unsupported_algorithm_or_usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认实际协议、证书与参数集"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能推断合规或安全。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_1133a33dc5a3837ff7a0a1a7",
+      "asset_id": "ast_60d6704d532087122e7dd6f7",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": "signature",
+      "rationale": [
+        "RSA/DSA 签名路径可评审 SM2 或 SM9 签名候选；候选必须保留签名、验签和证书链的独立影响。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm2",
+          "name": "SM2",
+          "role": "signature",
+          "parameter_sets": [
+            "sm2p256v1"
+          ],
+          "rationale": "SM2 同一曲线族在签名、公钥加密/解密和密钥交换中使用不同流程；证书用途也需要单独记录。",
+          "preconditions": [
+            "盘点签名生成/验证方、证书链、长期验签需求和协议互操作。",
+            "确认资产用途是签名、密钥交换、公钥加密还是证书，不得仅凭算法名为 SM2 就合并结论。",
+            "确认 user_id、曲线参数、编码格式、密钥生命周期和对方互操作能力。",
+            "确认 TLCP 1.1 对 SM2 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM2 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "调用方需要从 RSA/ECDSA/ECDH API 切换到 SM2 对应签名、加密或密钥交换接口，签名与加密流程不能互换。"
+            },
+            {
+              "scope": "certificate",
+              "description": "证书公钥算法、曲线 OID、签名算法和信任链需要支持 SM2/SM3；证书用途与密钥用途需重新核对。"
+            },
+            {
+              "scope": "protocol",
+              "description": "协议层需要确认 SM2 身份认证、密钥交换和 TLCP/TLS profile，不能只在应用层替换函数名。"
+            },
+            {
+              "scope": "key_management",
+              "description": "SM2 私钥、user_id 绑定、密钥生成/轮换/撤销和 KGC（如涉及 SM9）流程需要重新设计。"
+            },
+            {
+              "scope": "data_format",
+              "description": "公钥、签名、密文和证书的 DER/编码长度会变化，历史数据和互操作报文需要兼容性验证。"
+            }
+          ],
+          "tradeoffs": [
+            "SM2 的签名、加密和密钥交换不是同一种操作；不得用一条替换规则覆盖三种用途。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32918.1-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            },
+            {
+              "identifier": "GB/T 32918.2-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            },
+            {
+              "identifier": "GB/T 32918.4-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        },
+        {
+          "algorithm_id": "sm9",
+          "name": "SM9",
+          "role": "signature",
+          "parameter_sets": [
+            "SM9-GM/T-0044-2025"
+          ],
+          "rationale": "SM9 是基于标识的密码算法，签名、加密、密钥交换和密钥封装依赖 KGC 主密钥与用户标识，不能按普通证书体系直接替换。",
+          "preconditions": [
+            "盘点签名生成/验证方、证书链、长期验签需求和协议互操作。",
+            "确认 KGC/主密钥托管、用户标识生命周期、跨域互操作和撤销机制。",
+            "确认具体用途是签名、加密、密钥交换还是 KEM，分别评审协议与数据格式。",
+            "确认 TLCP 1.1 对 SM9 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM9 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "需要引入 SM9 主密钥/用户私钥派生和标识参数，不能复用 RSA/ECDSA 的密钥对象或签名接口。"
+            },
+            {
+              "scope": "certificate",
+              "description": "SM9 通常不以传统 X.509 证书公钥承载身份；若仍使用证书，需说明标识与证书的绑定关系。"
+            },
+            {
+              "scope": "protocol",
+              "description": "协议需支持基于标识的身份认证、密钥交换或 KEM，并明确 KGC 信任边界。"
+            },
+            {
+              "scope": "key_management",
+              "description": "KGC 主密钥、用户私钥派生、标识变更、撤销和托管风险必须单独设计。"
+            },
+            {
+              "scope": "data_format",
+              "description": "用户标识、密文、签名和 KEM 封装数据的编码与长度需要重新定义。"
+            }
+          ],
+          "tradeoffs": [
+            "SM9 的标识密码特性带来密钥托管和跨域信任问题；没有 KGC 治理方案时不得自动推荐。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GM/T 0044.1-2025",
+              "title": "SM9 标识密码算法 第1部分：总则",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.2-2025",
+              "title": "SM9 标识密码算法 第2部分：数字签名算法",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.3-2025",
+              "title": "SM9 标识密码算法 第3部分：密钥交换协议",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.4-2025",
+              "title": "SM9 标识密码算法 第4部分：密钥封装机制和公钥加密算法",
+              "version": "2025",
+              "url": null
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "盘点签名生成/验证方、证书链、长期验签需求和协议互操作。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "静态资产不能证明签名路径的运行时覆盖，也不能证明迁移完成。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.signature.rsa",
+        "rule_version": 1,
+        "rationale": "RSA/DSA 签名路径可评审 SM2 或 SM9 签名候选；候选必须保留签名、验签和证书链的独立影响。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_19fdd024c4233131d9282fbe",
+      "asset_id": "ast_61f0946d26b75ea43d473ed3",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_3dca3e24d2c44435aefa31f9",
+      "asset_id": "ast_627a00fd0100e758e82057ae",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwk.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_88092f7f348e21bfbf444189",
+      "asset_id": "ast_6b4db75f6c18a33b837f0891",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_2a3e93c76d8eb141e80fecba",
+      "asset_id": "ast_830881d5a3f8434db73eb85f",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [
+        "algorithm",
+        "usage",
+        "unsupported_algorithm_or_usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认实际协议、证书与参数集"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能推断合规或安全。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_71f7c2e3479cf576626f2c71",
+      "asset_id": "ast_8cbef51760386b6b2adb5575",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": "signature",
+      "rationale": [
+        "RSA/DSA 签名路径可评审 SM2 或 SM9 签名候选；候选必须保留签名、验签和证书链的独立影响。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm2",
+          "name": "SM2",
+          "role": "signature",
+          "parameter_sets": [
+            "sm2p256v1"
+          ],
+          "rationale": "SM2 同一曲线族在签名、公钥加密/解密和密钥交换中使用不同流程；证书用途也需要单独记录。",
+          "preconditions": [
+            "盘点签名生成/验证方、证书链、长期验签需求和协议互操作。",
+            "确认资产用途是签名、密钥交换、公钥加密还是证书，不得仅凭算法名为 SM2 就合并结论。",
+            "确认 user_id、曲线参数、编码格式、密钥生命周期和对方互操作能力。",
+            "确认 TLCP 1.1 对 SM2 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM2 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "调用方需要从 RSA/ECDSA/ECDH API 切换到 SM2 对应签名、加密或密钥交换接口，签名与加密流程不能互换。"
+            },
+            {
+              "scope": "certificate",
+              "description": "证书公钥算法、曲线 OID、签名算法和信任链需要支持 SM2/SM3；证书用途与密钥用途需重新核对。"
+            },
+            {
+              "scope": "protocol",
+              "description": "协议层需要确认 SM2 身份认证、密钥交换和 TLCP/TLS profile，不能只在应用层替换函数名。"
+            },
+            {
+              "scope": "key_management",
+              "description": "SM2 私钥、user_id 绑定、密钥生成/轮换/撤销和 KGC（如涉及 SM9）流程需要重新设计。"
+            },
+            {
+              "scope": "data_format",
+              "description": "公钥、签名、密文和证书的 DER/编码长度会变化，历史数据和互操作报文需要兼容性验证。"
+            }
+          ],
+          "tradeoffs": [
+            "SM2 的签名、加密和密钥交换不是同一种操作；不得用一条替换规则覆盖三种用途。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32918.1-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            },
+            {
+              "identifier": "GB/T 32918.2-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            },
+            {
+              "identifier": "GB/T 32918.4-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        },
+        {
+          "algorithm_id": "sm9",
+          "name": "SM9",
+          "role": "signature",
+          "parameter_sets": [
+            "SM9-GM/T-0044-2025"
+          ],
+          "rationale": "SM9 是基于标识的密码算法，签名、加密、密钥交换和密钥封装依赖 KGC 主密钥与用户标识，不能按普通证书体系直接替换。",
+          "preconditions": [
+            "盘点签名生成/验证方、证书链、长期验签需求和协议互操作。",
+            "确认 KGC/主密钥托管、用户标识生命周期、跨域互操作和撤销机制。",
+            "确认具体用途是签名、加密、密钥交换还是 KEM，分别评审协议与数据格式。",
+            "确认 TLCP 1.1 对 SM9 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM9 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "需要引入 SM9 主密钥/用户私钥派生和标识参数，不能复用 RSA/ECDSA 的密钥对象或签名接口。"
+            },
+            {
+              "scope": "certificate",
+              "description": "SM9 通常不以传统 X.509 证书公钥承载身份；若仍使用证书，需说明标识与证书的绑定关系。"
+            },
+            {
+              "scope": "protocol",
+              "description": "协议需支持基于标识的身份认证、密钥交换或 KEM，并明确 KGC 信任边界。"
+            },
+            {
+              "scope": "key_management",
+              "description": "KGC 主密钥、用户私钥派生、标识变更、撤销和托管风险必须单独设计。"
+            },
+            {
+              "scope": "data_format",
+              "description": "用户标识、密文、签名和 KEM 封装数据的编码与长度需要重新定义。"
+            }
+          ],
+          "tradeoffs": [
+            "SM9 的标识密码特性带来密钥托管和跨域信任问题；没有 KGC 治理方案时不得自动推荐。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GM/T 0044.1-2025",
+              "title": "SM9 标识密码算法 第1部分：总则",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.2-2025",
+              "title": "SM9 标识密码算法 第2部分：数字签名算法",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.3-2025",
+              "title": "SM9 标识密码算法 第3部分：密钥交换协议",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.4-2025",
+              "title": "SM9 标识密码算法 第4部分：密钥封装机制和公钥加密算法",
+              "version": "2025",
+              "url": null
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "盘点签名生成/验证方、证书链、长期验签需求和协议互操作。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "静态资产不能证明签名路径的运行时覆盖，也不能证明迁移完成。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.signature.rsa",
+        "rule_version": 1,
+        "rationale": "RSA/DSA 签名路径可评审 SM2 或 SM9 签名候选；候选必须保留签名、验签和证书链的独立影响。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_3da88f71e0cdde6f4f3c2970",
+      "asset_id": "ast_9681d3f2ce162b8d3c2d3277",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": "public_key_encryption",
+      "rationale": [
+        "RSA 公钥加密/密钥传输可评审 SM2 公钥加密或 SM9 标识加密/密钥交换；必须先确认其是否真的承担会话密钥建立。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm2",
+          "name": "SM2",
+          "role": "public_key_encryption",
+          "parameter_sets": [
+            "sm2p256v1"
+          ],
+          "rationale": "SM2 同一曲线族在签名、公钥加密/解密和密钥交换中使用不同流程；证书用途也需要单独记录。",
+          "preconditions": [
+            "区分业务数据加密与密钥传输，梳理双方握手、密钥派生和失败处理。",
+            "确认资产用途是签名、密钥交换、公钥加密还是证书，不得仅凭算法名为 SM2 就合并结论。",
+            "确认 user_id、曲线参数、编码格式、密钥生命周期和对方互操作能力。",
+            "确认 TLCP 1.1 对 SM2 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM2 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "调用方需要从 RSA/ECDSA/ECDH API 切换到 SM2 对应签名、加密或密钥交换接口，签名与加密流程不能互换。"
+            },
+            {
+              "scope": "certificate",
+              "description": "证书公钥算法、曲线 OID、签名算法和信任链需要支持 SM2/SM3；证书用途与密钥用途需重新核对。"
+            },
+            {
+              "scope": "protocol",
+              "description": "协议层需要确认 SM2 身份认证、密钥交换和 TLCP/TLS profile，不能只在应用层替换函数名。"
+            },
+            {
+              "scope": "key_management",
+              "description": "SM2 私钥、user_id 绑定、密钥生成/轮换/撤销和 KGC（如涉及 SM9）流程需要重新设计。"
+            },
+            {
+              "scope": "data_format",
+              "description": "公钥、签名、密文和证书的 DER/编码长度会变化，历史数据和互操作报文需要兼容性验证。"
+            }
+          ],
+          "tradeoffs": [
+            "SM2 的签名、加密和密钥交换不是同一种操作；不得用一条替换规则覆盖三种用途。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32918.1-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            },
+            {
+              "identifier": "GB/T 32918.2-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            },
+            {
+              "identifier": "GB/T 32918.4-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        },
+        {
+          "algorithm_id": "sm9",
+          "name": "SM9",
+          "role": "public_key_encryption",
+          "parameter_sets": [
+            "SM9-GM/T-0044-2025"
+          ],
+          "rationale": "SM9 是基于标识的密码算法，签名、加密、密钥交换和密钥封装依赖 KGC 主密钥与用户标识，不能按普通证书体系直接替换。",
+          "preconditions": [
+            "区分业务数据加密与密钥传输，梳理双方握手、密钥派生和失败处理。",
+            "确认 KGC/主密钥托管、用户标识生命周期、跨域互操作和撤销机制。",
+            "确认具体用途是签名、加密、密钥交换还是 KEM，分别评审协议与数据格式。",
+            "确认 TLCP 1.1 对 SM9 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM9 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "需要引入 SM9 主密钥/用户私钥派生和标识参数，不能复用 RSA/ECDSA 的密钥对象或签名接口。"
+            },
+            {
+              "scope": "certificate",
+              "description": "SM9 通常不以传统 X.509 证书公钥承载身份；若仍使用证书，需说明标识与证书的绑定关系。"
+            },
+            {
+              "scope": "protocol",
+              "description": "协议需支持基于标识的身份认证、密钥交换或 KEM，并明确 KGC 信任边界。"
+            },
+            {
+              "scope": "key_management",
+              "description": "KGC 主密钥、用户私钥派生、标识变更、撤销和托管风险必须单独设计。"
+            },
+            {
+              "scope": "data_format",
+              "description": "用户标识、密文、签名和 KEM 封装数据的编码与长度需要重新定义。"
+            }
+          ],
+          "tradeoffs": [
+            "SM9 的标识密码特性带来密钥托管和跨域信任问题；没有 KGC 治理方案时不得自动推荐。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GM/T 0044.1-2025",
+              "title": "SM9 标识密码算法 第1部分：总则",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.2-2025",
+              "title": "SM9 标识密码算法 第2部分：数字签名算法",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.3-2025",
+              "title": "SM9 标识密码算法 第3部分：密钥交换协议",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.4-2025",
+              "title": "SM9 标识密码算法 第4部分：密钥封装机制和公钥加密算法",
+              "version": "2025",
+              "url": null
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "区分业务数据加密与密钥传输，梳理双方握手、密钥派生和失败处理。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "public_key_encryption 本身不能证明用途是密钥传输；不得直接替换 API 名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.key_establishment.rsa",
+        "rule_version": 1,
+        "rationale": "RSA 公钥加密/密钥传输可评审 SM2 公钥加密或 SM9 标识加密/密钥交换；必须先确认其是否真的承担会话密钥建立。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_78bf8da3ec73704762cea49f",
+      "asset_id": "ast_9ee2e86ead837df5faa7e320",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": "signature",
+      "rationale": [
+        "椭圆曲线/EdDSA 签名与 SM2 签名用途相近，但不能把曲线名称直接映射为 SM2 参数或忽略证书体系差异。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm2",
+          "name": "SM2",
+          "role": "signature",
+          "parameter_sets": [
+            "sm2p256v1"
+          ],
+          "rationale": "SM2 同一曲线族在签名、公钥加密/解密和密钥交换中使用不同流程；证书用途也需要单独记录。",
+          "preconditions": [
+            "确认曲线、签名编码、证书信任链和验证方是否支持 SM2/SM9。",
+            "确认资产用途是签名、密钥交换、公钥加密还是证书，不得仅凭算法名为 SM2 就合并结论。",
+            "确认 user_id、曲线参数、编码格式、密钥生命周期和对方互操作能力。",
+            "确认 TLCP 1.1 对 SM2 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM2 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "调用方需要从 RSA/ECDSA/ECDH API 切换到 SM2 对应签名、加密或密钥交换接口，签名与加密流程不能互换。"
+            },
+            {
+              "scope": "certificate",
+              "description": "证书公钥算法、曲线 OID、签名算法和信任链需要支持 SM2/SM3；证书用途与密钥用途需重新核对。"
+            },
+            {
+              "scope": "protocol",
+              "description": "协议层需要确认 SM2 身份认证、密钥交换和 TLCP/TLS profile，不能只在应用层替换函数名。"
+            },
+            {
+              "scope": "key_management",
+              "description": "SM2 私钥、user_id 绑定、密钥生成/轮换/撤销和 KGC（如涉及 SM9）流程需要重新设计。"
+            },
+            {
+              "scope": "data_format",
+              "description": "公钥、签名、密文和证书的 DER/编码长度会变化，历史数据和互操作报文需要兼容性验证。"
+            }
+          ],
+          "tradeoffs": [
+            "SM2 的签名、加密和密钥交换不是同一种操作；不得用一条替换规则覆盖三种用途。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32918.1-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            },
+            {
+              "identifier": "GB/T 32918.2-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            },
+            {
+              "identifier": "GB/T 32918.4-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        },
+        {
+          "algorithm_id": "sm9",
+          "name": "SM9",
+          "role": "signature",
+          "parameter_sets": [
+            "SM9-GM/T-0044-2025"
+          ],
+          "rationale": "SM9 是基于标识的密码算法，签名、加密、密钥交换和密钥封装依赖 KGC 主密钥与用户标识，不能按普通证书体系直接替换。",
+          "preconditions": [
+            "确认曲线、签名编码、证书信任链和验证方是否支持 SM2/SM9。",
+            "确认 KGC/主密钥托管、用户标识生命周期、跨域互操作和撤销机制。",
+            "确认具体用途是签名、加密、密钥交换还是 KEM，分别评审协议与数据格式。",
+            "确认 TLCP 1.1 对 SM9 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM9 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "需要引入 SM9 主密钥/用户私钥派生和标识参数，不能复用 RSA/ECDSA 的密钥对象或签名接口。"
+            },
+            {
+              "scope": "certificate",
+              "description": "SM9 通常不以传统 X.509 证书公钥承载身份；若仍使用证书，需说明标识与证书的绑定关系。"
+            },
+            {
+              "scope": "protocol",
+              "description": "协议需支持基于标识的身份认证、密钥交换或 KEM，并明确 KGC 信任边界。"
+            },
+            {
+              "scope": "key_management",
+              "description": "KGC 主密钥、用户私钥派生、标识变更、撤销和托管风险必须单独设计。"
+            },
+            {
+              "scope": "data_format",
+              "description": "用户标识、密文、签名和 KEM 封装数据的编码与长度需要重新定义。"
+            }
+          ],
+          "tradeoffs": [
+            "SM9 的标识密码特性带来密钥托管和跨域信任问题；没有 KGC 治理方案时不得自动推荐。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GM/T 0044.1-2025",
+              "title": "SM9 标识密码算法 第1部分：总则",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.2-2025",
+              "title": "SM9 标识密码算法 第2部分：数字签名算法",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.3-2025",
+              "title": "SM9 标识密码算法 第3部分：密钥交换协议",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.4-2025",
+              "title": "SM9 标识密码算法 第4部分：密钥封装机制和公钥加密算法",
+              "version": "2025",
+              "url": null
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认曲线、签名编码、证书信任链和验证方是否支持 SM2/SM9。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "不同曲线/签名构造不能按密钥位数机械映射。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.signature.ec",
+        "rule_version": 1,
+        "rationale": "椭圆曲线/EdDSA 签名与 SM2 签名用途相近，但不能把曲线名称直接映射为 SM2 参数或忽略证书体系差异。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_1facb617f3616d7d42f35142",
+      "asset_id": "ast_aa22735f77dacfe14c327843",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": "signature",
+      "rationale": [
+        "椭圆曲线/EdDSA 签名与 SM2 签名用途相近，但不能把曲线名称直接映射为 SM2 参数或忽略证书体系差异。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm2",
+          "name": "SM2",
+          "role": "signature",
+          "parameter_sets": [
+            "sm2p256v1"
+          ],
+          "rationale": "SM2 同一曲线族在签名、公钥加密/解密和密钥交换中使用不同流程；证书用途也需要单独记录。",
+          "preconditions": [
+            "确认曲线、签名编码、证书信任链和验证方是否支持 SM2/SM9。",
+            "确认资产用途是签名、密钥交换、公钥加密还是证书，不得仅凭算法名为 SM2 就合并结论。",
+            "确认 user_id、曲线参数、编码格式、密钥生命周期和对方互操作能力。",
+            "确认 TLCP 1.1 对 SM2 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM2 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "调用方需要从 RSA/ECDSA/ECDH API 切换到 SM2 对应签名、加密或密钥交换接口，签名与加密流程不能互换。"
+            },
+            {
+              "scope": "certificate",
+              "description": "证书公钥算法、曲线 OID、签名算法和信任链需要支持 SM2/SM3；证书用途与密钥用途需重新核对。"
+            },
+            {
+              "scope": "protocol",
+              "description": "协议层需要确认 SM2 身份认证、密钥交换和 TLCP/TLS profile，不能只在应用层替换函数名。"
+            },
+            {
+              "scope": "key_management",
+              "description": "SM2 私钥、user_id 绑定、密钥生成/轮换/撤销和 KGC（如涉及 SM9）流程需要重新设计。"
+            },
+            {
+              "scope": "data_format",
+              "description": "公钥、签名、密文和证书的 DER/编码长度会变化，历史数据和互操作报文需要兼容性验证。"
+            }
+          ],
+          "tradeoffs": [
+            "SM2 的签名、加密和密钥交换不是同一种操作；不得用一条替换规则覆盖三种用途。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32918.1-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            },
+            {
+              "identifier": "GB/T 32918.2-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            },
+            {
+              "identifier": "GB/T 32918.4-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        },
+        {
+          "algorithm_id": "sm9",
+          "name": "SM9",
+          "role": "signature",
+          "parameter_sets": [
+            "SM9-GM/T-0044-2025"
+          ],
+          "rationale": "SM9 是基于标识的密码算法，签名、加密、密钥交换和密钥封装依赖 KGC 主密钥与用户标识，不能按普通证书体系直接替换。",
+          "preconditions": [
+            "确认曲线、签名编码、证书信任链和验证方是否支持 SM2/SM9。",
+            "确认 KGC/主密钥托管、用户标识生命周期、跨域互操作和撤销机制。",
+            "确认具体用途是签名、加密、密钥交换还是 KEM，分别评审协议与数据格式。",
+            "确认 TLCP 1.1 对 SM9 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM9 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "需要引入 SM9 主密钥/用户私钥派生和标识参数，不能复用 RSA/ECDSA 的密钥对象或签名接口。"
+            },
+            {
+              "scope": "certificate",
+              "description": "SM9 通常不以传统 X.509 证书公钥承载身份；若仍使用证书，需说明标识与证书的绑定关系。"
+            },
+            {
+              "scope": "protocol",
+              "description": "协议需支持基于标识的身份认证、密钥交换或 KEM，并明确 KGC 信任边界。"
+            },
+            {
+              "scope": "key_management",
+              "description": "KGC 主密钥、用户私钥派生、标识变更、撤销和托管风险必须单独设计。"
+            },
+            {
+              "scope": "data_format",
+              "description": "用户标识、密文、签名和 KEM 封装数据的编码与长度需要重新定义。"
+            }
+          ],
+          "tradeoffs": [
+            "SM9 的标识密码特性带来密钥托管和跨域信任问题；没有 KGC 治理方案时不得自动推荐。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GM/T 0044.1-2025",
+              "title": "SM9 标识密码算法 第1部分：总则",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.2-2025",
+              "title": "SM9 标识密码算法 第2部分：数字签名算法",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.3-2025",
+              "title": "SM9 标识密码算法 第3部分：密钥交换协议",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.4-2025",
+              "title": "SM9 标识密码算法 第4部分：密钥封装机制和公钥加密算法",
+              "version": "2025",
+              "url": null
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认曲线、签名编码、证书信任链和验证方是否支持 SM2/SM9。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "不同曲线/签名构造不能按密钥位数机械映射。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.signature.ec",
+        "rule_version": 1,
+        "rationale": "椭圆曲线/EdDSA 签名与 SM2 签名用途相近，但不能把曲线名称直接映射为 SM2 参数或忽略证书体系差异。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_cbebca6d7259c3b41d9353fc",
+      "asset_id": "ast_aa67754a366d498bbb0da7b5",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [
+        "usage",
+        "unsupported_algorithm_or_usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认实际协议、证书与参数集"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能推断合规或安全。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_bf1875e9545c76f5c1845619",
+      "asset_id": "ast_ab8acfbbc349d8a1572fba07",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [
+        "algorithm",
+        "usage",
+        "unsupported_algorithm_or_usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认实际协议、证书与参数集"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能推断合规或安全。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_2032b3e3ea6f4039688ab08b",
+      "asset_id": "ast_af799c0315f58d229fa1cb12",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_151fb463ed041b21ac9f4046",
+      "asset_id": "ast_b1a19e7c23ec47ce105992ba",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_88f366b537da3b06ea4899b5",
+      "asset_id": "ast_b214268aa64e872dfaa1e607",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_b865bd0d0746682b096e1c4f",
+      "asset_id": "ast_b929d63fe26287abb8a069eb",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_d872599bdc51a3cd3cc58cec",
+      "asset_id": "ast_bcf5f6403aa44f49224fd842",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_81822f6d5921a6a428cd6379",
+      "asset_id": "ast_bd2946cefea224208b1c9a72",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "not_guomi_target",
+      "verdict": "not_applicable",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "not_applicable 表示该 API 不选择具体密码算法（如熵源）；不属于国密算法替换对象。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:os",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认该 API 确实不选择具体算法，并单独评审随机源。"
+      ],
+      "limitations": [
+        "not_applicable 只描述 API 语义，不证明配置或运行时行为安全。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.out_of_scope.random",
+        "rule_version": 1,
+        "rationale": "not_applicable 表示该 API 不选择具体密码算法（如熵源）；不属于国密算法替换对象。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_88617190b41c426bbe46a9d4",
+      "asset_id": "ast_c01802469e922ac70c8357ca",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [
+        "algorithm",
+        "usage",
+        "unsupported_algorithm_or_usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认实际协议、证书与参数集"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能推断合规或安全。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_d9b0f50d460446e1fe991aa7",
+      "asset_id": "ast_cc4a2835d5958f380bfadf6c",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_abb1283447dc206893e3eaac",
+      "asset_id": "ast_cf4898a629b5679241d81d9b",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [
+        "usage",
+        "unsupported_algorithm_or_usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认实际协议、证书与参数集"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能推断合规或安全。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_ac8f7901131e085a3c54da3c",
+      "asset_id": "ast_d388ea6e2b03385035bdf139",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_7c5ea7884fd5c3ade6e4a8b1",
+      "asset_id": "ast_d866663a876f03271de8c741",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_319beac84d07bebad949da86",
+      "asset_id": "ast_df6fd70bb323271374a7df3b",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": "key_exchange",
+      "rationale": [
+        "ECDH/DH/X25519 的密钥交换可评审 SM2 密钥交换或 SM9 密钥交换，但不能把签名规则复用到密钥建立路径。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm2",
+          "name": "SM2",
+          "role": "key_exchange",
+          "parameter_sets": [
+            "sm2p256v1"
+          ],
+          "rationale": "SM2 同一曲线族在签名、公钥加密/解密和密钥交换中使用不同流程；证书用途也需要单独记录。",
+          "preconditions": [
+            "确认双方身份绑定、曲线/参数、共享秘密派生和协议降级策略。",
+            "确认资产用途是签名、密钥交换、公钥加密还是证书，不得仅凭算法名为 SM2 就合并结论。",
+            "确认 user_id、曲线参数、编码格式、密钥生命周期和对方互操作能力。",
+            "确认 TLCP 1.1 对 SM2 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM2 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "调用方需要从 RSA/ECDSA/ECDH API 切换到 SM2 对应签名、加密或密钥交换接口，签名与加密流程不能互换。"
+            },
+            {
+              "scope": "certificate",
+              "description": "证书公钥算法、曲线 OID、签名算法和信任链需要支持 SM2/SM3；证书用途与密钥用途需重新核对。"
+            },
+            {
+              "scope": "protocol",
+              "description": "协议层需要确认 SM2 身份认证、密钥交换和 TLCP/TLS profile，不能只在应用层替换函数名。"
+            },
+            {
+              "scope": "key_management",
+              "description": "SM2 私钥、user_id 绑定、密钥生成/轮换/撤销和 KGC（如涉及 SM9）流程需要重新设计。"
+            },
+            {
+              "scope": "data_format",
+              "description": "公钥、签名、密文和证书的 DER/编码长度会变化，历史数据和互操作报文需要兼容性验证。"
+            }
+          ],
+          "tradeoffs": [
+            "SM2 的签名、加密和密钥交换不是同一种操作；不得用一条替换规则覆盖三种用途。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32918.1-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            },
+            {
+              "identifier": "GB/T 32918.2-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            },
+            {
+              "identifier": "GB/T 32918.4-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        },
+        {
+          "algorithm_id": "sm9",
+          "name": "SM9",
+          "role": "key_exchange",
+          "parameter_sets": [
+            "SM9-GM/T-0044-2025"
+          ],
+          "rationale": "SM9 是基于标识的密码算法，签名、加密、密钥交换和密钥封装依赖 KGC 主密钥与用户标识，不能按普通证书体系直接替换。",
+          "preconditions": [
+            "确认双方身份绑定、曲线/参数、共享秘密派生和协议降级策略。",
+            "确认 KGC/主密钥托管、用户标识生命周期、跨域互操作和撤销机制。",
+            "确认具体用途是签名、加密、密钥交换还是 KEM，分别评审协议与数据格式。",
+            "确认 TLCP 1.1 对 SM9 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM9 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "需要引入 SM9 主密钥/用户私钥派生和标识参数，不能复用 RSA/ECDSA 的密钥对象或签名接口。"
+            },
+            {
+              "scope": "certificate",
+              "description": "SM9 通常不以传统 X.509 证书公钥承载身份；若仍使用证书，需说明标识与证书的绑定关系。"
+            },
+            {
+              "scope": "protocol",
+              "description": "协议需支持基于标识的身份认证、密钥交换或 KEM，并明确 KGC 信任边界。"
+            },
+            {
+              "scope": "key_management",
+              "description": "KGC 主密钥、用户私钥派生、标识变更、撤销和托管风险必须单独设计。"
+            },
+            {
+              "scope": "data_format",
+              "description": "用户标识、密文、签名和 KEM 封装数据的编码与长度需要重新定义。"
+            }
+          ],
+          "tradeoffs": [
+            "SM9 的标识密码特性带来密钥托管和跨域信任问题；没有 KGC 治理方案时不得自动推荐。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GM/T 0044.1-2025",
+              "title": "SM9 标识密码算法 第1部分：总则",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.2-2025",
+              "title": "SM9 标识密码算法 第2部分：数字签名算法",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.3-2025",
+              "title": "SM9 标识密码算法 第3部分：密钥交换协议",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.4-2025",
+              "title": "SM9 标识密码算法 第4部分：密钥封装机制和公钥加密算法",
+              "version": "2025",
+              "url": null
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认双方身份绑定、曲线/参数、共享秘密派生和协议降级策略。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "规则不证明混合密钥建立构造安全，也不替具体协议选择参数集。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.key_establishment.ecdh",
+        "rule_version": 1,
+        "rationale": "ECDH/DH/X25519 的密钥交换可评审 SM2 密钥交换或 SM9 密钥交换，但不能把签名规则复用到密钥建立路径。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_fcf14d25b786c1f257fbfb9c",
+      "asset_id": "ast_e0f6ac4e6692f45653328175",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": "public_key_encryption",
+      "rationale": [
+        "RSA 公钥加密/密钥传输可评审 SM2 公钥加密或 SM9 标识加密/密钥交换；必须先确认其是否真的承担会话密钥建立。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm2",
+          "name": "SM2",
+          "role": "public_key_encryption",
+          "parameter_sets": [
+            "sm2p256v1"
+          ],
+          "rationale": "SM2 同一曲线族在签名、公钥加密/解密和密钥交换中使用不同流程；证书用途也需要单独记录。",
+          "preconditions": [
+            "区分业务数据加密与密钥传输，梳理双方握手、密钥派生和失败处理。",
+            "确认资产用途是签名、密钥交换、公钥加密还是证书，不得仅凭算法名为 SM2 就合并结论。",
+            "确认 user_id、曲线参数、编码格式、密钥生命周期和对方互操作能力。",
+            "确认 TLCP 1.1 对 SM2 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM2 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "调用方需要从 RSA/ECDSA/ECDH API 切换到 SM2 对应签名、加密或密钥交换接口，签名与加密流程不能互换。"
+            },
+            {
+              "scope": "certificate",
+              "description": "证书公钥算法、曲线 OID、签名算法和信任链需要支持 SM2/SM3；证书用途与密钥用途需重新核对。"
+            },
+            {
+              "scope": "protocol",
+              "description": "协议层需要确认 SM2 身份认证、密钥交换和 TLCP/TLS profile，不能只在应用层替换函数名。"
+            },
+            {
+              "scope": "key_management",
+              "description": "SM2 私钥、user_id 绑定、密钥生成/轮换/撤销和 KGC（如涉及 SM9）流程需要重新设计。"
+            },
+            {
+              "scope": "data_format",
+              "description": "公钥、签名、密文和证书的 DER/编码长度会变化，历史数据和互操作报文需要兼容性验证。"
+            }
+          ],
+          "tradeoffs": [
+            "SM2 的签名、加密和密钥交换不是同一种操作；不得用一条替换规则覆盖三种用途。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32918.1-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            },
+            {
+              "identifier": "GB/T 32918.2-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            },
+            {
+              "identifier": "GB/T 32918.4-2016",
+              "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        },
+        {
+          "algorithm_id": "sm9",
+          "name": "SM9",
+          "role": "public_key_encryption",
+          "parameter_sets": [
+            "SM9-GM/T-0044-2025"
+          ],
+          "rationale": "SM9 是基于标识的密码算法，签名、加密、密钥交换和密钥封装依赖 KGC 主密钥与用户标识，不能按普通证书体系直接替换。",
+          "preconditions": [
+            "区分业务数据加密与密钥传输，梳理双方握手、密钥派生和失败处理。",
+            "确认 KGC/主密钥托管、用户标识生命周期、跨域互操作和撤销机制。",
+            "确认具体用途是签名、加密、密钥交换还是 KEM，分别评审协议与数据格式。",
+            "确认 TLCP 1.1 对 SM9 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM9 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "需要引入 SM9 主密钥/用户私钥派生和标识参数，不能复用 RSA/ECDSA 的密钥对象或签名接口。"
+            },
+            {
+              "scope": "certificate",
+              "description": "SM9 通常不以传统 X.509 证书公钥承载身份；若仍使用证书，需说明标识与证书的绑定关系。"
+            },
+            {
+              "scope": "protocol",
+              "description": "协议需支持基于标识的身份认证、密钥交换或 KEM，并明确 KGC 信任边界。"
+            },
+            {
+              "scope": "key_management",
+              "description": "KGC 主密钥、用户私钥派生、标识变更、撤销和托管风险必须单独设计。"
+            },
+            {
+              "scope": "data_format",
+              "description": "用户标识、密文、签名和 KEM 封装数据的编码与长度需要重新定义。"
+            }
+          ],
+          "tradeoffs": [
+            "SM9 的标识密码特性带来密钥托管和跨域信任问题；没有 KGC 治理方案时不得自动推荐。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GM/T 0044.1-2025",
+              "title": "SM9 标识密码算法 第1部分：总则",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.2-2025",
+              "title": "SM9 标识密码算法 第2部分：数字签名算法",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.3-2025",
+              "title": "SM9 标识密码算法 第3部分：密钥交换协议",
+              "version": "2025",
+              "url": null
+            },
+            {
+              "identifier": "GM/T 0044.4-2025",
+              "title": "SM9 标识密码算法 第4部分：密钥封装机制和公钥加密算法",
+              "version": "2025",
+              "url": null
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "区分业务数据加密与密钥传输，梳理双方握手、密钥派生和失败处理。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "public_key_encryption 本身不能证明用途是密钥传输；不得直接替换 API 名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.key_establishment.rsa",
+        "rule_version": 1,
+        "rationale": "RSA 公钥加密/密钥传输可评审 SM2 公钥加密或 SM9 标识加密/密钥交换；必须先确认其是否真的承担会话密钥建立。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_0b3b1623742389720ae97877",
+      "asset_id": "ast_e26b08559f35ad77fa23f860",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwk.py"
+      ],
+      "unknowns": [
+        "operation",
+        "usage",
+        "unsupported_algorithm_or_usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认实际协议、证书与参数集"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能推断合规或安全。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_ee8a5513c06b6b8a05897313",
+      "asset_id": "ast_e684d536b3fb472eb64f5f9c",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_66547599958dd08abcf8e2b2",
+      "asset_id": "ast_e9d188454ea6af4029b7371a",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_6fd4183fd012e2d5d5fc2bfc",
+      "asset_id": "ast_ecb476ea0bdd6310907b8de2",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/tests.py"
+      ],
+      "unknowns": [
+        "operation",
+        "usage",
+        "unsupported_algorithm_or_usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认实际协议、证书与参数集"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能推断合规或安全。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测国密候选。",
+        "references": [
+          {
+            "identifier": "GB/T 32918.1-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.2-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          },
+          {
+            "identifier": "GB/T 32918.4-2016",
+            "title": "信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_08f0848760e79a1a26c1f6e5",
+      "asset_id": "ast_fae7b5ce6a07f19466be389c",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "guomi_0143e52f807f944f018e8809",
+      "asset_id": "ast_feb97bdc7c6a804b0ac01769",
+      "profile": "guomi",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.guomi.policy",
+      "rule_pack_version": "1.0.0",
+      "context": {
+        "deployment_protocol": "TLCP 1.1",
+        "target_runtime": "gmssl",
+        "key_management_constraints": [],
+        "data_format_constraints": []
+      },
+      "context_digest": "sha256:d5b954ff10800ea2f3ec0297520589bfdf22f6b43710443b5229d2bd8837d055",
+      "exposure": "traditional_algorithm",
+      "verdict": "guomi_candidate",
+      "compliance_claimed": false,
+      "sm2_role": null,
+      "rationale": [
+        "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "部署协议上下文：TLCP 1.1；须确认对应 TLCP/TLS profile"
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "sm3",
+          "name": "SM3",
+          "role": "hash",
+          "parameter_sets": [
+            "SM3-256"
+          ],
+          "rationale": "SM3 是 256 位密码杂凑算法，可作为摘要或 KDF 构造中的摘要组件；不能据此自动替换所有 KDF 构造。",
+          "preconditions": [
+            "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+            "确认输出长度、截断规则、协议 OID/标识和 KDF 构造是否接受 SM3。",
+            "确认历史摘要、签名验证和跨系统互操作是否需要双算法过渡。",
+            "确认 TLCP 1.1 对 SM3 的 profile、互操作和降级策略",
+            "在目标运行时 gmssl 验证 SM3 的版本、API 和证书支持"
+          ],
+          "impacts": [
+            {
+              "scope": "interface",
+              "description": "摘要 API 和算法标识需要切换为 SM3，调用方不能继续假定 SHA-256 的输出/OID。"
+            },
+            {
+              "scope": "certificate",
+              "description": "若 SM3 用于证书签名或证书指纹，签名算法 OID、链验证和信任锚需同步改造。"
+            },
+            {
+              "scope": "protocol",
+              "description": "若摘要用于协议 PRF、握手或消息认证，协议标识、截断规则和互操作需重新确认。"
+            },
+            {
+              "scope": "data_format",
+              "description": "摘要值长度通常仍为 256 位，但算法标识、证书签名 OID 和协议参数会变化。"
+            },
+            {
+              "scope": "key_management",
+              "description": "若用于 HMAC/KDF，需要重新确认密钥派生输入、盐和域分离参数。"
+            }
+          ],
+          "tradeoffs": [
+            "SM3 不是 SHA-256 的字节级兼容替代；协议 OID 与互操作必须单独验证。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "GB/T 32905-2016",
+              "title": "信息安全技术 SM3 密码杂凑算法",
+              "version": "2016",
+              "url": "https://www.gb688.cn/"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要长度、截断规则、KDF 构造、协议 OID 和历史数据验证需求。",
+        "候选方案不是自动替换指令；须评审接口、证书、协议、密钥管理和数据格式影响"
+      ],
+      "limitations": [
+        "SM3 不是 SHA-2/SHA-3 的字节级兼容替代；KDF 构造不能只靠更换摘要名称。",
+        "本评估是静态工程证据，不构成国密合规认证、密码产品认证或协议安全证明。"
+      ],
+      "rule": {
+        "rule_id": "guomi.hash.legacy",
+        "rule_version": 1,
+        "rationale": "传统摘要/KDF 摘要组件可评审 SM3；但 SM3 不能自动替代所有 KDF 构造，构造和域分离必须单独评审。",
+        "references": [
+          {
+            "identifier": "GB/T 32905-2016",
+            "title": "信息安全技术 SM3 密码杂凑算法",
+            "version": "2016",
+            "url": "https://www.gb688.cn/"
+          }
+        ]
+      }
+    }
+  ],
+  "verdict_counts": {
+    "guomi_candidate": 31,
+    "needs_review": 12,
+    "not_applicable": 2
+  },
+  "exposure_counts": {
+    "not_guomi_target": 2,
+    "traditional_algorithm": 31,
+    "unknown": 12
+  },
+  "limitation": "Guomi 评估基于已发现资产、版本化规则包和可选上下文，是静态工程证据；不是国密合规认证、密码产品认证、协议安全证明或替换完成证明。证书解析只记录结构与名称链，不验证 SM2 签名、信任锚、吊销或主机名；TLCP 只做静态配置检查，网络探测必须由用户显式触发，本版本不发起网络连接。",
+  "context_scope": "provided",
+  "evidence": {
+    "certificates": {
+      "status": "not_requested",
+      "requested_paths": [],
+      "files": [],
+      "certificates": [],
+      "chains": [],
+      "errors": [],
+      "limitation": "未提供证书路径；未解析任何 SM2 证书或证书链。"
+    },
+    "tlcp_configs": [],
+    "tlcp_errors": [],
+    "tools": null,
+    "limitation": "Guomi 评估基于已发现资产、版本化规则包和可选上下文，是静态工程证据；不是国密合规认证、密码产品认证、协议安全证明或替换完成证明。证书解析只记录结构与名称链，不验证 SM2 签名、信任锚、吊销或主机名；TLCP 只做静态配置检查，网络探测必须由用户显式触发，本版本不发起网络连接。",
+    "tool_limitation": "GmSSL/Tongsuo/OpenSSL 探测仅执行本机 --version；外部工具不可用时，Guomi 结论降级为规则、证书和配置静态证据，不执行运行时密码运算。"
+  }
+}

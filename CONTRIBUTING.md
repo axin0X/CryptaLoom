@@ -1,0 +1,120 @@
+# Contributing to CryptaLoom
+
+感谢参与。本项目对**结论可信度**的要求高于对功能数量的要求：一个可解释的小功能，胜过十个无法追溯的检测规则。
+
+> **命名约定：** 仓库名、Python 包名、CLI、数据库与数据目录、`CRYPTALOOM_*` 环境变量统一使用 CryptaLoom；提交时请保持这些标识一致。
+
+> 当前主线完成 **v1.1.7 里程碑**（v1.1.1–v1.1.7：benchmark、C/语义质量、自动并行性能、统一覆盖报告）。发行版本为 `1.1.0`，tag/Release `v1.1.0` 已发布；Electron 桌面包仍暂停，不进入本次 Release。工具能登记项目、执行真实静态扫描、建立资产图、运行独立的 PQC/Guomi 评估、生成双目标迁移计划、在受控条件下记录验证证据，并支持 wheel/安装脚本/GitHub Action/SARIF、外部规则包和数据库备份恢复。**静态资产不等于运行时执行，PQC/Guomi 候选不等于替换指令，单次验证不等于系统安全，计划接受不等于迁移完成，Guomi 候选不等于合规认证。** 请不要提交「看起来能检测」但实际没有证据链的实现，也不要在任何输出中暗示已迁移、已通过合规认证或传统算法当前已被攻破。
+
+---
+
+## 1. 开始之前
+
+1. 阅读 [`docs/PROJECT_PLAN_V1.md`](docs/PROJECT_PLAN_V1.md)（唯一基准）；
+2. 阅读 [`docs/PRD.md`](docs/PRD.md)（当前阶段范围）与 [`docs/detection-boundaries.md`](docs/detection-boundaries.md)（可以说什麼）；
+3. 按 [`docs/development/environment.md`](docs/development/environment.md) 搭建环境；
+4. 查看 [`docs/adr/`](docs/adr/) 了解已定的技术决策，避免重复讨论。
+
+## 2. 环境与命令
+
+```powershell
+# Windows PowerShell
+.\scripts\bootstrap.ps1
+.\scripts\check.ps1
+```
+
+```bash
+# Linux / macOS
+bash scripts/bootstrap.sh
+bash scripts/check.sh
+```
+
+提交前必须全绿：ruff（lint + format）、mypy strict、pytest（覆盖率 ≥85%）、ESLint、Prettier、tsc、Vitest、Vite build。
+
+## 3. 开发规则（强制）
+
+### 3.1 范围
+
+- 一次只做一个已批准阶段/里程碑，不得在 PR 中夹带后续阶段功能；
+- 若发现必要的前置依赖，用最小接口或新 ADR 记录，而不是顺手实现；
+- 不新增第二套后端语言或替换核心框架，除非先有 ADR。
+
+### 3.2 数据与结论
+
+- 每个发现必须带：证据类型、来源与位置、`scope`、规则 ID 与版本、置信度、发现状态、限制；
+- 无法判断时输出 `unknown` / `candidate` / `needs_review`；
+- 不得用示例数据、硬编码数字或演示 fixture 冒充真实结果；
+- 不得将「发现算法」表述为「存在风险」，也不得将「测试通过」表述为「系统安全」。
+
+### 3.3 规则
+
+- 每条规则必须有正例、负例，必要时边界例；
+- `api_detection` 规则缺 `symbols` / 正例 / 负例 / 证据要求时，`RuleDefinition` 构造即失败（不要绕过）；
+- 规则来源必须可核查；不能核实时不得声明为权威标准；
+- 规则版本变更要递增 `rule_version` 并说明原因。
+
+### 3.4 跨平台
+
+- 路径用 `pathlib`，禁止硬编码分隔符或盘符；
+- 外部命令用参数数组、`shell=False`，禁止字符串拼接；
+- 文本 I/O 显式 `encoding="utf-8"`，写入用 `newline="\n"`；
+- 不得引入对 WSL / Docker / Git Bash / 管理员权限的硬依赖；
+- 新增行为必须考虑 Windows 与 Linux，且由 CI 双平台验证。
+
+### 3.5 安全与隐私
+
+- 不执行被扫描项目的代码、构建脚本或安装钩子；
+- 不在日志、测试、fixture、报告中写入真实密钥、口令、Token、生产证书或客户源码；
+- 本地服务默认只绑定 `127.0.0.1`；
+- 文件遍历必须有大小、深度、数量上限，并记录截断状态；
+- 验证命令的 argv/stdout/stderr 必须先脱敏（临时目录、secret）再截断入库；
+- Electron 保持 `sandbox=true`、`contextIsolation=true`、`nodeIntegration=false`，不得为方便而关闭；外部链接与导航必须拦截。
+
+### 3.6 规则包与插件
+
+- 内置规则改动按 [`docs/rules-update-process.md`](docs/rules-update-process.md) 的四层版本（引擎/规则包/单规则/数据库）分类；
+- 每条规则必须有正例、负例，必要时边界例；`api_detection` 缺 `symbols`/正例/负例/证据要求时构造失败；
+- 规则来源必须可核查；不能核实时不得声明为权威标准；
+- 规则版本变更递增 `rule_version` 并说明原因；规则包变更同步 `pack_version`/`min_engine_version`；
+- 外部规则包通过 `CRYPTALOOM_RULE_PACKS` 加载，必须复用现有 Pydantic/质量门/重复 ID 校验，不得另开绕过路径；
+- 新增或修改规则 pack 后运行 `pytest tests/unit/test_rule_plugins.py tests/unit/test_rule_quality.py`，并在 PR 中给出命中/未命中样例；
+- 规则包发布前按 [`docs/rules-update-process.md`](docs/rules-update-process.md) 的质量门与回滚步骤执行。
+
+### 3.7 分发与桌面
+
+- 桌面壳打包**当前暂停**（[ADR-0015](docs/adr/0015-electron-runtime-eol-disposition.md)）：不要新增 `release-desktop/` 产物，也不要在 `release.yml` 重新启用 `desktop` job，除非 ADR-0015 已选好方向；
+- 原 Electron 版本锁定 `22.3.27` 已从 CI 移除（Windows 7 基线不再作为约束）；若按 ADR-0015 升级，必须先更新兼容矩阵与 ADR，并实测目标平台的安装/升级/卸载；本地自测仍可用 `npm run dist:win|dist:linux --workspace cryptaloom-desktop`，但产物不得作为发布物；
+- 桌面壳不得内置或下载 Python 运行时；CLI 发现顺序为 `CRYPTALOOM_BIN` → 平台 venv → PATH，找不到时显示明确错误页；
+- NSIS 安装目录与 CLI 安装目录必须保持分离，避免升级互相覆盖；
+- 安装脚本与卸载脚本必须支持隔离 HOME/`LOCALAPPDATA` 的 CI 往返；`purge` 只能删除校验过的安装根，默认保留数据；
+- 新的发布产物必须进入 `release.yml` 并用 `scripts/checksums.py` 生成 `SHA256SUMS`。
+
+## 4. 提交流程
+
+1. Fork / 建分支：`feat/<stage>-<slug>`、`fix/<slug>`、`docs/<slug>`；
+2. 小步提交，提交信息用祈使句，例如 `add evidence digest normalisation`；
+3. 补充或更新测试；规则变更同时更新 fixture 与 `docs/rules-authoring.md`；
+4. 更新 `CHANGELOG.md` 的 `Unreleased` 段；
+5. 开 PR，填写模板中的检查清单，说明 Windows 实测情况与 Linux CI 依赖；
+6. 评审关注点：证据链完整性、误报边界、跨平台差异、隐私默认值。
+
+## 5. 文档要求
+
+- 命令示例必须先给 PowerShell，再给 Bash；
+- 不得只给 Linux 命令而让 Windows 用户自行转换；
+- 文档与代码不一致视为缺陷，需在同一 PR 修复；
+- 新增能力必须同时更新：README 能力表、对应 docs 页面、CHANGELOG。
+
+## 6. 报告问题
+
+- 缺陷与需求用 Issue 模板；
+- 安全问题按 [`SECURITY.md`](SECURITY.md) 私下报告，**不要**开公开 Issue；
+- 报告时请勿附带真实密钥、证书或客户源码；必要时用合成 fixture 复现。
+
+## 7. 行为准则
+
+参与本项目即表示同意遵守 [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)。
+
+## 8. 许可证
+
+贡献内容按 [Apache-2.0](LICENSE) 授权。

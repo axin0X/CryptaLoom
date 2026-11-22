@@ -1,0 +1,629 @@
+rule_pack_id: crypto.api.c.openssl
+rule_pack_version: 1.1.0
+description: OpenSSL / Tongsuo C API 识别与操作方向语义
+min_engine_version: 0.3.0
+
+# 匹配契约：symbols 是调用表达式中的函数名，精确比较（区分大小写，不做前缀
+# 或子串匹配）。Tongsuo 是 OpenSSL 分支，EVP 侧符号一致，故本包同时覆盖两者；
+# 国密专有低层接口见 crypto.api.c.gmssl。
+rules:
+  - rule_id: crypto.api.c.openssl.digest_sign
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: openssl
+    symbols:
+      - EVP_DigestSignInit
+      - EVP_DigestSign
+      - EVP_DigestSignFinal
+    match_kind: call
+    semantic:
+      algorithm: unknown
+      usage: digital_signature
+      operation: sign
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 EVP 签名接口；v0.3 可提取 digest 参数，但摘要不能证明 EVP_PKEY 的签名算法。
+      - EVP_DigestSignInit 成功只说明上下文初始化，不证明签名完成。
+    references:
+      - identifier: OpenSSL EVP
+        title: EVP_DigestSign - EVP signing functions
+        version: "3.0"
+        url: https://docs.openssl.org/3.0/man3/EVP_DigestSign/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/openssl_sign_positive.c
+      negative:
+        - tests/fixtures/detection/c/openssl_sign_negative.c
+      boundary:
+        - tests/fixtures/detection/c/openssl_sign_boundary.c
+
+  - rule_id: crypto.api.c.openssl.digest_verify
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: openssl
+    symbols:
+      - EVP_DigestVerifyInit
+      - EVP_DigestVerify
+      - EVP_DigestVerifyFinal
+    match_kind: call
+    semantic:
+      algorithm: unknown
+      usage: signature_verification
+      operation: verify
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了验签接口；未判断验证结果是否被检查，忽略返回值的验签是常见缺陷，属于后续语义分析。
+    references:
+      - identifier: OpenSSL EVP
+        title: EVP_DigestVerify - EVP signature verification
+        version: "3.0"
+        url: https://docs.openssl.org/3.0/man3/EVP_DigestVerify/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/openssl_sign_positive.c
+      negative:
+        - tests/fixtures/detection/c/openssl_sign_negative.c
+      boundary:
+        - tests/fixtures/detection/c/openssl_sign_boundary.c
+
+  - rule_id: crypto.api.c.openssl.symmetric_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: openssl
+    symbols:
+      - EVP_EncryptInit_ex
+      - EVP_EncryptInit_ex2
+      - EVP_EncryptUpdate
+      - EVP_EncryptFinal_ex
+    match_kind: call
+    semantic:
+      algorithm: unknown
+      usage: symmetric_encryption
+      operation: encrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了对称加密接口；v0.3 仅在 EVP_CIPHER 嵌套调用可证明时提取算法/模式，变量仍为 unknown。
+    references:
+      - identifier: OpenSSL EVP
+        title: EVP_EncryptInit - EVP cipher routines
+        version: "3.0"
+        url: https://docs.openssl.org/3.0/man3/EVP_EncryptInit/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/openssl_cipher_positive.c
+      negative:
+        - tests/fixtures/detection/c/openssl_cipher_negative.c
+      boundary:
+        - tests/fixtures/detection/c/openssl_cipher_boundary.c
+
+  - rule_id: crypto.api.c.openssl.symmetric_decrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: openssl
+    symbols:
+      - EVP_DecryptInit_ex
+      - EVP_DecryptInit_ex2
+      - EVP_DecryptUpdate
+      - EVP_DecryptFinal_ex
+    match_kind: call
+    semantic:
+      algorithm: unknown
+      usage: symmetric_decryption
+      operation: decrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了对称解密接口；v0.3 仅在 EVP_CIPHER 嵌套调用可证明时提取算法/模式，变量仍为 unknown。
+    references:
+      - identifier: OpenSSL EVP
+        title: EVP_DecryptInit - EVP cipher routines
+        version: "3.0"
+        url: https://docs.openssl.org/3.0/man3/EVP_EncryptInit/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/openssl_cipher_positive.c
+      negative:
+        - tests/fixtures/detection/c/openssl_cipher_negative.c
+      boundary:
+        - tests/fixtures/detection/c/openssl_cipher_boundary.c
+
+  - rule_id: crypto.api.c.openssl.key_exchange
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: openssl
+    symbols:
+      - EVP_PKEY_derive_init
+      - EVP_PKEY_derive_set_peer
+      - EVP_PKEY_derive
+    match_kind: call
+    semantic:
+      algorithm: unknown
+      usage: key_exchange
+      operation: derive_shared_secret
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了密钥协商接口；未判断对端公钥是否经过身份绑定，无法排除中间人风险。
+      - 未区分 ECDH、X25519、DH 等具体方案。
+    references:
+      - identifier: OpenSSL EVP
+        title: EVP_PKEY_derive - derive a shared secret
+        version: "3.0"
+        url: https://docs.openssl.org/3.0/man3/EVP_PKEY_derive/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/openssl_keyexchange_positive.c
+      negative:
+        - tests/fixtures/detection/c/openssl_keyexchange_negative.c
+      boundary:
+        - tests/fixtures/detection/c/openssl_keyexchange_boundary.c
+
+  - rule_id: crypto.api.c.openssl.ecdh
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: openssl
+    symbols:
+      - ECDH_compute_key
+    match_kind: call
+    semantic:
+      algorithm: ecdh
+      usage: key_exchange
+      operation: derive_shared_secret
+      operation_type: key_exchange
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 该符号明确属于 ECDH，不证明对端公钥经过身份绑定，也不覆盖通用 EVP_PKEY_derive。
+    references:
+      - identifier: OpenSSL ECDH
+        title: ECDH_compute_key - ECDH key agreement
+        version: "3.0"
+        url: https://docs.openssl.org/3.0/man3/ECDH_compute_key/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/openssl_keyexchange_positive.c
+      negative:
+        - tests/fixtures/detection/c/openssl_keyexchange_negative.c
+      boundary:
+        - tests/fixtures/detection/c/openssl_keyexchange_boundary.c
+
+  - rule_id: crypto.api.c.openssl.public_key_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: openssl
+    symbols:
+      - EVP_PKEY_encrypt
+      - RSA_public_encrypt
+    match_kind: call
+    semantic:
+      algorithm: unknown
+      usage: public_key_encryption
+      operation: encrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - RSA_public_encrypt 的填充由显式参数决定；变量或未识别常量必须保持 unknown，不得默认成 PKCS#1 v1.5。
+    references:
+      - identifier: OpenSSL RSA
+        title: RSA_public_encrypt
+        version: "3.0"
+        url: https://docs.openssl.org/3.0/man3/RSA_public_encrypt/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/openssl_keyexchange_positive.c
+      negative:
+        - tests/fixtures/detection/c/openssl_keyexchange_negative.c
+      boundary:
+        - tests/fixtures/detection/c/openssl_keyexchange_boundary.c
+
+  - rule_id: crypto.api.c.openssl.public_key_decrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: openssl
+    symbols:
+      - EVP_PKEY_decrypt
+      - RSA_private_decrypt
+    match_kind: call
+    semantic:
+      algorithm: unknown
+      usage: public_key_decryption
+      operation: decrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了私钥解密接口；未判断是否启用了抗侧信道填充检查（Bleichenbacher 防护）。
+    references:
+      - identifier: OpenSSL RSA
+        title: RSA_private_decrypt
+        version: "3.0"
+        url: https://docs.openssl.org/3.0/man3/RSA_public_encrypt/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/openssl_keyexchange_positive.c
+      negative:
+        - tests/fixtures/detection/c/openssl_keyexchange_negative.c
+      boundary:
+        - tests/fixtures/detection/c/openssl_keyexchange_boundary.c
+
+  - rule_id: crypto.api.c.openssl.digest
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: openssl
+    symbols:
+      - EVP_DigestInit_ex
+      - EVP_DigestUpdate
+      - EVP_DigestFinal_ex
+      - EVP_Digest
+    match_kind: call
+    semantic:
+      algorithm: unknown
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - v0.3 可从可证明的 EVP_MD 参数（如 EVP_sha256()）提取摘要算法；变量参数保持 unknown。
+      - 未判断摘要用途。
+    references:
+      - identifier: OpenSSL EVP
+        title: EVP_DigestInit - EVP digest routines
+        version: "3.0"
+        url: https://docs.openssl.org/3.0/man3/EVP_DigestInit/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/openssl_digest_positive.c
+      negative:
+        - tests/fixtures/detection/c/openssl_digest_negative.c
+      boundary:
+        - tests/fixtures/detection/c/openssl_digest_boundary.c
+
+  - rule_id: crypto.api.c.openssl.mac
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: openssl
+    symbols:
+      - HMAC_Init_ex
+      - HMAC_Update
+      - HMAC_Final
+      - HMAC
+    match_kind: call
+    semantic:
+      algorithm: unknown
+      usage: mac
+      operation: mac_compute
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - v0.3 可从可证明的 EVP_MD 参数提取底层摘要；变量参数保持 unknown。
+      - 未判断比较 MAC 时是否使用了常数时间比较（CRYPTO_memcmp），时序安全不在本阶段范围。
+    references:
+      - identifier: OpenSSL HMAC
+        title: HMAC - HMAC message authentication code
+        version: "3.0"
+        url: https://docs.openssl.org/3.0/man3/HMAC/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/openssl_digest_positive.c
+      negative:
+        - tests/fixtures/detection/c/openssl_digest_negative.c
+      boundary:
+        - tests/fixtures/detection/c/openssl_digest_boundary.c
+
+  - rule_id: crypto.api.c.openssl.pbkdf2
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: openssl
+    symbols:
+      - PKCS5_PBKDF2_HMAC
+      - PKCS5_PBKDF2_HMAC_SHA1
+    match_kind: call
+    semantic:
+      algorithm: pbkdf2
+      usage: kdf
+      operation: derive_key
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 PBKDF2；未提取迭代次数，无法判断是否达到当前推荐强度。
+      - PKCS5_PBKDF2_HMAC_SHA1 固定使用 SHA-1 作为 PRF，规则名体现了这一点但不额外告警。
+    references:
+      - identifier: RFC 8018
+        title: PKCS #5 v2.1 - PBKDF2
+        url: https://www.rfc-editor.org/rfc/rfc8018
+    tests:
+      positive:
+        - tests/fixtures/detection/c/openssl_kdf_positive.c
+      negative:
+        - tests/fixtures/detection/c/openssl_kdf_negative.c
+      boundary:
+        - tests/fixtures/detection/c/openssl_kdf_boundary.c
+
+  - rule_id: crypto.api.c.openssl.random
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: openssl
+    symbols:
+      - RAND_bytes
+      - RAND_priv_bytes
+    match_kind: call
+    semantic:
+      algorithm: not_applicable
+      usage: random
+      operation: random_bytes
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 CSPRNG 接口；未证明返回值被用作密钥或 IV，也未检查返回值是否被忽略。
+      - CSPRNG 接口不选择具体算法，因此 algorithm 记为 not_applicable。
+    references:
+      - identifier: OpenSSL RAND
+        title: RAND_bytes - generate random data
+        version: "3.0"
+        url: https://docs.openssl.org/3.0/man3/RAND_bytes/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/openssl_kdf_positive.c
+      negative:
+        - tests/fixtures/detection/c/openssl_kdf_negative.c
+      boundary:
+        - tests/fixtures/detection/c/openssl_kdf_boundary.c
+
+  - rule_id: crypto.api.c.openssl.md5
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: openssl
+    symbols:
+      - MD5_Init
+      - MD5_Update
+      - MD5_Final
+      - MD5
+    match_kind: call
+    semantic:
+      algorithm: md5
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 低层 MD5_* 接口在 OpenSSL 3.0 中已废弃，但企业代码存量仍大，故保留识别。
+      - 仅确认调用，未判断是否用于安全目的。
+    references:
+      - identifier: RFC 1321
+        title: The MD5 Message-Digest Algorithm
+        url: https://www.rfc-editor.org/rfc/rfc1321
+    tests:
+      positive:
+        - tests/fixtures/detection/c/openssl_digest_positive.c
+      negative:
+        - tests/fixtures/detection/c/openssl_digest_negative.c
+      boundary:
+        - tests/fixtures/detection/c/openssl_digest_boundary.c
+
+  - rule_id: crypto.api.c.openssl.sha1
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: openssl
+    symbols:
+      - SHA1_Init
+      - SHA1_Update
+      - SHA1_Final
+      - SHA1
+    match_kind: call
+    semantic:
+      algorithm: sha1
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 低层 SHA1_* 接口在 OpenSSL 3.0 中已废弃；本规则只说明代码仍在使用 SHA-1。
+      - 未判断是否处于签名或 HMAC 内部，也未判断是否存在兼容性理由。
+    references:
+      - identifier: FIPS 180-4
+        title: Secure Hash Standard (SHS)
+        url: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
+    tests:
+      positive:
+        - tests/fixtures/detection/c/openssl_digest_positive.c
+      negative:
+        - tests/fixtures/detection/c/openssl_digest_negative.c
+      boundary:
+        - tests/fixtures/detection/c/openssl_digest_boundary.c
+
+  - rule_id: crypto.api.c.openssl.certificate_verify
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: openssl
+    symbols:
+      - X509_verify
+    match_kind: call
+    semantic:
+      algorithm: unknown
+      usage: certificate
+      operation: verify_certificate_signature
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - X509_verify 只验证证书签名本身，不验证有效期、用途或信任链；不能据此认为证书已被接受。
+    references:
+      - identifier: OpenSSL X509
+        title: X509_verify - verify certificate signature
+        version: "3.0"
+        url: https://docs.openssl.org/3.0/man3/X509_verify/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/openssl_digest_positive.c
+      negative:
+        - tests/fixtures/detection/c/openssl_digest_negative.c
+      boundary:
+        - tests/fixtures/detection/c/openssl_digest_boundary.c
+
+  - rule_id: crypto.api.c.openssl.rsa_keygen
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: openssl
+    symbols:
+      - RSA_generate_key_ex
+      - RSA_generate_key
+    match_kind: call
+    semantic:
+      algorithm: rsa
+      usage: unknown
+      operation: key_generation
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认生成 RSA 密钥；未提取模长，也未判断密钥用途。
+      - EVP 侧的 EVP_PKEY_keygen 是通用接口，无法静态确定算法，未纳入本规则。
+    references:
+      - identifier: OpenSSL RSA
+        title: RSA_generate_key_ex
+        version: "3.0"
+        url: https://docs.openssl.org/3.0/man3/RSA_generate_key_ex/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/openssl_sign_positive.c
+      negative:
+        - tests/fixtures/detection/c/openssl_sign_negative.c
+      boundary:
+        - tests/fixtures/detection/c/openssl_sign_boundary.c
+
+  # -- v0.3 hardening: OpenSSL 3.x provider-era APIs ------------------------
+  - rule_id: crypto.api.c.openssl.pkey_keygen
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: openssl
+    symbols:
+      - EVP_PKEY_keygen_init
+      - EVP_PKEY_keygen
+    match_kind: call
+    semantic:
+      algorithm: unknown
+      usage: unknown
+      operation: key_generation
+      operation_type: unknown
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 通用 EVP_PKEY 密钥生成接口不证明具体算法；密钥类型来自上下文，静态参数无法区分 RSA/EC/Ed25519。
+      - 未提取密钥长度、曲线或生成后的密钥用途。
+    references:
+      - identifier: OpenSSL 3.0 EVP_PKEY_keygen
+        title: EVP_PKEY_keygen - key generation
+        version: "3.0"
+        url: https://docs.openssl.org/3.0/man3/EVP_PKEY_keygen/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/openssl_modern_positive.c
+      negative:
+        - tests/fixtures/detection/c/openssl_modern_negative.c
+      boundary:
+        - tests/fixtures/detection/c/openssl_modern_boundary.c
+
+  - rule_id: crypto.api.c.openssl.mac_evp
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: openssl
+    symbols:
+      - EVP_MAC_fetch
+      - EVP_MAC_CTX_new
+      - EVP_MAC_init
+      - EVP_MAC_update
+      - EVP_MAC_final
+    match_kind: call
+    semantic:
+      algorithm: unknown
+      usage: mac
+      operation: mac_compute
+      operation_type: mac
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - EVP_MAC 的算法名是运行时字符串，未展开宏或解析 provider 配置，因此 algorithm 保持 unknown。
+      - 不证明 MAC 值被校验、截断长度是否安全或密钥来源可信。
+    references:
+      - identifier: OpenSSL 3.0 EVP_MAC
+        title: EVP_MAC - MAC API
+        version: "3.0"
+        url: https://docs.openssl.org/3.0/man3/EVP_MAC/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/openssl_modern_positive.c
+      negative:
+        - tests/fixtures/detection/c/openssl_modern_negative.c
+      boundary:
+        - tests/fixtures/detection/c/openssl_modern_boundary.c
+
+  - rule_id: crypto.api.c.openssl.tls_context
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: openssl
+    symbols:
+      - SSL_CTX_new
+      - TLS_method
+      - TLS_server_method
+      - TLS_client_method
+    match_kind: call
+    semantic:
+      algorithm: not_applicable
+      usage: protocol
+      operation: tls_context
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 构造 TLS 上下文不证明协议版本、套件、证书校验或主机名验证已正确配置。
+      - TLS 上下文不选择单一算法，因此 algorithm 记为 not_applicable；构造器本身记为 configuration。
+    references:
+      - identifier: OpenSSL 3.0 SSL_CTX_new
+        title: SSL_CTX_new - create a new SSL_CTX object
+        version: "3.0"
+        url: https://docs.openssl.org/3.0/man3/SSL_CTX_new/
+    tests:
+      positive:
+        - tests/fixtures/detection/c/openssl_modern_positive.c
+      negative:
+        - tests/fixtures/detection/c/openssl_modern_negative.c
+      boundary:
+        - tests/fixtures/detection/c/openssl_modern_boundary.c

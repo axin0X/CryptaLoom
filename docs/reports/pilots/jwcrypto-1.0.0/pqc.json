@@ -1,0 +1,3196 @@
+{
+  "project_id": "prj_4ea9e56248a145fd8eba9088",
+  "profile": "pqc",
+  "status": "evaluated",
+  "migration_status": "not_started",
+  "rule_pack_id": "cryptaloom.pqc.migration",
+  "rule_pack_version": "1.1.0",
+  "context": {
+    "data_confidentiality_years": 10,
+    "migration_duration_years": 3,
+    "deployment_protocol": "TLS 1.3",
+    "performance_constraints": [],
+    "max_signature_bytes": null,
+    "max_public_key_bytes": null,
+    "max_ciphertext_bytes": null
+  },
+  "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+  "total": 45,
+  "items": [
+    {
+      "assessment_id": "pqc_31a2142e2c376a404dbfff60",
+      "asset_id": "ast_0e44102ca1a51f2ced736945",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwk.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_d72722d2f936a7c9342c77e9",
+      "asset_id": "ast_10b75183ed6eddfab5726718",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "未知表示当前规则覆盖不足或语义缺失，不表示低风险或当前已被攻破。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [
+        "algorithm",
+        "usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认适用协议、参数集和迁移窗口"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能据此推断资产安全或已完成迁移。"
+      ],
+      "rule": {
+        "rule_id": "pqc.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_42e00c7644d79e534fa01651",
+      "asset_id": "ast_1451c805d9e913b833bf6b6d",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_b80e6a11c955cab0b1f73305",
+      "asset_id": "ast_2376a354238c61d3227cee82",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "not_applicable 表示该 API 不选择具体密码算法（如熵源或 TLS 上下文），不属于 PQC 算法替换对象。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "排除算法替换不等于证明随机源、证书或协议配置安全；这些仍需各自的安全评审。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:os",
+        "source:jwcrypto/jwk.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认该 API 确实不选择具体算法，并在需要时单独评审随机源、证书或协议配置。"
+      ],
+      "limitations": [
+        "not_applicable 只描述 API 语义，不证明其配置或运行时行为安全。"
+      ],
+      "rule": {
+        "rule_id": "pqc.out_of_scope.not_applicable",
+        "rule_version": 1,
+        "rationale": "not_applicable 表示该 API 不选择具体密码算法（如熵源或 TLS 上下文），不属于 PQC 算法替换对象。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_91969f63268e9c206283b248",
+      "asset_id": "ast_3903d77c6dfddcc8e692c6a5",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwk.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_3887cb45d6bee839c059d0bc",
+      "asset_id": "ast_3c358cf6ae037e051394aaad",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_74caff9db1472076a2f59521",
+      "asset_id": "ast_4577d77c1f129515601b6d1a",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_638e8c9ae93f2b92626e72f9",
+      "asset_id": "ast_4b79a7ec1869e60bcf85bee5",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "未知表示当前规则覆盖不足或语义缺失，不表示低风险或当前已被攻破。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [
+        "algorithm",
+        "usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认适用协议、参数集和迁移窗口"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能据此推断资产安全或已完成迁移。"
+      ],
+      "rule": {
+        "rule_id": "pqc.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_6c866801f27f8fe655a298c9",
+      "asset_id": "ast_529ef095714904d152535d22",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "quantum_vulnerable",
+      "verdict": "migration_recommended",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "RSA 签名属于传统公钥签名路径，应评估签名协议与信任体系迁移，而不是把 RSA 当作密钥封装处理。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "足够规模的密码分析量子计算机是未来风险前提；发现 RSA 签名不表示当前已被攻破。"
+        },
+        {
+          "factor_id": "migration_duration",
+          "description": "预计迁移需要 3 年；应与业务风险窗口及依赖方协调"
+        }
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "ml-dsa",
+          "parameter_sets": [
+            "ML-DSA-44",
+            "ML-DSA-65",
+            "ML-DSA-87"
+          ],
+          "rationale": "FIPS 204 标准化的通用数字签名候选；只适用于签名与验证路径。",
+          "preconditions": [
+            "盘点签名生成与验证方、证书链、长期签名验证需求和部署窗口。",
+            "确认签名格式、证书/信任链、协议 profile、密钥管理和验证方兼容性。",
+            "根据安全目标及签名/公钥尺寸和性能实测人工选择参数集。",
+            "确认 TLS 1.3 的标准化 PQC 接入方式和互操作要求"
+          ],
+          "impact_scope": [
+            "签名格式、公钥/证书、密钥管理和互操作协议需要协同改造。",
+            "签名、公钥和证书编码会变化，签名与验证双方需要协调升级。",
+            "密钥生成、存储、轮换和撤销流程需要同步评审。",
+            "library:cryptography",
+            "source:jwcrypto/jwa.py"
+          ],
+          "tradeoffs": [
+            "不同参数集的安全目标、尺寸和性能不同；不能按旧 RSA/ECDSA 密钥位数机械映射。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "FIPS 204",
+              "title": "Module-Lattice-Based Digital Signature Standard",
+              "version": "Final, 2024-08-13",
+              "url": "https://csrc.nist.gov/pubs/fips/204/final"
+            }
+          ]
+        },
+        {
+          "algorithm_id": "slh-dsa",
+          "parameter_sets": [
+            "SLH-DSA-SHA2-128s",
+            "SLH-DSA-SHA2-128f",
+            "SLH-DSA-SHA2-192s",
+            "SLH-DSA-SHA2-192f",
+            "SLH-DSA-SHA2-256s",
+            "SLH-DSA-SHA2-256f",
+            "SLH-DSA-SHAKE-128s",
+            "SLH-DSA-SHAKE-128f",
+            "SLH-DSA-SHAKE-192s",
+            "SLH-DSA-SHAKE-192f",
+            "SLH-DSA-SHAKE-256s",
+            "SLH-DSA-SHAKE-256f"
+          ],
+          "rationale": "FIPS 205 标准化的无状态哈希签名候选，可供不同安全假设与约束下的签名迁移评审。",
+          "preconditions": [
+            "盘点签名生成与验证方、证书链、长期签名验证需求和部署窗口。",
+            "确认无状态密钥使用、参数集、签名格式和验证方兼容性。",
+            "必须结合签名尺寸、签名/验证耗时和调用频率评估是否适合部署。",
+            "确认 TLS 1.3 的标准化 PQC 接入方式和互操作要求"
+          ],
+          "impact_scope": [
+            "签名格式、公钥/证书、密钥管理和互操作协议需要协同改造。",
+            "较大的签名和不同的性能特征可能影响协议报文、证书、存储和吞吐。",
+            "密钥管理和签名/验证升级需要覆盖全部依赖方。",
+            "library:cryptography",
+            "source:jwcrypto/jwa.py"
+          ],
+          "tradeoffs": [
+            "s/f 变体以及 SHA2/SHAKE 系列存在尺寸与速度取舍；不在缺少实测时给出固定选择。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "FIPS 205",
+              "title": "Stateless Hash-Based Digital Signature Standard",
+              "version": "Final, 2024-08-13",
+              "url": "https://csrc.nist.gov/pubs/fips/205/final"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "盘点签名生成与验证方、证书链、长期签名验证需求和部署窗口。",
+        "候选方案不是自动替换指令；须评审互操作、密钥管理与数据格式"
+      ],
+      "limitations": [
+        "静态资产不能证明实际运行时覆盖全部签名路径，也不能证明迁移完成。"
+      ],
+      "rule": {
+        "rule_id": "pqc.signature.rsa",
+        "rule_version": 1,
+        "rationale": "RSA 签名属于传统公钥签名路径，应评估签名协议与信任体系迁移，而不是把 RSA 当作密钥封装处理。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_c86f253f9735fa7c682a5778",
+      "asset_id": "ast_52e8d7a7ab7831b8346ffe27",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_ab485732c4806a182e1f3f9f",
+      "asset_id": "ast_5a9b251cb7511c1fa03a8ba7",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_147e399155a46c8f03543fd8",
+      "asset_id": "ast_5bbccfb2934fe89f39c661ea",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "未知表示当前规则覆盖不足或语义缺失，不表示低风险或当前已被攻破。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [
+        "usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认适用协议、参数集和迁移窗口"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能据此推断资产安全或已完成迁移。"
+      ],
+      "rule": {
+        "rule_id": "pqc.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_098455ca5cf6e556c49a533e",
+      "asset_id": "ast_5d4178c902dd30bababb970b",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "未知表示当前规则覆盖不足或语义缺失，不表示低风险或当前已被攻破。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [
+        "usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认适用协议、参数集和迁移窗口"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能据此推断资产安全或已完成迁移。"
+      ],
+      "rule": {
+        "rule_id": "pqc.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_8143b998cdfc44b7e3dc7ede",
+      "asset_id": "ast_5d67adf9c2184c5af2261f3c",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_ac7d353eb550f90dbb15f059",
+      "asset_id": "ast_5f749042146c9d6584c4d5ac",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "未知表示当前规则覆盖不足或语义缺失，不表示低风险或当前已被攻破。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [
+        "algorithm",
+        "usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认适用协议、参数集和迁移窗口"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能据此推断资产安全或已完成迁移。"
+      ],
+      "rule": {
+        "rule_id": "pqc.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_ba14179cac4105feef314488",
+      "asset_id": "ast_60d6704d532087122e7dd6f7",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "quantum_vulnerable",
+      "verdict": "migration_recommended",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "RSA 签名属于传统公钥签名路径，应评估签名协议与信任体系迁移，而不是把 RSA 当作密钥封装处理。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "足够规模的密码分析量子计算机是未来风险前提；发现 RSA 签名不表示当前已被攻破。"
+        },
+        {
+          "factor_id": "migration_duration",
+          "description": "预计迁移需要 3 年；应与业务风险窗口及依赖方协调"
+        }
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "ml-dsa",
+          "parameter_sets": [
+            "ML-DSA-44",
+            "ML-DSA-65",
+            "ML-DSA-87"
+          ],
+          "rationale": "FIPS 204 标准化的通用数字签名候选；只适用于签名与验证路径。",
+          "preconditions": [
+            "盘点签名生成与验证方、证书链、长期签名验证需求和部署窗口。",
+            "确认签名格式、证书/信任链、协议 profile、密钥管理和验证方兼容性。",
+            "根据安全目标及签名/公钥尺寸和性能实测人工选择参数集。",
+            "确认 TLS 1.3 的标准化 PQC 接入方式和互操作要求"
+          ],
+          "impact_scope": [
+            "签名格式、公钥/证书、密钥管理和互操作协议需要协同改造。",
+            "签名、公钥和证书编码会变化，签名与验证双方需要协调升级。",
+            "密钥生成、存储、轮换和撤销流程需要同步评审。",
+            "library:cryptography",
+            "source:jwcrypto/jwa.py"
+          ],
+          "tradeoffs": [
+            "不同参数集的安全目标、尺寸和性能不同；不能按旧 RSA/ECDSA 密钥位数机械映射。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "FIPS 204",
+              "title": "Module-Lattice-Based Digital Signature Standard",
+              "version": "Final, 2024-08-13",
+              "url": "https://csrc.nist.gov/pubs/fips/204/final"
+            }
+          ]
+        },
+        {
+          "algorithm_id": "slh-dsa",
+          "parameter_sets": [
+            "SLH-DSA-SHA2-128s",
+            "SLH-DSA-SHA2-128f",
+            "SLH-DSA-SHA2-192s",
+            "SLH-DSA-SHA2-192f",
+            "SLH-DSA-SHA2-256s",
+            "SLH-DSA-SHA2-256f",
+            "SLH-DSA-SHAKE-128s",
+            "SLH-DSA-SHAKE-128f",
+            "SLH-DSA-SHAKE-192s",
+            "SLH-DSA-SHAKE-192f",
+            "SLH-DSA-SHAKE-256s",
+            "SLH-DSA-SHAKE-256f"
+          ],
+          "rationale": "FIPS 205 标准化的无状态哈希签名候选，可供不同安全假设与约束下的签名迁移评审。",
+          "preconditions": [
+            "盘点签名生成与验证方、证书链、长期签名验证需求和部署窗口。",
+            "确认无状态密钥使用、参数集、签名格式和验证方兼容性。",
+            "必须结合签名尺寸、签名/验证耗时和调用频率评估是否适合部署。",
+            "确认 TLS 1.3 的标准化 PQC 接入方式和互操作要求"
+          ],
+          "impact_scope": [
+            "签名格式、公钥/证书、密钥管理和互操作协议需要协同改造。",
+            "较大的签名和不同的性能特征可能影响协议报文、证书、存储和吞吐。",
+            "密钥管理和签名/验证升级需要覆盖全部依赖方。",
+            "library:cryptography",
+            "source:jwcrypto/jwa.py"
+          ],
+          "tradeoffs": [
+            "s/f 变体以及 SHA2/SHAKE 系列存在尺寸与速度取舍；不在缺少实测时给出固定选择。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "FIPS 205",
+              "title": "Stateless Hash-Based Digital Signature Standard",
+              "version": "Final, 2024-08-13",
+              "url": "https://csrc.nist.gov/pubs/fips/205/final"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "盘点签名生成与验证方、证书链、长期签名验证需求和部署窗口。",
+        "候选方案不是自动替换指令；须评审互操作、密钥管理与数据格式"
+      ],
+      "limitations": [
+        "静态资产不能证明实际运行时覆盖全部签名路径，也不能证明迁移完成。"
+      ],
+      "rule": {
+        "rule_id": "pqc.signature.rsa",
+        "rule_version": 1,
+        "rationale": "RSA 签名属于传统公钥签名路径，应评估签名协议与信任体系迁移，而不是把 RSA 当作密钥封装处理。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_6d25f74c926d59a4e4aa0e36",
+      "asset_id": "ast_61f0946d26b75ea43d473ed3",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_67a41d6c9ca0929067c9cada",
+      "asset_id": "ast_627a00fd0100e758e82057ae",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwk.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_7723c2dd91f1a29493fc2d3d",
+      "asset_id": "ast_6b4db75f6c18a33b837f0891",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_de9174055391095aa50b75fa",
+      "asset_id": "ast_830881d5a3f8434db73eb85f",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "未知表示当前规则覆盖不足或语义缺失，不表示低风险或当前已被攻破。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [
+        "algorithm",
+        "usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认适用协议、参数集和迁移窗口"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能据此推断资产安全或已完成迁移。"
+      ],
+      "rule": {
+        "rule_id": "pqc.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_cf4567831e641e7d49e39718",
+      "asset_id": "ast_8cbef51760386b6b2adb5575",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "quantum_vulnerable",
+      "verdict": "migration_recommended",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "RSA 签名属于传统公钥签名路径，应评估签名协议与信任体系迁移，而不是把 RSA 当作密钥封装处理。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "足够规模的密码分析量子计算机是未来风险前提；发现 RSA 签名不表示当前已被攻破。"
+        },
+        {
+          "factor_id": "migration_duration",
+          "description": "预计迁移需要 3 年；应与业务风险窗口及依赖方协调"
+        }
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "ml-dsa",
+          "parameter_sets": [
+            "ML-DSA-44",
+            "ML-DSA-65",
+            "ML-DSA-87"
+          ],
+          "rationale": "FIPS 204 标准化的通用数字签名候选；只适用于签名与验证路径。",
+          "preconditions": [
+            "盘点签名生成与验证方、证书链、长期签名验证需求和部署窗口。",
+            "确认签名格式、证书/信任链、协议 profile、密钥管理和验证方兼容性。",
+            "根据安全目标及签名/公钥尺寸和性能实测人工选择参数集。",
+            "确认 TLS 1.3 的标准化 PQC 接入方式和互操作要求"
+          ],
+          "impact_scope": [
+            "签名格式、公钥/证书、密钥管理和互操作协议需要协同改造。",
+            "签名、公钥和证书编码会变化，签名与验证双方需要协调升级。",
+            "密钥生成、存储、轮换和撤销流程需要同步评审。",
+            "library:cryptography",
+            "source:jwcrypto/jwa.py"
+          ],
+          "tradeoffs": [
+            "不同参数集的安全目标、尺寸和性能不同；不能按旧 RSA/ECDSA 密钥位数机械映射。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "FIPS 204",
+              "title": "Module-Lattice-Based Digital Signature Standard",
+              "version": "Final, 2024-08-13",
+              "url": "https://csrc.nist.gov/pubs/fips/204/final"
+            }
+          ]
+        },
+        {
+          "algorithm_id": "slh-dsa",
+          "parameter_sets": [
+            "SLH-DSA-SHA2-128s",
+            "SLH-DSA-SHA2-128f",
+            "SLH-DSA-SHA2-192s",
+            "SLH-DSA-SHA2-192f",
+            "SLH-DSA-SHA2-256s",
+            "SLH-DSA-SHA2-256f",
+            "SLH-DSA-SHAKE-128s",
+            "SLH-DSA-SHAKE-128f",
+            "SLH-DSA-SHAKE-192s",
+            "SLH-DSA-SHAKE-192f",
+            "SLH-DSA-SHAKE-256s",
+            "SLH-DSA-SHAKE-256f"
+          ],
+          "rationale": "FIPS 205 标准化的无状态哈希签名候选，可供不同安全假设与约束下的签名迁移评审。",
+          "preconditions": [
+            "盘点签名生成与验证方、证书链、长期签名验证需求和部署窗口。",
+            "确认无状态密钥使用、参数集、签名格式和验证方兼容性。",
+            "必须结合签名尺寸、签名/验证耗时和调用频率评估是否适合部署。",
+            "确认 TLS 1.3 的标准化 PQC 接入方式和互操作要求"
+          ],
+          "impact_scope": [
+            "签名格式、公钥/证书、密钥管理和互操作协议需要协同改造。",
+            "较大的签名和不同的性能特征可能影响协议报文、证书、存储和吞吐。",
+            "密钥管理和签名/验证升级需要覆盖全部依赖方。",
+            "library:cryptography",
+            "source:jwcrypto/jwa.py"
+          ],
+          "tradeoffs": [
+            "s/f 变体以及 SHA2/SHAKE 系列存在尺寸与速度取舍；不在缺少实测时给出固定选择。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "FIPS 205",
+              "title": "Stateless Hash-Based Digital Signature Standard",
+              "version": "Final, 2024-08-13",
+              "url": "https://csrc.nist.gov/pubs/fips/205/final"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "盘点签名生成与验证方、证书链、长期签名验证需求和部署窗口。",
+        "候选方案不是自动替换指令；须评审互操作、密钥管理与数据格式"
+      ],
+      "limitations": [
+        "静态资产不能证明实际运行时覆盖全部签名路径，也不能证明迁移完成。"
+      ],
+      "rule": {
+        "rule_id": "pqc.signature.rsa",
+        "rule_version": 1,
+        "rationale": "RSA 签名属于传统公钥签名路径，应评估签名协议与信任体系迁移，而不是把 RSA 当作密钥封装处理。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_8e262de2d942635e7f4beba9",
+      "asset_id": "ast_9681d3f2ce162b8d3c2d3277",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "quantum_vulnerable",
+      "verdict": "migration_recommended",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "RSA 公钥加密/密钥传输与 RSA 签名是不同资产路径；先确认其是否承担会话密钥或密钥材料建立，再评审 KEM 和协议改造。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "密钥建立/传输可能涉及先采集后解密风险，但发现 RSA 不表示当前密文已能被解密。"
+        },
+        {
+          "factor_id": "harvest_now_decrypt_later",
+          "description": "数据保密期限为 10 年；已采集密文可能面临未来解密风险，这不表示当前数据已经被攻破"
+        },
+        {
+          "factor_id": "migration_duration",
+          "description": "预计迁移需要 3 年；应与业务风险窗口及依赖方协调"
+        }
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "ml-kem",
+          "parameter_sets": [
+            "ML-KEM-512",
+            "ML-KEM-768",
+            "ML-KEM-1024"
+          ],
+          "rationale": "FIPS 203 标准化的密钥封装机制；仅作为密钥建立候选，不能替代签名、哈希或对称加密。",
+          "preconditions": [
+            "区分直接加密业务数据与传输会话密钥，并梳理发送、接收、解密和密钥派生流程。",
+            "评审身份认证、重放/失败处理、历史密文和协议互操作要求。",
+            "确认通信协议、密钥生命周期、身份绑定和互操作方支持标准化 ML-KEM。",
+            "根据安全目标、协议 profile 和实测约束人工选择参数集。",
+            "确认 TLS 1.3 的标准化 PQC 接入方式和互操作要求"
+          ],
+          "impact_scope": [
+            "密钥建立握手、密文/公钥编码、密钥派生衔接、错误处理和通信双方均需改造。",
+            "需要改造密钥建立消息、密钥派生衔接、密钥编码和失败处理。",
+            "公钥与密文尺寸变化可能影响报文分片、存储和对端兼容性。",
+            "library:cryptography",
+            "source:jwcrypto/jwa.py"
+          ],
+          "tradeoffs": [
+            "参数集在安全目标、公钥/密文尺寸和性能之间取舍；本规则不自动选择参数集。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "FIPS 203",
+              "title": "Module-Lattice-Based Key-Encapsulation Mechanism Standard",
+              "version": "Final, 2024-08-13",
+              "url": "https://csrc.nist.gov/pubs/fips/203/final"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "区分直接加密业务数据与传输会话密钥，并梳理发送、接收、解密和密钥派生流程。",
+        "评审身份认证、重放/失败处理、历史密文和协议互操作要求。",
+        "候选方案不是自动替换指令；须评审互操作、密钥管理与数据格式"
+      ],
+      "limitations": [
+        "public_key_encryption 本身不能证明一定用于密钥传输；不得直接替换 RSA API 为 ML-KEM API。"
+      ],
+      "rule": {
+        "rule_id": "pqc.key_establishment.rsa",
+        "rule_version": 1,
+        "rationale": "RSA 公钥加密/密钥传输与 RSA 签名是不同资产路径；先确认其是否承担会话密钥或密钥材料建立，再评审 KEM 和协议改造。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_961f51580f40f82893c5bd37",
+      "asset_id": "ast_9ee2e86ead837df5faa7e320",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "quantum_vulnerable",
+      "verdict": "migration_recommended",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "ECDSA/DSA/Ed25519 及 ec 的已确认签名用途走签名迁移路径，与相同算法标识的密钥交换用途分开。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "传统离散对数签名存在未来量子暴露；该判断不是当前可攻破或合规失败声明。"
+        },
+        {
+          "factor_id": "migration_duration",
+          "description": "预计迁移需要 3 年；应与业务风险窗口及依赖方协调"
+        }
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "ml-dsa",
+          "parameter_sets": [
+            "ML-DSA-44",
+            "ML-DSA-65",
+            "ML-DSA-87"
+          ],
+          "rationale": "FIPS 204 标准化的通用数字签名候选；只适用于签名与验证路径。",
+          "preconditions": [
+            "确认曲线/参数仅用于理解现状，不将其位数映射为 PQC 参数集。",
+            "确认签名格式、证书/信任链、协议 profile、密钥管理和验证方兼容性。",
+            "根据安全目标及签名/公钥尺寸和性能实测人工选择参数集。",
+            "确认 TLS 1.3 的标准化 PQC 接入方式和互操作要求"
+          ],
+          "impact_scope": [
+            "签名和验证双方、证书、信任链、密钥格式及协议编码需要同步评审。",
+            "签名、公钥和证书编码会变化，签名与验证双方需要协调升级。",
+            "密钥生成、存储、轮换和撤销流程需要同步评审。",
+            "library:cryptography",
+            "source:jwcrypto/jwa.py"
+          ],
+          "tradeoffs": [
+            "不同参数集的安全目标、尺寸和性能不同；不能按旧 RSA/ECDSA 密钥位数机械映射。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "FIPS 204",
+              "title": "Module-Lattice-Based Digital Signature Standard",
+              "version": "Final, 2024-08-13",
+              "url": "https://csrc.nist.gov/pubs/fips/204/final"
+            }
+          ]
+        },
+        {
+          "algorithm_id": "slh-dsa",
+          "parameter_sets": [
+            "SLH-DSA-SHA2-128s",
+            "SLH-DSA-SHA2-128f",
+            "SLH-DSA-SHA2-192s",
+            "SLH-DSA-SHA2-192f",
+            "SLH-DSA-SHA2-256s",
+            "SLH-DSA-SHA2-256f",
+            "SLH-DSA-SHAKE-128s",
+            "SLH-DSA-SHAKE-128f",
+            "SLH-DSA-SHAKE-192s",
+            "SLH-DSA-SHAKE-192f",
+            "SLH-DSA-SHAKE-256s",
+            "SLH-DSA-SHAKE-256f"
+          ],
+          "rationale": "FIPS 205 标准化的无状态哈希签名候选，可供不同安全假设与约束下的签名迁移评审。",
+          "preconditions": [
+            "确认曲线/参数仅用于理解现状，不将其位数映射为 PQC 参数集。",
+            "确认无状态密钥使用、参数集、签名格式和验证方兼容性。",
+            "必须结合签名尺寸、签名/验证耗时和调用频率评估是否适合部署。",
+            "确认 TLS 1.3 的标准化 PQC 接入方式和互操作要求"
+          ],
+          "impact_scope": [
+            "签名和验证双方、证书、信任链、密钥格式及协议编码需要同步评审。",
+            "较大的签名和不同的性能特征可能影响协议报文、证书、存储和吞吐。",
+            "密钥管理和签名/验证升级需要覆盖全部依赖方。",
+            "library:cryptography",
+            "source:jwcrypto/jwa.py"
+          ],
+          "tradeoffs": [
+            "s/f 变体以及 SHA2/SHAKE 系列存在尺寸与速度取舍；不在缺少实测时给出固定选择。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "FIPS 205",
+              "title": "Stateless Hash-Based Digital Signature Standard",
+              "version": "Final, 2024-08-13",
+              "url": "https://csrc.nist.gov/pubs/fips/205/final"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认曲线/参数仅用于理解现状，不将其位数映射为 PQC 参数集。",
+        "候选方案不是自动替换指令；须评审互操作、密钥管理与数据格式"
+      ],
+      "limitations": [
+        "无法仅凭算法名决定 ML-DSA 与 SLH-DSA 的部署适配性或具体参数集。"
+      ],
+      "rule": {
+        "rule_id": "pqc.signature.ecdsa_dsa",
+        "rule_version": 1,
+        "rationale": "ECDSA/DSA/Ed25519 及 ec 的已确认签名用途走签名迁移路径，与相同算法标识的密钥交换用途分开。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_e1b07d536a849d0c13ec003e",
+      "asset_id": "ast_aa22735f77dacfe14c327843",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "quantum_vulnerable",
+      "verdict": "migration_recommended",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "ECDSA/DSA/Ed25519 及 ec 的已确认签名用途走签名迁移路径，与相同算法标识的密钥交换用途分开。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "传统离散对数签名存在未来量子暴露；该判断不是当前可攻破或合规失败声明。"
+        },
+        {
+          "factor_id": "migration_duration",
+          "description": "预计迁移需要 3 年；应与业务风险窗口及依赖方协调"
+        }
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "ml-dsa",
+          "parameter_sets": [
+            "ML-DSA-44",
+            "ML-DSA-65",
+            "ML-DSA-87"
+          ],
+          "rationale": "FIPS 204 标准化的通用数字签名候选；只适用于签名与验证路径。",
+          "preconditions": [
+            "确认曲线/参数仅用于理解现状，不将其位数映射为 PQC 参数集。",
+            "确认签名格式、证书/信任链、协议 profile、密钥管理和验证方兼容性。",
+            "根据安全目标及签名/公钥尺寸和性能实测人工选择参数集。",
+            "确认 TLS 1.3 的标准化 PQC 接入方式和互操作要求"
+          ],
+          "impact_scope": [
+            "签名和验证双方、证书、信任链、密钥格式及协议编码需要同步评审。",
+            "签名、公钥和证书编码会变化，签名与验证双方需要协调升级。",
+            "密钥生成、存储、轮换和撤销流程需要同步评审。",
+            "library:cryptography",
+            "source:jwcrypto/jwa.py"
+          ],
+          "tradeoffs": [
+            "不同参数集的安全目标、尺寸和性能不同；不能按旧 RSA/ECDSA 密钥位数机械映射。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "FIPS 204",
+              "title": "Module-Lattice-Based Digital Signature Standard",
+              "version": "Final, 2024-08-13",
+              "url": "https://csrc.nist.gov/pubs/fips/204/final"
+            }
+          ]
+        },
+        {
+          "algorithm_id": "slh-dsa",
+          "parameter_sets": [
+            "SLH-DSA-SHA2-128s",
+            "SLH-DSA-SHA2-128f",
+            "SLH-DSA-SHA2-192s",
+            "SLH-DSA-SHA2-192f",
+            "SLH-DSA-SHA2-256s",
+            "SLH-DSA-SHA2-256f",
+            "SLH-DSA-SHAKE-128s",
+            "SLH-DSA-SHAKE-128f",
+            "SLH-DSA-SHAKE-192s",
+            "SLH-DSA-SHAKE-192f",
+            "SLH-DSA-SHAKE-256s",
+            "SLH-DSA-SHAKE-256f"
+          ],
+          "rationale": "FIPS 205 标准化的无状态哈希签名候选，可供不同安全假设与约束下的签名迁移评审。",
+          "preconditions": [
+            "确认曲线/参数仅用于理解现状，不将其位数映射为 PQC 参数集。",
+            "确认无状态密钥使用、参数集、签名格式和验证方兼容性。",
+            "必须结合签名尺寸、签名/验证耗时和调用频率评估是否适合部署。",
+            "确认 TLS 1.3 的标准化 PQC 接入方式和互操作要求"
+          ],
+          "impact_scope": [
+            "签名和验证双方、证书、信任链、密钥格式及协议编码需要同步评审。",
+            "较大的签名和不同的性能特征可能影响协议报文、证书、存储和吞吐。",
+            "密钥管理和签名/验证升级需要覆盖全部依赖方。",
+            "library:cryptography",
+            "source:jwcrypto/jwa.py"
+          ],
+          "tradeoffs": [
+            "s/f 变体以及 SHA2/SHAKE 系列存在尺寸与速度取舍；不在缺少实测时给出固定选择。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "FIPS 205",
+              "title": "Stateless Hash-Based Digital Signature Standard",
+              "version": "Final, 2024-08-13",
+              "url": "https://csrc.nist.gov/pubs/fips/205/final"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认曲线/参数仅用于理解现状，不将其位数映射为 PQC 参数集。",
+        "候选方案不是自动替换指令；须评审互操作、密钥管理与数据格式"
+      ],
+      "limitations": [
+        "无法仅凭算法名决定 ML-DSA 与 SLH-DSA 的部署适配性或具体参数集。"
+      ],
+      "rule": {
+        "rule_id": "pqc.signature.ecdsa_dsa",
+        "rule_version": 1,
+        "rationale": "ECDSA/DSA/Ed25519 及 ec 的已确认签名用途走签名迁移路径，与相同算法标识的密钥交换用途分开。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_83a0ec179c0303cfc0a8f422",
+      "asset_id": "ast_aa67754a366d498bbb0da7b5",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "未知表示当前规则覆盖不足或语义缺失，不表示低风险或当前已被攻破。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [
+        "usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认适用协议、参数集和迁移窗口"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能据此推断资产安全或已完成迁移。"
+      ],
+      "rule": {
+        "rule_id": "pqc.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_845812f8b741d067d596803e",
+      "asset_id": "ast_ab8acfbbc349d8a1572fba07",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "未知表示当前规则覆盖不足或语义缺失，不表示低风险或当前已被攻破。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [
+        "algorithm",
+        "usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认适用协议、参数集和迁移窗口"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能据此推断资产安全或已完成迁移。"
+      ],
+      "rule": {
+        "rule_id": "pqc.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_759988d73076dc1e9cecb49d",
+      "asset_id": "ast_af799c0315f58d229fa1cb12",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_2a44e3359707838649f2ab4c",
+      "asset_id": "ast_b1a19e7c23ec47ce105992ba",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_ac03e25d0bb38596f90dedb0",
+      "asset_id": "ast_b214268aa64e872dfaa1e607",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_b396022e5a6f4d0a6fac3f9f",
+      "asset_id": "ast_b929d63fe26287abb8a069eb",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_b6163ddbafadd6f7ad15006a",
+      "asset_id": "ast_bcf5f6403aa44f49224fd842",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_fd03a1bcff5a3b69293bae3e",
+      "asset_id": "ast_bd2946cefea224208b1c9a72",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "not_applicable 表示该 API 不选择具体密码算法（如熵源或 TLS 上下文），不属于 PQC 算法替换对象。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "排除算法替换不等于证明随机源、证书或协议配置安全；这些仍需各自的安全评审。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:os",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认该 API 确实不选择具体算法，并在需要时单独评审随机源、证书或协议配置。"
+      ],
+      "limitations": [
+        "not_applicable 只描述 API 语义，不证明其配置或运行时行为安全。"
+      ],
+      "rule": {
+        "rule_id": "pqc.out_of_scope.not_applicable",
+        "rule_version": 1,
+        "rationale": "not_applicable 表示该 API 不选择具体密码算法（如熵源或 TLS 上下文），不属于 PQC 算法替换对象。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_8d299af9454e32e0584c078f",
+      "asset_id": "ast_c01802469e922ac70c8357ca",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "未知表示当前规则覆盖不足或语义缺失，不表示低风险或当前已被攻破。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [
+        "algorithm",
+        "usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认适用协议、参数集和迁移窗口"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能据此推断资产安全或已完成迁移。"
+      ],
+      "rule": {
+        "rule_id": "pqc.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_874c3f99413fea6c886f9c8d",
+      "asset_id": "ast_cc4a2835d5958f380bfadf6c",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_50710709c98560feebe2293f",
+      "asset_id": "ast_cf4898a629b5679241d81d9b",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "未知表示当前规则覆盖不足或语义缺失，不表示低风险或当前已被攻破。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [
+        "usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认适用协议、参数集和迁移窗口"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能据此推断资产安全或已完成迁移。"
+      ],
+      "rule": {
+        "rule_id": "pqc.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_3460622af1000df5c500e779",
+      "asset_id": "ast_d388ea6e2b03385035bdf139",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_7d937938e63a073854a6e724",
+      "asset_id": "ast_d866663a876f03271de8c741",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_2d967b45b8430d7183f131e9",
+      "asset_id": "ast_df6fd70bb323271374a7df3b",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "quantum_vulnerable",
+      "verdict": "migration_recommended",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "ECDH/DH/X25519 的密钥交换需要协议层密钥建立迁移评估；ML-KEM 是候选能力而非名称级替换。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "长期保密数据的密钥交换需考虑先采集后解密和迁移窗口；不据此断言当前可被攻破。"
+        },
+        {
+          "factor_id": "harvest_now_decrypt_later",
+          "description": "数据保密期限为 10 年；已采集密文可能面临未来解密风险，这不表示当前数据已经被攻破"
+        },
+        {
+          "factor_id": "migration_duration",
+          "description": "预计迁移需要 3 年；应与业务风险窗口及依赖方协调"
+        }
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "ml-kem",
+          "parameter_sets": [
+            "ML-KEM-512",
+            "ML-KEM-768",
+            "ML-KEM-1024"
+          ],
+          "rationale": "FIPS 203 标准化的密钥封装机制；仅作为密钥建立候选，不能替代签名、哈希或对称加密。",
+          "preconditions": [
+            "梳理双方协商、身份绑定、共享秘密派生、会话密钥生命周期及对端支持。",
+            "确认通信协议、密钥生命周期、身份绑定和互操作方支持标准化 ML-KEM。",
+            "根据安全目标、协议 profile 和实测约束人工选择参数集。",
+            "确认 TLS 1.3 的标准化 PQC 接入方式和互操作要求"
+          ],
+          "impact_scope": [
+            "握手消息、密钥 schedule、公钥/密文传输、协商与降级策略需要协议级改造。",
+            "需要改造密钥建立消息、密钥派生衔接、密钥编码和失败处理。",
+            "公钥与密文尺寸变化可能影响报文分片、存储和对端兼容性。",
+            "library:cryptography",
+            "source:jwcrypto/jwa.py"
+          ],
+          "tradeoffs": [
+            "参数集在安全目标、公钥/密文尺寸和性能之间取舍；本规则不自动选择参数集。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "FIPS 203",
+              "title": "Module-Lattice-Based Key-Encapsulation Mechanism Standard",
+              "version": "Final, 2024-08-13",
+              "url": "https://csrc.nist.gov/pubs/fips/203/final"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "梳理双方协商、身份绑定、共享秘密派生、会话密钥生命周期及对端支持。",
+        "候选方案不是自动替换指令；须评审互操作、密钥管理与数据格式"
+      ],
+      "limitations": [
+        "规则不自动证明任何混合密钥建立构造安全，也不替具体协议选择参数集。"
+      ],
+      "rule": {
+        "rule_id": "pqc.key_establishment.ecdh_dh",
+        "rule_version": 1,
+        "rationale": "ECDH/DH/X25519 的密钥交换需要协议层密钥建立迁移评估；ML-KEM 是候选能力而非名称级替换。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_69a494b77623595c086f5764",
+      "asset_id": "ast_e0f6ac4e6692f45653328175",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "quantum_vulnerable",
+      "verdict": "migration_recommended",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "RSA 公钥加密/密钥传输与 RSA 签名是不同资产路径；先确认其是否承担会话密钥或密钥材料建立，再评审 KEM 和协议改造。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "密钥建立/传输可能涉及先采集后解密风险，但发现 RSA 不表示当前密文已能被解密。"
+        },
+        {
+          "factor_id": "harvest_now_decrypt_later",
+          "description": "数据保密期限为 10 年；已采集密文可能面临未来解密风险，这不表示当前数据已经被攻破"
+        },
+        {
+          "factor_id": "migration_duration",
+          "description": "预计迁移需要 3 年；应与业务风险窗口及依赖方协调"
+        }
+      ],
+      "candidates": [
+        {
+          "algorithm_id": "ml-kem",
+          "parameter_sets": [
+            "ML-KEM-512",
+            "ML-KEM-768",
+            "ML-KEM-1024"
+          ],
+          "rationale": "FIPS 203 标准化的密钥封装机制；仅作为密钥建立候选，不能替代签名、哈希或对称加密。",
+          "preconditions": [
+            "区分直接加密业务数据与传输会话密钥，并梳理发送、接收、解密和密钥派生流程。",
+            "评审身份认证、重放/失败处理、历史密文和协议互操作要求。",
+            "确认通信协议、密钥生命周期、身份绑定和互操作方支持标准化 ML-KEM。",
+            "根据安全目标、协议 profile 和实测约束人工选择参数集。",
+            "确认 TLS 1.3 的标准化 PQC 接入方式和互操作要求"
+          ],
+          "impact_scope": [
+            "密钥建立握手、密文/公钥编码、密钥派生衔接、错误处理和通信双方均需改造。",
+            "需要改造密钥建立消息、密钥派生衔接、密钥编码和失败处理。",
+            "公钥与密文尺寸变化可能影响报文分片、存储和对端兼容性。",
+            "library:cryptography",
+            "source:jwcrypto/jwa.py"
+          ],
+          "tradeoffs": [
+            "参数集在安全目标、公钥/密文尺寸和性能之间取舍；本规则不自动选择参数集。"
+          ],
+          "constraint_checks": [],
+          "requires_manual_decision": true,
+          "references": [
+            {
+              "identifier": "FIPS 203",
+              "title": "Module-Lattice-Based Key-Encapsulation Mechanism Standard",
+              "version": "Final, 2024-08-13",
+              "url": "https://csrc.nist.gov/pubs/fips/203/final"
+            }
+          ]
+        }
+      ],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "区分直接加密业务数据与传输会话密钥，并梳理发送、接收、解密和密钥派生流程。",
+        "评审身份认证、重放/失败处理、历史密文和协议互操作要求。",
+        "候选方案不是自动替换指令；须评审互操作、密钥管理与数据格式"
+      ],
+      "limitations": [
+        "public_key_encryption 本身不能证明一定用于密钥传输；不得直接替换 RSA API 为 ML-KEM API。"
+      ],
+      "rule": {
+        "rule_id": "pqc.key_establishment.rsa",
+        "rule_version": 1,
+        "rationale": "RSA 公钥加密/密钥传输与 RSA 签名是不同资产路径；先确认其是否承担会话密钥或密钥材料建立，再评审 KEM 和协议改造。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_4b3163d97c40636bef907076",
+      "asset_id": "ast_e26b08559f35ad77fa23f860",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "未知表示当前规则覆盖不足或语义缺失，不表示低风险或当前已被攻破。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwk.py"
+      ],
+      "unknowns": [
+        "operation",
+        "usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认适用协议、参数集和迁移窗口"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能据此推断资产安全或已完成迁移。"
+      ],
+      "rule": {
+        "rule_id": "pqc.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_d34fde24c712ae571be8557c",
+      "asset_id": "ast_e684d536b3fb472eb64f5f9c",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_6d40d494804de622ea582f96",
+      "asset_id": "ast_e9d188454ea6af4029b7371a",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_134f1ae0726cafbf88f9d718",
+      "asset_id": "ast_ecb476ea0bdd6310907b8de2",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "unknown",
+      "verdict": "needs_review",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "未知表示当前规则覆盖不足或语义缺失，不表示低风险或当前已被攻破。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/tests.py"
+      ],
+      "unknowns": [
+        "operation",
+        "usage"
+      ],
+      "manual_review": [
+        "补充算法、用途、协议和参数证据后再选择适用策略。",
+        "人工补齐未知上下文并确认适用协议、参数集和迁移窗口"
+      ],
+      "limitations": [
+        "没有适用规则时不能生成可信候选，也不能据此推断资产安全或已完成迁移。"
+      ],
+      "rule": {
+        "rule_id": "pqc.fallback.unknown",
+        "rule_version": 1,
+        "rationale": "算法或用途没有受支持规则时保留未知并请求人工复核，不根据名称猜测迁移路径。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_15d31bfa90a218c71130f9ef",
+      "asset_id": "ast_fae7b5ce6a07f19466be389c",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    },
+    {
+      "assessment_id": "pqc_a7fddb079d8b67660b991e9a",
+      "asset_id": "ast_feb97bdc7c6a804b0ac01769",
+      "profile": "pqc",
+      "status": "evaluated",
+      "rule_pack_id": "cryptaloom.pqc.migration",
+      "rule_pack_version": "1.1.0",
+      "context": {
+        "data_confidentiality_years": 10,
+        "migration_duration_years": 3,
+        "deployment_protocol": "TLS 1.3",
+        "performance_constraints": [],
+        "max_signature_bytes": null,
+        "max_public_key_bytes": null,
+        "max_ciphertext_bytes": null
+      },
+      "context_digest": "sha256:fa5e7ac768ef47bd10a21a22a475028b4306ce9b86929e9db12758aa69f23578",
+      "exposure": "not_primary_pqc_target",
+      "verdict": "no_unconditional_replacement",
+      "migration_status": "not_started",
+      "current_compromise_asserted": false,
+      "rationale": [
+        "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "部署协议上下文：TLS 1.3；须确认对应 PQC 协议 profile"
+      ],
+      "risk_factors": [
+        {
+          "factor_id": "rule_basis",
+          "description": "哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。"
+        }
+      ],
+      "candidates": [],
+      "impacted_components": [
+        "library:cryptography",
+        "source:jwcrypto/jwa.py"
+      ],
+      "unknowns": [],
+      "manual_review": [
+        "确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。"
+      ],
+      "limitations": [
+        "不判断 SHA-1/MD5 等其他算法的传统安全性，也不证明当前 SHA-2/SHA-3 用法满足所有安全目标。"
+      ],
+      "rule": {
+        "rule_id": "pqc.hash.sha2_sha3",
+        "rule_version": 1,
+        "rationale": "SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。",
+        "references": [
+          {
+            "identifier": "NIST IR 8547",
+            "title": "Transition to Post-Quantum Cryptography Standards",
+            "version": "Final, 2026-10",
+            "url": "https://csrc.nist.gov/pubs/ir/8547/final"
+          }
+        ]
+      }
+    }
+  ],
+  "limitation": "PQC 评估基于已发现资产、规则包和可选上下文，不是迁移完成证明、参数集选定、协议安全认证或合规结论；Guomi 是独立 profile，不沿用本结论。",
+  "context_scope": "provided"
+}

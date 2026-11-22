@@ -1,0 +1,49 @@
+# ---------------------------------------------------------------------------
+# SCHEMA TEMPLATE - NOT A WORKING RULE PACK
+#
+# This file exists only to prove that the rule-pack schema and the rule quality
+# gate accept a well-formed entry. It is enabled: false, lives outside the
+# built-in pack directory, and no CryptaLoom code path loads it. The
+# referenced fixtures are never analysed by any detector.
+#
+# Real packs live in src/cryptaloom/rules/packs/ and are listed by
+# `cryptaloom rules list`.
+# ---------------------------------------------------------------------------
+rule_pack_id: example.template
+rule_pack_version: 0.0.0
+description: >-
+  Schema template for rules-authoring documentation. Contains no detection
+  logic and is not loaded at runtime.
+min_engine_version: 0.0.1
+rules:
+  - rule_id: crypto.api.example.signature
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: example-crypto-library
+    symbols:
+      - Example_SignInit
+    match_kind: call
+    semantic:
+      algorithm: unknown
+      usage: digital_signature
+      operation: sign_or_verify
+      operation_type: unknown
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "Initialising a signing context does not prove the call path executes at runtime."
+      - "The example library is fictional; this rule must never ship enabled."
+    references:
+      - identifier: EXAMPLE-API-1
+        title: Placeholder reference for schema demonstration (not a published standard)
+        version: "0"
+    tests:
+      positive:
+        - tests/fixtures/example_rule_pack/positive/example_sign_init.c
+      negative:
+        - tests/fixtures/example_rule_pack/negative/identifier_only.c
+      boundary:
+        - tests/fixtures/example_rule_pack/boundary/wrapped_call.c
+    enabled: false

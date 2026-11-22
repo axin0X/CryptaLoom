@@ -1,0 +1,318 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cryptaloom.dev/schemas/rule-pack.schema.json",
+  "title": "CryptaLoom rule pack",
+  "description": "Versioned container for detection rules and algorithm/library registry entries. v0.3 loads these packs at runtime: Pydantic validates structure and the per-rule quality gate, and this schema is the published contract kept in sync by tests/unit/test_rule_schema.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rule_pack_id", "rule_pack_version", "rules"],
+  "properties": {
+    "rule_pack_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$",
+      "minLength": 3,
+      "maxLength": 64
+    },
+    "rule_pack_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "min_engine_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Lowest CryptaLoom version able to evaluate this pack."
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 0,
+      "items": { "$ref": "#/$defs/rule" }
+    }
+  },
+  "$defs": {
+    "confidence": {
+      "type": "string",
+      "enum": ["C0", "C1", "C2", "C3", "C4"],
+      "description": "Required evidence strength. Never a risk or compliance grade."
+    },
+    "finding_status": {
+      "type": "string",
+      "enum": [
+        "candidate",
+        "confirmed_static",
+        "configured",
+        "runtime_observed",
+        "test_validated",
+        "unknown",
+        "suppressed"
+      ]
+    },
+    "review_status": {
+      "type": "string",
+      "enum": ["unreviewed", "accepted", "rejected", "needs_review"]
+    },
+    "evidence_type": {
+      "type": "string",
+      "enum": [
+        "SOURCE_TEXT",
+        "AST_CALL",
+        "IMPORT_REFERENCE",
+        "CALL_GRAPH",
+        "DATA_FLOW",
+        "DEPENDENCY_MANIFEST",
+        "BINARY_SYMBOL",
+        "CONFIGURATION",
+        "CERTIFICATE",
+        "NETWORK_PROBE",
+        "RUNTIME_TRACE",
+        "TEST_RESULT",
+        "MANUAL_REVIEW"
+      ]
+    },
+    "usage_type": {
+      "type": "string",
+      "enum": [
+        "digital_signature",
+        "signature_verification",
+        "public_key_encryption",
+        "public_key_decryption",
+        "key_exchange",
+        "key_encapsulation",
+        "symmetric_encryption",
+        "symmetric_decryption",
+        "message_digest",
+        "mac",
+        "aead",
+        "kdf",
+        "random",
+        "certificate",
+        "protocol",
+        "unknown"
+      ]
+    },
+    "operation_type": {
+      "type": "string",
+      "enum": ["sign", "verify", "encrypt", "decrypt", "key_exchange", "key_encapsulation", "hash", "mac", "kdf", "random", "certificate", "protocol", "configuration", "unknown"],
+      "description": "Normalised v0.3 operation category. 'unknown' is used only when an API cannot prove a direction; parameter-object constructors use 'configuration'."
+    },
+    "language": {
+      "type": "string",
+      "enum": ["python", "c", "cpp", "javascript", "typescript", "java", "go", "rust", "unknown"]
+    },
+    "rule_type": {
+      "type": "string",
+      "enum": ["api_detection", "algorithm_registry", "library", "protocol", "policy"]
+    },
+    "match_kind": {
+      "type": "string",
+      "enum": ["qualified_call", "call"],
+      "description": "How symbols are compared. qualified_call resolves import aliases first and is the only valid choice for Python; call compares the bare function name at a call expression and applies to C/C++."
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identifier", "title"],
+      "properties": {
+        "identifier": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "version": { "type": ["string", "null"] },
+        "url": { "type": ["string", "null"], "pattern": "^https?://" }
+      }
+    },
+    "semantic": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "minLength": 1,
+          "description": "'unknown' means the algorithm exists but is not proven; 'not_applicable' means the API has no algorithm to choose (entropy source, TLS context). Both are resolved vocabulary, not errors."
+        },
+        "usage": { "$ref": "#/$defs/usage_type" },
+        "operation": { "type": ["string", "null"] },
+        "operation_type": { "$ref": "#/$defs/operation_type" }
+      }
+    },
+    "tests": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["positive", "negative", "boundary"],
+      "properties": {
+        "positive": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "negative": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "boundary": {
+          "type": "array",
+          "minItems": 1,
+          "description": "A rule that cannot name its own edge case has not been tested at one.",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "algorithm_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm_id", "name", "family"],
+      "properties": {
+        "algorithm_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "family": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "usages": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/usage_type" }
+        },
+        "references": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/reference" }
+        },
+        "notes": { "type": ["string", "null"] }
+      }
+    },
+    "library_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["library_id", "name", "ecosystem"],
+      "properties": {
+        "library_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "ecosystem": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "usages": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/usage_type" }
+        },
+        "version_range": { "type": ["string", "null"] },
+        "references": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/reference" }
+        },
+        "notes": { "type": ["string", "null"] }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule_id", "rule_version", "rule_type"],
+      "properties": {
+        "rule_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)+$",
+          "maxLength": 128
+        },
+        "rule_version": { "type": "integer", "minimum": 1 },
+        "rule_type": { "$ref": "#/$defs/rule_type" },
+        "language": { "$ref": "#/$defs/language" },
+        "library": { "type": ["string", "null"] },
+        "symbols": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "match_kind": { "$ref": "#/$defs/match_kind" },
+        "semantic": { "$ref": "#/$defs/semantic" },
+        "confidence_requirement": { "$ref": "#/$defs/confidence" },
+        "evidence_requirements": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/evidence_type" }
+        },
+        "limitations": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "references": {
+          "type": "array",
+          "minItems": 1,
+          "description": "A rule without a checkable source may not claim authority.",
+          "items": { "$ref": "#/$defs/reference" }
+        },
+        "tests": { "$ref": "#/$defs/tests" },
+        "algorithm_entry": { "$ref": "#/$defs/algorithm_entry" },
+        "library_entry": { "$ref": "#/$defs/library_entry" },
+        "enabled": { "type": "boolean", "default": true }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "rule_type": { "const": "api_detection" } },
+            "required": ["rule_type"]
+          },
+          "then": {
+            "required": [
+              "symbols",
+              "match_kind",
+              "confidence_requirement",
+              "evidence_requirements",
+              "limitations",
+              "references",
+              "tests"
+            ],
+            "properties": {
+              "symbols": { "minItems": 1 },
+              "evidence_requirements": { "minItems": 1 },
+              "limitations": { "minItems": 1 }
+            },
+            "not": {
+              "anyOf": [
+                { "required": ["algorithm_entry"] },
+                { "required": ["library_entry"] }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "rule_type": { "const": "algorithm_registry" } },
+            "required": ["rule_type"]
+          },
+          "then": {
+            "required": ["algorithm_entry"],
+            "properties": { "symbols": { "maxItems": 0 } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "rule_type": { "const": "library" } },
+            "required": ["rule_type"]
+          },
+          "then": {
+            "required": ["library_entry"],
+            "properties": { "symbols": { "maxItems": 0 } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "language": { "const": "python" } },
+            "required": ["language"]
+          },
+          "then": {
+            "properties": { "match_kind": { "const": "qualified_call" } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "language": { "enum": ["c", "cpp"] } },
+            "required": ["language"]
+          },
+          "then": {
+            "properties": { "match_kind": { "const": "call" } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "rule_type": { "enum": ["protocol", "policy"] } },
+            "required": ["rule_type"]
+          },
+          "then": false
+        }
+      ]
+    }
+  }
+}

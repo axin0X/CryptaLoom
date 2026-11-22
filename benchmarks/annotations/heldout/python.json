@@ -1,0 +1,597 @@
+{
+  "benchmark_schema": "cryptaloom.detection-benchmark/v1",
+  "split": "heldout",
+  "language": "python",
+  "review": "single_review",
+  "samples": [
+    {
+      "sample_id": "h-py-stdlib",
+      "path": "samples/heldout/python/h_py_stdlib.py",
+      "language": "python",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "",
+      "callsites": [
+        {
+          "site_id": "hpy-std-sha512",
+          "line": 11,
+          "anchor": "hashlib.sha512(payload)",
+          "occurrence": 1,
+          "match_symbol": "sha512",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "hashlib",
+            "algorithm": "sha512"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SHA-512 digest"
+        },
+        {
+          "site_id": "hpy-std-sha3",
+          "line": 15,
+          "anchor": "hashlib.sha3_256(payload)",
+          "occurrence": 1,
+          "match_symbol": "sha3_256",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "hashlib",
+            "algorithm": "sha3-256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SHA3-256 digest"
+        },
+        {
+          "site_id": "hpy-std-blake",
+          "line": 19,
+          "anchor": "hashlib.blake2b(payload, key=key)",
+          "occurrence": 1,
+          "match_symbol": "blake2b",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "mac",
+            "library": "hashlib",
+            "algorithm": "blake2b"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "keyed BLAKE2b is a MAC construction, not an unkeyed digest"
+        },
+        {
+          "site_id": "hpy-std-hmacdigest",
+          "line": 23,
+          "anchor": "hmac.digest(key, message",
+          "occurrence": 1,
+          "match_symbol": "digest",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "mac",
+            "library": "hmac",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "one-shot HMAC with sha256"
+        },
+        {
+          "site_id": "hpy-std-scrypt",
+          "line": 27,
+          "anchor": "hashlib.scrypt(password, salt=salt",
+          "occurrence": 1,
+          "match_symbol": "scrypt",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "kdf",
+            "library": "hashlib",
+            "algorithm": "scrypt"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "scrypt password-based KDF"
+        },
+        {
+          "site_id": "hpy-std-tokenhex",
+          "line": 31,
+          "anchor": "secrets.token_hex(16)",
+          "occurrence": 1,
+          "match_symbol": "token_hex",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "random",
+            "library": "secrets",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "secrets entropy; declaring module is secrets"
+        },
+        {
+          "site_id": "hpy-std-urandom",
+          "line": 35,
+          "anchor": "os.urandom(24)",
+          "occurrence": 1,
+          "match_symbol": "urandom",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "random",
+            "library": "os",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "OS entropy"
+        },
+        {
+          "site_id": "hpy-std-sslctx",
+          "line": 39,
+          "anchor": "ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)",
+          "occurrence": 1,
+          "match_symbol": "SSLContext",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "protocol",
+            "library": "ssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "TLS server context construction"
+        },
+        {
+          "site_id": "hpy-std-shadow",
+          "line": 51,
+          "anchor": "return blake2b(value)",
+          "occurrence": 1,
+          "match_symbol": "blake2b",
+          "expected": "non_crypto",
+          "kind": "negative",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "local shadow function"
+        }
+      ]
+    },
+    {
+      "sample_id": "h-py-cryptography",
+      "path": "samples/heldout/python/h_py_cryptography.py",
+      "language": "python",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "",
+      "callsites": [
+        {
+          "site_id": "hpy-cry-x25519-api",
+          "line": 10,
+          "anchor": "return x25519.X25519PrivateKey.generate()",
+          "occurrence": 1,
+          "match_symbol": "generate",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "key_exchange",
+            "library": "cryptography",
+            "algorithm": "x25519"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "X25519 keys are single-purpose (ECDH); generation implies key exchange"
+        },
+        {
+          "site_id": "hpy-cry-x25519-local",
+          "line": 14,
+          "anchor": "private_key = x25519.X25519PrivateKey.generate()",
+          "occurrence": 1,
+          "match_symbol": "generate",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "key_exchange",
+            "library": "cryptography",
+            "algorithm": "x25519"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "X25519 keygen in agree()"
+        },
+        {
+          "site_id": "hpy-cry-x25519-exchange",
+          "line": 15,
+          "anchor": "private_key.exchange(peer_public_key)",
+          "occurrence": 1,
+          "match_symbol": "exchange",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "key_exchange",
+            "library": "cryptography",
+            "algorithm": "x25519"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "X25519 exchange; receiver binding must recognise the x25519 factory"
+        },
+        {
+          "site_id": "hpy-cry-hkdf",
+          "line": 19,
+          "anchor": "return HKDF(",
+          "occurrence": 1,
+          "match_symbol": "HKDF",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "kdf",
+            "library": "cryptography",
+            "algorithm": "hkdf"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "HKDF construction"
+        },
+        {
+          "site_id": "hpy-cry-hkdf-sha",
+          "line": 20,
+          "anchor": "algorithm=hashes.SHA256(),",
+          "occurrence": 1,
+          "match_symbol": "SHA256",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "message_digest",
+            "library": "cryptography",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "hash descriptor for HKDF"
+        },
+        {
+          "site_id": "hpy-cry-hkdf-derive",
+          "line": 24,
+          "anchor": ").derive(shared)",
+          "occurrence": 1,
+          "match_symbol": "derive",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "kdf",
+            "library": "cryptography",
+            "algorithm": "hkdf"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "derive method on the HKDF instance"
+        },
+        {
+          "site_id": "hpy-cry-cipher-enc",
+          "line": 28,
+          "anchor": "cipher = Cipher(algorithms.AES(key), modes.CBC(iv))",
+          "occurrence": 1,
+          "match_symbol": "Cipher",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "unknown",
+            "library": "cryptography",
+            "algorithm": "aes"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "Cipher construction does not fix direction"
+        },
+        {
+          "site_id": "hpy-cry-aes-desc-enc",
+          "line": 28,
+          "anchor": "Cipher(algorithms.AES(key)",
+          "occurrence": 1,
+          "match_symbol": "AES",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "unknown",
+            "library": "cryptography",
+            "algorithm": "aes"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "AES algorithm descriptor"
+        },
+        {
+          "site_id": "hpy-cry-cbc-desc-enc",
+          "line": 28,
+          "anchor": "modes.CBC(iv))",
+          "occurrence": 1,
+          "match_symbol": "CBC",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "unknown",
+            "library": "cryptography",
+            "algorithm": "aes"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "CBC mode descriptor"
+        },
+        {
+          "site_id": "hpy-cry-encryptor",
+          "line": 29,
+          "anchor": "cipher.encryptor()",
+          "occurrence": 1,
+          "match_symbol": "encryptor",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "symmetric_encryption",
+            "library": "cryptography",
+            "algorithm": "aes"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "encryptor() fixes the direction to encryption"
+        },
+        {
+          "site_id": "hpy-cry-enc-update",
+          "line": 30,
+          "anchor": "encryptor.update(plaintext)",
+          "occurrence": 1,
+          "match_symbol": "update",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "symmetric_encryption",
+            "library": "cryptography",
+            "algorithm": "aes"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "streaming encryption update"
+        },
+        {
+          "site_id": "hpy-cry-enc-final",
+          "line": 30,
+          "anchor": "encryptor.finalize()",
+          "occurrence": 1,
+          "match_symbol": "finalize",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "symmetric_encryption",
+            "library": "cryptography",
+            "algorithm": "aes"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "streaming encryption final"
+        },
+        {
+          "site_id": "hpy-cry-cipher-dec",
+          "line": 34,
+          "anchor": "cipher = Cipher(algorithms.AES(key), modes.CBC(iv))",
+          "occurrence": 2,
+          "match_symbol": "Cipher",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "unknown",
+            "library": "cryptography",
+            "algorithm": "aes"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "Cipher construction does not fix direction"
+        },
+        {
+          "site_id": "hpy-cry-aes-desc-dec",
+          "line": 34,
+          "anchor": "Cipher(algorithms.AES(key)",
+          "occurrence": 2,
+          "match_symbol": "AES",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "unknown",
+            "library": "cryptography",
+            "algorithm": "aes"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "AES algorithm descriptor"
+        },
+        {
+          "site_id": "hpy-cry-cbc-desc-dec",
+          "line": 34,
+          "anchor": "modes.CBC(iv))",
+          "occurrence": 2,
+          "match_symbol": "CBC",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "unknown",
+            "library": "cryptography",
+            "algorithm": "aes"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "CBC mode descriptor"
+        },
+        {
+          "site_id": "hpy-cry-decryptor",
+          "line": 35,
+          "anchor": "cipher.decryptor()",
+          "occurrence": 1,
+          "match_symbol": "decryptor",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "symmetric_decryption",
+            "library": "cryptography",
+            "algorithm": "aes"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "decryptor() fixes the direction to decryption"
+        },
+        {
+          "site_id": "hpy-cry-dec-update",
+          "line": 36,
+          "anchor": "decryptor.update(ciphertext)",
+          "occurrence": 1,
+          "match_symbol": "update",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "symmetric_decryption",
+            "library": "cryptography",
+            "algorithm": "aes"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "streaming decryption update"
+        },
+        {
+          "site_id": "hpy-cry-dec-final",
+          "line": 36,
+          "anchor": "decryptor.finalize()",
+          "occurrence": 1,
+          "match_symbol": "finalize",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "symmetric_decryption",
+            "library": "cryptography",
+            "algorithm": "aes"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "streaming decryption final"
+        }
+      ]
+    },
+    {
+      "sample_id": "h-py-boundary",
+      "path": "samples/heldout/python/h_py_boundary.py",
+      "language": "python",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "",
+      "callsites": [
+        {
+          "site_id": "hpy-bnd-modulealias",
+          "line": 9,
+          "anchor": "hl.sha384(payload)",
+          "occurrence": 1,
+          "match_symbol": "sha384",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "hashlib",
+            "algorithm": "sha384"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "import hashlib as hl; module alias resolves"
+        },
+        {
+          "site_id": "hpy-bnd-funcalias",
+          "line": 13,
+          "anchor": "mac_new(key, message",
+          "occurrence": 1,
+          "match_symbol": "new",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "mac",
+            "library": "hmac",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "from hmac import new as mac_new"
+        },
+        {
+          "site_id": "hpy-bnd-lateimport",
+          "line": 19,
+          "anchor": "return hashlib.sha256(payload).digest()",
+          "occurrence": 1,
+          "match_symbol": "sha256",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "hashlib",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "function-local import still resolves"
+        },
+        {
+          "site_id": "hpy-bnd-dynamicnew",
+          "line": 24,
+          "anchor": "hashlib.new(algorithm, payload)",
+          "occurrence": 1,
+          "match_symbol": "new",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "hashlib",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "hashlib.new with a runtime algorithm name; usage is digest, algorithm unknown"
+        },
+        {
+          "site_id": "hpy-bnd-helper",
+          "line": 33,
+          "anchor": "return helper(value)",
+          "occurrence": 1,
+          "match_symbol": "helper",
+          "expected": "non_crypto",
+          "kind": "negative",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "local helper, no crypto"
+        }
+      ]
+    }
+  ]
+}

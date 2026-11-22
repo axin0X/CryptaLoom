@@ -1,0 +1,717 @@
+rule_pack_id: crypto.api.python.cryptography
+rule_pack_version: 1.2.0
+description: Python cryptography（pyca）hazmat 层 API 与有限密钥对象语义识别
+min_engine_version: 0.3.0
+
+# 设计取舍：只识别限定名可静态解析的构造函数/工厂函数。`private_key.sign(...)`
+# 的接收者类型需要类型推断，属于 v0.3；这里不猜，也不写裸 `sign` 规则。
+rules:
+  - rule_id: crypto.api.python.cryptography.padding_pss
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.asymmetric.padding.PSS
+    match_kind: qualified_call
+    semantic:
+      algorithm: rsa
+      usage: digital_signature
+      operation: rsassa_pss_padding
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - PSS 是 RSASSA-PSS 的填充参数对象；构造它说明代码计划使用该方案，不证明随后确实执行了签名。
+      - 可提取 mgf 的摘要与 salt_length 字面量；变量参数保持 unknown。
+      - 构造器本身记为 configuration，不记为 sign；签名方向只能由后续私钥方法调用证明。
+    references:
+      - identifier: RFC 8017
+        title: PKCS #1 v2.2 - RSASSA-PSS
+        version: "2.2"
+        url: https://www.rfc-editor.org/rfc/rfc8017
+      - identifier: cryptography docs
+        title: Asymmetric padding
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/padding/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.padding_oaep
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.asymmetric.padding.OAEP
+    match_kind: qualified_call
+    semantic:
+      algorithm: rsa
+      usage: public_key_encryption
+      operation: rsaes_oaep_padding
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - OAEP 用于 RSA 加密而非签名；构造该对象不证明调用方向是加密还是解密。
+      - 可提取 algorithm、mgf 的摘要与 label 是否出现；变量参数保持 unknown。
+      - 构造器本身记为 configuration，不记为 encrypt 或 decrypt。
+    references:
+      - identifier: RFC 8017
+        title: PKCS #1 v2.2 - RSAES-OAEP
+        version: "2.2"
+        url: https://www.rfc-editor.org/rfc/rfc8017
+      - identifier: cryptography docs
+        title: Asymmetric padding
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/padding/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.padding_pkcs1v15
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.asymmetric.padding.PKCS1v15
+    match_kind: qualified_call
+    semantic:
+      algorithm: rsa
+      usage: unknown
+      operation: pkcs1v15_padding
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - PKCS1v15 同时用于 RSA 签名与 RSA 加密，静态构造无法区分，故 usage 保持 unknown。
+      - 构造器本身记为 configuration；用途判定需要结合接收者与后续调用。
+    references:
+      - identifier: RFC 8017
+        title: PKCS #1 v2.2 - EMSA-PKCS1-v1_5 and RSAES-PKCS1-v1_5
+        version: "2.2"
+        url: https://www.rfc-editor.org/rfc/rfc8017
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.hash_sha256
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.hashes.SHA256
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha256
+      usage: message_digest
+      operation: hash_algorithm_instance
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 该对象通常作为签名或 KDF 的参数出现；本规则只记录算法实例的使用，不推断上层操作。
+    references:
+      - identifier: cryptography docs
+        title: Message digests (Hashing)
+        url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.rsa_keygen
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key
+    match_kind: qualified_call
+    semantic:
+      algorithm: rsa
+      usage: unknown
+      operation: key_generation
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认生成 RSA 私钥；未提取模长，也未判断该密钥的用途。
+    references:
+      - identifier: cryptography docs
+        title: RSA - Key generation
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/rsa/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.ec_keygen
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.asymmetric.ec.generate_private_key
+    match_kind: qualified_call
+    semantic:
+      algorithm: ec
+      usage: unknown
+      operation: key_generation
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认生成 EC 私钥；曲线由参数决定，密钥用途（ECDSA 签名或 ECDH 交换）不由生成调用固定。
+      - 产品用途分类不含 key_generation，密钥生成以 operation=key_generation 表达，usage 记 unknown。
+    references:
+      - identifier: cryptography docs
+        title: Elliptic curve cryptography - Key generation
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/ec/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.ecdh
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.asymmetric.ec.ECDH
+    match_kind: qualified_call
+    semantic:
+      algorithm: ec
+      usage: key_exchange
+      operation: ecdh_key_exchange
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - ECDH 是密钥交换，不是签名；该结论来自 API 身份而非调用上下文。
+      - 未判断曲线族，也未判断是否与 ECDSA 共用同一密钥对。
+    references:
+      - identifier: SEC 1
+        title: SEC 1 - Elliptic Curve Cryptography, version 2.0
+        version: "2.0"
+        url: https://www.secg.org/sec1-v2.pdf
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.ecdsa
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.asymmetric.ec.ECDSA
+    match_kind: qualified_call
+    semantic:
+      algorithm: ec
+      usage: digital_signature
+      operation: ecdsa_sign_or_verify
+      # The constructor configures a scheme; only a bound key method can
+      # determine sign versus verify. Do not silently default to sign.
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - ECDSA 对象同时用于签名与验签，构造它不区分方向。
+      - 未判断曲线族与摘要算法。
+    references:
+      - identifier: FIPS 186-5
+        title: Digital Signature Standard (DSS)
+        version: "2023"
+        url: https://csrc.nist.gov/pubs/fips/186-5/final
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.kdf_hkdf
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.kdf.hkdf.HKDF
+    match_kind: qualified_call
+    semantic:
+      algorithm: hkdf
+      usage: kdf
+      operation: derive_key
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认构造了 HKDF；未提取摘要、盐、info 等参数。
+      - 未判断派生密钥的用途。
+    references:
+      - identifier: RFC 5869
+        title: HMAC-based Extract-and-Expand Key Derivation Function (HKDF)
+        url: https://www.rfc-editor.org/rfc/rfc5869
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.cipher
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.ciphers.Cipher
+    match_kind: qualified_call
+    semantic:
+      algorithm: unknown
+      usage: unknown
+      operation: cipher_construction
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - Cipher 同时服务于加密与解密（由 update/encryptor/decryptor 决定），静态构造无法区分方向，故 usage 为 unknown。
+      - 构造器本身记为 configuration；具体算法由 algorithms 嵌套调用决定，v0.3 仅在参数可证明时提取，仍不追踪后续 encryptor/decryptor 方向。
+    references:
+      - identifier: cryptography docs
+        title: Symmetric encryption
+        url: https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_boundary.py
+
+  # The following pseudo-symbols are produced only by a proven local binding
+  # from a key factory. A bare `.sign()`/`.encrypt()` never reaches them.
+  - rule_id: crypto.api.python.cryptography.rsa_sign
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.rsa.private_key.sign
+    match_kind: qualified_call
+    semantic:
+      algorithm: rsa
+      usage: digital_signature
+      operation: sign
+      operation_type: sign
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - 只追踪同一函数内的局部变量工厂绑定，不分析跨函数返回值或类型注解。
+      - 不证明签名输入、私钥保护方式或签名结果被业务接受。
+    references:
+      - identifier: cryptography docs
+        title: RSA - Signing and verification
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/rsa/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_semantic_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_semantic_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.rsa_verify
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.rsa.public_key.verify
+    match_kind: qualified_call
+    semantic:
+      algorithm: rsa
+      usage: signature_verification
+      operation: verify
+      operation_type: verify
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - 只证明调用了验签方法，不证明返回值被检查或信任链已建立。
+    references:
+      - identifier: cryptography docs
+        title: RSA - Signing and verification
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/rsa/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_semantic_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_semantic_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.rsa_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.rsa.public_key.encrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: rsa
+      usage: public_key_encryption
+      operation: encrypt
+      operation_type: encrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - 不证明明文长度、填充参数是否安全或密文如何传输。
+    references:
+      - identifier: cryptography docs
+        title: RSA - Encryption and decryption
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/rsa/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_semantic_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_semantic_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.rsa_decrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.rsa.private_key.decrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: rsa
+      usage: public_key_decryption
+      operation: decrypt
+      operation_type: decrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - 不证明解密失败时的错误处理是否避免填充预言。
+    references:
+      - identifier: cryptography docs
+        title: RSA - Encryption and decryption
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/rsa/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_semantic_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_semantic_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.ecdsa_sign
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.ec.private_key.sign
+    match_kind: qualified_call
+    semantic:
+      algorithm: ec
+      usage: digital_signature
+      operation: sign
+      operation_type: sign
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - 与 ECDH 密钥交换严格区分；不分析跨函数私钥传播。
+    references:
+      - identifier: FIPS 186-5
+        title: Digital Signature Standard (DSS)
+        url: https://csrc.nist.gov/pubs/fips/186-5/final
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_semantic_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_semantic_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.ecdsa_verify
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.ec.public_key.verify
+    match_kind: qualified_call
+    semantic:
+      algorithm: ec
+      usage: signature_verification
+      operation: verify
+      operation_type: verify
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - 不证明验签返回值被检查，也不证明公钥可信。
+    references:
+      - identifier: FIPS 186-5
+        title: Digital Signature Standard (DSS)
+        url: https://csrc.nist.gov/pubs/fips/186-5/final
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_semantic_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_semantic_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.ecdh_exchange
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.ec.private_key.exchange
+      - crypto.ec.public_key.exchange
+    match_kind: qualified_call
+    semantic:
+      algorithm: ec
+      usage: key_exchange
+      operation: derive_shared_secret
+      operation_type: key_exchange
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - 与 ECDSA 签名严格区分；不证明对端公钥经过身份绑定。
+    references:
+      - identifier: SEC 1
+        title: SEC 1 - Elliptic Curve Cryptography, version 2.0
+        url: https://www.secg.org/sec1-v2.pdf
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_semantic_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_semantic_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_boundary.py
+
+  # -- v0.3 hardening: modern AEAD, EdDSA/X25519 and SHA-384 ----------------
+  - rule_id: crypto.api.python.cryptography.aesgcm
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.ciphers.aead.AESGCM
+    match_kind: qualified_call
+    semantic:
+      algorithm: aes
+      usage: aead
+      operation: aesgcm_constructor
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 构造 AESGCM 只证明选择了 AES-GCM 参数对象，不证明随后执行了 encrypt/decrypt。
+      - 密钥长度与 nonce 由调用者提供，构造处不提取，也不判断 nonce 是否唯一。
+    references:
+      - identifier: NIST SP 800-38D
+        title: Galois/Counter Mode (GCM) and GMAC
+        url: https://csrc.nist.gov/pubs/sp/800/38/d/final
+      - identifier: cryptography docs
+        title: AEAD algorithms - AESGCM
+        url: https://cryptography.io/en/latest/hazmat/primitives/aead/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_modern_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_modern_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_modern_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.chacha20poly1305
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305
+    match_kind: qualified_call
+    semantic:
+      algorithm: chacha20
+      usage: aead
+      operation: chacha20poly1305_constructor
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 构造 ChaCha20Poly1305 只证明选择了该 AEAD 参数对象，不证明执行了加解密。
+      - 不提取 nonce 与 AAD，也不判断 nonce 重用风险。
+    references:
+      - identifier: RFC 8439
+        title: ChaCha20 and Poly1305 for IETF Protocols
+        url: https://www.rfc-editor.org/rfc/rfc8439
+      - identifier: cryptography docs
+        title: AEAD algorithms - ChaCha20Poly1305
+        url: https://cryptography.io/en/latest/hazmat/primitives/aead/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_modern_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_modern_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_modern_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.ed25519_key
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey.generate
+      - cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey.from_public_bytes
+    match_kind: qualified_call
+    semantic:
+      algorithm: ed25519
+      usage: digital_signature
+      operation: ed25519_key_construction
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 构造 Ed25519 密钥只证明密钥类型，不证明随后执行了签名或验签。
+      - 不提取种子来源、私钥保护方式或公钥可信来源。
+    references:
+      - identifier: RFC 8032
+        title: "EdDSA: Ed25519 and Ed448"
+        url: https://www.rfc-editor.org/rfc/rfc8032
+      - identifier: cryptography docs
+        title: Ed25519
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/ed25519/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_modern_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_modern_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_modern_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.x25519_key
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.asymmetric.x25519.X25519PrivateKey.generate
+      - cryptography.hazmat.primitives.asymmetric.x25519.X25519PublicKey.from_public_bytes
+    match_kind: qualified_call
+    semantic:
+      algorithm: x25519
+      usage: key_exchange
+      operation: x25519_key_construction
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 构造 X25519 密钥只证明密钥类型，不证明执行了密钥交换。
+      - 不判断对端公钥是否经过身份绑定，也不判断是否与 Ed25519 密钥混用。
+    references:
+      - identifier: RFC 7748
+        title: Elliptic Curves for Security (X25519)
+        url: https://www.rfc-editor.org/rfc/rfc7748
+      - identifier: cryptography docs
+        title: X25519
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/x25519/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_modern_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_modern_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_modern_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.hash_sha384
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.hashes.SHA384
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha384
+      usage: message_digest
+      operation: hash_algorithm_instance
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 该对象通常作为签名、KDF 或证书参数出现；本规则只记录算法实例，不推断上层操作。
+    references:
+      - identifier: FIPS 180-4
+        title: Secure Hash Standard (SHS)
+        url: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
+      - identifier: cryptography docs
+        title: Message digests (Hashing)
+        url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_modern_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_modern_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_modern_boundary.py

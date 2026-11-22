@@ -1,0 +1,710 @@
+"""v0.3 semantic evaluator.
+
+The evaluator turns a precise API hit into a semantic verdict. It never
+searches source text and never guesses from names: every refinement is keyed by
+an exact rule id and reads only the parsed arguments attached to that call.
+
+When an API cannot prove a field, the field is ``unknown``, the reason is
+recorded and the finding is sent to ``needs_review``. In particular:
+
+* PSS versus OAEP versus bare PKCS#1 v1.5 are distinct;
+* ECDSA is a signature scheme and ECDH is key exchange, even when both appear
+  in the same file;
+* SM2 signing, encryption and key exchange are mutually exclusive verdicts;
+* a generic EVP signature call keeps ``algorithm=unknown`` even when its digest
+  argument is SHA-256.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+from cryptaloom.core.enums import (
+    NOT_APPLICABLE,
+    ArgumentKind,
+    ConfidenceLevel,
+    EvidenceType,
+    FindingStatus,
+    OperationType,
+    ReviewStatus,
+    UsageType,
+)
+from cryptaloom.core.models import ExtractedParameter, RuleDefinition, SemanticEvidence
+from cryptaloom.detection.models import CallArgument, Hit
+
+STATIC_RUNTIME_LIMITATION = "静态分析无法证明代码在运行时实际执行"
+
+
+@dataclass(slots=True)
+class _Judgement:
+    algorithm: str
+    usage: UsageType
+    operation: OperationType
+    parameters: list[ExtractedParameter] = field(default_factory=list)
+    basis: list[str] = field(default_factory=list)
+    unknown_fields: set[str] = field(default_factory=set)
+
+    def note(self, message: str) -> None:
+        self.basis.append(message)
+
+    def unknown(self, name: str, reason: str) -> None:
+        self.unknown_fields.add(name)
+        self.basis.append(f"{name}: {reason}")
+
+
+def _last(value: object) -> str:
+    text = str(value)
+    return text.rsplit(".", 1)[-1].strip()
+
+
+def _digest(value: object) -> str:
+    raw = _last(value)
+    for prefix in ("EVP_", "evp_", "OSSLCIPHER_", "ossl_"):
+        if raw.startswith(prefix):
+            raw = raw[len(prefix) :]
+            break
+    token = raw.replace("_", "").replace("-", "").lower()
+    aliases = {
+        "sha1": "sha1",
+        "sha224": "sha224",
+        "sha256": "sha256",
+        "sha384": "sha384",
+        "sha512": "sha512",
+        "sha3224": "sha3-224",
+        "sha3256": "sha3-256",
+        "sha3384": "sha3-384",
+        "sha3512": "sha3-512",
+        "sm3": "sm3",
+        "md5": "md5",
+        "blake2b": "blake2b",
+        "blake2s": "blake2s",
+    }
+    return aliases.get(token, token)
+
+
+def _mode(value: object) -> str | None:
+    text = _last(value).lower()
+    for mode in ("gcm", "cbc", "ecb", "ctr", "cfb", "ofb", "ccm", "eax", "ocb"):
+        if mode in text:
+            return mode
+    return None
+
+
+def _padding(value: object) -> str | None:
+    text = _last(value).upper()
+    aliases = {
+        "RSA_PKCS1_OAEP_PADDING": "oaep",
+        "RSA_PKCS1_PADDING": "pkcs1v15",
+        "RSA_NO_PADDING": "none",
+        "RSA_PKCS1_PSS_PADDING": "pss",
+        "OAEP": "oaep",
+        "PSS": "pss",
+        "PKCS1V15": "pkcs1v15",
+    }
+    return aliases.get(text)
+
+
+def _curve(value: object) -> str:
+    return _last(value).lower().rstrip("()")
+
+
+def _argument(hit: Hit, position: int, *, keyword: str | None = None) -> CallArgument | None:
+    for arg in hit.arguments:
+        if keyword is not None and arg.keyword == keyword:
+            return arg
+        if keyword is None and arg.keyword is None and arg.position == position:
+            return arg
+    return None
+
+
+def _context(hit: Hit, position: int, *, keyword: str | None = None) -> CallArgument | None:
+    for arg in hit.context:
+        if keyword is not None and arg.keyword == keyword:
+            return arg
+        if keyword is None and arg.keyword is None and arg.position == position:
+            return arg
+    return None
+
+
+def _named(hit: Hit, keyword: str, position: int) -> CallArgument | None:
+    """Python APIs may provide the same parameter as keyword or positional."""
+    return _argument(hit, position, keyword=keyword) or _argument(hit, position)
+
+
+def _raw(arg: CallArgument | None) -> object | None:
+    if arg is None:
+        return None
+    if arg.value is not None:
+        return arg.value
+    if arg.kind is ArgumentKind.NESTED_CALL:
+        return arg.qualified or arg.text
+    if arg.kind is ArgumentKind.CONSTANT:
+        return arg.text
+    return None
+
+
+def _unknown_reason(arg: CallArgument | None) -> str:
+    if arg is None:
+        return "调用中未提供该参数"
+    if arg.unknown_reason:
+        return arg.unknown_reason
+    if arg.kind is ArgumentKind.NAME:
+        return f"参数 {arg.text} 来自变量，静态分析不能确定值"
+    if arg.kind is ArgumentKind.NESTED_CALL:
+        return f"嵌套调用 {arg.text} 的返回值无法静态确定"
+    if arg.kind is ArgumentKind.EXPRESSION:
+        return f"表达式 {arg.text} 未求值"
+    return "参数值无法静态确定"
+
+
+def _parameter(
+    name: str,
+    arg: CallArgument | None,
+    *,
+    normalise: Callable[[object], object] | None = None,
+    sensitive: bool = False,
+) -> ExtractedParameter | None:
+    raw = None if sensitive else _raw(arg)
+    if arg is None:
+        return ExtractedParameter(
+            name=name,
+            kind=ArgumentKind.OMITTED,
+            unknown_reason="调用中未提供该参数",
+        )
+    if raw is None:
+        return ExtractedParameter(
+            name=name,
+            kind=arg.kind,
+            unknown_reason=_unknown_reason(arg),
+        )
+    value = normalise(raw) if normalise is not None else raw
+    if isinstance(value, (str, int, float, bool)):
+        return ExtractedParameter(
+            name=name,
+            value=value,
+            kind=arg.kind,
+            expression=None if sensitive else arg.text[:80],
+        )
+    return ExtractedParameter(
+        name=name,
+        kind=arg.kind,
+        unknown_reason=f"参数 {name} 规范化后仍无法表示",
+    )
+
+
+def _add(
+    judgement: _Judgement,
+    name: str,
+    arg: CallArgument | None,
+    *,
+    normalise: Callable[[object], object] | None = None,
+    sensitive: bool = False,
+) -> None:
+    parameter = _parameter(name, arg, normalise=normalise, sensitive=sensitive)
+    if parameter is not None:
+        judgement.parameters.append(parameter)
+
+
+def _add_flag(judgement: _Judgement, name: str, arg: CallArgument | None) -> None:
+    judgement.parameters.append(
+        ExtractedParameter(
+            name=name,
+            value=arg is not None,
+            kind=ArgumentKind.LITERAL,
+        )
+    )
+
+
+def _first_nested(hit: Hit) -> CallArgument | None:
+    for arg in hit.arguments:
+        if arg.kind is ArgumentKind.NESTED_CALL and arg.qualified:
+            return arg
+    return None
+
+
+def _nested_digest(arg: CallArgument | None, position: int = 0) -> CallArgument | None:
+    if arg is None:
+        return None
+    for nested in arg.nested:
+        if nested.position == position:
+            return nested
+    return arg.nested[0] if arg.nested else None
+
+
+def _cipher(arg: CallArgument | None) -> dict[str, str | int]:
+    text = str(_raw(arg) or "").lower()
+    result: dict[str, str | int] = {}
+    if "aes" in text or "ria" in text:
+        result["algorithm"] = "aes"
+        for size in (128, 192, 256):
+            if str(size) in text:
+                result["key_size"] = size
+                break
+    elif "3des" in text or "des_ede3" in text:
+        result["algorithm"] = "3des"
+    elif "chacha" in text:
+        result["algorithm"] = "chacha20"
+    mode = _mode(text)
+    if mode:
+        result["mode"] = mode
+    return result
+
+
+def _base(rule: RuleDefinition, hit: Hit) -> _Judgement:
+    judgement = _Judgement(
+        algorithm=rule.semantic.algorithm,
+        usage=rule.semantic.usage,
+        operation=rule.semantic.operation_type,
+    )
+    if judgement.algorithm == NOT_APPLICABLE:
+        judgement.note(
+            "algorithm: not_applicable（该 API 不选择具体算法，这是已判定的结论而非缺失）"
+        )
+    judgement.note(
+        f"规则 {rule.rule_id} 将精确符号 {hit.symbol} 定义为 "
+        f"{judgement.algorithm}/{judgement.usage.value}/{judgement.operation.value}"
+    )
+    return judgement
+
+
+def _judge_python(rule: RuleDefinition, hit: Hit, judgement: _Judgement) -> None:
+    rule_id = rule.rule_id
+    if rule_id == "crypto.api.python.hashlib.new":
+        arg = _named(hit, "name", 0)
+        raw = _raw(arg)
+        if raw is None:
+            judgement.unknown("algorithm", _unknown_reason(arg))
+        else:
+            judgement.algorithm = _digest(raw)
+            judgement.note(f"hashlib.new 的第一个参数为 {raw!r}，据此确定摘要算法")
+    elif rule_id == "crypto.api.python.hashlib.kdf":
+        if hit.symbol.endswith("pbkdf2_hmac"):
+            judgement.algorithm = "pbkdf2"
+            judgement.note("符号 hashlib.pbkdf2_hmac 确定 KDF 为 PBKDF2")
+            _add(judgement, "digest", _named(hit, "hash_name", 0), normalise=_digest)
+            _add(judgement, "iterations", _named(hit, "iterations", 3))
+        else:
+            judgement.algorithm = "scrypt"
+            judgement.note("符号 hashlib.scrypt 确定 KDF 为 scrypt")
+            for index, name in ((1, "n"), (2, "r"), (3, "p")):
+                _add(judgement, name, _named(hit, name, index))
+    elif rule_id == "crypto.api.python.hashlib.blake2":
+        judgement.algorithm = "blake2b" if hit.symbol.endswith("blake2b") else "blake2s"
+        judgement.note(f"符号 {hit.symbol} 明确确定 BLAKE2 变体，无需从参数推断")
+        key_arg = _named(hit, "key", 2)
+        if key_arg is not None:
+            # A keyed BLAKE2 construction is a MAC, not a plain digest. The
+            # presence of the key= argument proves keyed mode even when the key
+            # value itself is dynamic; the value is never inspected.
+            judgement.usage = UsageType.MAC
+            judgement.operation = OperationType.MAC
+            judgement.note("检测到 key= 参数：带密钥的 BLAKE2 属于 MAC，而非普通消息摘要")
+            _add_flag(judgement, "key_present", key_arg)
+    elif rule_id == "crypto.api.python.hmac.digest":
+        arg = _named(hit, "digestmod", 2) or _named(hit, "digest", 2)
+        digest = _raw(arg)
+        if digest is None:
+            judgement.unknown("algorithm", _unknown_reason(arg))
+        else:
+            judgement.algorithm = f"hmac-{_digest(digest)}"
+            judgement.note(f"第三个参数（digestmod/digest）为 {digest!r}，据此确定 HMAC 底层摘要")
+        _add(judgement, "digest", arg, normalise=_digest)
+    elif rule_id in {"crypto.api.python.random.source", "crypto.api.python.random.secrets"}:
+        arg = _named(hit, "nbytes", 0) or _named(hit, "size", 0)
+        if arg is None and any(
+            hit.symbol.endswith(name) for name in ("token_bytes", "token_hex", "token_urlsafe")
+        ):
+            # CPython's secrets helpers default nbytes to 32.
+            arg = CallArgument(
+                position=0,
+                kind=ArgumentKind.CONSTANT,
+                text="32",
+                value=32,
+            )
+        _add(judgement, "bytes_requested", arg)
+    elif rule_id == "crypto.api.python.ssl.context":
+        if hit.symbol.endswith("SSLContext"):
+            _add(judgement, "protocol", _named(hit, "protocol", 0))
+        else:
+            # ``create_default_context`` has no protocol parameter; CPython
+            # hard-codes a client context. Record that instead of treating the
+            # first argument (``purpose=``) as a protocol.
+            _add(
+                judgement,
+                "protocol",
+                CallArgument(
+                    position=-1,
+                    kind=ArgumentKind.CONSTANT,
+                    text="PROTOCOL_TLS_CLIENT",
+                    value="PROTOCOL_TLS_CLIENT",
+                ),
+            )
+            judgement.note(
+                "create_default_context 不接受 protocol 参数，固定使用 "
+                "PROTOCOL_TLS_CLIENT 的安全默认值"
+            )
+    elif rule_id == "crypto.api.python.cryptography.padding_pss":
+        mgf = _named(hit, "mgf", 0)
+        _add(judgement, "mgf_digest", _nested_digest(mgf), normalise=_digest)
+        _add(judgement, "salt_length", _named(hit, "salt_length", 1))
+        judgement.note("PSS 对象只证明签名方案配置，不证明签名已执行")
+    elif rule_id == "crypto.api.python.cryptography.padding_oaep":
+        _add(judgement, "digest", _named(hit, "algorithm", 1), normalise=_digest)
+        _add(
+            judgement,
+            "mgf_digest",
+            _nested_digest(_named(hit, "mgf", 0)),
+            normalise=_digest,
+        )
+        _add_flag(judgement, "label_present", _named(hit, "label", 2))
+        judgement.note("OAEP 对象属于公钥加密方案配置；构造它不等于执行了加密或解密")
+    elif rule_id == "crypto.api.python.cryptography.padding_pkcs1v15":
+        judgement.note("PKCS#1 v1.5 是填充配置对象，构造它不区分签名与加密")
+        judgement.unknown("usage", "PKCS#1 v1.5 同时用于签名和加密，单独构造无法区分")
+    elif rule_id == "crypto.api.python.cryptography.rsa_keygen":
+        _add(judgement, "public_exponent", _named(hit, "public_exponent", 0))
+        _add(judgement, "key_size", _named(hit, "key_size", 1))
+    elif rule_id == "crypto.api.python.cryptography.ecdh":
+        judgement.note("符号 ec.ECDH 明确属于密钥交换，不得与 ECDSA 混用")
+    elif rule_id == "crypto.api.python.cryptography.ecdsa":
+        judgement.note("ECDSA 对象只配置签名方案；方向由后续 sign/verify 调用决定")
+        _add(judgement, "digest", _argument(hit, 0), normalise=_digest)
+    elif rule_id == "crypto.api.python.cryptography.kdf_hkdf":
+        _add(judgement, "digest", _named(hit, "algorithm", 0), normalise=_digest)
+        _add(judgement, "length", _named(hit, "length", 1))
+        _add_flag(judgement, "salt_present", _named(hit, "salt", 2))
+        _add_flag(judgement, "info_present", _named(hit, "info", 3))
+    elif rule_id == "crypto.api.python.cryptography.cipher":
+        algorithm_arg = _named(hit, "algorithm", 0)
+        mode_arg = _named(hit, "mode", 1)
+        details = _cipher(algorithm_arg)
+        if details:
+            judgement.note(f"从 Cipher 参数解析出 {details}")
+            for name, value in details.items():
+                judgement.parameters.append(
+                    ExtractedParameter(name=name, value=value, kind=ArgumentKind.NESTED_CALL)
+                )
+        else:
+            judgement.unknown("algorithm", _unknown_reason(algorithm_arg))
+        mode = _mode(_raw(mode_arg)) if mode_arg else None
+        if mode:
+            judgement.parameters.append(
+                ExtractedParameter(name="mode", value=mode, kind=ArgumentKind.NESTED_CALL)
+            )
+        else:
+            judgement.unknown("mode", _unknown_reason(mode_arg))
+        judgement.unknown("usage", "单独的 Cipher 构造不区分 encryptor 与 decryptor")
+        judgement.note("Cipher 构造是密码参数配置；encryptor()/decryptor() 才决定方向")
+    elif rule_id == "crypto.api.python.pycryptodome.aes":
+        mode_arg = _named(hit, "mode", 1)
+        mode = _mode(_raw(mode_arg)) if mode_arg else None
+        if mode:
+            judgement.parameters.append(
+                ExtractedParameter(name="mode", value=mode, kind=ArgumentKind.CONSTANT)
+            )
+        else:
+            judgement.unknown("mode", _unknown_reason(mode_arg))
+        judgement.unknown("usage", "AES.new 同时服务于加密与解密，第二个参数是工作模式而非方向")
+        judgement.note("AES.new 构造是密码参数配置；encrypt/decrypt 才决定方向")
+    elif rule_id == "crypto.api.python.pycryptodome.rsa_keygen":
+        _add(judgement, "key_size", _named(hit, "bits", 0))
+        _add(judgement, "public_exponent", _named(hit, "e", 2))
+    elif rule_id == "crypto.api.python.pycryptodome.pbkdf2":
+        _add(judgement, "iterations", _argument(hit, 1))
+        _add(judgement, "dklen", _argument(hit, 2))
+        _add(judgement, "prf", _argument(hit, 3), normalise=_digest)
+    elif rule_id.startswith("crypto.api.python.cryptography.rsa_"):
+        _add(judgement, "key_size", _context(hit, 0, keyword="key_size"))
+        _add(judgement, "public_exponent", _context(hit, 0, keyword="public_exponent"))
+        padding_arg = _named(hit, "padding", 1)
+        padding = _padding(_raw(padding_arg))
+        if padding:
+            judgement.parameters.append(
+                ExtractedParameter(name="padding", value=padding, kind=ArgumentKind.NESTED_CALL)
+            )
+            judgement.note(f"接收者由已知 RSA 工厂绑定，方法参数确定 padding={padding}")
+        else:
+            unresolved = _parameter("padding", padding_arg)
+            if unresolved is not None:
+                judgement.parameters.append(unresolved)
+            judgement.unknown("padding", _unknown_reason(padding_arg))
+    elif rule_id in {
+        "crypto.api.python.cryptography.ecdsa_sign",
+        "crypto.api.python.cryptography.ecdsa_verify",
+    }:
+        if rule_id.endswith("sign"):
+            digest_arg = _named(hit, "signature_algorithm", 1)
+        else:
+            digest_arg = _named(hit, "signature_algorithm", 2)
+        _add(judgement, "digest", digest_arg, normalise=_digest)
+        _add(
+            judgement,
+            "curve",
+            _context(hit, 0, keyword="curve") or _context(hit, 0),
+            normalise=_curve,
+        )
+    elif rule_id == "crypto.api.python.cryptography.ecdh_exchange":
+        _add(
+            judgement,
+            "curve",
+            _context(hit, 0, keyword="curve") or _context(hit, 0),
+            normalise=_curve,
+        )
+        judgement.note("接收者由已知 EC 私钥工厂绑定，方法 exchange 属于密钥交换")
+
+
+def _gmssl_sm4_context(hit: Hit, judgement: _Judgement) -> None:
+    """Record only context proven by the exact GmSSL SM4 symbol or argument."""
+    symbol = hit.symbol.lower()
+    mode: str | None = None
+    padding: str | None = None
+    authentication: str | None = None
+    iv_required: bool | None = None
+
+    if "_gcm_" in symbol:
+        mode, padding, authentication, iv_required = "gcm", "none", "aead_tag", True
+    elif "_ccm_" in symbol:
+        mode, padding, authentication, iv_required = "ccm", "none", "aead_tag", True
+    elif "_xts_" in symbol:
+        mode, padding, authentication, iv_required = "xts", "none", "none", True
+    elif "_cbc_padding_" in symbol:
+        mode, padding, authentication, iv_required = "cbc", "pkcs7", "unknown", True
+    elif "_cbc_" in symbol:
+        mode, padding, authentication, iv_required = "cbc", "none", "unknown", True
+    elif "_ctr" in symbol:
+        mode, padding, authentication, iv_required = "ctr", "none", "unknown", True
+    elif "_cfb_" in symbol:
+        mode, padding, authentication, iv_required = "cfb", "none", "unknown", True
+    elif "_ofb_" in symbol:
+        mode, padding, authentication, iv_required = "ofb", "none", "unknown", True
+    elif symbol == "sm4_encrypt" or symbol == "sm4_encrypt_blocks":
+        mode, padding, authentication, iv_required = "ecb", "none", "unknown", False
+    elif symbol.startswith("sm4_set_"):
+        mode, padding, authentication, iv_required = None, None, None, None
+
+    for name, value in (
+        ("mode", mode),
+        ("padding", padding),
+        ("authentication", authentication),
+        ("block_size", 128),
+        ("key_size", 128),
+    ):
+        if value is None:
+            judgement.unknown(name, f"符号 {hit.symbol} 不能确定该 SM4 上下文")
+        else:
+            judgement.parameters.append(
+                ExtractedParameter(name=name, value=value, kind=ArgumentKind.CONSTANT)
+            )
+    if iv_required is None:
+        judgement.unknown("iv_required", f"符号 {hit.symbol} 不能证明是否需要 IV/CTR")
+    else:
+        judgement.parameters.append(
+            ExtractedParameter(name="iv_required", value=iv_required, kind=ArgumentKind.CONSTANT)
+        )
+    if mode in {"gcm", "ccm"}:
+        for name, position in (("iv_length", 2), ("tag_size_bytes", 8)):
+            arg = _argument(hit, position)
+            parameter = _parameter(name, arg)
+            if parameter is not None:
+                judgement.parameters.append(parameter)
+                if parameter.unknown_reason:
+                    judgement.unknown(name, parameter.unknown_reason)
+        judgement.note("GCM/CCM 的 IV 长度与 tag 长度来自精确参数的实参；变量值保持 unknown")
+
+
+def _gmssl_sm9_context(hit: Hit, judgement: _Judgement, rule_id: str) -> None:
+    symbol = hit.symbol
+    judgement.parameters.append(
+        ExtractedParameter(name="scheme", value="sm9", kind=ArgumentKind.CONSTANT)
+    )
+    if "key_exchange" in rule_id:
+        _add(judgement, "user_id", _argument(hit, 3))
+        _add(judgement, "peer_id", _argument(hit, 5))
+    elif symbol == "sm9_verify_finish":
+        _add(judgement, "user_id", _argument(hit, 4))
+    elif symbol in {
+        "sm9_do_verify",
+        "sm9_encrypt",
+        "sm9_do_encrypt",
+        "sm9_decrypt",
+        "sm9_do_decrypt",
+        "sm9_kem_encrypt",
+        "sm9_kem_decrypt",
+    }:
+        _add(judgement, "user_id", _argument(hit, 1))
+
+
+def _gmssl_zuc_context(hit: Hit, judgement: _Judgement) -> None:
+    symbol = hit.symbol.lower()
+    algorithm = "zuc256" if "zuc256" in symbol else "zuc"
+    key_size = 256 if algorithm == "zuc256" else 128
+    iv_size = 23 if algorithm == "zuc256" else 16
+    if "_eia_" in symbol or "_mac_" in symbol:
+        mode = "eia" if "_eia_" in symbol else "mac"
+        authentication = "zuc-mac"
+    else:
+        mode = "eea" if "_eea_" in symbol else "stream"
+        authentication = "unknown"
+    judgement.algorithm = algorithm
+    for name, value in (
+        ("mode", mode),
+        ("authentication", authentication),
+        ("key_size", key_size),
+        ("iv_size", iv_size),
+    ):
+        judgement.parameters.append(
+            ExtractedParameter(name=name, value=value, kind=ArgumentKind.CONSTANT)
+        )
+    judgement.note(f"符号 {hit.symbol} 明确属于 {algorithm} 的 {mode} 用途")
+
+
+def _judge_c(rule: RuleDefinition, hit: Hit, judgement: _Judgement) -> None:
+    rule_id = rule.rule_id
+    if rule_id in {"crypto.api.c.openssl.digest_sign", "crypto.api.c.openssl.digest_verify"}:
+        nested = _first_nested(hit)
+        _add(judgement, "digest", nested, normalise=_digest)
+        judgement.unknown("algorithm", "签名算法由 EVP_PKEY 决定，摘要参数不能证明 RSA/ECDSA/SM2")
+    elif rule_id in {
+        "crypto.api.c.openssl.symmetric_encrypt",
+        "crypto.api.c.openssl.symmetric_decrypt",
+    }:
+        nested = _first_nested(hit)
+        details = _cipher(nested)
+        if details:
+            for name, value in details.items():
+                judgement.parameters.append(
+                    ExtractedParameter(name=name, value=value, kind=ArgumentKind.NESTED_CALL)
+                )
+            if "algorithm" in details:
+                judgement.algorithm = str(details["algorithm"])
+            judgement.note(f"从嵌套 EVP_CIPHER 调用解析出 {details}")
+        else:
+            judgement.unknown("algorithm", _unknown_reason(nested))
+    elif rule_id == "crypto.api.c.openssl.key_exchange":
+        judgement.unknown("algorithm", "通用 EVP_PKEY_derive 不能区分 DH/ECDH/X25519/KDF")
+    elif rule_id in {
+        "crypto.api.c.openssl.public_key_encrypt",
+        "crypto.api.c.openssl.public_key_decrypt",
+    }:
+        if hit.symbol.startswith("RSA_"):
+            judgement.algorithm = "rsa"
+            judgement.note(f"符号 {hit.symbol} 明确属于 RSA 低层接口")
+        else:
+            judgement.unknown("algorithm", "通用 EVP_PKEY 接口不能证明具体公钥算法")
+        padding_arg = _argument(hit, 4)
+        padding = _padding(_raw(padding_arg))
+        if padding:
+            judgement.parameters.append(
+                ExtractedParameter(name="padding", value=padding, kind=ArgumentKind.CONSTANT)
+            )
+        else:
+            unresolved = _parameter("padding", padding_arg)
+            if unresolved is not None:
+                judgement.parameters.append(unresolved)
+            judgement.unknown("padding", _unknown_reason(padding_arg))
+    elif rule_id == "crypto.api.c.openssl.digest":
+        nested = _first_nested(hit)
+        _add(judgement, "algorithm", nested, normalise=_digest)
+        if nested is not None and _raw(nested) is not None:
+            judgement.algorithm = _digest(_raw(nested))
+    elif rule_id == "crypto.api.c.openssl.mac":
+        _add(judgement, "digest", _first_nested(hit), normalise=_digest)
+    elif rule_id == "crypto.api.c.openssl.pbkdf2":
+        _add(judgement, "iterations", _argument(hit, 4))
+        _add(judgement, "key_length", _argument(hit, 6))
+        if hit.symbol.endswith("_SHA1"):
+            judgement.parameters.append(
+                ExtractedParameter(name="prf", value="sha1", kind=ArgumentKind.CONSTANT)
+            )
+        else:
+            _add(judgement, "prf", _argument(hit, 5), normalise=_digest)
+    elif rule_id == "crypto.api.c.openssl.random":
+        _add(judgement, "bytes_requested", _named(hit, "num", 1))
+    elif rule_id == "crypto.api.c.openssl.rsa_keygen":
+        position = 0 if hit.symbol == "RSA_generate_key" else 1
+        _add(judgement, "key_size", _argument(hit, position))
+    elif rule_id in {"crypto.api.c.gmssl.sm2_sign", "crypto.api.c.gmssl.sm2_verify"}:
+        _add(judgement, "user_id", _argument(hit, 2))
+    elif rule_id in {"crypto.api.c.gmssl.sm2_ecdh", "crypto.api.c.gmssl.sm2_key_exchange"}:
+        if "key_exchange" in hit.symbol and "confirm" not in hit.symbol:
+            _add(judgement, "is_initiator", _argument(hit, 0))
+        judgement.note(f"符号 {hit.symbol} 属于 SM2 密钥建立族，与签名/公钥加密互斥")
+    elif rule_id == "crypto.api.c.gmssl.sm3_pbkdf2":
+        _add(judgement, "iterations", _argument(hit, 4))
+        _add(judgement, "key_length", _argument(hit, 5))
+        judgement.parameters.append(
+            ExtractedParameter(name="kdf", value="pbkdf2", kind=ArgumentKind.CONSTANT)
+        )
+        judgement.parameters.append(
+            ExtractedParameter(name="prf", value="sm3", kind=ArgumentKind.CONSTANT)
+        )
+    elif rule_id.startswith("crypto.api.c.gmssl.sm4"):
+        _gmssl_sm4_context(hit, judgement)
+    elif rule_id.startswith("crypto.api.c.gmssl.sm9"):
+        _gmssl_sm9_context(hit, judgement, rule_id)
+    elif rule_id.startswith("crypto.api.c.gmssl.zuc"):
+        _gmssl_zuc_context(hit, judgement)
+    elif rule_id == "crypto.api.c.gmssl.x509_cert":
+        judgement.parameters.append(
+            ExtractedParameter(
+                name="certificate_evidence",
+                value="gmssl_x509_api",
+                kind=ArgumentKind.CONSTANT,
+            )
+        )
+        judgement.note("证书调用只证明代码调用了 GmSSL X.509 API，不证明证书链校验通过")
+
+
+def _judge(rule: RuleDefinition, hit: Hit) -> _Judgement:
+    judgement = _base(rule, hit)
+    if rule.language.value == "python":
+        _judge_python(rule, hit, judgement)
+    else:
+        _judge_c(rule, hit, judgement)
+    return judgement
+
+
+def evaluate_semantics(
+    rule: RuleDefinition,
+    hit: Hit,
+    *,
+    confidence: ConfidenceLevel,
+    status: FindingStatus,
+    evidence_types: tuple[EvidenceType, ...],
+    parse_ok: bool,
+) -> SemanticEvidence:
+    """Produce the semantic part of a finding from one parsed rule hit."""
+    judgement = _judge(rule, hit)
+    unknown_fields = set(judgement.unknown_fields)
+    if judgement.algorithm == "unknown":
+        unknown_fields.add("algorithm")
+    elif judgement.algorithm == NOT_APPLICABLE:
+        unknown_fields.discard("algorithm")
+    if judgement.usage is UsageType.UNKNOWN:
+        unknown_fields.add("usage")
+    if judgement.operation is OperationType.UNKNOWN:
+        unknown_fields.add("operation")
+    if not parse_ok:
+        unknown_fields.add("source_parse")
+
+    limitations = [*rule.limitations, STATIC_RUNTIME_LIMITATION]
+    if hit.degraded_reason:
+        limitations.append(hit.degraded_reason)
+    for parameter in judgement.parameters:
+        if parameter.unknown_reason:
+            limitations.append(f"{parameter.name}: {parameter.unknown_reason}")
+
+    return SemanticEvidence(
+        algorithm=judgement.algorithm,
+        usage=judgement.usage,
+        operation=judgement.operation,
+        parameters=tuple(judgement.parameters),
+        basis=tuple(judgement.basis),
+        limitations=tuple(dict.fromkeys(limitations)),
+        unknown_fields=tuple(sorted(unknown_fields)),
+        confidence_level=confidence,
+        finding_status=status,
+        review_status=ReviewStatus.NEEDS_REVIEW if unknown_fields else ReviewStatus.UNREVIEWED,
+        evidence_types=evidence_types,
+    )

@@ -1,0 +1,563 @@
+{
+  "benchmark_schema": "cryptaloom.detection-benchmark/v1",
+  "split": "heldout",
+  "language": "c",
+  "review": "single_review",
+  "samples": [
+    {
+      "sample_id": "h-c-openssl",
+      "path": "samples/heldout/c/h_c_openssl.c",
+      "language": "c",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "",
+      "callsites": [
+        {
+          "site_id": "hc-ossl-ctxnew1",
+          "line": 9,
+          "anchor": "EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();",
+          "occurrence": 1,
+          "match_symbol": "EVP_CIPHER_CTX_new",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "context allocation"
+        },
+        {
+          "site_id": "hc-ossl-encinit",
+          "line": 10,
+          "anchor": "EVP_EncryptInit_ex(ctx, EVP_aes_256_gcm(), NULL, key, iv)",
+          "occurrence": 1,
+          "match_symbol": "EVP_EncryptInit_ex",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "symmetric_encryption",
+            "library": "openssl",
+            "algorithm": "aes"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "AES-256-GCM encryption init"
+        },
+        {
+          "site_id": "hc-ossl-encinit-cipher",
+          "line": 10,
+          "anchor": "EVP_EncryptInit_ex(ctx, EVP_aes_256_gcm()",
+          "occurrence": 1,
+          "match_symbol": "EVP_aes_256_gcm",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": "openssl",
+            "algorithm": "aes"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "cipher descriptor; direction comes from the enclosing call；EVP 选择子作为父操作参数提取，不计独立调用点"
+        },
+        {
+          "site_id": "hc-ossl-encupd",
+          "line": 13,
+          "anchor": "EVP_EncryptUpdate(ctx, out, out_len, in, in_len)",
+          "occurrence": 1,
+          "match_symbol": "EVP_EncryptUpdate",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "symmetric_encryption",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "encryption update"
+        },
+        {
+          "site_id": "hc-ossl-encfin",
+          "line": 16,
+          "anchor": "EVP_EncryptFinal_ex(ctx, out + *out_len, final_len)",
+          "occurrence": 1,
+          "match_symbol": "EVP_EncryptFinal_ex",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "symmetric_encryption",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "encryption final"
+        },
+        {
+          "site_id": "hc-ossl-ctxnew2",
+          "line": 23,
+          "anchor": "EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();",
+          "occurrence": 2,
+          "match_symbol": "EVP_CIPHER_CTX_new",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "context allocation"
+        },
+        {
+          "site_id": "hc-ossl-decinit",
+          "line": 24,
+          "anchor": "EVP_DecryptInit_ex(ctx, EVP_aes_256_gcm(), NULL, key, iv)",
+          "occurrence": 1,
+          "match_symbol": "EVP_DecryptInit_ex",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "symmetric_decryption",
+            "library": "openssl",
+            "algorithm": "aes"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "AES-256-GCM decryption init"
+        },
+        {
+          "site_id": "hc-ossl-decinit-cipher",
+          "line": 24,
+          "anchor": "EVP_DecryptInit_ex(ctx, EVP_aes_256_gcm()",
+          "occurrence": 1,
+          "match_symbol": "EVP_aes_256_gcm",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": "openssl",
+            "algorithm": "aes"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "cipher descriptor；EVP 选择子作为父操作参数提取，不计独立调用点"
+        },
+        {
+          "site_id": "hc-ossl-decupd",
+          "line": 27,
+          "anchor": "EVP_DecryptUpdate(ctx, out, out_len, in, in_len)",
+          "occurrence": 1,
+          "match_symbol": "EVP_DecryptUpdate",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "symmetric_decryption",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "decryption update"
+        },
+        {
+          "site_id": "hc-ossl-decfin",
+          "line": 30,
+          "anchor": "EVP_DecryptFinal_ex(ctx, out + *out_len, final_len)",
+          "occurrence": 1,
+          "match_symbol": "EVP_DecryptFinal_ex",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "symmetric_decryption",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "decryption final"
+        },
+        {
+          "site_id": "hc-ossl-pkeyctx",
+          "line": 36,
+          "anchor": "EVP_PKEY_CTX *ctx = EVP_PKEY_CTX_new(priv, NULL);",
+          "occurrence": 1,
+          "match_symbol": "EVP_PKEY_CTX_new",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "context allocation"
+        },
+        {
+          "site_id": "hc-ossl-deriveinit",
+          "line": 37,
+          "anchor": "EVP_PKEY_derive_init(ctx)",
+          "occurrence": 1,
+          "match_symbol": "EVP_PKEY_derive_init",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "key_exchange",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "key derivation init"
+        },
+        {
+          "site_id": "hc-ossl-derivepeer",
+          "line": 40,
+          "anchor": "EVP_PKEY_derive_set_peer(ctx, peer)",
+          "occurrence": 1,
+          "match_symbol": "EVP_PKEY_derive_set_peer",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "key_exchange",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "sets the peer key for derivation"
+        },
+        {
+          "site_id": "hc-ossl-derive",
+          "line": 43,
+          "anchor": "EVP_PKEY_derive(ctx, secret, secret_len)",
+          "occurrence": 1,
+          "match_symbol": "EVP_PKEY_derive",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "key_exchange",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "derives the shared secret"
+        },
+        {
+          "site_id": "hc-ossl-keygeninit",
+          "line": 48,
+          "anchor": "EVP_PKEY_keygen_init(ctx)",
+          "occurrence": 1,
+          "match_symbol": "EVP_PKEY_keygen_init",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "unknown",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "keygen init；产品用途分类不含该用途，以 operation 轴表达，usage 记 unknown 为设计结论"
+        },
+        {
+          "site_id": "hc-ossl-keygen",
+          "line": 51,
+          "anchor": "EVP_PKEY_keygen(ctx, pkey)",
+          "occurrence": 1,
+          "match_symbol": "EVP_PKEY_keygen",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "unknown",
+            "library": "openssl",
+            "algorithm": null
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "generic EVP keygen; algorithm not statically fixed；产品用途分类不含该用途，以 operation 轴表达，usage 记 unknown 为设计结论"
+        }
+      ]
+    },
+    {
+      "sample_id": "h-c-gmssl",
+      "path": "samples/heldout/c/h_c_gmssl.c",
+      "language": "c",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "",
+      "callsites": [
+        {
+          "site_id": "hc-gm-ecdh",
+          "line": 11,
+          "anchor": "sm2_do_ecdh(key, peer, shared);",
+          "occurrence": 1,
+          "match_symbol": "sm2_do_ecdh",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "key_exchange",
+            "library": "gmssl",
+            "algorithm": "sm2"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM2 ECDH shared point"
+        },
+        {
+          "site_id": "hc-gm-keyex",
+          "line": 18,
+          "anchor": "sm2_key_exchange(key, peer_key, peer_id, peer_id_len,",
+          "occurrence": 1,
+          "match_symbol": "sm2_key_exchange",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "key_exchange",
+            "library": "gmssl",
+            "algorithm": "sm2"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM2 key exchange protocol"
+        },
+        {
+          "site_id": "hc-gm-sm4key",
+          "line": 26,
+          "anchor": "sm4_set_encrypt_key(&sm4_key, key);",
+          "occurrence": 1,
+          "match_symbol": "sm4_set_encrypt_key",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "symmetric_encryption",
+            "library": "gmssl",
+            "algorithm": "sm4"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM4 encrypt key schedule"
+        },
+        {
+          "site_id": "hc-gm-sm4ctr",
+          "line": 27,
+          "anchor": "sm4_ctr_encrypt(&sm4_key, iv, in, in_len, out);",
+          "occurrence": 1,
+          "match_symbol": "sm4_ctr_encrypt",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "symmetric_encryption",
+            "library": "gmssl",
+            "algorithm": "sm4"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM4-CTR with an encrypt key schedule"
+        },
+        {
+          "site_id": "hc-gm-sm3init",
+          "line": 34,
+          "anchor": "sm3_init(&ctx);",
+          "occurrence": 1,
+          "match_symbol": "sm3_init",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "gmssl",
+            "algorithm": "sm3"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM3 init"
+        },
+        {
+          "site_id": "hc-gm-sm3upd-a",
+          "line": 35,
+          "anchor": "sm3_update(&ctx, a, a_len);",
+          "occurrence": 1,
+          "match_symbol": "sm3_update",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "gmssl",
+            "algorithm": "sm3"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM3 update part a"
+        },
+        {
+          "site_id": "hc-gm-sm3upd-b",
+          "line": 36,
+          "anchor": "sm3_update(&ctx, b, b_len);",
+          "occurrence": 1,
+          "match_symbol": "sm3_update",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "gmssl",
+            "algorithm": "sm3"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM3 update part b"
+        },
+        {
+          "site_id": "hc-gm-sm3fin",
+          "line": 37,
+          "anchor": "sm3_finish(&ctx, out);",
+          "occurrence": 1,
+          "match_symbol": "sm3_finish",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "gmssl",
+            "algorithm": "sm3"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM3 final"
+        },
+        {
+          "site_id": "hc-gm-dosign",
+          "line": 44,
+          "anchor": "sm2_do_sign(key, digest, sig, sig_len);",
+          "occurrence": 1,
+          "match_symbol": "sm2_do_sign",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "digital_signature",
+            "library": "gmssl",
+            "algorithm": "sm2"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM2 direct sign over a digest"
+        }
+      ]
+    },
+    {
+      "sample_id": "h-c-wolfssl-mbedtls",
+      "path": "samples/heldout/c/h_c_wolfssl_mbedtls.c",
+      "language": "c",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "two crypto libraries in one translation unit",
+      "callsites": [
+        {
+          "site_id": "hc-wm-wolfsign",
+          "line": 13,
+          "anchor": "wc_ed25519_sign_msg(msg, (word32)msg_len, sig, &len, key);",
+          "occurrence": 1,
+          "match_symbol": "wc_ed25519_sign_msg",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "digital_signature",
+            "library": "wolfssl",
+            "algorithm": "ed25519"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "wolfSSL Ed25519 sign"
+        },
+        {
+          "site_id": "hc-wm-wolfverify",
+          "line": 21,
+          "anchor": "wc_ed25519_verify_msg(sig, (word32)sig_len, msg, (word32)msg_len,",
+          "occurrence": 1,
+          "match_symbol": "wc_ed25519_verify_msg",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "signature_verification",
+            "library": "wolfssl",
+            "algorithm": "ed25519"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "wolfSSL Ed25519 verify"
+        },
+        {
+          "site_id": "hc-wm-wolfrng",
+          "line": 27,
+          "anchor": "wc_RNG_GenerateBlock(rng, out, (word32)out_len);",
+          "occurrence": 1,
+          "match_symbol": "wc_RNG_GenerateBlock",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "random",
+            "library": "wolfssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "wolfSSL DRBG output; currently a rule gap"
+        },
+        {
+          "site_id": "hc-wm-mbsign",
+          "line": 34,
+          "anchor": "mbedtls_ecdsa_write_signature(ctx, MBEDTLS_MD_SHA256,",
+          "occurrence": 1,
+          "match_symbol": "mbedtls_ecdsa_write_signature",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "digital_signature",
+            "library": "mbedtls",
+            "algorithm": "ec"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "Mbed TLS ECDSA signature"
+        },
+        {
+          "site_id": "hc-wm-mbrng",
+          "line": 41,
+          "anchor": "mbedtls_ctr_drbg_random(ctx, out, out_len);",
+          "occurrence": 1,
+          "match_symbol": "mbedtls_ctr_drbg_random",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "random",
+            "library": "mbedtls",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "Mbed TLS CTR_DRBG output"
+        }
+      ]
+    }
+  ]
+}

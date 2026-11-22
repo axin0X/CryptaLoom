@@ -1,0 +1,253 @@
+rule_pack_id: crypto.libraries
+rule_pack_version: 1.3.0
+description: 密码库注册表与 API 家族版本适用范围（PROJECT_PLAN §12 v0.2/v0.7）
+min_engine_version: 0.2.0
+
+# api_detection 规则的 `library` 字段必须能在此登记，否则
+# RuleRegistry.unresolved_references() 会报告它。
+#
+# 注意 `library` 记录的是「符号来自哪个库」，不是「最终链接到哪个实现」：
+# 铜锁（Tongsuo）与 OpenSSL 的 C API 同名，源码层面无法区分，因此
+# 铜锁工程里的 EVP_* 调用会被记为 openssl —— 这一限制写在
+# docs/detection-boundaries.md §10，不在这里伪装成已解决。
+rules:
+  - rule_id: crypto.library.openssl
+    rule_version: 1
+    rule_type: library
+    language: unknown
+    library_entry:
+      library_id: openssl
+      name: OpenSSL（含铜锁 Tongsuo 等 API 兼容分支）
+      ecosystem: system_library
+      version_range: OpenSSL 3.x / Tongsuo 8.x 等 EVP API 兼容分支；源码符号不能证明实际链接实现或版本
+      usages:
+        - digital_signature
+        - signature_verification
+        - symmetric_encryption
+        - symmetric_decryption
+        - key_exchange
+        - message_digest
+        - mac
+        - kdf
+        - random
+        - certificate
+      references:
+        - identifier: OpenSSL 3.x
+          title: OpenSSL Documentation - EVP API
+          url: https://docs.openssl.org/master/man3/
+      notes: 检测依据是符号名，不要求工程里真的链接了 OpenSSL。
+
+  - rule_id: crypto.library.gmssl
+    rule_version: 1
+    rule_type: library
+    language: unknown
+    library_entry:
+      library_id: gmssl
+      name: GmSSL 3.x
+      ecosystem: system_library
+      version_range: GmSSL 3.x（以 3.1+ 公开头文件为准）；GmSSL 2.x 接口名不同，不在本规则包覆盖范围
+      usages:
+        - digital_signature
+        - signature_verification
+        - public_key_encryption
+        - public_key_decryption
+        - key_exchange
+        - key_encapsulation
+        - message_digest
+        - mac
+        - symmetric_encryption
+        - symmetric_decryption
+        - aead
+        - kdf
+        - certificate
+      references:
+        - identifier: GmSSL 3.x
+          title: GmSSL - 支持国密算法的开源密码工具箱
+          url: https://github.com/guanzhi/GmSSL
+      notes: 与 OpenSSL API 不兼容，符号独立（sm2_* / sm3_* / sm4_*）。
+
+  - rule_id: crypto.library.cryptography
+    rule_version: 1
+    rule_type: library
+    language: unknown
+    library_entry:
+      library_id: cryptography
+      name: pyca/cryptography
+      ecosystem: python_package
+      usages:
+        - digital_signature
+        - signature_verification
+        - symmetric_encryption
+        - key_exchange
+        - kdf
+        - random
+      references:
+        - identifier: cryptography
+          title: cryptography — Python package documentation
+          url: https://cryptography.io/en/latest/
+      notes: 规则匹配的是 import 解析后的完全限定名，因此 `from cryptography.hazmat.primitives import hashes` 后调用 `hashes.SHA256()` 可命中，而任意对象的 `sign()` 方法不会。
+
+  - rule_id: crypto.library.pycryptodome
+    rule_version: 1
+    rule_type: library
+    language: unknown
+    library_entry:
+      library_id: pycryptodome
+      name: PyCryptodome（Crypto.*）
+      ecosystem: python_package
+      usages:
+        - symmetric_encryption
+        - symmetric_decryption
+        - message_digest
+        - public_key_encryption
+        - kdf
+      references:
+        - identifier: PyCryptodome
+          title: PyCryptodome documentation
+          url: https://pycryptodome.readthedocs.io/
+      notes: 包名为 pycryptodome，导入名是 Crypto，因此规则的 library 值与导入前缀不一致，属预期。
+
+  - rule_id: crypto.library.hashlib
+    rule_version: 1
+    rule_type: library
+    language: unknown
+    library_entry:
+      library_id: hashlib
+      name: hashlib（Python 标准库）
+      ecosystem: python_stdlib
+      usages:
+        - message_digest
+        - kdf
+      references:
+        - identifier: Python 3 hashlib
+          title: hashlib — Secure hashes and message digests
+          version: "3.13"
+          url: https://docs.python.org/3/library/hashlib.html
+
+  - rule_id: crypto.library.hmac
+    rule_version: 1
+    rule_type: library
+    language: unknown
+    library_entry:
+      library_id: hmac
+      name: hmac（Python 标准库）
+      ecosystem: python_stdlib
+      usages:
+        - mac
+      references:
+        - identifier: Python 3 hmac
+          title: hmac — Keyed-Hashing for Message Authentication
+          version: "3.13"
+          url: https://docs.python.org/3/library/hmac.html
+
+  - rule_id: crypto.library.os
+    rule_version: 1
+    rule_type: library
+    language: unknown
+    library_entry:
+      library_id: os
+      name: os.urandom（Python 标准库）
+      ecosystem: python_stdlib
+      usages:
+        - random
+      references:
+        - identifier: Python 3 os.urandom
+          title: os — Miscellaneous operating system interfaces
+          version: "3.13"
+          url: https://docs.python.org/3/library/os.html#os.urandom
+      notes: 只把 urandom 当作密码学随机源登记；同模块的其他函数不在规则范围内。
+
+  - rule_id: crypto.library.secrets
+    rule_version: 1
+    rule_type: library
+    language: unknown
+    library_entry:
+      library_id: secrets
+      name: secrets（Python 标准库）
+      ecosystem: python_stdlib
+      usages:
+        - random
+      references:
+        - identifier: Python 3 secrets
+          title: secrets — Generate secure random numbers for managing secrets
+          version: "3.13"
+          url: https://docs.python.org/3/library/secrets.html
+      notes: secrets 基于 os.urandom 封装；单独登记以反映调用方使用的标准库模块归属。
+
+  - rule_id: crypto.library.ssl
+    rule_version: 1
+    rule_type: library
+    language: unknown
+    library_entry:
+      library_id: ssl
+      name: ssl（Python 标准库）
+      ecosystem: python_stdlib
+      usages:
+        - protocol
+      references:
+        - identifier: Python 3 ssl
+          title: ssl — TLS/SSL wrapper for socket objects
+          version: "3.13"
+          url: https://docs.python.org/3/library/ssl.html
+      notes: 规则识别 SSLContext 构造，属于「协议栈已启用」的线索，不推断协商到的算法。
+
+  - rule_id: crypto.library.mbedtls
+    rule_version: 1
+    rule_type: library
+    language: unknown
+    library_entry:
+      library_id: mbedtls
+      name: Mbed TLS 3.x/4.x
+      ecosystem: system_library
+      version_range: Mbed TLS 3.x 与 4.x；4.x 的算法实现位于 TF-PSA-Crypto，兼容层仍保留 mbedtls_* API
+      usages:
+        - message_digest
+        - aead
+        - digital_signature
+        - protocol
+        - random
+      references:
+        - identifier: Mbed TLS API
+          title: Mbed TLS documentation
+          url: https://mbed-tls.readthedocs.io/
+      notes: 符号独立（mbedtls_*），与 OpenSSL EVP 命名空间不重叠。
+
+  - rule_id: crypto.library.libsodium
+    rule_version: 1
+    rule_type: library
+    language: unknown
+    library_entry:
+      library_id: libsodium
+      name: libsodium 1.0.x
+      ecosystem: system_library
+      usages:
+        - aead
+        - digital_signature
+        - signature_verification
+        - kdf
+      references:
+        - identifier: libsodium documentation
+          title: libsodium documentation
+          url: https://doc.libsodium.org/
+      notes: 只登记带原语后缀的符号；通用 crypto_aead_* 宏不单独归因。
+
+  - rule_id: crypto.library.wolfssl
+    rule_version: 1
+    rule_type: library
+    language: unknown
+    library_entry:
+      library_id: wolfssl
+      name: wolfSSL / wolfCrypt
+      ecosystem: system_library
+      usages:
+        - protocol
+        - message_digest
+        - aead
+        - digital_signature
+        - signature_verification
+      references:
+        - identifier: wolfSSL documentation
+          title: wolfSSL Manual
+          url: https://www.wolfssl.com/documentation/
+      notes: wolfSSL 自带 OpenSSL 兼容层；本库只认 wolfSSL_* 与 wc_* 自有符号，兼容层 EVP_* 仍存在归属歧义。
+

@@ -1,0 +1,84 @@
+{
+  "name": "cryptaloom-desktop",
+  "version": "1.1.0",
+  "private": true,
+  "description": "CryptaLoom lightweight Electron desktop shell",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "The CryptaLoom Authors",
+    "email": "40687850+axin0X@users.noreply.github.com"
+  },
+  "homepage": "https://github.com/axin0X/CryptaLoom",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win nsis",
+    "dist:linux": "electron-builder --linux AppImage deb"
+  },
+  "devDependencies": {
+    "electron": "22.3.27",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.cryptaloom.desktop",
+    "productName": "CryptaLoom Desktop",
+    "artifactName": "CryptaLoom-${version}-${os}-${arch}.${ext}",
+    "asar": true,
+    "npmRebuild": false,
+    "directories": {
+      "output": "../../release-desktop",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "CryptaLoom",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Development",
+      "executableName": "cryptaloom-desktop",
+      "maintainer": "The CryptaLoom Authors <40687850+axin0X@users.noreply.github.com>",
+      "icon": "assets/icon.png",
+      "synopsis": "Cryptographic discovery, assessment and migration desktop shell",
+      "description": "Electron desktop shell for the local CryptaLoom CLI and Web UI. Source code never leaves the machine."
+    }
+  }
+}

@@ -1,0 +1,805 @@
+"""C / C++ detector built on Tree-sitter.
+
+Tree-sitter parses both languages with an error-tolerant concrete syntax tree,
+which is why it is used here instead of hand-written scanning: a call is a
+``call_expression`` node, and a comment or a string literal is a different node
+type entirely. Text inside ``/* EVP_DigestSignInit(...) */`` and
+``"EVP_DigestSignInit"`` therefore cannot be reported as a call.
+
+v0.3 keeps the complete call node so the semantic layer can inspect the exact
+arguments: ``EVP_sha256()`` is a nested call, ``RSA_PKCS1_OAEP_PADDING`` is a
+constant and a variable is only a name. It never evaluates expressions or
+expands macros.
+
+v0.3 hardening adds a deliberately narrow preprocessor layer:
+
+* calls inside a constant-disabled ``#if 0`` branch are dropped, because they
+  are not compiled into the program; ``#else``/``#elif`` branches are kept;
+* other conditions (``#ifdef``, ``#if FEATURE``) are treated as active because
+  the configuration is unknown, so recall is never traded for a guess;
+* crypto-relevant ``#include`` targets are recorded as provenance hints on
+  every hit. They do not upgrade a bare symbol into a library-attributed call.
+
+What this deliberately does **not** do:
+
+* no general macro expansion, so ``#define SIGN sm2_sign`` followed by ``SIGN()``
+  is still a miss;
+* no type resolution, so ``p->sign()`` is not attributed to any library.
+
+The one preprocessing step added for real C++ headers is deliberately narrow:
+declaration export markers such as ``class Foundation_API Exception``,
+``Data_API std::ostream& operator<<``, ``__declspec(dllexport)`` and
+``POCO_DEPRECATED("...")`` are blanked in the parse view. They are ABI markers,
+not calls; blanking keeps line numbers and columns while letting tree-sitter
+see the declaration underneath. Crypto macros themselves are still not
+expanded.
+"""
+
+from __future__ import annotations
+
+import re
+import threading
+from collections.abc import Iterable, Iterator, Sequence
+from pathlib import Path
+
+import tree_sitter_c
+import tree_sitter_cpp
+from tree_sitter import Language, Node, Parser
+
+from cryptaloom.core.enums import ArgumentKind, SourceLanguage
+from cryptaloom.core.models import RuleDefinition
+from cryptaloom.detection.models import CallArgument, FileResult, Hit
+
+MAX_EXCERPT_CHARS = 200
+MAX_ARGUMENT_CHARS = 160
+
+_INCLUDE_RE = re.compile(r"^\s*#\s*include\s*(?:<([^>]+)>|\"([^\"]+)\")")
+_LOCAL_INCLUDE_RE = re.compile(r"^\s*#\s*include\s*\"([^\"]+)\"")
+_DIRECTIVE_RE = re.compile(r"^\s*#\s*(if|ifdef|ifndef|elif|else|endif)\b(.*)$")
+
+#: ABI export/deprecation annotations. These are declaration markers rather
+#: than calls. The patterns are applied per line and skipped on preprocessor
+#: lines, because ``#define Foundation_API ...`` is a macro definition, not a
+#: declaration to normalise.
+_EXPORT_API_RE = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]*(?:_API|_EXPORT|_EXPORT_ATTR)\b(?!\s*\()")
+_DECLSPEC_RE = re.compile(r"__declspec\s*\(\s*(?:dllexport|dllimport)\s*\)")
+_VISIBILITY_RE = re.compile(
+    r"__attribute__\s*\(\s*\(\s*visibility\s*\(\s*[\"']default[\"']\s*\)\s*\)\s*\)"
+)
+_DEPRECATED_RE = re.compile(
+    r"\b[A-Za-z_][A-Za-z0-9_]*_DEPRECATED[A-Za-z0-9_]*\b"
+    r"(?:\s*\(\s*(?:\"[^\"]*\"|'[^']*')\s*\))?"
+)
+_ATTRIBUTE_MACRO_RE = re.compile(
+    r"\b(?!(?:FILE|WIN32_FILE|INUSE)_ATTRIBUTE_)[A-Z][A-Z0-9_]*(?:"
+    r"_NODISCARD(?:_CTOR)?|_ATTRIBUTE_[A-Z0-9_]+|_EXP_DEFN|_NORETURN|_NOEXCEPT"
+    r"|_NO_VTABLE|_FORCE_INLINE|_STATIC_CONSTEXPR|_FUTURE_EXPLICIT|_FN_ISA_[A-Z0-9_]+"
+    r")\b"
+)
+_LOWERCASE_DECL_MARKER_RE = re.compile(
+    r"\b(?:__owur|ossl_unused|__unused|__maybe_unused|__always_inline|__noinline|__packed|__aligned|__vector)\b"
+)
+_DECL_QUALIFIER_RE = re.compile(r"\b(?:WOLFSSL_LOCAL|WOLFSSL_CALLBACKS|CRYPTOPP_DLL)\b")
+_FUNCTION_STYLE_EXPORT_RE = re.compile(
+    r"\b[A-Z][A-Z0-9_]*(?:_PUBLIC_API|_FFI_EXPORT)\s*\(\s*[0-9][0-9,\s]*\)"
+)
+_ALIGNMENT_MACRO_RE = re.compile(r"\b(?:XALIGNED|[A-Z][A-Z0-9_]*_ALIGN_DATA)\s*\([^;\n]*\)")
+_FUNCTION_STYLE_ATTRIBUTE_RE = re.compile(r"\b[A-Z][A-Z0-9_]*_EARLY_INIT\s*\(\s*[0-9][0-9,\s]*\)")
+_STANDALONE_DECLARATION_MACRO_RE = re.compile(
+    r"^[ \t]*(?:"
+    r"[A-Za-z_][A-Za-z0-9_]*(?:"
+    r"_APP_MAIN|_SERVER_MAIN|_IMPLEMENT_EXCEPTION|_DECLARE_EXCEPTION|_EXPORT_CLASS"
+    r"|_DEPRECATED_HEADER|_ENUM_DUMMY_LAST_ELEMENT|_INTERNAL_HEADER|_DEFINE_NAME_STRING"
+    r")"
+    r"|REFERENCEOBJECT|CppUnitMain|REMOTING_SPECIALIZE_SERVER_HELPER"
+    r")\s*\([^;\n]*\)[ \t]*(?://.*)?$"
+)
+_STANDALONE_BARE_DECLARATION_MACRO_RE = re.compile(
+    r"^[ \t]*(?:NON_EMPTY_TRANSLATION_UNIT|OSSL_FIPS_IND_DECLARE)[ \t]*$"
+)
+_NAMESPACE_CALL_BEGIN_RE = re.compile(
+    r"^([ \t]*)(?:[A-Z][A-Z0-9_]*_)?NAMESPACE_BEGIN"
+    r"(?:[ \t]*\(\s*([A-Za-z_][A-Za-z0-9_:]*)\s*\))?"
+)
+_NAMESPACE_CALL_END_RE = re.compile(
+    r"^[ \t]*(?:[A-Z][A-Z0-9_]*_)?NAMESPACE_END"
+    r"(?:[ \t]*\(\s*[A-Za-z_][A-Za-z0-9_:]*\s*\))?[ \t]*$"
+)
+_USING_NAMESPACE_CALL_RE = re.compile(
+    r"^([ \t]*)USING_NAMESPACE\s*\(\s*([A-Za-z_][A-Za-z0-9_:]*)\s*\)[ \t]*$"
+)
+_EXTERN_C_BEGIN_RE = re.compile(r"^[ \t]*EXTERN_C_BEGIN[ \t]*$", re.MULTILINE)
+_EXTERN_C_END_RE = re.compile(r"^[ \t]*EXTERN_C_END[ \t]*$", re.MULTILINE)
+_EXTERN_TEMPLATE_RE = re.compile(
+    r"^[ \t]*extern[ \t]+template[ \t]+class[ \t]+[^;\n]+;",
+    re.MULTILINE,
+)
+_BEGIN_NAMESPACE_RE = re.compile(r"^[ \t]*[A-Za-z_][A-Za-z0-9_]*_BEGIN_NAMESPACE[ \t]*$")
+_END_NAMESPACE_RE = re.compile(r"^[ \t]*[A-Za-z_][A-Za-z0-9_]*_END_NAMESPACE[ \t]*$")
+_NAMESPACE_ALIAS_RE = re.compile(
+    r"^([ \t]*)namespace[ \t]+([A-Za-z_][A-Za-z0-9_]*)::[A-Za-z_][A-Za-z0-9_:]*[ \t]*\{"
+)
+_CALLING_CONVENTION_RE = re.compile(
+    r"\b(?:__cdecl|__stdcall|__fastcall|__thiscall|__vectorcall|_cdecl|_stdcall)\b"
+)
+
+#: Headers whose presence is a provenance clue rather than proof of origin.
+_CRYPTO_HEADER_HINTS = (
+    "openssl/",
+    "gmssl/",
+    "mbedtls/",
+    "wolfssl/",
+    "boringssl/",
+    "sodium",
+    "botan",
+    "cryptopp",
+    "tongsuo",
+    "gnutls",
+    "nettle/",
+    # OpenSSL project-internal headers are not installed by `make install`;
+    # they are positive evidence only when the scanned tree is OpenSSL itself.
+    "crypto/",
+    "internal/",
+    "providers/",
+)
+_CRYPTO_HEADER_BASENAMES = frozenset(
+    {
+        "evp.h",
+        "ssl.h",
+        "crypto.h",
+        "hmac.h",
+        "rand.h",
+        "x509.h",
+        "ec.h",
+        "rsa.h",
+        "aes.h",
+        "sm2.h",
+        "sm3.h",
+        "sm4.h",
+        "ssl_local.h",
+    }
+)
+
+
+def _is_crypto_header(target: str) -> bool:
+    lowered = target.lower()
+    basename = lowered.rsplit("/", 1)[-1]
+    return any(hint in lowered for hint in _CRYPTO_HEADER_HINTS) or (
+        basename in _CRYPTO_HEADER_BASENAMES
+    )
+
+
+def _crypto_headers(text: str) -> tuple[str, ...]:
+    headers: list[str] = []
+    for line in text.splitlines():
+        match = _INCLUDE_RE.match(line)
+        if match is None:
+            continue
+        target = match.group(1) or match.group(2)
+        if target is None:
+            continue
+        if Path(target).is_absolute() or ".." in target.replace("\\", "/").split("/"):
+            continue
+        if _is_crypto_header(target) and target not in headers:
+            headers.append(target)
+    return tuple(headers)
+
+
+def _resolve_local_header(target: str, source_dir: Path, root: Path) -> Path | None:
+    """Resolve a quoted include inside the scanned root, or return ``None``."""
+    try:
+        root_resolved = root.resolve()
+    except OSError:
+        return None
+    candidates = (
+        source_dir / target,
+        root / target,
+        root / "include" / target,
+        root / "src" / "libsodium" / "include" / target,
+        root / "wolfssl" / target,
+    )
+    for candidate in candidates:
+        try:
+            resolved = candidate.resolve()
+            resolved.relative_to(root_resolved)
+        except (OSError, ValueError):
+            continue
+        if resolved.is_file():
+            return resolved
+    return None
+
+
+def _transitive_crypto_headers(
+    text: str,
+    *,
+    source_path: str | None,
+    root: Path | None,
+) -> tuple[str, ...]:
+    """Follow quoted local includes one level and merge crypto header hints.
+
+    Real projects often hide the public crypto header behind a test/project
+    harness such as ``cmptest.h``. Recording only the direct ``#include`` would
+    lose the declaration source. The walk is bounded, stays inside ``root`` and
+    never reads a system or absolute path.
+    """
+    headers = list(_crypto_headers(text))
+    if source_path is None or root is None:
+        return tuple(headers)
+    source_dir = (root / source_path).parent
+    queue = [
+        (match.group(1), 0)
+        for line in text.splitlines()
+        if (match := _LOCAL_INCLUDE_RE.match(line))
+    ]
+    seen: set[str] = {source_path}
+    while queue:
+        target, depth = queue.pop(0)
+        if target in seen or depth > 1:
+            continue
+        seen.add(target)
+        resolved = _resolve_local_header(target, source_dir, root)
+        if resolved is None or _is_crypto_header(target):
+            continue
+        try:
+            header_text = resolved.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for hint in _crypto_headers(header_text):
+            if hint not in headers:
+                headers.append(hint)
+        if depth < 1:
+            queue.extend(
+                (match.group(1), depth + 1)
+                for line in header_text.splitlines()
+                if (match := _LOCAL_INCLUDE_RE.match(line))
+            )
+    return tuple(headers)
+
+
+def _constant_condition(expression: str) -> bool | None:
+    """Evaluate only the trivial constants ``#if`` can prove.
+
+    ``None`` means "not provable", and the caller keeps the branch active: a
+    missed call is worse than an extra one, and the report says the condition
+    was not evaluated.
+    """
+    text = expression.split("//", 1)[0].split("/*", 1)[0].strip()
+    while text.startswith("(") and text.endswith(")"):
+        text = text[1:-1].strip()
+    if text in {"0", "0L", "0U", "0UL", "0LL", "false", "FALSE"}:
+        return False
+    if text in {"1", "1L", "1U", "1UL", "1LL", "true", "TRUE"}:
+        return True
+    return None
+
+
+def _blank_match(match: re.Match[str]) -> str:
+    """Replace a matched span with spaces, preserving newlines and columns."""
+    return re.sub(r"[^\n]", " ", match.group(0))
+
+
+def _blank_value_safe(line: str, pattern: re.Pattern[str]) -> str:
+    """Blank marker matches that are declarations, not values.
+
+    ``FN_NOEXCEPT = 256`` and ``IdentifierToken::KW_NOEXCEPT`` are ordinary
+    identifiers that happen to end in an attribute suffix. Blanking them would
+    corrupt the parse view, so matches preceded by ``::``, ``=``, ``(``, ``,``
+    or an operator are kept verbatim. The same applies to arguments such as
+    ``POCO_DECLARE_EXCEPTION(Zip_API, ...)``.
+    """
+
+    def replace(match: re.Match[str]) -> str:
+        before = line[: match.start()].rstrip()
+        after = line[match.end() :].lstrip()
+        if before.endswith(
+            (
+                "=",
+                "::",
+                "return",
+                "case",
+                "(",
+                ",",
+                "<<",
+                "&",
+                "|",
+                "+",
+                "-",
+                "*",
+                "/",
+                "%",
+                "!",
+            )
+        ):
+            return match.group(0)
+        if after.startswith(("=", ",")):
+            return match.group(0)
+        return _blank_match(match)
+
+    return pattern.sub(replace, line)
+
+
+def _normalise_export_markers(text: str, *, cpp_syntax: bool = True) -> str:
+    """Blank ABI export/deprecation markers before parsing.
+
+    ``class Foundation_API Exception`` is valid C++ to a compiler after macro
+    expansion, but tree-sitter sees ``Foundation_API`` as an unexpected token
+    between ``class`` and the class name. The same applies to
+    ``Data_API std::ostream& operator<<`` and ``POCO_DEPRECATED("...")``.
+
+    Only the parse view is changed. Findings, excerpts and line numbers come
+    from the original text, and crypto symbols are never rewritten. Preprocessor
+    lines are left untouched so a ``#define`` of an export macro is not
+    mistaken for a use of it.
+
+    ``cpp_syntax`` is false for a ``.c`` file, where ``extern "C"`` and
+    ``extern template`` are not valid C and must not be introduced.
+    """
+    parts: list[str] = []
+    for line in text.splitlines(keepends=True):
+        if line.lstrip().startswith("#"):
+            parts.append(line)
+            continue
+        stripped = line.rstrip("\r\n")
+        ending = line[len(stripped) :]
+        if cpp_syntax and _EXTERN_C_BEGIN_RE.match(stripped):
+            parts.append('extern "C" {' + ending)
+            continue
+        if cpp_syntax and _EXTERN_C_END_RE.match(stripped):
+            parts.append("}" + ending)
+            continue
+        if cpp_syntax and _BEGIN_NAMESPACE_RE.match(stripped):
+            parts.append("namespace {" + ending)
+            continue
+        if cpp_syntax and _END_NAMESPACE_RE.match(stripped):
+            parts.append("}" + ending)
+            continue
+        if cpp_syntax:
+            begin = _NAMESPACE_CALL_BEGIN_RE.match(stripped)
+            if begin:
+                name = begin.group(2)
+                opening = f"namespace {name} {{" if name else "namespace {"
+                prefix = f"{begin.group(1)}{opening}"
+                parts.append(prefix + line[begin.end() :])
+                continue
+            if _NAMESPACE_CALL_END_RE.match(stripped):
+                parts.append("}" + ending)
+                continue
+            using = _USING_NAMESPACE_CALL_RE.match(stripped)
+            if using:
+                parts.append(f"{using.group(1)}using namespace {using.group(2)};" + ending)
+                continue
+            alias = _NAMESPACE_ALIAS_RE.match(stripped)
+            if alias:
+                rest = line[alias.end() :]
+                parts.append(f"{alias.group(1)}namespace {alias.group(2)} {{" + rest)
+                continue
+        if cpp_syntax and _EXTERN_TEMPLATE_RE.match(stripped):
+            parts.append(" " * len(stripped) + ending)
+            continue
+
+        line = _LOWERCASE_DECL_MARKER_RE.sub(_blank_match, line)
+        line = _DECL_QUALIFIER_RE.sub(_blank_match, line)
+        line = _ALIGNMENT_MACRO_RE.sub(_blank_match, line)
+        line = _FUNCTION_STYLE_ATTRIBUTE_RE.sub(_blank_match, line)
+        line = _FUNCTION_STYLE_EXPORT_RE.sub(_blank_match, line)
+        line = _CALLING_CONVENTION_RE.sub(_blank_match, line)
+        line = _blank_value_safe(line, _EXPORT_API_RE)
+        line = _DECLSPEC_RE.sub(_blank_match, line)
+        line = _VISIBILITY_RE.sub(_blank_match, line)
+        line = _blank_value_safe(line, _DEPRECATED_RE)
+        line = _blank_value_safe(line, _ATTRIBUTE_MACRO_RE)
+        if _STANDALONE_DECLARATION_MACRO_RE.match(line.rstrip("\r\n")):
+            line = " " * len(line.rstrip("\r\n")) + ending
+        if _STANDALONE_BARE_DECLARATION_MACRO_RE.match(line.rstrip("\r\n")):
+            line = " " * len(line.rstrip("\r\n")) + ending
+        parts.append(line)
+    return "".join(parts)
+
+
+def _syntax_error_count(root: Node) -> int:
+    """Count ERROR and missing nodes without recursing into deep trees."""
+    count = 0
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        if node.type == "ERROR" or node.is_missing:
+            count += 1
+        stack.extend(node.children)
+    return count
+
+
+def _parse_root(text: str, language: SourceLanguage) -> Node:
+    return _parser(language).parse(text.encode("utf-8")).root_node
+
+
+def _parse_c_tree(
+    text: str, language: SourceLanguage, *, header: bool
+) -> tuple[Node, int, SourceLanguage]:
+    """Parse C/C++ text, trying both grammars for an ambiguous ``.h`` file.
+
+    ``.h`` is classified as C by discovery because C headers are the common
+    case, but many real C++ projects use the same suffix. A C parse is always
+    tried first; only when it has syntax errors and the file is a header is
+    C++ tried. The tree with fewer errors wins, with C breaking a tie. This
+    keeps plain C headers on the C grammar and recovers C++-only headers
+    without changing the meaning of ``.c`` files.
+    """
+    normalised = _normalise_export_markers(
+        text,
+        cpp_syntax=language is SourceLanguage.CPP or header,
+    )
+    primary = _parse_root(normalised, language)
+    primary_errors = _syntax_error_count(primary) if primary.has_error else 0
+    if not header or language is not SourceLanguage.C or primary_errors == 0:
+        return primary, primary_errors, language
+
+    secondary = _parse_root(normalised, SourceLanguage.CPP)
+    secondary_errors = _syntax_error_count(secondary) if secondary.has_error else 0
+    if secondary_errors < primary_errors:
+        return secondary, secondary_errors, SourceLanguage.CPP
+    return primary, primary_errors, language
+
+
+def _blank_conditional_directives(text: str) -> str:
+    """Blank every ``#if``/``#ifdef``/``#else``/``#endif`` line in place.
+
+    Blanking preserves line numbers and columns, which is what makes a relaxed
+    parse traceable back to the original source. The branches themselves are
+    kept, so the recovered tree contains both alternatives; the caller marks
+    every hit from it as conditional instead of silently choosing a winner.
+    """
+    lines = text.splitlines(keepends=True)
+    result: list[str] = []
+    for line in lines:
+        body = line.rstrip("\r\n")
+        ending = line[len(body) :]
+        if _DIRECTIVE_RE.match(body) is not None:
+            result.append(" " * len(body) + ending)
+        else:
+            result.append(line)
+    return "".join(result)
+
+
+def _parse_c_tree_relaxed(
+    text: str, language: SourceLanguage, *, header: bool
+) -> tuple[Node, int, SourceLanguage, bool]:
+    """Parse normally; on errors, retry with conditional directives blanked.
+
+    The fallback only wins when it reduces the syntax-error count. It does not
+    prove which branch is compiled: every hit from a relaxed tree must be
+    downgraded to a candidate, and the limitation is recorded in the result.
+    """
+    root, errors, parsed = _parse_c_tree(text, language, header=header)
+    if errors == 0:
+        return root, errors, parsed, False
+    relaxed_root, relaxed_errors, relaxed_language = _parse_c_tree(
+        _blank_conditional_directives(text), language, header=header
+    )
+    if relaxed_errors < errors:
+        return relaxed_root, relaxed_errors, relaxed_language, True
+    return root, errors, parsed, False
+
+
+def _and(left: bool | None, right: bool | None) -> bool | None:
+    """Three-valued AND: ``None`` means "depends on an unknown condition"."""
+    if left is False or right is False:
+        return False
+    if left is True:
+        return right
+    if right is True:
+        return left
+    return None
+
+
+def _or(left: bool | None, right: bool | None) -> bool | None:
+    """Three-valued OR: ``True`` wins, ``None`` only if nothing is proven."""
+    if left is True or right is True:
+        return True
+    if left is False:
+        return right
+    if right is False:
+        return left
+    return None
+
+
+def _disabled_preprocessor_lines(lines: Sequence[str]) -> set[int]:
+    """Lines that a provably false constant ``#if`` excludes (1-based).
+
+    Conditions are three-valued. ``#if 0`` is false, ``#if 1`` is true, and
+    everything else (``#ifdef``, macros, expressions) is unknown. An unknown
+    branch is kept active, and its ``#else`` is also kept active because either
+    one may be the compiled branch. That is deliberate: a missed call is worse
+    than an extra one, and the limitation is documented instead of guessed.
+    """
+    disabled: set[int] = set()
+    # Stack frame: (parent state, whether any branch so far may be active)
+    stack: list[tuple[bool | None, bool | None]] = []
+    active: bool | None = True
+    for number, line in enumerate(lines, start=1):
+        match = _DIRECTIVE_RE.match(line)
+        if match is not None:
+            directive, rest = match.group(1), match.group(2)
+            condition = _constant_condition(rest)
+            if directive in {"if", "ifdef", "ifndef"}:
+                parent = active
+                branch = _and(parent, condition)
+                stack.append((parent, branch))
+                active = branch
+            elif directive == "elif":
+                if stack:
+                    parent, seen = stack[-1]
+                    if seen is True:
+                        branch = False
+                    elif seen is None:
+                        # An earlier branch may be active; this one may be
+                        # reachable only when it is not, so it stays unknown.
+                        branch = None
+                    else:
+                        branch = _and(parent, condition)
+                    stack[-1] = (parent, _or(seen, branch))
+                    active = branch
+            elif directive == "else":
+                if stack:
+                    parent, seen = stack[-1]
+                    if seen is True:
+                        branch = False
+                    elif seen is False:
+                        branch = parent
+                    else:
+                        branch = None
+                    stack[-1] = (parent, _or(seen, branch))
+                    active = branch
+            elif directive == "endif":
+                if stack:
+                    parent, _ = stack.pop()
+                    active = parent
+                else:
+                    active = True
+            # Directive lines themselves never contain a call, but marking
+            # them disabled keeps the set self-consistent.
+        if active is False:
+            disabled.add(number)
+    return disabled
+
+
+_LANGUAGE_CACHE: dict[SourceLanguage, Language] = {}
+_CACHE_LOCK = threading.Lock()
+_THREAD_LOCAL = threading.local()
+
+
+def _tree_sitter_language(language: SourceLanguage) -> Language:
+    cached = _LANGUAGE_CACHE.get(language)
+    if cached is not None:
+        return cached
+    with _CACHE_LOCK:
+        cached = _LANGUAGE_CACHE.get(language)
+        if cached is None:
+            module = tree_sitter_c if language is SourceLanguage.C else tree_sitter_cpp
+            cached = Language(module.language())
+            _LANGUAGE_CACHE[language] = cached
+        return cached
+
+
+def _parser(language: SourceLanguage) -> Parser:
+    parsers: dict[SourceLanguage, Parser] = getattr(_THREAD_LOCAL, "parsers", None) or {}
+    parser = parsers.get(language)
+    if parser is None:
+        parser = Parser(_tree_sitter_language(language))
+        parsers[language] = parser
+        _THREAD_LOCAL.parsers = parsers
+    return parser
+
+
+def _text(node: Node) -> str:
+    raw = node.text or b""
+    return raw.decode("utf-8", errors="replace")
+
+
+def _line_excerpt(lines: Sequence[str], row: int) -> str:
+    excerpt = lines[row].strip() if 0 <= row < len(lines) else ""
+    return excerpt[:MAX_EXCERPT_CHARS]
+
+
+def _symbol_index(rules: Iterable[RuleDefinition]) -> dict[str, RuleDefinition]:
+    by_symbol: dict[str, RuleDefinition] = {}
+    for rule in rules:
+        for symbol in rule.symbols:
+            by_symbol.setdefault(symbol, rule)
+    return by_symbol
+
+
+def _function_name(node: Node) -> str | None:
+    function = node.child_by_field_name("function")
+    if function is None:
+        return None
+    if function.type == "field_expression":
+        field = function.child_by_field_name("field")
+        return _text(field) if field is not None else None
+    if function.type == "qualified_identifier":
+        name = function.child_by_field_name("name")
+        return _text(name) if name is not None else _text(function).strip() or None
+    return _text(function).strip() or None
+
+
+def _declarator_name(node: Node | None) -> str | None:
+    """Best-effort identifier for a C/C++ declarator chain."""
+    if node is None:
+        return None
+    if node.type in {"identifier", "field_identifier", "type_identifier"}:
+        return _text(node).strip() or None
+    if node.type == "qualified_identifier":
+        name = node.child_by_field_name("name")
+        return _declarator_name(name) or _text(node).strip() or None
+    for field in ("declarator", "name"):
+        child = node.child_by_field_name(field)
+        found = _declarator_name(child)
+        if found:
+            return found
+    return None
+
+
+def _enclosing_function_name(node: Node) -> str | None:
+    """Return the function that owns a call, if the parse tree exposes one."""
+    ancestor = node.parent
+    while ancestor is not None:
+        if ancestor.type in {"function_definition", "function_declarator"}:
+            name = _declarator_name(ancestor.child_by_field_name("declarator"))
+            if name:
+                return name
+        ancestor = ancestor.parent
+    return None
+
+
+def _number_value(text: str) -> int | float | None:
+    normalised = text.replace("_", "")
+    try:
+        return int(normalised, 0) if normalised.lower().startswith("0x") else int(normalised)
+    except ValueError:
+        try:
+            return float(normalised)
+        except ValueError:
+            return None
+
+
+def _argument(node: Node, position: int, depth: int = 0) -> CallArgument:
+    text = " ".join(_text(node).split())[:MAX_ARGUMENT_CHARS]
+    if node.type == "call_expression":
+        return CallArgument(
+            position=position,
+            kind=ArgumentKind.NESTED_CALL,
+            text=text,
+            qualified=_function_name(node),
+            nested=_c_arguments(node, depth + 1),
+        )
+    if node.type == "identifier":
+        upper = text.upper() == text and any(char.isalpha() for char in text)
+        return CallArgument(
+            position=position,
+            kind=ArgumentKind.CONSTANT if upper else ArgumentKind.NAME,
+            text=text,
+            value=text if upper else None,
+        )
+    if node.type == "field_expression":
+        return CallArgument(position=position, kind=ArgumentKind.CONSTANT, text=text, value=text)
+    if node.type == "number_literal":
+        value = _number_value(text)
+        return CallArgument(
+            position=position,
+            kind=ArgumentKind.LITERAL,
+            text=text,
+            value=value,
+            unknown_reason=None if value is not None else "数值字面量无法解析",
+        )
+    if node.type == "string_literal":
+        stripped = text.strip('"').strip("'")
+        literal = stripped if len(stripped) <= 64 else f"str:len={len(stripped)}"
+        return CallArgument(position=position, kind=ArgumentKind.LITERAL, text="", value=literal)
+    if node.type == "unary_expression" and text.startswith("-"):
+        value = _number_value(text[1:].strip())
+        if value is not None:
+            return CallArgument(
+                position=position,
+                kind=ArgumentKind.LITERAL,
+                text=text,
+                value=-value,
+            )
+    return CallArgument(position=position, kind=ArgumentKind.EXPRESSION, text=text)
+
+
+def _c_arguments(node: Node, depth: int = 0) -> tuple[CallArgument, ...]:
+    arguments = node.child_by_field_name("arguments")
+    if arguments is None or arguments.type != "argument_list":
+        return ()
+    children = [
+        child
+        for child in arguments.named_children
+        if child.type not in {"comment", "line_comment", "block_comment"}
+    ]
+    return tuple(_argument(child, position, depth) for position, child in enumerate(children))
+
+
+def _walk_calls(node: Node) -> Iterator[Node]:
+    if node.type == "call_expression":
+        yield node
+    for child in node.children:
+        yield from _walk_calls(child)
+
+
+def detect_c(
+    text: str,
+    rules: Sequence[RuleDefinition],
+    language: SourceLanguage,
+    *,
+    header: bool = False,
+    source_path: str | None = None,
+    root: Path | None = None,
+) -> FileResult:
+    """Analyse ``text`` as C or C++ and return the call hits it contains.
+
+    ``header`` is set by the engine for ``.h`` files. It enables the C++ grammar
+    fallback only for those ambiguous files; ``.c`` sources stay C-only.
+    ``source_path``/``root`` enable bounded quoted-include resolution so a
+    project harness that includes the real crypto header is recorded as
+    provenance, not as a missing declaration.
+    """
+    tree, error_count, parse_language, relaxed = _parse_c_tree_relaxed(
+        text, language, header=header
+    )
+    has_error = error_count > 0
+    by_symbol = _symbol_index(rules)
+    lines = text.splitlines()
+    disabled = _disabled_preprocessor_lines(lines)
+    includes = _transitive_crypto_headers(text, source_path=source_path, root=root)
+    hits: list[Hit] = []
+    seen: set[tuple[int, str]] = set()
+
+    for node in _walk_calls(tree):
+        name = _function_name(node)
+        if name is None:
+            continue
+        rule = by_symbol.get(name)
+        if rule is None:
+            continue
+        row = node.start_point.row
+        line_start = row + 1
+        line_end = node.end_point.row + 1
+        if any(line in disabled for line in range(line_start, line_end + 1)):
+            continue
+        key = (row, name)
+        if key in seen:
+            continue
+        seen.add(key)
+        hits.append(
+            Hit(
+                rule_id=rule.rule_id,
+                symbol=name,
+                line_start=line_start,
+                line_end=line_end,
+                excerpt=_line_excerpt(lines, row),
+                arguments=_c_arguments(node),
+                include_hints=includes,
+                scope=_enclosing_function_name(node),
+                preprocessor_relaxed=relaxed,
+            )
+        )
+
+    hits.sort(key=lambda hit: (hit.line_start, hit.rule_id, hit.symbol))
+    result = FileResult(
+        hits=hits,
+        parse_ok=not has_error,
+        includes=includes,
+        preprocessor_relaxed=relaxed,
+    )
+    if relaxed and not has_error:
+        result.notes.append(
+            "常规解析失败后屏蔽条件编译指令重解析成功；#if/#else 两个分支同时可见，"
+            "命中仅作为候选线索"
+        )
+    if has_error:
+        label = "C++ fallback" if parse_language is SourceLanguage.CPP else parse_language.value
+        result.error_count = error_count
+        result.parse_error = f"tree-sitter reported {error_count} syntax error(s) using {label}"
+        result.notes.append(
+            "文件包含语法错误：命中仍基于已解析的调用节点，但引擎会将其降级为 candidate"
+        )
+    return result

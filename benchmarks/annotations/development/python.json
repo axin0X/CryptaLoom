@@ -1,0 +1,1324 @@
+{
+  "benchmark_schema": "cryptaloom.detection-benchmark/v1",
+  "split": "development",
+  "language": "python",
+  "review": "single_review",
+  "samples": [
+    {
+      "sample_id": "d-py-stdlib",
+      "path": "samples/development/python/d_py_stdlib.py",
+      "language": "python",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "",
+      "callsites": [
+        {
+          "site_id": "dpy-std-sha256",
+          "line": 15,
+          "anchor": "hashlib.sha256(payload)",
+          "occurrence": 1,
+          "match_symbol": "sha256",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "hashlib",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "hashlib.sha256 computes a SHA-256 digest"
+        },
+        {
+          "site_id": "dpy-std-md5",
+          "line": 19,
+          "anchor": "hashlib.md5(blob)",
+          "occurrence": 1,
+          "match_symbol": "md5",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "hashlib",
+            "algorithm": "md5"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "hashlib.md5 computes an MD5 digest"
+        },
+        {
+          "site_id": "dpy-std-sha1",
+          "line": 23,
+          "anchor": "hashlib.sha1(blob)",
+          "occurrence": 1,
+          "match_symbol": "sha1",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "hashlib",
+            "algorithm": "sha1"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "hashlib.sha1 computes a SHA-1 digest"
+        },
+        {
+          "site_id": "dpy-std-hmacnew",
+          "line": 27,
+          "anchor": "hmac.new(key, message",
+          "occurrence": 1,
+          "match_symbol": "new",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "mac",
+            "library": "hmac",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "hmac.new with sha256 digestmod computes an HMAC"
+        },
+        {
+          "site_id": "dpy-std-hmac-digestmod",
+          "line": 27,
+          "anchor": "message, hashlib.sha256)",
+          "occurrence": 1,
+          "match_symbol": "sha256",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "message_digest",
+            "library": "hashlib",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SHA-256 constructor passed as HMAC digestmod; digest descriptor"
+        },
+        {
+          "site_id": "dpy-std-pbkdf2",
+          "line": 31,
+          "anchor": "hashlib.pbkdf2_hmac",
+          "occurrence": 1,
+          "match_symbol": "pbkdf2_hmac",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "kdf",
+            "library": "hashlib",
+            "algorithm": "pbkdf2"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "PBKDF2-HMAC derives a key from a password"
+        },
+        {
+          "site_id": "dpy-std-urandom",
+          "line": 35,
+          "anchor": "os.urandom(16)",
+          "occurrence": 1,
+          "match_symbol": "urandom",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "random",
+            "library": "os",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "OS entropy source"
+        },
+        {
+          "site_id": "dpy-std-secrets",
+          "line": 39,
+          "anchor": "secrets.token_bytes(32)",
+          "occurrence": 1,
+          "match_symbol": "token_bytes",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "random",
+            "library": "secrets",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "secrets.token_bytes draws from the OS entropy source; declaring module is secrets"
+        },
+        {
+          "site_id": "dpy-std-sslctx",
+          "line": 43,
+          "anchor": "ssl.create_default_context()",
+          "occurrence": 1,
+          "match_symbol": "create_default_context",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "protocol",
+            "library": "ssl",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "constructs a TLS client context"
+        },
+        {
+          "site_id": "dpy-std-comment",
+          "line": 48,
+          "anchor": "# hashlib.md5 is mentioned",
+          "occurrence": 1,
+          "match_symbol": "md5",
+          "expected": "non_crypto",
+          "kind": "negative",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "comment mention, not a call"
+        },
+        {
+          "site_id": "dpy-std-string",
+          "line": 49,
+          "anchor": "LABEL = \"hashlib.sha256",
+          "occurrence": 1,
+          "match_symbol": "sha256",
+          "expected": "non_crypto",
+          "kind": "negative",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "string literal mention, not a call"
+        },
+        {
+          "site_id": "dpy-std-shadow",
+          "line": 57,
+          "anchor": "return sha256(value)",
+          "occurrence": 1,
+          "match_symbol": "sha256",
+          "expected": "non_crypto",
+          "kind": "negative",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "calls a local function named sha256, not hashlib"
+        }
+      ]
+    },
+    {
+      "sample_id": "d-py-rsa",
+      "path": "samples/development/python/d_py_rsa.py",
+      "language": "python",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "",
+      "callsites": [
+        {
+          "site_id": "dpy-rsa-pss",
+          "line": 11,
+          "anchor": "PSS_PADDING = padding.PSS",
+          "occurrence": 1,
+          "match_symbol": "PSS",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "digital_signature",
+            "library": "cryptography",
+            "algorithm": "rsa"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "PSS padding is signature-only (RSASSA-PSS)"
+        },
+        {
+          "site_id": "dpy-rsa-pss-mgf",
+          "line": 11,
+          "anchor": "mgf=padding.MGF1(hashes",
+          "occurrence": 1,
+          "match_symbol": "MGF1",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "mask generation helper inside padding; auxiliary, not an operation API"
+        },
+        {
+          "site_id": "dpy-rsa-pss-mgf-sha",
+          "line": 11,
+          "anchor": "MGF1(hashes.SHA256())",
+          "occurrence": 1,
+          "match_symbol": "SHA256",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "message_digest",
+            "library": "cryptography",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "hash descriptor used as MGF1 hash"
+        },
+        {
+          "site_id": "dpy-rsa-oaep",
+          "line": 12,
+          "anchor": "OAEP_PADDING = padding.OAEP",
+          "occurrence": 1,
+          "match_symbol": "OAEP",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "public_key_encryption",
+            "library": "cryptography",
+            "algorithm": "rsa"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "OAEP padding is encryption-only (RSAES-OAEP)"
+        },
+        {
+          "site_id": "dpy-rsa-oaep-mgf",
+          "line": 13,
+          "anchor": "mgf=padding.MGF1(algorithm=hashes",
+          "occurrence": 1,
+          "match_symbol": "MGF1",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "mask generation helper inside padding"
+        },
+        {
+          "site_id": "dpy-rsa-oaep-mgf-sha",
+          "line": 13,
+          "anchor": "algorithm=hashes.SHA256())",
+          "occurrence": 1,
+          "match_symbol": "SHA256",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "message_digest",
+            "library": "cryptography",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "hash descriptor used as OAEP MGF1 hash"
+        },
+        {
+          "site_id": "dpy-rsa-oaep-sha",
+          "line": 14,
+          "anchor": "    algorithm=hashes.SHA256(),",
+          "occurrence": 1,
+          "match_symbol": "SHA256",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "message_digest",
+            "library": "cryptography",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "hash descriptor used as OAEP label hash"
+        },
+        {
+          "site_id": "dpy-rsa-keygen-api",
+          "line": 20,
+          "anchor": "return rsa.generate_private_key",
+          "occurrence": 1,
+          "match_symbol": "generate_private_key",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "unknown",
+            "library": "cryptography",
+            "algorithm": "rsa"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "generates an RSA key; sign-vs-encrypt purpose is not fixed by the call；产品用途分类不含该用途，以 operation 轴表达，usage 记 unknown 为设计结论"
+        },
+        {
+          "site_id": "dpy-rsa-keygen-sign",
+          "line": 24,
+          "anchor": "private_key = rsa.generate_private_key(public_exponent=65537, key_size=3072)",
+          "occurrence": 1,
+          "match_symbol": "generate_private_key",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "unknown",
+            "library": "cryptography",
+            "algorithm": "rsa"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "RSA keygen in sign_document；产品用途分类不含该用途，以 operation 轴表达，usage 记 unknown 为设计结论"
+        },
+        {
+          "site_id": "dpy-rsa-sign",
+          "line": 25,
+          "anchor": "private_key.sign(document, PSS_PADDING",
+          "occurrence": 1,
+          "match_symbol": "sign",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "digital_signature",
+            "library": "cryptography",
+            "algorithm": "rsa"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "private_key.sign with PSS is RSASSA-PSS signing"
+        },
+        {
+          "site_id": "dpy-rsa-sign-sha",
+          "line": 25,
+          "anchor": "PSS_PADDING, hashes.SHA256())",
+          "occurrence": 1,
+          "match_symbol": "SHA256",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "message_digest",
+            "library": "cryptography",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "hash descriptor for the signature"
+        },
+        {
+          "site_id": "dpy-rsa-keygen-verify",
+          "line": 29,
+          "anchor": "private_key = rsa.generate_private_key(public_exponent=65537, key_size=3072)",
+          "occurrence": 2,
+          "match_symbol": "generate_private_key",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "unknown",
+            "library": "cryptography",
+            "algorithm": "rsa"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "RSA keygen in check_document；产品用途分类不含该用途，以 operation 轴表达，usage 记 unknown 为设计结论"
+        },
+        {
+          "site_id": "dpy-rsa-pubaccess-1",
+          "line": 30,
+          "anchor": "public_key = private_key.public_key()",
+          "occurrence": 1,
+          "match_symbol": "public_key",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "key accessor, not a cryptographic operation"
+        },
+        {
+          "site_id": "dpy-rsa-verify",
+          "line": 31,
+          "anchor": "public_key.verify(signature, document, PSS_PADDING",
+          "occurrence": 1,
+          "match_symbol": "verify",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "signature_verification",
+            "library": "cryptography",
+            "algorithm": "rsa"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "public_key.verify with PSS verifies an RSA signature"
+        },
+        {
+          "site_id": "dpy-rsa-verify-sha",
+          "line": 31,
+          "anchor": "PSS_PADDING, hashes.SHA256())",
+          "occurrence": 2,
+          "match_symbol": "SHA256",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "message_digest",
+            "library": "cryptography",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "hash descriptor for verification"
+        },
+        {
+          "site_id": "dpy-rsa-keygen-wrap",
+          "line": 35,
+          "anchor": "private_key = rsa.generate_private_key(public_exponent=65537, key_size=3072)",
+          "occurrence": 3,
+          "match_symbol": "generate_private_key",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "unknown",
+            "library": "cryptography",
+            "algorithm": "rsa"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "RSA keygen in wrap_session_key；产品用途分类不含该用途，以 operation 轴表达，usage 记 unknown 为设计结论"
+        },
+        {
+          "site_id": "dpy-rsa-pubaccess-2",
+          "line": 36,
+          "anchor": "public_key = private_key.public_key()",
+          "occurrence": 2,
+          "match_symbol": "public_key",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "key accessor"
+        },
+        {
+          "site_id": "dpy-rsa-encrypt",
+          "line": 37,
+          "anchor": "public_key.encrypt(session_key, OAEP_PADDING)",
+          "occurrence": 1,
+          "match_symbol": "encrypt",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "public_key_encryption",
+            "library": "cryptography",
+            "algorithm": "rsa"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "public_key.encrypt with OAEP is RSAES-OAEP encryption"
+        },
+        {
+          "site_id": "dpy-rsa-keygen-unwrap",
+          "line": 41,
+          "anchor": "private_key = rsa.generate_private_key(public_exponent=65537, key_size=3072)",
+          "occurrence": 4,
+          "match_symbol": "generate_private_key",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "unknown",
+            "library": "cryptography",
+            "algorithm": "rsa"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "RSA keygen in unwrap_session_key；产品用途分类不含该用途，以 operation 轴表达，usage 记 unknown 为设计结论"
+        },
+        {
+          "site_id": "dpy-rsa-decrypt",
+          "line": 42,
+          "anchor": "private_key.decrypt(wrapped, OAEP_PADDING)",
+          "occurrence": 1,
+          "match_symbol": "decrypt",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "public_key_decryption",
+            "library": "cryptography",
+            "algorithm": "rsa"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "private_key.decrypt with OAEP is RSA decryption"
+        },
+        {
+          "site_id": "dpy-rsa-keygen-legacy",
+          "line": 46,
+          "anchor": "key_size=2048",
+          "occurrence": 1,
+          "match_symbol": "generate_private_key",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "unknown",
+            "library": "cryptography",
+            "algorithm": "rsa"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "RSA keygen in legacy_sign；产品用途分类不含该用途，以 operation 轴表达，usage 记 unknown 为设计结论"
+        },
+        {
+          "site_id": "dpy-rsa-legacysign",
+          "line": 47,
+          "anchor": "private_key.sign(digest, padding.PKCS1v15()",
+          "occurrence": 1,
+          "match_symbol": "sign",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "digital_signature",
+            "library": "cryptography",
+            "algorithm": "rsa"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "sign with PKCS1v15 is RSASSA-PKCS1-v1_5 signing"
+        },
+        {
+          "site_id": "dpy-rsa-legacysign-pkcs",
+          "line": 47,
+          "anchor": "digest, padding.PKCS1v15()",
+          "occurrence": 1,
+          "match_symbol": "PKCS1v15",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "unknown",
+            "library": "cryptography",
+            "algorithm": "rsa"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "PKCS1v15 object passed to a sign call; context fixes direction；方向由后续 sign/verify 调用决定，对象构造本身不可定"
+        },
+        {
+          "site_id": "dpy-rsa-legacysign-sha",
+          "line": 47,
+          "anchor": "padding.PKCS1v15(), hashes.SHA256())",
+          "occurrence": 1,
+          "match_symbol": "SHA256",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "message_digest",
+            "library": "cryptography",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "hash descriptor for legacy signing"
+        },
+        {
+          "site_id": "dpy-rsa-foreign-sign",
+          "line": 52,
+          "anchor": "private_key.sign(document, padding.PKCS1v15()",
+          "occurrence": 1,
+          "match_symbol": "sign",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "digital_signature",
+            "library": "cryptography",
+            "algorithm": "rsa"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "sign call on a parameter key; receiver type not statically provable"
+        },
+        {
+          "site_id": "dpy-rsa-foreign-pkcs",
+          "line": 52,
+          "anchor": "document, padding.PKCS1v15()",
+          "occurrence": 1,
+          "match_symbol": "PKCS1v15",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "unknown",
+            "library": "cryptography",
+            "algorithm": "rsa"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "PKCS1v15 passed to sign; context fixes direction；方向由后续 sign/verify 调用决定，对象构造本身不可定"
+        },
+        {
+          "site_id": "dpy-rsa-foreign-sha",
+          "line": 52,
+          "anchor": "padding.PKCS1v15(), hashes.SHA256())",
+          "occurrence": 2,
+          "match_symbol": "SHA256",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "message_digest",
+            "library": "cryptography",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "hash descriptor for foreign-key signing"
+        }
+      ]
+    },
+    {
+      "sample_id": "d-py-ec-aead",
+      "path": "samples/development/python/d_py_ec_aead.py",
+      "language": "python",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "",
+      "callsites": [
+        {
+          "site_id": "dpy-ec-keygen-sign",
+          "line": 9,
+          "anchor": "private_key = ec.generate_private_key(ec.SECP256R1())",
+          "occurrence": 1,
+          "match_symbol": "generate_private_key",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "unknown",
+            "library": "cryptography",
+            "algorithm": "ec"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "EC keygen in sign_record；产品用途分类不含该用途，以 operation 轴表达，usage 记 unknown 为设计结论"
+        },
+        {
+          "site_id": "dpy-ec-curve-sign",
+          "line": 9,
+          "anchor": "ec.generate_private_key(ec.SECP256R1())",
+          "occurrence": 1,
+          "match_symbol": "SECP256R1",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "curve parameter object"
+        },
+        {
+          "site_id": "dpy-ec-sign",
+          "line": 10,
+          "anchor": "private_key.sign(record,",
+          "occurrence": 1,
+          "match_symbol": "sign",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "digital_signature",
+            "library": "cryptography",
+            "algorithm": "ec"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "EC private key sign is ECDSA signing"
+        },
+        {
+          "site_id": "dpy-ec-sign-ecdsa",
+          "line": 10,
+          "anchor": "record, ec.ECDSA(",
+          "occurrence": 1,
+          "match_symbol": "ECDSA",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "unknown",
+            "library": "cryptography",
+            "algorithm": "ec"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "ECDSA signature algorithm object；方向由后续 sign/verify 调用决定，对象构造本身不可定"
+        },
+        {
+          "site_id": "dpy-ec-sign-sha",
+          "line": 10,
+          "anchor": "ec.ECDSA(hashes.SHA256()))",
+          "occurrence": 1,
+          "match_symbol": "SHA256",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "message_digest",
+            "library": "cryptography",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "hash descriptor for ECDSA"
+        },
+        {
+          "site_id": "dpy-ec-keygen-verify",
+          "line": 14,
+          "anchor": "private_key = ec.generate_private_key(ec.SECP256R1())",
+          "occurrence": 2,
+          "match_symbol": "generate_private_key",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "unknown",
+            "library": "cryptography",
+            "algorithm": "ec"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "EC keygen in check_record；产品用途分类不含该用途，以 operation 轴表达，usage 记 unknown 为设计结论"
+        },
+        {
+          "site_id": "dpy-ec-curve-verify",
+          "line": 14,
+          "anchor": "ec.generate_private_key(ec.SECP256R1())",
+          "occurrence": 2,
+          "match_symbol": "SECP256R1",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "curve parameter object"
+        },
+        {
+          "site_id": "dpy-ec-pubaccess",
+          "line": 15,
+          "anchor": "public_key = private_key.public_key()",
+          "occurrence": 1,
+          "match_symbol": "public_key",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "key accessor"
+        },
+        {
+          "site_id": "dpy-ec-verify",
+          "line": 16,
+          "anchor": "public_key.verify(signature, record,",
+          "occurrence": 1,
+          "match_symbol": "verify",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "signature_verification",
+            "library": "cryptography",
+            "algorithm": "ec"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "EC public key verify is ECDSA verification"
+        },
+        {
+          "site_id": "dpy-ec-verify-ecdsa",
+          "line": 16,
+          "anchor": "signature, record, ec.ECDSA(",
+          "occurrence": 1,
+          "match_symbol": "ECDSA",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "unknown",
+            "library": "cryptography",
+            "algorithm": "ec"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "ECDSA object used for verification；方向由后续 sign/verify 调用决定，对象构造本身不可定"
+        },
+        {
+          "site_id": "dpy-ec-verify-sha",
+          "line": 16,
+          "anchor": "ec.ECDSA(hashes.SHA256()))",
+          "occurrence": 2,
+          "match_symbol": "SHA256",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "message_digest",
+            "library": "cryptography",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "hash descriptor for ECDSA verification"
+        },
+        {
+          "site_id": "dpy-ec-keygen-agree",
+          "line": 20,
+          "anchor": "private_key = ec.generate_private_key(ec.SECP256R1())",
+          "occurrence": 3,
+          "match_symbol": "generate_private_key",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "unknown",
+            "library": "cryptography",
+            "algorithm": "ec"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "EC keygen in agree_secret；产品用途分类不含该用途，以 operation 轴表达，usage 记 unknown 为设计结论"
+        },
+        {
+          "site_id": "dpy-ec-curve-agree",
+          "line": 20,
+          "anchor": "ec.generate_private_key(ec.SECP256R1())",
+          "occurrence": 3,
+          "match_symbol": "SECP256R1",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "curve parameter object"
+        },
+        {
+          "site_id": "dpy-ec-exchange",
+          "line": 21,
+          "anchor": "private_key.exchange(ec.ECDH(), peer_public_key)",
+          "occurrence": 1,
+          "match_symbol": "exchange",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "key_exchange",
+            "library": "cryptography",
+            "algorithm": "ec"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "EC private key exchange with ECDH derives a shared secret"
+        },
+        {
+          "site_id": "dpy-ec-ecdh",
+          "line": 21,
+          "anchor": "ec.ECDH()",
+          "occurrence": 1,
+          "match_symbol": "ECDH",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "key_exchange",
+            "library": "cryptography",
+            "algorithm": "ec"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "ECDH key-agreement algorithm object"
+        },
+        {
+          "site_id": "dpy-ec-aesgcm-seal",
+          "line": 25,
+          "anchor": "cipher = AESGCM(key)",
+          "occurrence": 1,
+          "match_symbol": "AESGCM",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "aead",
+            "library": "cryptography",
+            "algorithm": "aes"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "AES-GCM AEAD construction"
+        },
+        {
+          "site_id": "dpy-ec-aesgcm-enc",
+          "line": 26,
+          "anchor": "cipher.encrypt(nonce, plaintext, aad)",
+          "occurrence": 1,
+          "match_symbol": "encrypt",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "aead",
+            "library": "cryptography",
+            "algorithm": "aes"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "AEAD encrypt method; direction visible from method name"
+        },
+        {
+          "site_id": "dpy-ec-aesgcm-open",
+          "line": 30,
+          "anchor": "cipher = AESGCM(key)",
+          "occurrence": 2,
+          "match_symbol": "AESGCM",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "aead",
+            "library": "cryptography",
+            "algorithm": "aes"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "AES-GCM AEAD construction"
+        },
+        {
+          "site_id": "dpy-ec-aesgcm-dec",
+          "line": 31,
+          "anchor": "cipher.decrypt(nonce, ciphertext, aad)",
+          "occurrence": 1,
+          "match_symbol": "decrypt",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "aead",
+            "library": "cryptography",
+            "algorithm": "aes"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "AEAD decrypt method"
+        },
+        {
+          "site_id": "dpy-ec-chacha",
+          "line": 35,
+          "anchor": "stream = ChaCha20Poly1305(key)",
+          "occurrence": 1,
+          "match_symbol": "ChaCha20Poly1305",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "aead",
+            "library": "cryptography",
+            "algorithm": "chacha20"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "ChaCha20-Poly1305 AEAD construction"
+        },
+        {
+          "site_id": "dpy-ec-chacha-enc",
+          "line": 36,
+          "anchor": "stream.encrypt(nonce, plaintext, None)",
+          "occurrence": 1,
+          "match_symbol": "encrypt",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "aead",
+            "library": "cryptography",
+            "algorithm": "chacha20"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "AEAD encrypt method"
+        }
+      ]
+    },
+    {
+      "sample_id": "d-py-pycryptodome",
+      "path": "samples/development/python/d_py_pycryptodome.py",
+      "language": "python",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "",
+      "callsites": [
+        {
+          "site_id": "dpy-pcd-aesnew",
+          "line": 10,
+          "anchor": "AES.new(key, AES.MODE_CBC, iv)",
+          "occurrence": 1,
+          "match_symbol": "new",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "unknown",
+            "library": "pycryptodome",
+            "algorithm": "aes"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "AES.new serves both directions; construction alone does not fix encrypt vs decrypt"
+        },
+        {
+          "site_id": "dpy-pcd-aesenc",
+          "line": 11,
+          "anchor": "cipher.encrypt(block)",
+          "occurrence": 1,
+          "match_symbol": "encrypt",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "symmetric_encryption",
+            "library": "pycryptodome",
+            "algorithm": "aes"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "encrypt method on an AES-CBC cipher"
+        },
+        {
+          "site_id": "dpy-pcd-md5",
+          "line": 15,
+          "anchor": "MD5.new(blob)",
+          "occurrence": 1,
+          "match_symbol": "new",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "pycryptodome",
+            "algorithm": "md5"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "MD5 digest"
+        },
+        {
+          "site_id": "dpy-pcd-sha256",
+          "line": 19,
+          "anchor": "SHA256.new(blob)",
+          "occurrence": 1,
+          "match_symbol": "new",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "pycryptodome",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SHA-256 digest"
+        },
+        {
+          "site_id": "dpy-pcd-rsagen",
+          "line": 23,
+          "anchor": "RSA.generate(2048)",
+          "occurrence": 1,
+          "match_symbol": "generate",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "unknown",
+            "library": "pycryptodome",
+            "algorithm": "rsa"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "RSA key generation；产品用途分类不含该用途，以 operation 轴表达，usage 记 unknown 为设计结论"
+        },
+        {
+          "site_id": "dpy-pcd-pbkdf2",
+          "line": 27,
+          "anchor": "PBKDF2(password, salt, dkLen=32",
+          "occurrence": 1,
+          "match_symbol": "PBKDF2",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "kdf",
+            "library": "pycryptodome",
+            "algorithm": "pbkdf2"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "PBKDF2 key derivation"
+        },
+        {
+          "site_id": "dpy-pcd-chacha",
+          "line": 31,
+          "anchor": "ChaCha20_Poly1305.new(key=key",
+          "occurrence": 1,
+          "match_symbol": "new",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "aead",
+            "library": "pycryptodome",
+            "algorithm": "chacha20"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "ChaCha20-Poly1305 AEAD construction"
+        },
+        {
+          "site_id": "dpy-pcd-chacha-enc",
+          "line": 32,
+          "anchor": "packet.encrypt(plaintext)",
+          "occurrence": 1,
+          "match_symbol": "encrypt",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "aead",
+            "library": "pycryptodome",
+            "algorithm": "chacha20"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "AEAD encrypt method"
+        }
+      ]
+    },
+    {
+      "sample_id": "d-py-boundary",
+      "path": "samples/development/python/d_py_boundary.py",
+      "language": "python",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the detection benchmark; not copied from a real project"
+      },
+      "note": "",
+      "callsites": [
+        {
+          "site_id": "dpy-bnd-alias",
+          "line": 11,
+          "anchor": "digest_fn(payload).digest()",
+          "occurrence": 1,
+          "match_symbol": "sha256",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "hashlib",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "from hashlib import sha256 as digest_fn; alias resolves to hashlib.sha256"
+        },
+        {
+          "site_id": "dpy-bnd-getattr",
+          "line": 17,
+          "anchor": "getattr(hashlib, name)",
+          "occurrence": 1,
+          "match_symbol": "getattr",
+          "expected": "out_of_scope",
+          "kind": "boundary",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "dynamic dispatch helper, not itself a crypto call"
+        },
+        {
+          "site_id": "dpy-bnd-dynamic",
+          "line": 18,
+          "anchor": "factory(payload).digest()",
+          "occurrence": 1,
+          "match_symbol": "factory",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "message_digest",
+            "library": "hashlib",
+            "algorithm": null
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "hashlib factory chosen at runtime; all hashlib constructors are digests"
+        },
+        {
+          "site_id": "dpy-bnd-new",
+          "line": 22,
+          "anchor": "hashlib.new(\"sha256\", payload)",
+          "occurrence": 1,
+          "match_symbol": "new",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {
+            "usage": "message_digest",
+            "library": "hashlib",
+            "algorithm": "sha256"
+          },
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "hashlib.new with a literal algorithm name"
+        },
+        {
+          "site_id": "dpy-bnd-shadow",
+          "line": 30,
+          "anchor": "return md5(value)",
+          "occurrence": 1,
+          "match_symbol": "md5",
+          "expected": "non_crypto",
+          "kind": "negative",
+          "truth": {
+            "usage": null,
+            "library": null,
+            "algorithm": null
+          },
+          "usage_determinable": null,
+          "library_determinable": null,
+          "rationale": "local function named md5, not hashlib.md5"
+        }
+      ]
+    }
+  ]
+}

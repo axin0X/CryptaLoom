@@ -1,0 +1,388 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { api } from '../api';
+import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/StateBlock';
+import { StatusBadge } from '../components/StatusBadge';
+import { useAsync } from '../hooks/useAsync';
+import type { Finding, ScanEntries, ScanFindings, ScanRun } from '../types';
+
+const ACTIVE: ReadonlySet<string> = new Set(['queued', 'running']);
+const POLL_MS = 1500;
+
+function formatTime(value: string | null): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+}
+
+function duration(scan: ScanRun): string {
+  if (!scan.finished_at) return '—';
+  const start = new Date(scan.started_at).getTime();
+  const end = new Date(scan.finished_at).getTime();
+  if (Number.isNaN(start) || Number.isNaN(end)) return '—';
+  const ms = Math.max(0, end - start);
+  return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(2)} s`;
+}
+
+export function ScanHistory() {
+  const loader = useCallback(() => api.scans.list(undefined, 100), []);
+  const { data: scans, error, loading, reload } = useAsync(loader);
+  const [selected, setSelected] = useState<string | null>(null);
+
+  const hasActive = useMemo(() => (scans ?? []).some((scan) => ACTIVE.has(scan.status)), [scans]);
+
+  useEffect(() => {
+    if (!hasActive) return undefined;
+    const timer = window.setInterval(reload, POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [hasActive, reload]);
+
+  const cancel = async (scan: ScanRun) => {
+    try {
+      await api.scans.cancel(scan.scan_id);
+      reload();
+    } catch {
+      reload();
+    }
+  };
+
+  return (
+    <div className="page">
+      <header className="page__header">
+        <div>
+          <h1 className="page__title">扫描记录</h1>
+          <p className="page__subtitle">
+            每次扫描的实际覆盖范围、跳过原因与错误都会记录在这里。进行中的任务每 {POLL_MS / 1000}{' '}
+            秒自动刷新。
+          </p>
+        </div>
+        <button type="button" className="button" onClick={reload} disabled={loading}>
+          刷新
+        </button>
+      </header>
+
+      {loading && !scans ? <LoadingBlock /> : null}
+      {error ? <ErrorBlock message={error} onRetry={reload} /> : null}
+
+      {scans && scans.length === 0 ? (
+        <EmptyBlock>
+          还没有扫描记录。到「项目」页面对某个项目点击「扫描」，这里会显示真实的任务状态。
+        </EmptyBlock>
+      ) : null}
+
+      {scans && scans.length > 0 ? (
+        <table className="table">
+          <thead>
+            <tr>
+              <th scope="col">扫描</th>
+              <th scope="col">状态</th>
+              <th scope="col">文件</th>
+              <th scope="col">处理字节</th>
+              <th scope="col">耗时</th>
+              <th scope="col">开始</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {scans.map((scan) => (
+              <tr key={scan.scan_id}>
+                <td className="mono">{scan.scan_id.slice(0, 14)}</td>
+                <td>
+                  <StatusBadge status={scan.status} />
+                  {scan.warnings.length > 0 ? (
+                    <span className="cell__warn" title={scan.warnings.join('\n')}>
+                      {scan.warnings.length} 条提示
+                    </span>
+                  ) : null}
+                </td>
+                <td>{scan.summary.files_scanned ?? 0}</td>
+                <td>{scan.summary.bytes_scanned ?? 0}</td>
+                <td>{duration(scan)}</td>
+                <td>{formatTime(scan.started_at)}</td>
+                <td className="cell__actions">
+                  <button
+                    type="button"
+                    className="button button--small"
+                    onClick={() => setSelected(scan.scan_id)}
+                  >
+                    详情
+                  </button>
+                  {ACTIVE.has(scan.status) ? (
+                    <button
+                      type="button"
+                      className="button button--small button--danger"
+                      onClick={() => void cancel(scan)}
+                    >
+                      取消
+                    </button>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : null}
+
+      {selected ? <ScanDetail scanId={selected} onClose={() => setSelected(null)} /> : null}
+    </div>
+  );
+}
+
+function ScanDetail({
+  scanId,
+  onClose,
+}: {
+  readonly scanId: string;
+  readonly onClose: () => void;
+}) {
+  const loader = useCallback(
+    async () => ({
+      scan: await api.scans.get(scanId),
+      entries: await api.scans.entries(scanId, undefined, 200),
+      findings: await api.scans.findings(scanId, 100),
+    }),
+    [scanId],
+  );
+  const { data, error, loading, reload } = useAsync(loader);
+
+  return (
+    <section className="panel panel--detail" aria-labelledby="detail-heading">
+      <div className="panel__header">
+        <h2 id="detail-heading" className="panel__title">
+          扫描详情 <span className="mono">{scanId}</span>
+        </h2>
+        <div className="button-row">
+          <a className="button button--small" href={`/api/scans/${scanId}/report?format=json`}>
+            JSON 报告
+          </a>
+          <a className="button button--small" href={`/api/scans/${scanId}/report?format=html`}>
+            HTML 报告
+          </a>
+          <button type="button" className="button button--small" onClick={reload}>
+            刷新
+          </button>
+          <button type="button" className="button button--small" onClick={onClose}>
+            关闭
+          </button>
+        </div>
+      </div>
+
+      {loading && !data ? <LoadingBlock /> : null}
+      {error ? <ErrorBlock message={error} onRetry={reload} /> : null}
+
+      {data ? (
+        <>
+          <dl className="facts">
+            <dt>状态</dt>
+            <dd>
+              <StatusBadge status={data.scan.status} />
+            </dd>
+            <dt>覆盖文件</dt>
+            <dd>
+              {data.scan.scope?.file_count ?? 0} 个 · {data.scan.summary.files_skipped ?? 0} 跳过 ·{' '}
+              {data.scan.summary.dirs_excluded ?? 0} 目录被排除
+            </dd>
+            <dt>语言</dt>
+            <dd>{data.scan.scope?.languages.join(', ') || '（无源文件）'}</dd>
+            <dt>截断</dt>
+            <dd>{data.scan.scope?.truncated ? '是（达到深度或条目上限）' : '否'}</dd>
+          </dl>
+
+          <CoverageStats summary={data.scan.summary} />
+
+          <EntryTable entries={data.entries} />
+          <FindingTable findings={data.findings} />
+
+          {data.scan.errors.length > 0 ? (
+            <div className="notice notice--warning" role="alert">
+              <h3 className="notice__title">错误</h3>
+              <ul className="list">
+                {data.scan.errors.map((message) => (
+                  <li key={message}>{message}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {data.scan.warnings.length > 0 ? (
+            <div className="notice notice--info">
+              <h3 className="notice__title">提示</h3>
+              <ul className="list">
+                {data.scan.warnings.map((message) => (
+                  <li key={message}>{message}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+function CoverageStats({ summary }: { readonly summary: Record<string, number> }) {
+  const get = (key: string): number => summary[key] ?? 0;
+  const excluded =
+    get('dirs_excluded') + get('files_ignored') + get('files_gitignored') + get('dirs_gitignored');
+  const rows: ReadonlyArray<readonly [string, number]> = [
+    ['eligible（发现源文件）', get('files_scanned')],
+    ['scanned（已分析）', get('files_analyzed')],
+    ['parsed（解析成功）', get('files_parsed')],
+    ['parse failed（解析失败）', get('files_parse_failed')],
+    ['unsupported（不支持语言）', get('files_unsupported')],
+    ['skipped（跳过）', get('files_skipped')],
+    ['excluded（排除/忽略）', excluded],
+    ['errors（错误）', get('errors')],
+  ];
+  const breakdown: ReadonlyArray<readonly [string, number]> = [
+    ['confirmed（确认）', get('findings_confirmed')],
+    ['candidate（候选）', get('findings_candidate')],
+    ['unknown（用途未知）', get('findings_unknown')],
+    ['degraded（降级）', get('findings_degraded')],
+  ];
+  return (
+    <section className="entries" aria-labelledby="coverage-heading">
+      <h3 id="coverage-heading" className="entries__title">
+        统一覆盖统计 <span className="muted">（与 JSON/HTML/SARIF 报告同源）</span>
+      </h3>
+      <table className="table table--compact">
+        <thead>
+          <tr>
+            <th scope="col">类别</th>
+            <th scope="col">数量</th>
+            <th scope="col">命中状态</th>
+            <th scope="col">数量</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([label, value], index) => (
+            <tr key={label}>
+              <td>{label}</td>
+              <td>{value}</td>
+              <td>{breakdown[index]?.[0] ?? ''}</td>
+              <td>{breakdown[index]?.[1] ?? ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="muted">
+        规则覆盖：加载 {get('rules_loaded')} 条，实际评估 {get('rules_evaluated')}{' '}
+        条。不支持的语言与解析失败单独列出，不计入扫描成功；
+        <strong>未发现密码调用不代表代码中不存在密码学</strong>。
+      </p>
+    </section>
+  );
+}
+
+function EntryTable({ entries }: { readonly entries: ScanEntries }) {
+  const items = entries.items;
+  const excluded = items.filter((item) => item.entry_type === 'excluded_dir').length;
+
+  return (
+    <div className="entries">
+      <h3 className="entries__title">
+        扫描条目{' '}
+        <span className="muted">
+          （{items.length} 条，含 {excluded} 个被排除目录）
+        </span>
+      </h3>
+      {items.length === 0 ? (
+        <EmptyBlock>这次扫描没有记录到任何源文件或清单文件。</EmptyBlock>
+      ) : (
+        <table className="table table--compact">
+          <thead>
+            <tr>
+              <th scope="col">路径</th>
+              <th scope="col">类型</th>
+              <th scope="col">语言</th>
+              <th scope="col">字节</th>
+              <th scope="col">说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((item) => (
+              <tr key={`${item.entry_type}:${item.path}`}>
+                <td className="mono cell__path">{item.path}</td>
+                <td>{item.entry_type}</td>
+                <td>{item.language ?? '—'}</td>
+                <td>{item.size_bytes ?? '—'}</td>
+                <td className="muted">{item.reason ?? '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
+function parameterText(parameter: Finding['parameters'][number]): string {
+  if (parameter.value !== null) return `${parameter.name}=${String(parameter.value)}`;
+  return `${parameter.name}: unknown（${parameter.unknown_reason ?? '未提供原因'}）`;
+}
+
+function FindingTable({ findings }: { readonly findings: ScanFindings }) {
+  return (
+    <section className="entries" aria-labelledby="findings-heading">
+      <h3 id="findings-heading" className="entries__title">
+        密码语义命中{' '}
+        <span className="muted">
+          （显示 {findings.items.length} / 共 {findings.total} 条）
+        </span>
+      </h3>
+      <p className="muted">{findings.limitation}</p>
+      {findings.items.length === 0 ? (
+        <EmptyBlock>本次扫描没有记录到密码 API 或语义命中。</EmptyBlock>
+      ) : (
+        <table className="table table--compact">
+          <thead>
+            <tr>
+              <th scope="col">位置</th>
+              <th scope="col">算法 / 用途 / 操作</th>
+              <th scope="col">参数</th>
+              <th scope="col">证据与状态</th>
+              <th scope="col">依据与限制</th>
+            </tr>
+          </thead>
+          <tbody>
+            {findings.items.map((finding) => (
+              <tr key={finding.finding_id}>
+                <td className="mono cell__path">
+                  {finding.location.path}:{finding.location.line_start}
+                  <div className="muted">{finding.symbol}</div>
+                </td>
+                <td>
+                  <strong>{finding.algorithm}</strong> / {finding.usage} / {finding.operation}
+                  {finding.unknown_fields.length > 0 ? (
+                    <div className="cell__warn">unknown: {finding.unknown_fields.join(', ')}</div>
+                  ) : null}
+                </td>
+                <td>
+                  {finding.parameters.length === 0
+                    ? '—'
+                    : finding.parameters.map(parameterText).join('；')}
+                </td>
+                <td>
+                  {finding.confidence_level} · {finding.finding_status} · {finding.review_status}
+                  <div className="muted">{finding.evidence_types.join(' + ')}</div>
+                </td>
+                <td>
+                  <details>
+                    <summary>展开</summary>
+                    <ul className="list">
+                      {finding.semantic_basis.map((reason) => (
+                        <li key={reason}>{reason}</li>
+                      ))}
+                      {finding.limitations.map((message) => (
+                        <li key={message}>{message}</li>
+                      ))}
+                    </ul>
+                  </details>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}

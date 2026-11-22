@@ -1,0 +1,109 @@
+rule_pack_id: cryptaloom.migration.dual_target
+rule_pack_version: 1.0.0
+min_engine_version: 0.8.0
+profile: pqc+guomi
+description: >
+  仅用于编排 PQC 与 Guomi 两套独立评估的计划规则包。混合方案只生成联合评审项，
+  不提供自动启用或许可结论；没有规则依据的组合不输出分析。
+
+mixed_schemes:
+  - scheme_id: mixed.hybrid_key_establishment
+    pattern: hybrid_key_establishment
+    usages: [key_exchange, key_encapsulation, public_key_encryption, public_key_decryption]
+    pqc_algorithms: [ml-kem]
+    guomi_algorithms: [sm2, sm9]
+    references:
+      - identifier: FIPS 203
+        title: Module-Lattice-Based Key-Encapsulation Mechanism Standard
+        version: Final, 2024-08-13
+        url: https://csrc.nist.gov/pubs/fips/203/final
+      - identifier: GB/T 32918.3-2016
+        title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第3部分：密钥交换协议
+        version: "2016"
+        url: https://www.gb688.cn/
+      - identifier: NIST SP 800-56C Rev. 2
+        title: Recommendation for Key-Derivation Methods in Key-Establishment Schemes
+        version: Revision 2, 2020-08
+        url: https://csrc.nist.gov/pubs/sp/800/56/c/r2/final
+      - identifier: NIST IR 8547
+        title: Transition to Post-Quantum Cryptography Standards
+        version: Final, 2026-10
+        url: https://csrc.nist.gov/pubs/ir/8547/final
+    required_security_evidence:
+      - 明确协商双方身份绑定、角色与密钥确认方式；不得只并列执行两个 KEM/密钥交换 API。
+      - 提供组合器（combiner）的域分离、共享秘密输入顺序、编码绑定和失败处理的正式定义与安全分析。
+      - 证明组合构造在目标威胁模型下不因任一成分失败或降级而失去预期安全属性。
+      - 明确 KDF、会话密钥长度、重放/反射防护和历史会话兼容策略。
+    protocol_requirements:
+      - 必须在实际协议 profile（例如 TLS/QUIC/TLCP 或应用层协议）中定义消息顺序、算法标识、降级策略和互操作测试。
+      - 协议不得把“支持 ML-KEM”与“支持 SM2”自动解释为允许混合协商；须有独立协商开关和失败关闭策略。
+      - 需要双方运行时、证书/身份体系和密钥生命周期的联合验证计划。
+    limitations:
+      - 所列标准定义原语、密钥派生或迁移原则，不构成任意 ML-KEM+SM2/SM9 组合器的安全证明。
+      - 本规则只创建评审任务；不选择参数集、不生成协议配置、不启用混合方案。
+    enabled: true
+
+  - scheme_id: mixed.parallel_signatures
+    pattern: parallel_signatures
+    usages: [digital_signature, signature_verification]
+    pqc_algorithms: [ml-dsa, slh-dsa]
+    guomi_algorithms: [sm2, sm9]
+    references:
+      - identifier: FIPS 204
+        title: Module-Lattice-Based Digital Signature Standard
+        version: Final, 2024-08-13
+        url: https://csrc.nist.gov/pubs/fips/204/final
+      - identifier: FIPS 205
+        title: Stateless Hash-Based Digital Signature Standard
+        version: Final, 2024-08-13
+        url: https://csrc.nist.gov/pubs/fips/205/final
+      - identifier: GB/T 32918.2-2016
+        title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法
+        version: "2016"
+        url: https://www.gb688.cn/
+      - identifier: NIST IR 8547
+        title: Transition to Post-Quantum Cryptography Standards
+        version: Final, 2026-10
+        url: https://csrc.nist.gov/pubs/ir/8547/final
+    required_security_evidence:
+      - 明确双签名是过渡期的独立验证还是单一授权决策；不得把两个签名都通过解释为联合安全证明。
+      - 定义签名格式、算法标识、证书/身份绑定、验证顺序、失败策略和降级防护。
+      - 证明任一签名算法被攻破时的业务语义、审计和吊销流程，避免“较弱一方决定安全”的隐式假设。
+    protocol_requirements:
+      - 实际协议必须显式支持双签名消息结构；不能只在应用层并列调用两个签名 API。
+      - 双方验证器、证书链、密钥管理和重放防护需要联合互操作测试。
+      - 需要明确何时可以退役其中一个签名路径，以及历史签名的验证窗口。
+    limitations:
+      - 标准分别定义 ML-DSA/SLH-DSA 与 SM2/SM9，不证明两者并行部署后的组合协议安全。
+      - 本规则不生成双签名配置、不选择参数集，也不会自动把“两个算法都存在”判为安全。
+    enabled: true
+
+  - scheme_id: mixed.dual_certificate_chains
+    pattern: dual_certificate_chains
+    usages: [certificate, protocol]
+    pqc_algorithms: [ml-dsa, slh-dsa]
+    guomi_algorithms: [sm2]
+    references:
+      - identifier: RFC 5280
+        title: Internet X.509 Public Key Infrastructure Certificate and CRL Profile
+        version: "2008"
+        url: https://www.rfc-editor.org/rfc/rfc5280
+      - identifier: GB/T 32918.1-2016
+        title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则
+        version: "2016"
+        url: https://www.gb688.cn/
+      - identifier: NIST IR 8547
+        title: Transition to Post-Quantum Cryptography Standards
+        version: Final, 2026-10
+        url: https://csrc.nist.gov/pubs/ir/8547/final
+    required_security_evidence:
+      - 明确双证书链的信任锚、名称约束、用途扩展、路径验证顺序和交叉签名关系。
+      - 证明一条链失败或降级时不会静默回退到另一条未满足策略的链。
+      - 记录签发、轮换、吊销、历史签名验证和时间戳策略。
+    protocol_requirements:
+      - 协议必须显式协商证书链选择与身份绑定；不得仅按客户端支持列表猜测链类型。
+      - 需要覆盖双链握手、失败关闭、吊销不可达和跨信任域互操作测试。
+    limitations:
+      - 当前规则不解析或验证真实证书链，也不证明双证书部署的信任模型安全。
+      - PQC 证书标准与国密证书 profile 的交叉兼容需按实际协议与产品能力单独确认。
+    enabled: true

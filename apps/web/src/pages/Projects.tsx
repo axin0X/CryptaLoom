@@ -1,0 +1,186 @@
+import { useCallback, useState } from 'react';
+import { api } from '../api';
+import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/StateBlock';
+import { useAsync } from '../hooks/useAsync';
+import type { Project } from '../types';
+
+function formatTime(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+}
+
+export function Projects({ onScanStarted }: { readonly onScanStarted?: () => void }) {
+  const loader = useCallback(() => api.projects.list(), []);
+  const { data: projects, error, loading, reload } = useAsync(loader);
+
+  const [rootPath, setRootPath] = useState('');
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!rootPath.trim()) {
+      setMessage({ kind: 'error', text: '请填写项目目录的完整路径' });
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    try {
+      const project = await api.projects.create(rootPath.trim(), name.trim() || undefined);
+      setRootPath('');
+      setName('');
+      setMessage({ kind: 'ok', text: `已添加项目 ${project.name}` });
+      reload();
+    } catch (error_) {
+      setMessage({ kind: 'error', text: (error_ as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startScan = async (project: Project) => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const run = await api.scans.start(project.project_id);
+      setMessage({ kind: 'ok', text: `已创建扫描任务 ${run.scan_id}，可在「扫描记录」查看进度` });
+      onScanStarted?.();
+    } catch (error_) {
+      setMessage({ kind: 'error', text: (error_ as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (project: Project) => {
+    if (!window.confirm(`删除项目「${project.name}」及其全部扫描记录？此操作不可撤销。`)) {
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.projects.remove(project.project_id);
+      setMessage({ kind: 'ok', text: `已删除 ${project.name}` });
+      reload();
+    } catch (error_) {
+      setMessage({ kind: 'error', text: (error_ as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="page">
+      <header className="page__header">
+        <div>
+          <h1 className="page__title">项目</h1>
+          <p className="page__subtitle">
+            登记被扫描的代码目录。扫描只读取其中的文件，不会执行代码，也不会写入任何文件。
+          </p>
+        </div>
+        <button type="button" className="button" onClick={reload} disabled={loading}>
+          刷新
+        </button>
+      </header>
+
+      <form
+        className="panel form"
+        onSubmit={(event) => {
+          void submit(event);
+        }}
+      >
+        <h2 className="panel__title">添加项目</h2>
+        <div className="form__row">
+          <label className="form__label" htmlFor="root-path">
+            项目目录（绝对路径）
+          </label>
+          <input
+            id="root-path"
+            className="input"
+            value={rootPath}
+            onChange={(event) => setRootPath(event.target.value)}
+            placeholder="C:\work\my-service 或 /home/me/my-service"
+            autoComplete="off"
+          />
+        </div>
+        <div className="form__row">
+          <label className="form__label" htmlFor="project-name">
+            显示名称（可选）
+          </label>
+          <input
+            id="project-name"
+            className="input"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="默认使用目录名"
+            autoComplete="off"
+          />
+        </div>
+        <button type="submit" className="button button--primary" disabled={busy}>
+          {busy ? '处理中…' : '添加项目'}
+        </button>
+      </form>
+
+      {message ? (
+        <p className={message.kind === 'ok' ? 'flash flash--ok' : 'flash flash--error'}>
+          {message.text}
+        </p>
+      ) : null}
+
+      {loading && !projects ? <LoadingBlock /> : null}
+      {error ? <ErrorBlock message={error} onRetry={reload} /> : null}
+
+      {projects && projects.length === 0 ? (
+        <EmptyBlock>
+          还没有项目。填写上面的目录路径并添加，系统会读取该目录的真实文件来生成扫描范围。
+        </EmptyBlock>
+      ) : null}
+
+      {projects && projects.length > 0 ? (
+        <table className="table">
+          <thead>
+            <tr>
+              <th scope="col">名称</th>
+              <th scope="col">路径</th>
+              <th scope="col">添加时间</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {projects.map((project) => (
+              <tr key={project.project_id}>
+                <td>
+                  <span className="cell__strong">{project.name}</span>
+                  {project.is_fixture ? (
+                    <span className="badge badge--fixture">FIXTURE</span>
+                  ) : null}
+                  <span className="mono cell__sub">{project.project_id}</span>
+                </td>
+                <td className="mono cell__path">{project.root_path}</td>
+                <td>{formatTime(project.created_at)}</td>
+                <td className="cell__actions">
+                  <button
+                    type="button"
+                    className="button button--small"
+                    onClick={() => void startScan(project)}
+                    disabled={busy}
+                  >
+                    扫描
+                  </button>
+                  <button
+                    type="button"
+                    className="button button--small button--danger"
+                    onClick={() => void remove(project)}
+                    disabled={busy}
+                  >
+                    删除
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : null}
+    </div>
+  );
+}

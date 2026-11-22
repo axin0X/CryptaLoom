@@ -1,0 +1,281 @@
+rule_pack_id: crypto.api.c.libsodium
+rule_pack_version: 1.1.0
+description: libsodium 1.0.x API 识别，覆盖 ChaCha20-Poly1305、Ed25519、Argon2id 与密封盒公钥加密
+min_engine_version: 0.3.0
+
+# 符号依据 libsodium 公开头文件 src/libsodium/include/sodium/*.h。
+# libsodium 的高层 crypto_aead_* / crypto_sign_* 宏会按原语展开，本包只匹配
+# 明确带原语后缀的符号，避免把通用宏名当成某一种算法。
+rules:
+  - rule_id: crypto.api.c.libsodium.chacha20poly1305_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: libsodium
+    symbols:
+      - crypto_aead_chacha20poly1305_encrypt
+      - crypto_aead_chacha20poly1305_encrypt_detached
+    match_kind: call
+    semantic:
+      algorithm: chacha20
+      usage: aead
+      operation: encrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 ChaCha20-Poly1305 加密；未判断 nonce 是否随机且不重复。
+    references:
+      - identifier: libsodium crypto_aead_chacha20poly1305.h
+        title: libsodium - ChaCha20-Poly1305 AEAD
+        url: https://doc.libsodium.org/secret-key_cryptography/aead/chacha20-poly1305
+    tests:
+      positive:
+        - tests/fixtures/detection/c/libsodium_positive.c
+      negative:
+        - tests/fixtures/detection/c/libsodium_negative.c
+      boundary:
+        - tests/fixtures/detection/c/libsodium_boundary.c
+
+  - rule_id: crypto.api.c.libsodium.chacha20poly1305_decrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: libsodium
+    symbols:
+      - crypto_aead_chacha20poly1305_decrypt
+      - crypto_aead_chacha20poly1305_decrypt_detached
+    match_kind: call
+    semantic:
+      algorithm: chacha20
+      usage: aead
+      operation: decrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 ChaCha20-Poly1305 解密；未检查认证失败返回值是否被处理。
+    references:
+      - identifier: libsodium crypto_aead_chacha20poly1305.h
+        title: libsodium - ChaCha20-Poly1305 AEAD
+        url: https://doc.libsodium.org/secret-key_cryptography/aead/chacha20-poly1305
+    tests:
+      positive:
+        - tests/fixtures/detection/c/libsodium_positive.c
+      negative:
+        - tests/fixtures/detection/c/libsodium_negative.c
+      boundary:
+        - tests/fixtures/detection/c/libsodium_boundary.c
+
+  - rule_id: crypto.api.c.libsodium.xchacha20poly1305_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: libsodium
+    symbols:
+      - crypto_aead_xchacha20poly1305_ietf_encrypt
+      - crypto_aead_xchacha20poly1305_ietf_encrypt_detached
+    match_kind: call
+    semantic:
+      algorithm: chacha20
+      usage: aead
+      operation: encrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 XChaCha20-Poly1305 加密；IETF 与原始 nonce 长度差异未从参数校验。
+    references:
+      - identifier: libsodium crypto_aead_xchacha20poly1305.h
+        title: libsodium - XChaCha20-Poly1305 AEAD
+        url: https://doc.libsodium.org/secret-key_cryptography/aead/chacha20-poly1305/xchacha20-poly1305_construction
+    tests:
+      positive:
+        - tests/fixtures/detection/c/libsodium_positive.c
+      negative:
+        - tests/fixtures/detection/c/libsodium_negative.c
+      boundary:
+        - tests/fixtures/detection/c/libsodium_boundary.c
+
+  - rule_id: crypto.api.c.libsodium.xchacha20poly1305_decrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: libsodium
+    symbols:
+      - crypto_aead_xchacha20poly1305_ietf_decrypt
+      - crypto_aead_xchacha20poly1305_ietf_decrypt_detached
+    match_kind: call
+    semantic:
+      algorithm: chacha20
+      usage: aead
+      operation: decrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 XChaCha20-Poly1305 解密；未判断消息长度或认证标签校验结果。
+    references:
+      - identifier: libsodium crypto_aead_xchacha20poly1305.h
+        title: libsodium - XChaCha20-Poly1305 AEAD
+        url: https://doc.libsodium.org/secret-key_cryptography/aead/chacha20-poly1305/xchacha20-poly1305_construction
+    tests:
+      positive:
+        - tests/fixtures/detection/c/libsodium_positive.c
+      negative:
+        - tests/fixtures/detection/c/libsodium_negative.c
+      boundary:
+        - tests/fixtures/detection/c/libsodium_boundary.c
+
+  - rule_id: crypto.api.c.libsodium.ed25519_sign
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: libsodium
+    symbols:
+      - crypto_sign_ed25519
+      - crypto_sign_ed25519_detached
+      - crypto_sign_ed25519_keypair
+      - crypto_sign_ed25519_seed_keypair
+    match_kind: call
+    semantic:
+      algorithm: ed25519
+      usage: digital_signature
+      operation: sign
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 Ed25519 签名或密钥生成；未判断私钥来源与签名消息是否含域分离前缀。
+    references:
+      - identifier: libsodium crypto_sign_ed25519.h
+        title: libsodium - Ed25519 signatures
+        url: https://doc.libsodium.org/public-key_cryptography/public-key_signatures
+    tests:
+      positive:
+        - tests/fixtures/detection/c/libsodium_positive.c
+      negative:
+        - tests/fixtures/detection/c/libsodium_negative.c
+      boundary:
+        - tests/fixtures/detection/c/libsodium_boundary.c
+
+  - rule_id: crypto.api.c.libsodium.ed25519_verify
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: libsodium
+    symbols:
+      - crypto_sign_ed25519_open
+      - crypto_sign_ed25519_verify_detached
+    match_kind: call
+    semantic:
+      algorithm: ed25519
+      usage: signature_verification
+      operation: verify
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 Ed25519 验签；未判断公钥信任链或失败分支处理。
+    references:
+      - identifier: libsodium crypto_sign_ed25519.h
+        title: libsodium - Ed25519 signatures
+        url: https://doc.libsodium.org/public-key_cryptography/public-key_signatures
+    tests:
+      positive:
+        - tests/fixtures/detection/c/libsodium_positive.c
+      negative:
+        - tests/fixtures/detection/c/libsodium_negative.c
+      boundary:
+        - tests/fixtures/detection/c/libsodium_boundary.c
+
+  - rule_id: crypto.api.c.libsodium.argon2id_pwhash
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: libsodium
+    symbols:
+      - crypto_pwhash
+      - crypto_pwhash_str
+      - crypto_pwhash_str_verify
+    match_kind: call
+    semantic:
+      algorithm: unknown
+      usage: kdf
+      operation: password_hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了口令哈希接口；未从参数判断是否选择 Argon2id 及内存/时间成本。
+    references:
+      - identifier: libsodium crypto_pwhash.h
+        title: libsodium - Password hashing
+        url: https://doc.libsodium.org/password_hashing/default_phf
+    tests:
+      positive:
+        - tests/fixtures/detection/c/libsodium_positive.c
+      negative:
+        - tests/fixtures/detection/c/libsodium_negative.c
+      boundary:
+        - tests/fixtures/detection/c/libsodium_boundary.c
+
+  - rule_id: crypto.api.c.libsodium.init
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: libsodium
+    symbols:
+      - sodium_init
+    match_kind: call
+    semantic:
+      algorithm: not_applicable
+      usage: unknown
+      operation: library_init
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了库初始化；未证明返回值已检查，也未据此判断随机源可用性。
+    references:
+      - identifier: libsodium core.h
+        title: libsodium - Initialization
+        url: https://doc.libsodium.org/init
+    tests:
+      positive:
+        - tests/fixtures/detection/c/libsodium_positive.c
+      negative:
+        - tests/fixtures/detection/c/libsodium_negative.c
+      boundary:
+        - tests/fixtures/detection/c/libsodium_boundary.c
+
+  - rule_id: crypto.api.c.libsodium.box_seal
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: libsodium
+    symbols:
+      - crypto_box_seal
+    match_kind: call
+    semantic:
+      algorithm: x25519
+      usage: public_key_encryption
+      operation: encrypt
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了密封盒（sealed box）匿名公钥加密；未判断接收方公钥信任来源，也未证明发送方身份匿名性需求。
+      - sealed box 基于 X25519 + XSalsa20-Poly1305，algorithm 记为密钥交换原语 x25519。
+    references:
+      - identifier: libsodium crypto_box.h
+        title: libsodium - Sealed boxes
+        url: https://doc.libsodium.org/public-key_cryptography/sealed_boxes
+    tests:
+      positive:
+        - tests/fixtures/detection/c/libsodium_positive.c
+      negative:
+        - tests/fixtures/detection/c/libsodium_negative.c
+      boundary:
+        - tests/fixtures/detection/c/libsodium_boundary.c
