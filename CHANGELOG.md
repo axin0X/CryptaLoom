@@ -21,7 +21,7 @@ v1.2「运行时基线升级」：**Python 最低版本提升到 3.14、Node.js 
 - **sdist 携带 Web 资源**：`pyproject.toml` sdist include 增加 `/apps/web/dist` 与 `/hatch_build.py`，并用 `artifacts` 覆盖 gitignore；`hatch_build.py` 的 `CRYPTALOOM_REQUIRE_WEB=1` 守卫扩展到 sdist；`scripts/package.py` 统一产出 wheel + sdist（`build`/`pyproject_hooks` 进入锁定文件），`release.yml` 不再单独构建第二份 sdist。CI `distribution` job 新增 sdist→wheel round-trip 断言（`cryptaloom/web/index.html` 必须存在）；新增 `tests/unit/test_packaging_config.py`（4 用例）。修复前从 sdist 重建的 wheel 是 API-only（审计 P1，已随 v1.1.0 Release 分发）。
 - **截断按来源分解**：walker 新增 `manifests_scanned`/`entries_dropped_files`/`entries_dropped_dirs`/`source_files_dropped`/`depth_limited_dirs` 计数并写入 scan summary（附加键，schema 不变）；报告 `coverage.truncation` 块给出条目上限丢弃源文件数、max_depth 剪枝目录数、finding 导出丢弃数与图截断标志，旧扫描缺键时显示 null（“未记录”），不再用布尔 `truncated` 冒充文件数。`coverage.statistics` 增加 `manifests`、`excluded_dirs`/`excluded_files` 拆分（`excluded` 组合键保留兼容）。
 - **benchmark 覆盖状态进入四格式**：新增打包快照 `src/cryptaloom/detection/benchmark_status.json`（由 `scripts/update_benchmark_status.py` 从最新归档生成）与 `cryptaloom.detection.benchmark.benchmark_status()`；JSON/HTML/SARIF 报告 `coverage.benchmark` 与 Web UI（新 `GET /api/benchmark`）展示同一快照（合成语料、single_review、dev/heldout 样本与分子/分母指标）。新增 `tests/unit/test_benchmark_status.py`（快照与归档逐项一致）、`tests/integration/test_api.py` benchmark 端点用例、`apps/web/src/pages/ScanHistory.test.tsx`（3 用例：截断行/分解计数、benchmark 快照、旧扫描“未记录”）。
-- **托管 C++ 回归基线**：`cpp-oss-regression.yml` 的 pytest 增加 `-s`，测试打印实测 parsed/analyzed/failed/ratio/findings，便于从托管 run 日志归档基线。
+- **托管 C++ 回归基线**：`cpp-oss-regression.yml` 的 pytest 增加 `-s`，测试打印实测 parsed/analyzed/failed/ratio/findings；首次托管执行成功（run 45046799574，Poco 1.15.4），基线归档 `docs/reports/cpp-oss-regression-baseline.md`。
 
 ### Fixed（v1.1.7 审计修复，2026-11-23）
 
@@ -31,9 +31,11 @@ v1.2「运行时基线升级」：**Python 最低版本提升到 3.14、Node.js 
 
 ### Verification
 
-- Windows 11 x64 + CPython 3.14.10：`pytest` **1,989 passed / 2 skipped**（与迁移后基线一致，跳过项仍为 POSIX path semantics 与未设置 `CRYPTALOOM_POCO_DIR` 的 Poco regression）；ruff check/format、mypy、coverage gate 通过。
-- Node 26.13.1：Vitest 27 passed；ESLint、Prettier、`tsc`、Vite build 通过；Electron 45.4.1 的 `main.js`/`preload.js` 语法检查通过。
-- 托管 CI：Python 3.14 × Ubuntu/Windows、Web、Playwright、distribution、desktop、composite action、dependency audit 全矩阵结果见 GitHub Actions。
+- Windows 11 x64 + CPython 3.14.10：`pytest` **2,003 passed / 2 skipped**（较迁移基线 +14 新用例；跳过项仍为 POSIX path semantics 与未设置 `CRYPTALOOM_POCO_DIR` 的 Poco regression）；ruff check/format、mypy（83 源文件）、coverage gate 通过。
+- Node 26.13.1：Vitest 30 passed（+3）；ESLint、Prettier、`tsc`、Vite build 通过；Electron 45.4.1 的 `main.js`/`preload.js` 语法检查通过。
+- 打包实测：wheel 与 sdist 均含 3 个 Web 资源与 benchmark 快照，wheel 分类器 `4 - Beta`；sdist→wheel round-trip 重建后 `cryptaloom/web/*` 3 条目齐全。
+- 托管 CI（commit `9f04b6e`）：run 45046782090 **12/12 job success**（Python 3.14 × Ubuntu/Windows、Web ×2、Playwright ×2、distribution ×2 含 sdist round-trip、desktop ×2、composite action、dependency audit）。
+- 托管 C++ 回归：run 45046799574 success，Poco 1.15.4 实测 parsed=7287 / analyzed=7628 / failed=341 / ratio=0.9553 / findings=53，基线归档 `docs/reports/cpp-oss-regression-baseline.md`。
 
 ## [1.1.0] - 2026-11-22
 
