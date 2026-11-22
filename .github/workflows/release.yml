@@ -126,7 +126,8 @@ jobs:
 
       - uses: actions/download-artifact@v7
         with:
-          path: artifacts
+          name: cryptaloom-python
+          path: artifacts/cryptaloom-python
 
       - name: Generate release notes from CHANGELOG
         env:
