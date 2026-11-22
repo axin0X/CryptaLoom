@@ -124,7 +124,7 @@ jobs:
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: cryptaloom-python
           path: artifacts/cryptaloom-python
@@ -164,7 +164,7 @@ jobs:
       - name: Generate release checksums
         run: python3 scripts/checksums.py release-assets
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
           name: CryptaLoom ${{ github.event.inputs.tag || github.ref_name }}
