@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 适用版本 | P0–v1.1.0 Release（v1.1.7 里程碑；v1.0 为发行基线；v1.1 追加人工标注 benchmark、性能 profiling/回归脚本、统一覆盖统计测试） |
+| 适用版本 | v1.2.0 开发线（运行时基线升级；v1.1.0 为最新 Release；v1.1.7 为上一里程碑） |
 | Windows 基线 | Windows 11 x64 + PowerShell 7.6.4（Windows PowerShell 5.1 亦兼容） |
 | Linux 基线 | Ubuntu LTS x64 |
 | 相关脚本 | `scripts/bootstrap|dev|check|lint|test|clean.{ps1,sh}` |
@@ -13,14 +13,14 @@
 
 | 组件 | 版本要求 | 验证命令 | 本项目实测 |
 |---|---|---|---|
-| Python | ≥ 3.11（CI 覆盖 3.11 与 3.13） | `py --version` / `python3 --version` | 3.13.4 |
-| Node.js | 22 LTS（`.nvmrc` 固定） | `node --version` | v22.22.2 |
-| npm | 随 Node 提供 | `npm --version` | 10.9.7 |
+| Python | **≥ 3.14**（支持矩阵与 CI 均为 3.14） | `py --version` / `python3 --version` | 3.14.10 |
+| Node.js | **26 LTS**（`.nvmrc` 固定） | `node --version` | v26.13.1 |
+| npm | 随 Node 提供 | `npm --version` | 11.20.0 |
 | Git | 任意近期版本 | `git --version` | 2.55.0 |
 
 **不需要**：WSL2、Docker、Git Bash、管理员权限、conda、poetry、uv。
 
-> Python 3.11 是本项目声明的最低版本（`requires-python = ">=3.11"`）；若本机只有 3.13，直接用 `py -3.13 -m venv .venv`，无需额外安装。
+> Python 3.14 是本项目声明的最低版本（`requires-python = ">=3.14"`），也是当前唯一纳入支持矩阵与 CI 的版本；本机已有 3.14 时用 `py -3.14 -m venv .venv`。3.11–3.13 不再支持。3.15 虽已发布，但 `tree-sitter==0.26.1` 没有 cp315 wheel，安装会回退到源码编译并要求 MSVC/gcc，因此暂不纳入支持矩阵。
 
 ---
 
@@ -57,7 +57,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\check.ps1
 ### 2.2 不使用脚本时的等价命令
 
 ```powershell
-py -3.13 -m venv .venv
+py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r .\requirements-dev.txt
 .\.venv\Scripts\python.exe -m pip install -e . --no-deps
@@ -149,9 +149,9 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 
 ### 5.2 Node
 
-- `package.json` 使用 `workspaces: ["apps/web"]`，依赖装在 `apps/web/package.json`；
+- `package.json` 使用 `workspaces: ["apps/web", "apps/desktop"]`，Web 与桌面依赖分别装在 `apps/web/package.json` 与 `apps/desktop/package.json`；
 - `package-lock.json` 必须提交，CI 与本地均使用 `npm ci`；
-- Node 主版本由 `.nvmrc` 固定（22）。
+- Node 主版本由 `.nvmrc` 固定（26 LTS，当前 26.13.1）。
 
 ---
 
@@ -159,7 +159,7 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
-| `py -3.11 : 找不到` | 本机只装了 3.13 | 用 `py -3.13 -m venv .venv`，或安装 3.11 |
+| `py -3.14 : 找不到` | 本机没有 3.14 | `winget install Python.Python.3.14`，或从 python.org 安装 3.14 x64 |
 | `无法加载文件 ... 未对文件进行数字签名` | PowerShell 执行策略 | 用 `-ExecutionPolicy Bypass -File` 进程级运行，勿改整机策略 |
 | `npm ci` 报 lockfile 不同步 | `package.json` 与 lock 不一致 | 本地执行 `npm install` 后提交新的 lockfile |
 | `pytest` 报缺少模块 | 未安装可编辑包 | `pip install -e . --no-deps` |
@@ -196,19 +196,37 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 
 ---
 
-## 9. 实测环境记录（v1.1.7）
+## 9. 实测环境记录
+
+### 9.1 v1.2.0（2026-11-22）
 
 | 项 | 值 |
 |---|---|
 | OS | Windows 11 x64 build 26200 |
 | CPU / RAM | AMD Ryzen 9 8945HX（16C/32T）/ 31.8 GB |
 | Shell | PowerShell 7.6.4 |
-| Python | 3.13.4（`.venv`） |
-| Node | v22.23.2（`.nvmrc` 为 22 LTS） |
-| 测试 | **1,991 passed / 2 skipped**；分支覆盖率 **86%**（11,276 stmts / 1,158 miss），85% 门限通过 |
-| 前端 | Vitest 27 passed；ESLint、Prettier、tsc、Vite build 通过 |
-| 静态检查 | ruff check/format 通过（246 files）；mypy 82 source files |
+| Python | **3.14.10**（`.venv`，满足 `>=3.14`；3.15 未纳入支持矩阵） |
+| Node | **v26.13.1**（`.nvmrc` 为 26 LTS） |
+| npm | 11.20.0 |
+| 测试 | **1,989 passed / 2 skipped**；总覆盖率 **86.48%**（85% 门限通过） |
+| Python 3.15 评估 | 3.15.2 隔离 venv 安装 `requirements-dev.txt` 失败：`tree-sitter==0.26.1` 无 cp315 wheel，回退源码编译需 MSVC；3.15 暂不纳入支持矩阵 |
+| 前端 | Vitest 27 passed；ESLint、Prettier、tsc、Vite 8.3.8 build 通过 |
+| 静态检查 | ruff check/format 通过（232 files）；mypy 82 source files 通过 |
+| Electron | 45.4.1；`main.js`/`preload.js` 语法检查与 `electron --version` 通过（未做安装/启动矩阵） |
 | 规则 | 10 包 / 143 条（107 检测 + 24 算法 + 12 库）/ 262 个检测符号 |
-| 性能 | 600 文件 auto：4.63 s / 91.8 MB（串行 4.24 s / 91.1 MB），见 [`../reports/v1.1.6-scan-performance.md`](../reports/v1.1.6-scan-performance.md) |
+| 性能 | 沿用 v1.1.6 基线：600 文件 auto 4.63 s / 91.8 MB，见 [`../reports/v1.1.6-scan-performance.md`](../reports/v1.1.6-scan-performance.md) |
 
 实际执行结果见 [`../reports/v1.1-summary.md`](../reports/v1.1-summary.md)。
+
+### 9.2 v1.1.7（历史记录）
+
+| 项 | 值 |
+|---|---|
+| OS | Windows 11 x64 build 26200 |
+| Python | 3.13.4（`.venv`） |
+| Node | v22.23.2（`.nvmrc` 为 22 LTS） |
+| 测试 | 1,991 passed / 2 skipped；分支覆盖率 86%（11,276 stmts / 1,158 miss） |
+| 前端 | Vitest 27 passed；ESLint、Prettier、tsc、Vite build 通过 |
+| 静态检查 | ruff check/format 通过（246 files）；mypy 82 source files |
+| 规则 | 10 包 / 143 条 / 262 个检测符号 |
+| 性能 | 600 文件 auto：4.63 s / 91.8 MB（串行 4.24 s / 91.1 MB） |

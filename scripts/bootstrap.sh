@@ -5,7 +5,7 @@
 # Usage:
 #   bash scripts/bootstrap.sh
 #   bash scripts/bootstrap.sh --skip-web
-#   PYTHON=python3.12 bash scripts/bootstrap.sh --recreate
+#   PYTHON=python3.14 bash scripts/bootstrap.sh --recreate
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -40,7 +40,7 @@ fi
 
 if [ ! -x "$VENV_DIR/bin/python" ]; then
     if ! command -v "$PYTHON" >/dev/null 2>&1; then
-        echo "error: $PYTHON not found. Install Python 3.11+ and re-run." >&2
+        echo "error: $PYTHON not found. Install Python 3.14+ and re-run." >&2
         exit 1
     fi
     step "Creating virtual environment in .venv using $PYTHON"
@@ -52,8 +52,8 @@ VENV_PY="$VENV_DIR/bin/python"
 PY_VERSION="$("$VENV_PY" -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
 MAJOR="${PY_VERSION%%.*}"
 MINOR="${PY_VERSION#*.}"
-if [ "$MAJOR" -lt 3 ] || { [ "$MAJOR" -eq 3 ] && [ "$MINOR" -lt 11 ]; }; then
-    echo "error: Python $PY_VERSION detected, 3.11+ required." >&2
+if [ "$MAJOR" -lt 3 ] || { [ "$MAJOR" -eq 3 ] && [ "$MINOR" -lt 14 ]; }; then
+    echo "error: Python $PY_VERSION detected, 3.14+ required." >&2
     exit 1
 fi
 echo ".venv Python version: $PY_VERSION"
@@ -71,7 +71,7 @@ if [ "$SKIP_WEB" -eq 1 ]; then
     echo "Skipping npm workspace (--skip-web)."
 else
     if ! command -v npm >/dev/null 2>&1; then
-        echo "error: npm not found. Install Node.js 22 LTS or pass --skip-web." >&2
+        echo "error: npm not found. Install Node.js 26 LTS or pass --skip-web." >&2
         exit 1
     fi
     step "Installing npm workspace dependencies"

@@ -79,12 +79,12 @@ CryptaLoom 是静态密码资产发现与迁移辅助工具，不是渗透测试
 
 必须披露：
 
-- Electron 22.3.27 已结束上游安全维护（2023-10-10，Chromium 108.0.5359.215 / Node 16.17.1），固定该版本的原因曾是 Windows 7 兼容；
-- **自 v1.1.1 起桌面壳打包与发布已暂停**（ADR-0015）：不再产出新的安装包，`ci.yml` 的 `desktop` job 只做语法与运行时解析检查，**不再锁定 Electron 版本**；本地保留的 1.0.0 安装包仍可用但其运行时无补丁；
-- `npm audit` 全量审计仍报告 Electron 22 与 `extract-zip` 的高危公告；electron-builder 26.18.0 已消除旧 `tar` critical，但无法在不放弃 Electron 22 的前提下清零 Electron 链高危；
-- 因此 Chromium 的已知漏洞不能通过“保持 22.3.27”修复，只能通过减少攻击面缓解，或按 ADR-0015 升级到受支持 major；
-- 官方 CLI 仍要求 Python 3.11+，Windows 7 完整功能不在支持范围；
-- 已构建的历史安装包未签名，Windows SmartScreen 可能警告。
+- Electron 运行时为 **45.4.1**（Chromium 156 / Node 24），上游安全维护至 **2027-04-27**；仓库在 `apps/desktop/package.json` 中固定该版本，升级 major 需重新验证桌面壳；
+- **桌面壳打包与发布仍暂停**（ADR-0015，v1.1.1 决定、v1.2.0 维持）：`release.yml` 的 `desktop` job 仍以 `if: false` 关闭，`ci.yml` 的 `desktop` job 只做源码语法检查与 `electron --version` 解析，不产出安装包。暂停原因已从“EOL 运行时”变为“安装包未签名”；本地可按 `CONTRIBUTING` 自建 Electron 45 包；
+- `npm audit` 全量审计仍可能报告 Electron/构建链的中高危公告；升级到 45.4.1 已消除 Electron 22 的 EOL 公告，但不能保证审计为零；
+- Chromium 的已知漏洞由上游补丁覆盖；用户应保持在 45.x 安全更新线上，或在 2027-04-27 前完成下一次 major 升级/移除决策；
+- 官方 CLI 要求 Python 3.14，仅支持 Windows 10/11 x64 与 Ubuntu 22.04+/Debian 12+；Windows 7/8/8.1 与老 glibc 发行版不在支持范围；
+- 已构建的历史安装包（1.0.0，Electron 22）未签名，Windows SmartScreen 可能警告；它们不属于当前支持范围，也不再更新。
 
 ## 7. GitHub Action
 

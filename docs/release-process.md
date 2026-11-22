@@ -1,6 +1,6 @@
 # 发布流程（v1.0 基线；v1.1.0 已发布）
 
-> 当前状态：`__version__ = "1.1.0"`，tag/Release `v1.1.0` 已发布；本流程已于 2026-11-22 执行。下面的 `<version>` 为占位符，供后续版本复用。
+> 当前状态：最新已发布 tag/Release 为 `v1.1.0`；`main` 开发线 `__version__ = "1.2.0"` 尚未发布。本流程已于 2026-11-22 对 v1.1.0 执行；下面的 `<version>` 为占位符，供后续版本复用。**没有用户明确指令，不得为 v1.2.0 创建 tag、运行 Release workflow 或修改现有 v1.1.0 Release。**
 
 ## 1. 发布前闸门
 
@@ -28,18 +28,18 @@ git tag -a v<version> -m "CryptaLoom v<version>"
 git push origin v<version>
 ```
 
-tag 必须严格等于 `v` + `__version__`。`release.yml` 会在发布前校验，不一致直接失败。当前 `__version__` 为 `1.1.0`，tag `v1.1.0` 已创建。
+tag 必须严格等于 `v` + `__version__`。`release.yml` 会在发布前校验，不一致直接失败。当前 `__version__` 为 `1.2.0`；最新已发布 tag 为 `v1.1.0`。**v1.2.0 尚未发布；没有用户明确指令，不得创建 tag、运行 Release workflow 或修改现有 v1.1.0 Release。**
 
 ## 3. 构建产物
 
 | Job | 产出 |
 |---|---|
 | `python-dist` | wheel、sdist、Windows/Linux 安装脚本、`SHA256SUMS` |
-| `desktop` Windows | **已暂停（ADR-0015）**：原为 `CryptaLoom-<version>-win-x64.exe`（NSIS，Electron 22） |
-| `desktop` Linux | **已暂停（ADR-0015）**：原为 AppImage、deb（Electron 22） |
+| `desktop` Windows | **已暂停（ADR-0015/0017）**：历史 1.0.0 为 `CryptaLoom-<version>-win-x64.exe`（NSIS，Electron 22）；当前 Electron 45.4.1 可本地构建，但不再发布 |
+| `desktop` Linux | **已暂停（ADR-0015/0017）**：历史 1.0.0 为 AppImage、deb（Electron 22）；当前 Electron 45.4.1 可本地构建，但不再发布 |
 | `publish` | GitHub Release、release notes、wheel/sdist/安装脚本 zip 与顶层 `SHA256SUMS`（安装脚本保留 `install/...` 目录结构） |
 
-桌面壳打包在 v1.1.1 起**暂停**：`release.yml` 的 `desktop` job 保留但以 `if: ${{ false }}` 关闭，`publish` 也不再依赖它。重新启用需先完成 ADR-0015 的方向决策（升级到受支持 Electron major 或移除桌面壳），并恢复签名/校验和策略。`ci.yml` 的 `desktop` job 只做源码语法检查与运行时解析检查，**不再锁定 Electron 版本**、不再构建安装包。
+桌面壳打包在 v1.1.1 起**暂停**并在 v1.2.0 维持：`release.yml` 的 `desktop` job 保留但以 `if: ${{ false }}` 关闭，`publish` 也不再依赖它。暂停原因现为**安装包未签名**（运行时已升级到受支持的 Electron 45.4.1，不再是 EOL 问题）；重新启用需先完成签名/校验和策略，并更新 ADR-0015/0017。`ci.yml` 的 `desktop` job 只做源码语法检查与运行时解析检查，**不再锁定 Electron 版本**、不再构建安装包。
 
 wheel 必须包含 `cryptaloom/web/index.html` 和 assets；CI 在打包后解压 wheel 校验，否则发布失败。
 

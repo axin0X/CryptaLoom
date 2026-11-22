@@ -92,7 +92,7 @@ def _run_version(path: str) -> tuple[str | None, str]:
             check=False,
             shell=False,
         )
-    except (OSError, subprocess.SubprocessError):
+    except OSError, subprocess.SubprocessError:
         return None, ""
     output = "\n".join(part for part in (completed.stdout, completed.stderr) if part).strip()
     version = _extract_version(output)

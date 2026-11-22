@@ -11,7 +11,7 @@
     no WSL, no Docker and no activated virtual environment are required.
 
 .PARAMETER BasePython
-    Base interpreter used to create .venv (e.g. "py -3.11", "python3.12").
+    Base interpreter used to create .venv (e.g. "py -3.14", "python3.14").
     Defaults to the "py" launcher, then "python" from PATH.
 
 .PARAMETER SkipWeb
@@ -70,11 +70,11 @@ if (-not (Test-Path -LiteralPath $VenvPython)) {
         $Launcher = 'python'
     }
     else {
-        throw 'Python 3.11+ was not found. Install it from https://www.python.org/downloads/ and re-run.'
+        throw 'Python 3.14+ was not found. Install it from https://www.python.org/downloads/ and re-run.'
     }
 
     Write-Step "Creating virtual environment in .venv using '$Launcher'"
-    # Split "py -3.11" style values into executable + argument array so the
+    # Split "py -3.14" style values into executable + argument array so the
     # command is invoked without shell string evaluation.
     $LauncherExe = $Launcher
     $LauncherArgs = @()
@@ -94,8 +94,8 @@ else {
 
 $VersionText = & $VenvPython -c "import sys; print('%d.%d' % sys.version_info[:2])"
 Assert-LastExitCode 'python --version'
-if ([version]$VersionText -lt [version]'3.11') {
-    throw "Python $VersionText detected in .venv, but 3.11+ is required. Re-run with -Recreate -BasePython 'py -3.13'."
+if ([version]$VersionText -lt [version]'3.14') {
+    throw "Python $VersionText detected in .venv, but 3.14+ is required. Re-run with -Recreate -BasePython 'py -3.14'."
 }
 Write-Host ".venv Python version: $VersionText" -ForegroundColor DarkGray
 
@@ -117,7 +117,7 @@ if ($SkipWeb) {
 }
 else {
     if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
-        throw 'npm was not found. Install Node.js 22 LTS (which includes npm) and re-run, or pass -SkipWeb.'
+        throw 'npm was not found. Install Node.js 26 LTS (which includes npm) and re-run, or pass -SkipWeb.'
     }
     $LockFile = Join-Path $RepoRoot 'package-lock.json'
     Write-Step 'Installing npm workspace dependencies'

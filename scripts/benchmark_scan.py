@@ -118,7 +118,7 @@ def _posix_snapshot() -> tuple[dict[int, int], dict[int, int], dict[int, int]]:
                     peak_by_pid[pid] = int(value.split()[0]) * 1024
                 elif key == "VmRSS":
                     working_by_pid[pid] = int(value.split()[0]) * 1024
-        except (OSError, ValueError):
+        except OSError, ValueError:
             continue
     return parent_by_pid, peak_by_pid, working_by_pid
 

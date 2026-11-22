@@ -544,7 +544,7 @@ def _qualify(
 def _literal_value(node: ast.expr) -> tuple[bool, str | int | float | bool | None]:
     try:
         value = ast.literal_eval(node)
-    except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
+    except ValueError, TypeError, SyntaxError, MemoryError, RecursionError:
         return False, None
     if isinstance(value, (bytes, bytearray)):
         return True, f"bytes:len={len(value)}"
@@ -714,7 +714,7 @@ def _line_excerpt(lines: Sequence[str], line_number: int) -> str:
 def _token_qualified_names(text: str) -> list[tuple[str, int]]:
     try:
         tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
-    except (tokenize.TokenError, IndentationError, SyntaxError):
+    except tokenize.TokenError, IndentationError, SyntaxError:
         return []
 
     results: list[tuple[str, int]] = []

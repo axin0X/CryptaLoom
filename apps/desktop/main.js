@@ -6,8 +6,9 @@
  * The desktop window is a thin, same-origin front end for the local CLI:
  * it starts `cryptaloom serve`, waits for `/api/health`, then loads the
  * Web UI from 127.0.0.1. Source code is never uploaded and the renderer has
- * no Node access. Electron 22 is pinned deliberately: it is the last major
- * version that runs on Windows 7 SP1 and older Linux distributions.
+ * no Node access. Electron is pinned to the supported 45.x major in
+ * apps/desktop/package.json and must stay on a release line with upstream
+ * security maintenance.
  */
 
 const { app, BrowserWindow, session, shell } = require('electron');
@@ -28,11 +29,6 @@ let backend = null;
 let backendOwned = false;
 let mainWindow = null;
 let quitting = false;
-
-if (process.env.CRYPTALOOM_DESKTOP_GPU !== '1') {
-  // Old Windows 7 GPU drivers are a common source of blank Electron windows.
-  app.disableHardwareAcceleration();
-}
 
 function log(...values) {
   if (DEBUG) console.log('[desktop]', ...values);

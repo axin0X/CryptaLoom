@@ -28,7 +28,7 @@ flowchart TD
         CLI["cli (v0.1)"]
         API["api — FastAPI (v0.1)"]
         WEB["apps/web (React + TS, v0.1)"]
-        DESK["apps/desktop — Electron 22 thin shell (v1.0)"]
+        DESK["apps/desktop — Electron 45 thin shell (v1.2.0)"]
     end
     subgraph Orchestration["Orchestration Layer"]
         SVC["services: 项目/扫描编排、汇总 (v0.1)"]
@@ -77,7 +77,7 @@ flowchart TD
     INV --> REP
 ```
 
-**v0.9 现状**：`core`、`storage`、`services`、`discovery`、`api`、`cli`、`apps/web`、`semantic`、`inventory`、`policies/pqc`、`policies/guomi`、`certificates`、`adapters/tlcp`、`adapters/guomi_tools`、`migration`、`validation` 与 `services.reports` 已实现并可运行。扫描落库后由 `inventory.assets` 从全项目 findings 重建跨扫描去重资产，`AssetService` 统一支持清单、Dashboard、详情、复核和报告；`PQCService` 与 `GuomiService` 各以只读资产快照调用自己的纯函数引擎，CLI/API/报告/UI 共用结果但从不共享结论。`migration` 只读消费两套已完成评估，生成 7 维比较、共享前置、冲突、混合方案评审和任务 DAG；`MigrationService` 负责不可变计划、人工决定与 digest 校验。`validation` 从计划派生验证任务，探测 OpenSSL/GmSSL/Tongsuo/liboqs 的真实版本与能力，执行固定功能模板、记录脱敏命令与输入版本、比较迁移前后扫描，并按六态与证据规则落库；`ValidationService` 区分执行状态与证据状态，`ValidationReportService`（同模块）输出 JSON 报告。`GuomiService.inspect_evidence` 额外解析显式传入的 SM2 证书、TLCP 静态配置并显式探测本机工具，这些证据目前只经 CLI 暴露。**v1.0 增量**：`services.reports` 增加 SARIF 2.1.0；`storage.db` 增加 online backup/restore 与 integrity/schema 校验；`rules.registry` 增加 `build_runtime_registry()`（内置包 + `CRYPTALOOM_RULE_PACKS` 外部包，统一质量门与重复 ID 拒绝）；`validation.adapters.runner` 对 argv/stdout/stderr 先脱敏再截断；`hatch_build.py` 把 `apps/web/dist` 打入 wheel 的 `cryptaloom/web`。桌面端删除 Tauri/Rust，改为 `apps/desktop` 的 Electron `22.3.27` 薄壳：发现/启动本地 CLI、健康检查后加载回环 Web UI、单实例、只清理自启进程、CSP/导航锁/sandbox，并作为 Windows NSIS 与 Linux AppImage/deb 分发。由于 UI 与 API 同源，API 不再发送 CORS 头。自动迁移执行仍不在范围。
+**v0.9 现状**：`core`、`storage`、`services`、`discovery`、`api`、`cli`、`apps/web`、`semantic`、`inventory`、`policies/pqc`、`policies/guomi`、`certificates`、`adapters/tlcp`、`adapters/guomi_tools`、`migration`、`validation` 与 `services.reports` 已实现并可运行。扫描落库后由 `inventory.assets` 从全项目 findings 重建跨扫描去重资产，`AssetService` 统一支持清单、Dashboard、详情、复核和报告；`PQCService` 与 `GuomiService` 各以只读资产快照调用自己的纯函数引擎，CLI/API/报告/UI 共用结果但从不共享结论。`migration` 只读消费两套已完成评估，生成 7 维比较、共享前置、冲突、混合方案评审和任务 DAG；`MigrationService` 负责不可变计划、人工决定与 digest 校验。`validation` 从计划派生验证任务，探测 OpenSSL/GmSSL/Tongsuo/liboqs 的真实版本与能力，执行固定功能模板、记录脱敏命令与输入版本、比较迁移前后扫描，并按六态与证据规则落库；`ValidationService` 区分执行状态与证据状态，`ValidationReportService`（同模块）输出 JSON 报告。`GuomiService.inspect_evidence` 额外解析显式传入的 SM2 证书、TLCP 静态配置并显式探测本机工具，这些证据目前只经 CLI 暴露。**v1.0 增量**：`services.reports` 增加 SARIF 2.1.0；`storage.db` 增加 online backup/restore 与 integrity/schema 校验；`rules.registry` 增加 `build_runtime_registry()`（内置包 + `CRYPTALOOM_RULE_PACKS` 外部包，统一质量门与重复 ID 拒绝）；`validation.adapters.runner` 对 argv/stdout/stderr 先脱敏再截断；`hatch_build.py` 把 `apps/web/dist` 打入 wheel 的 `cryptaloom/web`。桌面端删除 Tauri/Rust，改为 `apps/desktop` 的 Electron 薄壳：发现/启动本地 CLI、健康检查后加载回环 Web UI、单实例、只清理自启进程、CSP/导航锁/sandbox。v1.0 使用 Electron `22.3.27`；v1.2.0 升级为受支持的 `45.4.1`（Chromium 156 / Node 24），并因安装包未签名继续暂停桌面发布。由于 UI 与 API 同源，API 不再发送 CORS 头。自动迁移执行仍不在范围。
 
 关键约束：`cli` 与 `api` **都不得绕过 `services` 直接读写数据库**——`services` 是唯一的能力实现，两个入口只是薄适配器（见 [ADR-0005](../adr/0005-local-api-and-loopback.md)）。
 
@@ -294,9 +294,9 @@ API 与报告不接收证书、TLCP 或工具证据；这三类证据是 CLI 的
 
 | 决策 | 结论 | 记录 |
 |---|---|---|
-| 后端/前端语言 | Python 3.11+ / TypeScript，v1.0 前不引入第二套后端语言 | [ADR-0001](../adr/0001-language-and-toolchain-baseline.md) |
+| 后端/前端语言 | Python 3.14 / TypeScript，v1.0 前不引入第二套后端语言 | [ADR-0001](../adr/0001-language-and-toolchain-baseline.md) |
 | Python 打包布局 | 单一发行包 + `src` 布局，子包对应逻辑层 | [ADR-0002](../adr/0002-single-distribution-src-layout.md) |
-| 依赖锁定与 CI 矩阵 | pip 全量锁定 + npm lockfile；Windows/Linux × Python 3.11/3.13 | [ADR-0003](../adr/0003-dependency-locking-and-ci-matrix.md) |
+| 依赖锁定与 CI 矩阵 | pip 全量锁定 + npm lockfile；Windows/Linux × Python 3.14 | [ADR-0003](../adr/0003-dependency-locking-and-ci-matrix.md) |
 | 持久化 | SQLite，短连接 + WAL，迁移用 Python 描述，只向前 | [ADR-0004](../adr/0004-sqlite-persistence.md) |
 | 服务边界 | 回环 HTTP API；CLI 与 UI 共用 `services`，API 不得比 CLI 多做事 | [ADR-0005](../adr/0005-local-api-and-loopback.md) |
 | 数据契约实现 | Pydantic v2，`extra="forbid"`，跨字段不变量在构造期校验 | [`data-model.md`](./data-model.md) |

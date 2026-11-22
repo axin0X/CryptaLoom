@@ -321,6 +321,8 @@ EVP 签名/验签的摘要参数可提取为 `digest`，但签名算法仍是 `u
 
 最近一次完整验证（2026-11-22，v1.1.7 收口，Windows 11 / Python 3.13.4）：
 
+> **v1.2.0 运行时更新：** 规则包内容与计数未变（10 包 / 143 条 / 262 符号）；在 Windows 11 + Python 3.14.10 上重跑全量测试为 **1,989 passed / 2 skipped**、覆盖率 **86.48%**，详见 [`development/environment.md`](development/environment.md#91-v1202026-11-22)。以下 v1.1.7 记录保留为历史证据。
+
 ```text
 pytest -q -p no:cacheprovider
   1991 passed, 2 skipped

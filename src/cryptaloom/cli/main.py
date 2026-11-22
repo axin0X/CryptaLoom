@@ -130,7 +130,7 @@ def _configure_output() -> None:
             continue
         try:
             reconfigure(encoding="utf-8", errors="backslashreplace")
-        except (OSError, ValueError):  # pragma: no cover - exotic streams
+        except OSError, ValueError:  # pragma: no cover - exotic streams
             continue
 
 

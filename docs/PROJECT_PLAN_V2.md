@@ -2,12 +2,14 @@
 
 **任务书版本：** 2.3（个人开发 / AI Agent 执行版）  
 **修订日期：** 2026-11-22  
-**当前代码基线：** CryptaLoom v1.1.7（v1.0 代码基线 + v1.1 增量）  
+**当前代码基线：** CryptaLoom v1.2.0（v1.1.7 + 2026-11 运行时基线升级）  
 **产品定位：** 开发者优先的开源密码资产分析平台  
 **主要开发环境：** Windows 10/11 x64，AI Agent 使用 PowerShell 原生开发  
 **目标运行平台：** Windows 10/11 x64、Linux x64（优先 Ubuntu LTS）  
-**技术栈：** Python + FastAPI + React + TypeScript + Vite + Tree-sitter + SQLite  
+**技术栈：** Python 3.14 + FastAPI + React + TypeScript + Vite + Tree-sitter + SQLite；Node.js 26 LTS（构建）  
 **适用对象：** 项目所有者本人及其本地 AI Agent
+
+> **2026-11-22 运行时基线更新（ADR-0017）：** Python 最低版本为 **3.14**（CI 覆盖 3.14），Node 为 **26 LTS**，Electron 为 **45.4.1**；Windows 7/8/8.1 与老 glibc 发行版不再支持。下文 §2.1/§2.2 中出现的“Electron 22”“Python 3.11+”属于 v1.0/v1.1 历史基线；当前实现与支持范围以本文顶部、`docs/compatibility.md` 和 ADR-0017 为准。
 
 ---
 
@@ -154,7 +156,7 @@ CryptaLoom 是唯一正式名称；仓库名、Python 包、CLI、数据库、�
 - 没有运行时、网络、二进制、容器、HSM/KMS 证据；
 - 国密标准条目与技术证据映射尚未实现；
 - 缺少多项目和外部用户采用数据；
-- Electron 22 已停止维护，桌面壳安全和发布策略需要重新决定。
+- Electron 22 已停止维护的问题已由 v1.2.0 解决（升级到 45.4.1）；桌面壳发布仍暂停，安全与签名策略仍需后续决定。
 
 ### 2.3 重要数据的解释
 
@@ -177,7 +179,7 @@ CryptaLoom 是唯一正式名称；仓库名、Python 包、CLI、数据库、�
 
 | 层次 | 技术 | 用途 |
 |---|---|---|
-| 后端与扫描引擎 | Python 3.11+ | 扫描、规则、语义、资产和迁移逻辑 |
+| 后端与扫描引擎 | Python 3.14 | 扫描、规则、语义、资产和迁移逻辑 |
 | API | FastAPI | 本地 API |
 | 数据模型 | Pydantic | 结构化契约 |
 | 数据库 | SQLite | 本地项目和扫描数据 |

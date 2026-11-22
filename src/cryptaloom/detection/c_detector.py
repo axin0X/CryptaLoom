@@ -202,7 +202,7 @@ def _resolve_local_header(target: str, source_dir: Path, root: Path) -> Path | N
         try:
             resolved = candidate.resolve()
             resolved.relative_to(root_resolved)
-        except (OSError, ValueError):
+        except OSError, ValueError:
             continue
         if resolved.is_file():
             return resolved

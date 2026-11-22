@@ -2,6 +2,26 @@
 
 本文件记录所有值得注意的变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.2.0] - 2026-11-22
+
+v1.2「运行时基线升级」：**Python 最低版本提升到 3.14、Node.js 提升到 26 LTS、Electron 提升到受支持的 45.4.1，并移除 Windows 7/8/8.1 与老 glibc 发行版支持。** 这是破坏性变更：仍在使用 Python 3.11–3.13、Node 22 或 Windows 7/8/8.1 的用户应继续固定 `v1.1.0` Release。桌面安装包按用户决定继续暂停发布（原因从 Electron EOL 变为安装包未签名）。
+
+### Changed
+
+- **Python 基线**：`requires-python` 从 `>=3.11` 改为 `>=3.14`；classifier 改为 3.14；ruff `target-version = "py314"`；mypy `python_version = "3.14"`；CI 矩阵改为 Python 3.14 × Ubuntu/Windows，coverage 与 distribution/browser/release 固定到 3.14。Python 3.15.2 曾做隔离安装评估，因 `tree-sitter==0.26.1` 无 cp315 wheel、源码编译需要 MSVC/gcc，暂不纳入支持矩阵。
+- **Node 基线**：`.nvmrc` 从 22 改为 26；根 `package.json` 的 `engines.node` 从 `>=22` 改为 `>=26`；本机验证使用 Node 26.13.1 / npm 11.20.0。
+- **Electron 基线**：`apps/desktop/package.json` 从 `22.3.27` 升到 `45.4.1`（Chromium 156 / Node 24，上游支持至 2027-04-27）；`package-lock.json` 同步；移除 `main.js` 中为 Windows 7 GPU 驱动保留的默认关闭硬件加速逻辑；CI desktop job 仍只做语法与运行时解析检查。
+- **平台范围**：当前支持收窄为 Windows 10/11 x64 与 Ubuntu 22.04+/Debian 12+ x86-64；Windows 7/8/8.1、老 glibc 发行版、32 位 Windows 不再支持。历史 1.0.0 桌面包只作为历史产物保留说明。
+- **GitHub Action**：`action.yml` 默认 `python-version` 改为 `3.14`，`setup-python` 与 `upload-artifact` 对齐当前 major；文档示例同步。
+- **版本与文档**：`__version__`、根/Web/桌面 `package.json` 统一为 `1.2.0`；新增 ADR-0017（运行时基线），并在 ADR-0001/0003/0013/0015 顶部标注部分取代；README、兼容矩阵、安装指南、开发环境、安全边界、分发架构、发布流程同步。
+- **桌面发布**：`release.yml` 的 `desktop` job 继续 `if: false`，`publish.needs` 仍只含 `python-dist`；本次不恢复桌面安装包发布。
+
+### Verification
+
+- Windows 11 x64 + CPython 3.14.10：`pytest` **1,989 passed / 2 skipped**（与迁移后基线一致，跳过项仍为 POSIX path semantics 与未设置 `CRYPTALOOM_POCO_DIR` 的 Poco regression）；ruff check/format、mypy、coverage gate 通过。
+- Node 26.13.1：Vitest 27 passed；ESLint、Prettier、`tsc`、Vite build 通过；Electron 45.4.1 的 `main.js`/`preload.js` 语法检查通过。
+- 托管 CI：Python 3.14 × Ubuntu/Windows、Web、Playwright、distribution、desktop、composite action、dependency audit 全矩阵结果见 GitHub Actions。
+
 ## [1.1.0] - 2026-11-22
 
 v1.1「品牌迁移、检测可信度与基础质量」：**CryptaLoom 品牌、人工标注 benchmark、C/C++ 解析与库归属、语义质量、扫描性能与四格式统一覆盖统计。v1.1.0 是仓库首个正式 GitHub Release，发布 wheel、sdist、安装脚本与 SHA256；Electron 桌面包继续暂停，不随本次发布。**

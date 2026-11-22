@@ -12,7 +12,6 @@ import json
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import TypeAlias
 
 import pytest
 
@@ -28,8 +27,8 @@ from cryptaloom.cli.main import (
 )
 
 #: ``(exit code, stdout, stderr)`` for one CLI invocation.
-Outcome: TypeAlias = tuple[int, str, str]
-Cli: TypeAlias = Callable[..., Outcome]
+type Outcome = tuple[int, str, str]
+type Cli = Callable[..., Outcome]
 GRAPH_FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "dependency" / "project"
 
 

@@ -7,7 +7,7 @@ name = "cryptaloom"
 dynamic = ["version"]
 description = "CryptaLoom: cryptographic discovery, assessment and migration platform."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.14"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "The CryptaLoom Authors" }]
@@ -24,9 +24,7 @@ classifiers = [
     "Intended Audience :: Developers",
     "Intended Audience :: Information Technology",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3 :: Only",
     "Topic :: Security :: Cryptography",
     "Typing :: Typed",
@@ -36,8 +34,11 @@ dependencies = [
     "pydantic>=2.9,<3",
     # Rule packs and pnpm lockfiles are parsed as data, never executed.
     "pyyaml>=6.0,<7",
-    # C/C++ parsing for v0.2 detection. All three publish abi3 wheels for
-    # Windows x64 and manylinux x86_64, so no compiler is required to install.
+    # C/C++ parsing for v0.2 detection. tree-sitter-c/cpp publish abi3 wheels;
+    # tree-sitter core publishes per-version wheels (3.14 is covered). Its 3.15
+    # wheel is not published yet, so 3.15 requires a local C/C++ toolchain and
+    # is deliberately outside the supported/CI matrix. A compiler is not
+    # required on the supported Python 3.14 baseline.
     "tree-sitter>=0.26,<0.27",
     "tree-sitter-c>=0.24,<0.25",
     "tree-sitter-cpp>=0.23,<0.24",
@@ -91,7 +92,7 @@ include = [
 # ---------------------------------------------------------------------------
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py314"
 src = ["src", "tests"]
 # tests/fixtures/detection holds deliberately malformed sources (Python 2 syntax,
 # broken C) that exist to exercise parser failure paths. Linting them would force
@@ -140,7 +141,7 @@ docstring-code-format = true
 # mypy: strict typing for the package, relaxed for tests.
 # ---------------------------------------------------------------------------
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.14"
 strict = true
 warn_unreachable = true
 warn_no_return = true

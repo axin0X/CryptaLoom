@@ -41,7 +41,7 @@ pytest tests/e2e -q              # 只跑端到端
 pytest -m "not e2e" -q           # 跳过端到端（本地快速循环）
 ```
 
-CI 全量运行（Windows + Linux × Python 3.11/3.13）。
+CI 全量运行（Windows + Linux × Python 3.14）。
 
 ## 平台说明
 

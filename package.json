@@ -1,6 +1,6 @@
 {
   "name": "cryptaloom",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "CryptaLoom monorepo root: Web UI and Electron desktop workspaces.",
   "license": "Apache-2.0",
@@ -9,7 +9,7 @@
     "apps/desktop"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   },
   "scripts": {
     "dev": "npm run dev --workspace @cryptaloom/web",

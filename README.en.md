@@ -6,8 +6,8 @@
 
 [![CI](https://github.com/axin0X/CryptaLoom/actions/workflows/ci.yml/badge.svg)](https://github.com/axin0X/CryptaLoom/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://www.python.org/)
-[![Status](https://img.shields.io/badge/status-v1.1.0-brightgreen.svg)](docs/reports/v1.1-summary.md)
+[![Python](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
+[![Status](https://img.shields.io/badge/status-v1.2.0%20dev-orange.svg)](CHANGELOG.md)
 
 **Language:** [中文](README.md) ｜ English
 
@@ -15,11 +15,20 @@
 
 ---
 
-## Status: v1.1.0 released (v1.1.1–v1.1.7 milestone closed)
+## Status: v1.2.0 development line (runtime baseline upgrade; v1.1.0 is the latest release)
 
-v1.0 completed packaging, the Electron desktop shell, GitHub Action, SARIF, rule-pack plugins, database backup/restore, compatibility checks, performance baseline, a real OSS pilot, and the release process. v1.1.1–v1.1.7 keep data and contracts compatible while adding a reproducible human-annotated benchmark, C/C++ rule-gap fixes, semantic/library-attribution corrections, automatic-parallelism performance work, and unified coverage statistics across JSON/HTML/SARIF/Web UI (see the [v1.1 summary](docs/reports/v1.1-summary.md)). It remains a **static analysis + controlled validation** tool — not a risk, compliance, or whole-system security certification product.
+v1.0 completed packaging, the Electron desktop shell, GitHub Action, SARIF, rule-pack plugins, database backup/restore, compatibility checks, performance baseline, a real OSS pilot, and the release process. v1.1.1–v1.1.7 keep data and contracts compatible while adding a reproducible human-annotated benchmark, C/C++ rule-gap fixes, semantic/library-attribution corrections, automatic-parallelism performance work, and unified coverage statistics across JSON/HTML/SARIF/Web UI (see the [v1.1 summary](docs/reports/v1.1-summary.md)). v1.2.0 raises the runtime baseline to **Python 3.14, Node.js 26 LTS, and Electron 45.4.1**, dropping Python 3.11–3.13, Node 22, and Windows 7/8/8.1. It remains a **static analysis + controlled validation** tool — not a risk, compliance, or whole-system security certification product.
 
-**Release version note:** `__version__ = "1.1.0"` (`cryptaloom --version`); tag/Release `v1.1.0` is published. The release ships the `cryptaloom-1.1.0` wheel, sdist, the `cryptaloom-1.1.0-install-scripts.zip` bundle, and `SHA256SUMS`; extract the bundle to get the `install/...` layout used below. Desktop packaging remains paused, so the release contains no desktop installers; 1.0.0 desktop filenames below refer only to historical builds retained locally.
+**Release version note:** `__version__ = "1.2.0"` is the current main development version; the latest published release is still `v1.1.0`, shipping the `cryptaloom-1.1.0` wheel, sdist, install-scripts bundle, and `SHA256SUMS`. The Electron dependency is upgraded to supported 45.4.1, but desktop packaging and publishing remain paused, so the release contains no desktop installers. **v1.2.0 is not released; creating a tag/release requires an explicit user instruction, and the existing v1.1.0 release stays unchanged.**
+
+### Runtime baseline (v1.2.0)
+
+| Component | Baseline | Notes |
+|---|---|---|
+| Python | **3.14** (CI covers 3.14) | `requires-python = ">=3.14"`; 3.11–3.13 are no longer supported; 3.15 is outside the supported matrix because `tree-sitter` has no cp315 wheel yet |
+| Node.js | **26 LTS** (26.13.1, `.nvmrc` = 26) | Needed only to build from source/Web; wheel users do not need Node |
+| Electron | **45.4.1** (Chromium 156 / Node 24) | Optional desktop shell; upstream support through 2027-04-27; packaging remains paused |
+| Operating systems | Windows 10/11 x64; Linux x86-64 (Ubuntu 22.04+ / Debian 12+) | Windows 7/8/8.1 and old-glibc distributions are no longer supported |
 
 ### Delivered
 
@@ -28,22 +37,22 @@ v1.0 completed packaging, the Electron desktop shell, GitHub Action, SARIF, rule
 - **Detection & graph**: 10 built-in packs / 143 rules (107 semantic detection, 262 symbols + 24 algorithm entries + 12 library entries); cross-scan deduplicated assets; evidence/confidence/status axes; JSON/HTML/SARIF; coverage statistics share one source across all four outputs (eligible/scanned/parsed/failed/unsupported/unknown kept separate)
 - **PQC & Guomi**: separate rule packs and engines; seven-dimension comparison, task DAG, immutable plans, human decisions
 - **Validation**: four functional templates, OpenSSL/GmSSL/Tongsuo/liboqs probing, six-state execution/evidence separation, before/after scan diff, argv/log redaction
-- **Distribution**: wheel with embedded Web assets, per-user Windows/Linux installers, Electron 22 shell, composite Action, SARIF 2.1.0, release workflow (first run for v1.1.0), SHA256 manifests
+- **Distribution**: wheel with embedded Web assets, per-user Windows/Linux installers, Electron 45.4.1 shell (packaging paused), composite Action, SARIF 2.1.0, release workflow (first run for v1.1.0), SHA256 manifests
 - **Stability**: SQLite schema v8 forward migration, `data backup/restore` with integrity and schema checks, runtime external rule packs, v7→v8/API compatibility tests
-- **Evidence**: 600-file performance baseline, `latchset/jwcrypto 1.6.1` OSS pilot, Windows install and desktop launch verification
+- **Evidence**: 600-file performance baseline, `latchset/jwcrypto 1.6.1` OSS pilot, Windows CLI install verification; the Electron 45 shell has only syntax and `electron --version` checks (packaging remains paused)
 
 ### Explicitly out of scope
 
 - ❌ Automatic code rewriting, certificate rotation, or auto-enabling hybrid schemes
 - ❌ Unauthorized network scanning, full data-flow analysis, C4 runtime evidence
 - ❌ Calling static hits vulnerabilities, single tests whole-system security, or Guomi candidates compliance certification
-- ❌ Bundling a Python engine for Windows 7 (the Electron 22 shell starts, but the official CLI requires Python 3.11+; see [compatibility](docs/compatibility.md))
+- ❌ Providing a runtime for Windows 7/8/8.1 (Python 3.14 and Electron 45 both require Windows 10/11; see [compatibility](docs/compatibility.md))
 
 ---
 
 ## Install
 
-See [Install, upgrade & uninstall](docs/user-guide/install.md).
+See [Install, upgrade & uninstall](docs/user-guide/install.md). Building from source requires **Python 3.14** and **Node.js 26 LTS**.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass `
@@ -60,7 +69,7 @@ cryptaloom doctor
 
 Electron shell (optional, **release paused**): if you retained the 1.0.0 packages (built locally or kept from earlier builds), Windows `CryptaLoom-1.0.0-win-x64.exe`, Linux AppImage/deb; the v1.1.0 release contains no desktop installers. It requires the CLI first and connects only to `127.0.0.1:8765`. Installs are unsigned — see [security boundaries](docs/security-boundaries.md).
 
-> **New desktop packages are paused since v1.1.1** ([ADR-0015](docs/adr/0015-electron-runtime-eol-disposition.md)): Electron 22.3.27 reached end-of-support on 2023-10-10 (Chromium 108 / Node 16.17.1), and CI no longer pins it. The 1.0.0 installers above are historical artifacts (not shipped with the v1.1.0 release and not in version control): if retained locally they remain installable, but are no longer updated. Prefer the CLI and `cryptaloom serve`.
+> **Desktop packages remain paused ([ADR-0015](docs/adr/0015-electron-runtime-eol-disposition.md)).** The runtime has been upgraded from EOL Electron 22.3.27 to supported **Electron 45.4.1** (Chromium 156 / Node 24, upstream support through 2027-04-27), so the EOL-runtime problem is gone; the Windows installer is still unsigned, and v1.2.0 does not re-enable desktop publishing. The 1.0.0 installers above are historical artifacts (not shipped with the v1.1.0 release and not in version control): if retained locally they remain installable, but are no longer updated. Prefer the CLI and `cryptaloom serve`; to use the desktop shell, build an Electron 45 package from source as described in [CONTRIBUTING](CONTRIBUTING.md).
 
 ---
 
@@ -104,7 +113,7 @@ The Action uploads reports, not source code. SARIF results are `note` level and 
 
 ## Development
 
-Python 3.11+, Node 22, npm 10.
+Python 3.14, Node.js 26 LTS, npm 11.
 
 ```powershell
 python -m venv .venv

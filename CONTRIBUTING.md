@@ -82,8 +82,8 @@ bash scripts/check.sh
 
 ### 3.7 分发与桌面
 
-- 桌面壳打包**当前暂停**（[ADR-0015](docs/adr/0015-electron-runtime-eol-disposition.md)）：不要新增 `release-desktop/` 产物，也不要在 `release.yml` 重新启用 `desktop` job，除非 ADR-0015 已选好方向；
-- 原 Electron 版本锁定 `22.3.27` 已从 CI 移除（Windows 7 基线不再作为约束）；若按 ADR-0015 升级，必须先更新兼容矩阵与 ADR，并实测目标平台的安装/升级/卸载；本地自测仍可用 `npm run dist:win|dist:linux --workspace cryptaloom-desktop`，但产物不得作为发布物；
+- 桌面壳打包**当前暂停**（[ADR-0015](docs/adr/0015-electron-runtime-eol-disposition.md) / [ADR-0017](docs/adr/0017-runtime-baseline-2026-11.md)）：不要新增 `release-desktop/` 产物，也不要在 `release.yml` 重新启用 `desktop` job；暂停原因是安装包未签名，而不再是运行时 EOL；
+- Electron 运行时已从 22.3.27 升级到受支持的 **45.4.1**（Chromium 156 / Node 24）；升级 major 时必须先更新兼容矩阵与 ADR，并实测目标平台的安装/升级/卸载；本地自测可用 `npm run dist:win|dist:linux --workspace cryptaloom-desktop`，但产物不得作为发布物；
 - 桌面壳不得内置或下载 Python 运行时；CLI 发现顺序为 `CRYPTALOOM_BIN` → 平台 venv → PATH，找不到时显示明确错误页；
 - NSIS 安装目录与 CLI 安装目录必须保持分离，避免升级互相覆盖；
 - 安装脚本与卸载脚本必须支持隔离 HOME/`LOCALAPPDATA` 的 CI 往返；`purge` 只能删除校验过的安装根，默认保留数据；

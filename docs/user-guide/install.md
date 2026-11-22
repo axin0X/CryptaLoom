@@ -17,13 +17,15 @@ SHA256SUMS
 
 桌面壳是可选前端，依赖同一台机器上已安装的 CLI。只安装 Electron 包不会自动安装 Python 引擎。
 
-> **发行版本说明。** v1.1.1–v1.1.7 是开发里程碑，现已收口为 **v1.1.0 Release**；`__version__ = "1.1.0"`，Release 提供 `cryptaloom-1.1.0-*.whl` 与安装脚本。桌面壳仍暂停，1.0.0 桌面包仅指本地保留的历史产物。
+> **运行时基线（v1.2.0）。** 从源码安装/开发要求 **Python 3.14**（CI 覆盖 3.14；3.15 因 `tree-sitter` 尚无 cp315 wheel，暂不纳入支持矩阵）与 **Node.js 26 LTS**；不再支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1。下文 1.1.0 wheel 是已发布 Release 的产物，仍可在 Python 3.14 上安装；**v1.2.0 尚未发布，是否创建 tag/Release 由用户明确指令决定，现有 v1.1.0 Release 保持不变。**
 
-> **桌面壳已暂停发布（v1.1.1 决定）。** 桌面壳基于 Electron 22.3.27，该运行时已于 2023-10-10 结束上游安全维护（Chromium 108、Node 16.17.1），且安装包未签名。因此自 v1.1.1 起**不再构建、不再发布新的桌面安装包**，下文 1.2 与 2.2 仅用于说明**已存在的 1.0.0 安装包**如何安装与卸载。CLI 与本地 Web（`cryptaloom serve`）继续正常维护，请优先使用它们；桌面壳的后续方向见 [ADR-0015](../adr/0015-electron-runtime-eol-disposition.md)。
+> **发行版本说明。** v1.1.1–v1.1.7 是开发里程碑，现已收口为 **v1.1.0 Release**；`__version__ = "1.1.0"`（Release 产物），当前 main 开发线为 `1.2.0`。Release 提供 `cryptaloom-1.1.0-*.whl` 与安装脚本。桌面壳仍暂停，1.0.0 桌面包仅指本地保留的历史产物。
+
+> **桌面壳已暂停发布（v1.1.1 决定，v1.2.0 维持）。** 桌面壳依赖已从 EOL 的 Electron 22.3.27 升级到受支持的 **Electron 45.4.1**（Chromium 156 / Node 24，上游支持至 2027-04-27），因此不再有 EOL 运行时问题；但 Windows 安装包仍未签名，v1.2.0 不恢复桌面发布。下文 1.2 与 2.2 仅用于说明**已存在的 1.0.0 安装包**如何安装与卸载。CLI 与本地 Web（`cryptaloom serve`）继续正常维护，请优先使用它们；桌面壳的后续方向见 [ADR-0015](../adr/0015-electron-runtime-eol-disposition.md)。
 
 ## 1. Windows（正式支持）
 
-要求：Windows 10/11 x64；Python 3.11–3.13（`python --version` 可用）。
+要求：Windows 10/11 x64；Python 3.14（`python --version` 可用）。3.15 暂不纳入支持矩阵；Windows 7/8/8.1 不再支持。
 
 ### 1.1 安装 CLI
 
@@ -71,7 +73,7 @@ $env:CRYPTALOOM_BIN = "D:\tools\cryptaloom\bin\cryptaloom.cmd"
 
 或者把 CLI 的 `bin` 目录加入用户 `PATH`。桌面壳不会上传源码，也不会打开非回环网络页面。
 
-> **Windows 7 SP1 x64：**Electron 22.3.27 外壳可在该系统启动，但官方 CLI 依赖的 Python 3.11+ 上游不支持 Windows 7。v1.0 不随包提供 Win7 兼容的 Python 引擎，因此不把“桌面壳可启动”描述为完整产品兼容。需要 Win7 全功能部署的用户必须自行提供并验证兼容引擎，再通过 `CRYPTALOOM_BIN` 指向它。
+> **Windows 7/8/8.1 已移出支持范围。** 当前基线要求 Windows 10/11 x64；Python 3.14 与 Electron 45 均不在这三个系统上提供运行时。下面提到的 1.0.0 安装包（Electron 22）只是历史产物，不再更新，也不构成当前产品兼容承诺。
 
 ### 1.3 卸载
 
@@ -97,7 +99,7 @@ powershell -NoProfile -ExecutionPolicy Bypass `
 
 ## 2. Linux（正式支持）
 
-要求：x86-64 Linux；Python 3.11–3.13；`python3-venv`。CI 在 Ubuntu 上验证。
+要求：x86-64 Linux；Ubuntu 22.04+ / Debian 12+；Python 3.14（3.15 暂不纳入支持矩阵）；`python3-venv`。CI 在 Ubuntu 上验证。更老的 glibc 发行版不再支持。
 
 ### 2.1 安装 CLI
 
@@ -140,7 +142,7 @@ cryptaloom-desktop
 
 桌面壳仍要求 `cryptaloom` 在 `PATH` 中，或通过 `CRYPTALOOM_BIN` 指定。不要在 `root` 下运行 Electron；Chromium sandbox 会拒绝启动。
 
-> **老 Linux：**Electron 22 的预编译二进制可在 glibc ≥ 2.17 的发行版启动（Electron 22 是最后一个支持旧平台的版本），但 CLI 要求 Python 3.11+。Ubuntu 18.04 等系统需要自行安装可用 Python 或单独的兼容运行时；v1.0 未在这些系统实测完整流程。
+> **老 Linux 已移出支持范围。** 当前基线为 Ubuntu 22.04+ / Debian 12+；Python 3.14 与 Electron 45 不再面向更老的 glibc 发行版。下面 1.0.0 的 Electron 22 包只是历史产物，不再更新，也不构成当前兼容承诺。
 
 ### 2.3 卸载
 

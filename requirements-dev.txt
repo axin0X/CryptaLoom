@@ -18,8 +18,10 @@
 #     /tmp/lockenv/bin/python -m pip freeze --exclude-editable
 # and replace the pins below (keeping this header).
 #
-# Generated on: Windows 11 x64, CPython 3.13.4
-# Every entry publishes wheels for Windows x64 and Linux x64.
+# Generated on: Windows 11 x64, CPython 3.14.10
+# Every entry publishes CPython 3.14 wheels for Windows x64 and Linux x64.
+# CPython 3.15 is not covered yet: tree-sitter 0.26.1 has no cp315 wheel, so a
+# 3.15 install would fall back to a source build requiring MSVC/gcc.
 # Lines using a dash or underscore come from PyPI metadata normalisation
 # (pip freeze preserves the project's own spelling); both forms are valid.
 # ---------------------------------------------------------------------------
@@ -69,7 +71,7 @@ Pygments==2.21.0
 pyparsing==3.3.3
 pytest==9.2.0
 pytest-cov==7.1.0
-PyYAML==6.0.3
+PyYAML==6.0.4
 referencing==0.37.0
 requests==2.34.2
 rich==15.0.0

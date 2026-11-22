@@ -7,8 +7,8 @@ Cryptographic Discovery, Assessment & Migration Platform
 
 [![CI](https://github.com/axin0X/CryptaLoom/actions/workflows/ci.yml/badge.svg)](https://github.com/axin0X/CryptaLoom/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://www.python.org/)
-[![Status](https://img.shields.io/badge/status-v1.1.0-brightgreen.svg)](docs/reports/v1.1-summary.md)
+[![Python](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
+[![Status](https://img.shields.io/badge/status-v1.2.0%20dev-orange.svg)](CHANGELOG.md)
 
 **语言 / Language：** 中文 ｜ [English](README.en.md)
 
@@ -16,11 +16,20 @@ Cryptographic Discovery, Assessment & Migration Platform
 
 ---
 
-## 当前状态：v1.1.0 正式发布（v1.1.1–v1.1.7 里程碑收口）
+## 当前状态：v1.2.0 开发线（运行时基线升级；v1.1.0 为最新 Release）
 
-v1.0 收口了安装/卸载、Electron 桌面壳、GitHub Action、SARIF、规则插件入口、数据库备份恢复、跨版本兼容、性能基线、真实开源试点和发布流程。v1.1.1–v1.1.7 在保持数据与契约兼容的前提下，补上了可重复的人工标注 benchmark、C/C++ 规则缺口、语义/库归属修正、自动并行性能治理和四格式统一的扫描覆盖统计（见 [v1.1 汇总](docs/reports/v1.1-summary.md)）。它仍是**静态分析 + 受控验证**工具，不是风险、合规或全系统安全认证产品。
+v1.0 收口了安装/卸载、Electron 桌面壳、GitHub Action、SARIF、规则插件入口、数据库备份恢复、跨版本兼容、性能基线、真实开源试点和发布流程。v1.1.1–v1.1.7 在保持数据与契约兼容的前提下，补上了可重复的人工标注 benchmark、C/C++ 规则缺口、语义/库归属修正、自动并行性能治理和四格式统一的扫描覆盖统计（见 [v1.1 汇总](docs/reports/v1.1-summary.md)）。v1.2.0 把运行时基线抬到 **Python 3.14、Node.js 26 LTS、Electron 45.4.1**，不再支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1。它仍是**静态分析 + 受控验证**工具，不是风险、合规或全系统安全认证产品。
 
-**发行版本说明**：`__version__ = "1.1.0"`（`cryptaloom --version`），tag/Release `v1.1.0` 已发布；Release 内含 `cryptaloom-1.1.0` wheel、sdist、Windows/Linux 安装脚本压缩包 `cryptaloom-1.1.0-install-scripts.zip` 与 `SHA256SUMS`。Electron 桌面壳打包仍暂停，v1.1.0 Release 不含桌面安装包；下文 1.0.0 桌面文件名仅指本地保留的历史产物。
+**发行版本说明**：`__version__ = "1.2.0"`（`cryptaloom --version`）是当前 main 的开发版本；最新已发布 Release 仍为 `v1.1.0`，内含 `cryptaloom-1.1.0` wheel、sdist、Windows/Linux 安装脚本压缩包与 `SHA256SUMS`。Electron 桌面壳依赖已升级到受支持的 45.4.1，但打包与发布仍暂停，Release 不含桌面安装包。**v1.2.0 尚未发布；是否创建 tag/Release 由用户明确指令决定，现有 v1.1.0 Release 保持不变。**
+
+### 运行时基线（v1.2.0）
+
+| 组件 | 基线 | 说明 |
+|---|---|---|
+| Python | **3.14**（CI 覆盖 3.14） | `requires-python = ">=3.14"`；3.11–3.13 不再支持；3.15 因 `tree-sitter` 尚无 cp315 wheel，暂不纳入支持矩阵 |
+| Node.js | **26 LTS**（26.13.1，`.nvmrc` = 26） | 仅构建源码/Web 时需要；安装 wheel 的用户不需要 Node |
+| Electron | **45.4.1**（Chromium 156 / Node 24） | 可选桌面壳；上游支持至 2027-04-27；桌面包仍暂停发布 |
+| 操作系统 | Windows 10/11 x64；Linux x86-64（Ubuntu 22.04+ / Debian 12+） | Windows 7/8/8.1 与老 glibc 发行版不再支持 |
 
 ### 已交付
 
@@ -29,16 +38,16 @@ v1.0 收口了安装/卸载、Electron 桌面壳、GitHub Action、SARIF、规�
 - **检测与资产图**：10 个内置规则包 / 143 条规则（107 条语义检测、262 个符号 + 24 条算法登记 + 12 条库登记）；跨扫描去重资产、证据/置信度/状态三轴、JSON/HTML/SARIF 报告；覆盖统计四格式同源（eligible/scanned/parsed/failed/unsupported/unknown 分开）
 - **PQC 与 Guomi**：两套独立规则包和策略引擎，不共享 verdict；7 维双目标比较、任务 DAG、不可变计划、人工决定
 - **迁移验证**：四类功能模板、OpenSSL/GmSSL/Tongsuo/liboqs 探测与适配、六态执行/证据分离、迁移前后扫描差异、argv/日志脱敏
-- **v1.0/v1.1 分发**：含 Web 资源的 wheel、sdist、Windows/Linux per-user 安装与卸载、Electron 22 桌面壳、GitHub composite Action、SARIF 2.1.0、release 工作流（v1.1.0 首次执行）与 SHA256 清单
+- **v1.0/v1.1/v1.2 分发**：含 Web 资源的 wheel、sdist、Windows/Linux per-user 安装与卸载、Electron 45.4.1 桌面壳（打包暂停）、GitHub composite Action、SARIF 2.1.0、release 工作流（v1.1.0 首次执行）与 SHA256 清单
 - **稳定性**：SQLite schema v8 前向迁移、`data backup/restore`（完整性与 schema 校验）、外部规则包运行时加载、v7→v8/API 兼容测试
-- **证据**：600 文件性能基线、`latchset/jwcrypto 1.6.1` 真实 OSS 试点、Windows 安装/桌面启动实测
+- **证据**：600 文件性能基线、`latchset/jwcrypto 1.6.1` 真实 OSS 试点、Windows CLI 安装实测；Electron 45 桌面壳仅做语法与 `electron --version` 检查（桌面包仍暂停）
 
 ### 明确不做
 
 - ❌ 自动改码、证书轮换、自动启用混合方案
 - ❌ 未授权网络扫描、完整数据流分析、C4 运行时证据
 - ❌ 把静态命中说成风险/漏洞，把单次测试说成系统安全，把 Guomi 候选说成合规认证
-- ❌ 为 Windows 7 内置 Python 引擎（Electron 22 外壳可启动，但官方 CLI 需要 Python 3.11+；详见[兼容矩阵](docs/compatibility.md)）
+- ❌ 为 Windows 7/8/8.1 提供运行时（Python 3.14 与 Electron 45 均要求 Windows 10/11；详见[兼容矩阵](docs/compatibility.md)）
 
 总览同时区分**原始规则命中**与**跨扫描去重资产**。`completed`/`partial` 报告是截至该扫描的 findings 快照；`failed`/`cancelled` 明确展示项目当前基线，不伪造快照。
 
@@ -46,7 +55,7 @@ v1.0 收口了安装/卸载、Electron 桌面壳、GitHub Action、SARIF、规�
 
 ## 安装
 
-完整步骤见 [安装、升级与卸载](docs/user-guide/install.md)。[v1.1.0 Release](https://github.com/axin0X/CryptaLoom/releases/tag/v1.1.0) 提供 wheel、sdist、安装脚本压缩包 `cryptaloom-1.1.0-install-scripts.zip` 与 `SHA256SUMS`；下载后解压脚本包即可得到下文 `install/...` 目录结构。Electron 安装包自 v1.1.1 起暂停发布，不属于本次 Release。
+完整步骤见 [安装、升级与卸载](docs/user-guide/install.md)。源码安装要求 **Python 3.14** 与 **Node.js 26 LTS**。[v1.1.0 Release](https://github.com/axin0X/CryptaLoom/releases/tag/v1.1.0) 提供 wheel、sdist、安装脚本压缩包 `cryptaloom-1.1.0-install-scripts.zip` 与 `SHA256SUMS`；下载后解压脚本包即可得到下文 `install/...` 目录结构。Electron 安装包自 v1.1.1 起暂停发布，不属于本次 Release。
 
 ### Windows（CLI）
 
@@ -69,7 +78,7 @@ cryptaloom doctor
 
 如果你保留了 1.0.0 安装包（本地构建或历史产物），Windows 运行 `CryptaLoom-1.0.0-win-x64.exe`；Linux 使用 AppImage 或 deb；v1.1.0 Release 不含桌面安装包。桌面壳要求先安装 CLI，并只连接本机 `127.0.0.1:8765`。安装包为 unsigned，其安全边界见 [security-boundaries.md](docs/security-boundaries.md)。
 
-> **自 v1.1.1 起暂停新的桌面包构建与发布**（[ADR-0015](docs/adr/0015-electron-runtime-eol-disposition.md)）：所用 Electron 22.3.27 已于 2023-10-10 结束上游安全维护（Chromium 108 / Node 16.17.1），CI 也不再锁定该版本。上面提到的 1.0.0 安装包是历史产物（未随 v1.1.0 Release 发布，也不在版本控制内），如你本地保留仍可安装，但不再更新；日常使用请优先 CLI 与 `cryptaloom serve`。
+> **桌面包仍暂停发布（ADR-0015）。** 运行时已从 EOL 的 Electron 22.3.27 升级到受支持的 **Electron 45.4.1**（Chromium 156 / Node 24，上游支持至 2027-04-27），因此不再有“EOL 运行时”问题；但 Windows 安装包仍未签名，且 v1.2.0 不在本次变更中恢复桌面发布。上面的 1.0.0 安装包是历史产物（未随 v1.1.0 Release 发布，也不在版本控制内），如你本地保留仍可安装，但不再更新；日常使用请优先 CLI 与 `cryptaloom serve`。需要桌面壳时可按 [CONTRIBUTING](CONTRIBUTING.md) 从源码构建 Electron 45 包。
 
 ---
 
@@ -133,7 +142,7 @@ Action 默认只上传三份报告，不上传源码；SARIF 结果为 `note` �
 
 ## 开发
 
-要求 Python 3.11+、Node 22、npm 10。
+要求 Python 3.14、Node.js 26 LTS、npm 11。
 
 ```powershell
 git clone https://github.com/axin0X/CryptaLoom.git
@@ -170,7 +179,7 @@ npm run start --workspace cryptaloom-desktop
 src/cryptaloom/        # core/storage/discovery/rules/detection/semantic/inventory/
                           # policies/migration/validation/adapters/api/cli/services
 apps/web/                 # React + TypeScript + Vite 本地 UI
-apps/desktop/             # Electron 22 thin shell (main.js/preload.js)
+apps/desktop/             # Electron 45 thin shell (main.js/preload.js)
 packaging/                # Windows/Linux per-user 安装与卸载脚本
 scripts/                  # 打包、Action helper、基准、校验和、发布说明
 tests/                    # unit / integration / e2e / cross_platform / fixtures

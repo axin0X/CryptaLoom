@@ -5,9 +5,9 @@
 | 编号 | 标题 | 状态 | 摘要 |
 |---|---|---|---|
 | [0000](./0000-adr-template.md) | 模板 | — | 新建 ADR 时复制 |
-| [0001](./0001-language-and-toolchain-baseline.md) | 语言与工具链基线 | Accepted | Python 3.11+ / TypeScript；Pydantic v2；FastAPI、SQLite、Tree-sitter 按阶段引入 |
+| [0001](./0001-language-and-toolchain-baseline.md) | 语言与工具链基线 | Superseded in part by ADR-0017 | Python 3.14 / TypeScript；Pydantic v2；FastAPI、SQLite、Tree-sitter 按阶段引入 |
 | [0002](./0002-single-distribution-src-layout.md) | 单一发行包 + src 布局 | Accepted | 一个 distribution、一个版本号，子包对应逻辑层 |
-| [0003](./0003-dependency-locking-and-ci-matrix.md) | 依赖锁定与 CI 矩阵 | Accepted | pip 全量锁定 + npm lockfile；Windows/Linux × Python 3.11/3.13 |
+| [0003](./0003-dependency-locking-and-ci-matrix.md) | 依赖锁定与 CI 矩阵 | Superseded in part by ADR-0017 | pip 全量锁定 + npm lockfile；Windows/Linux × Python 3.14 |
 | [0004](./0004-sqlite-persistence.md) | SQLite 本地持久化 | Accepted | 短连接 + WAL；迁移用 Python 描述；schema 超前时拒绝启动 |
 | [0005](./0005-local-api-and-loopback.md) | 本地回环 API 与同构 CLI | Accepted | CLI 与 Web UI 共用 service 层；默认绑 127.0.0.1，公开绑定必须告警 |
 | [0006](./0006-rule-matching-contract.md) | 规则匹配契约 | Accepted | 符号级精确匹配；`MatchKind` 按语言区分；结论强度由证据决定，不由规则声明 |
@@ -17,10 +17,11 @@
 | [0010](./0010-independent-guomi-assessment.md) | 独立 Guomi 评估与静态证据边界 | Accepted | 用途细分、非合规语义、证书/TLCP 静态证据、工具探测显式触发 |
 | [0011](./0011-dual-target-migration-orchestration.md) | 双目标比较与迁移计划作为独立编排层 | Accepted | 只读复用两套评估；7 维比较；DAG 与人工决定分开；混合方案不可自动启用 |
 | [0012](./0012-validation-evidence-boundary.md) | 验证结果与迁移证据分层 | Accepted | 任务从计划派生；执行态与证据态分离；工具/环境/用例范围显式；握手仅 partial |
-| [0013](./0013-electron-desktop-shell.md) | Electron 22 薄壳替代 Tauri | Accepted | 不内置 Python；查找已装 CLI；沙箱/隔离/导航锁；Win7 仅外壳兼容、Electron 22 EOL 披露 |
+| [0013](./0013-electron-desktop-shell.md) | Electron 22 薄壳替代 Tauri | Superseded in part by ADR-0015/0017 | 不内置 Python；查找已装 CLI；沙箱/隔离/导航锁；v1.2.0 已升级到 Electron 45.4.1 |
 | [0014](./0014-distribution-and-embedded-ui.md) | wheel 内嵌 Web 与 per-user 安装 | Accepted | 先构建 Web 再打 wheel；CLI 与桌面安装目录分离；卸载默认保留数据；unsigned + SHA256 |
-| [0015](./0015-electron-runtime-eol-disposition.md) | Electron 运行时 EOL 的处置 | Accepted（部分） | 已实施：暂停新桌面包发布、取消 CI 版本硬断言、CLI/本地 Web 继续维护；中期方向（升级/移除）待定 |
+| [0015](./0015-electron-runtime-eol-disposition.md) | Electron 运行时 EOL 的处置 | Accepted（已升级 45.4.1；打包仍暂停） | 已实施：升级到受支持 Electron 45.4.1、暂停新桌面包发布、取消 CI 版本硬断言、CLI/本地 Web 继续维护 |
 | [0016](./0016-v1-release-provenance.md) | v1.0 发布溯源 | Proposed | 当前无 tag/无 Release/Release workflow 未运行；二选一：补建发布点（显式标注“重建”）或声明为未发布内部基线 |
+| [0017](./0017-runtime-baseline-2026-11.md) | 2026-11 运行时基线 | Accepted | Python 3.14、Node 26 LTS、Electron 45.4.1；移除 Windows 7/8/8.1 与老 glibc；桌面打包继续暂停 |
 
 ## 何时需要新 ADR
 

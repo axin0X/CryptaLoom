@@ -25,7 +25,7 @@ inputs:
   python-version:
     description: Python version used to install and run CryptaLoom.
     required: false
-    default: "3.13"
+    default: "3.14"
   upload-artifact:
     description: Upload the three report files as a workflow artifact.
     required: false
@@ -59,7 +59,7 @@ runs:
   using: composite
   steps:
     - name: Set up Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v7
       with:
         python-version: ${{ inputs.python-version }}
         cache: pip
@@ -98,7 +98,7 @@ runs:
 
     - name: Upload reports
       if: ${{ inputs.upload-artifact == 'true' }}
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: cryptaloom-${{ github.run_id }}-${{ github.run_attempt }}
         path: ${{ inputs.output-dir }}

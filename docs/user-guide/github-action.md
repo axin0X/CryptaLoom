@@ -20,7 +20,7 @@ jobs:
         with:
           path: .
           output-dir: cryptaloom-artifacts
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: cryptaloom-reports
           path: cryptaloom-artifacts/
@@ -36,7 +36,7 @@ jobs:
 | `output-dir` | `cryptaloom-artifacts` | 三份报告的输出目录 |
 | `data-dir` | runner 临时目录 | SQLite 与备份位置；不要放在被扫描仓库内 |
 | `name` | 目录名 | 项目显示名 |
-| `python-version` | `3.13` | runner 上安装的 Python |
+| `python-version` | `3.14` | runner 上安装的 Python（要求 ≥3.14） |
 | `upload-artifact` | `true` | 是否上传三份报告 |
 | `fail-on-scan-failure` | `true` | 扫描状态为 `failed`/`cancelled` 时让步骤失败 |
 

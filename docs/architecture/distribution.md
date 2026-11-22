@@ -32,7 +32,7 @@ wheel 不包含开发依赖、测试 fixture 或本地数据库。
 
 ```text
 ┌─────────────────────────────────────────┐
-│ Electron 22 main process                │
+│ Electron 45 main process                │
 │  - single-instance lock                 │
 │  - find CLI (env/common/PATH)           │
 │  - spawn `cryptaloom serve`          │
@@ -54,7 +54,7 @@ wheel 不包含开发依赖、测试 fixture 或本地数据库。
 - **导航锁定**：只允许回环 origin 与本地状态页；外部 `https` 链接交给系统浏览器，不在窗口内导航。
 - **CSP**：本地 HTTP 响应注入 `default-src 'self'`、`object-src 'none'`、`frame-ancestors 'none'`。
 - **进程所有权**：只终止自己 spawn 的子进程树；复用已有服务时退出不杀它。
-- **旧平台**：Electron 22.3.27 是最后一个支持 Windows 7/8/8.1 的版本。v1.0 曾固定该版本以兑现兼容要求，同时在[安全边界](../security-boundaries.md)中披露其已停止安全维护。**v1.1.1 起桌面壳打包与发布暂停**（[ADR-0015](../adr/0015-electron-runtime-eol-disposition.md)），CLI 与本地 Web 继续维护。
+- **平台基线**：Electron 45.4.1（Chromium 156 / Node 24）只支持 Windows 10/11 x64 与 Ubuntu 22.04+/Debian 12+ 一类现代 glibc 发行版；Windows 7/8/8.1 与更老的 Linux 已移出支持范围。**桌面壳打包与发布仍暂停**（[ADR-0015](../adr/0015-electron-runtime-eol-disposition.md)），原因是安装包未签名，而不是运行时 EOL；CLI 与本地 Web 继续维护。
 
 若 UI 资源缺失（例如安装了不含 Web 的旧 wheel），外壳显示明确错误页，而不是空窗口。若找不到 CLI，外壳提示安装命令与 `CRYPTALOOM_BIN`。
 
@@ -71,9 +71,9 @@ Electron NSIS 安装目录故意命名为 `CryptaLoom Desktop`，避免和 CLI �
 
 ## 5. 为什么没有内置 Python 运行时
 
-v1.0 的桌面壳不捆绑 Python。内置 Python 会把安装包增加数十 MB，并在 Windows 7 上受 CPython 上游支持范围限制。当前方案明确要求先安装 CLI，避免产生“桌面壳安装成功但引擎不可用”的隐性失败。
+v1.0 的桌面壳不捆绑 Python。内置 Python 会把安装包增加数十 MB，并让桌面安装包承担解释器与依赖的补丁责任。当前方案明确要求先安装 CLI，避免产生“桌面壳安装成功但引擎不可用”的隐性失败。
 
-这也意味着 Windows 7/Linux 老发行版的**完整功能**取决于当地能否提供 Python 3.11+。兼容矩阵把“外壳可启动”和“引擎可运行”分开描述，不做合并宣传。
+当前基线要求 **Python 3.14**（Windows 10/11 x64、Ubuntu 22.04+/Debian 12+）。Windows 7/8/8.1 与老 glibc 发行版不再支持；兼容矩阵把“外壳可启动”和“引擎可运行”分开描述，不做合并宣传。
 
 ## 6. 构建命令
 

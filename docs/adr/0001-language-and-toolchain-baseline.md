@@ -1,5 +1,7 @@
 # ADR-0001：语言与工具链基线
 
+> **部分被 [ADR-0017](0017-runtime-baseline-2026-11.md) 取代（2026-11-22）：** Python 最低基线改为 **3.14**，当前 CI/支持矩阵只覆盖 **3.14**（3.15 待依赖 wheel 就绪）；Node 26 LTS 与 Electron 45.4.1 见 ADR-0017。本 ADR 的语言选型、Pydantic/FastAPI/TypeScript 等其余决策仍然有效。
+
 | 项目 | 内容 |
 |---|---|
 | 状态 | Accepted |
