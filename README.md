@@ -18,7 +18,7 @@ Cryptographic Discovery, Assessment & Migration Platform
 
 ## 当前状态：v1.2.0 开发线（运行时基线升级 + CBOM 标准化输出；v1.1.0 为最新 Release）
 
-v1.0 收口了安装/卸载、Electron 桌面壳、GitHub Action、SARIF、规则插件入口、数据库备份恢复、跨版本兼容、性能基线、真实开源试点和发布流程。v1.1.1–v1.1.7 在保持数据与契约兼容的前提下，补上了可重复的人工标注 benchmark、C/C++ 规则缺口、语义/库归属修正、自动并行性能治理和四格式统一的扫描覆盖统计（见 [v1.1 汇总](docs/reports/v1.1-summary.md)）。v1.2.0 把运行时基线抬到 **Python 3.14、Node.js 26 LTS、Electron 45.4.1**，不再支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1。它仍是**静态分析 + 受控验证**工具，不是风险、合规或全系统安全认证产品。
+v1.0 收口了安装/卸载、Electron 桌面壳、GitHub Action、SARIF、规则插件入口、数据库备份恢复、跨版本兼容、性能基线、真实开源试点和发布流程。v1.1.1–v1.1.7 在保持数据与契约兼容的前提下，补上了可重复的人工标注 benchmark、C/C++ 规则缺口、语义/库归属修正、自动并行性能治理和四格式统一的扫描覆盖统计（见 [v1.1 汇总](docs/reports/v1.1-summary.md)）。v1.2.0 把运行时基线抬到 **Python 3.14、Node.js 26 LTS、Electron 45.4.1**，不再支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1；v1.2.1–v1.2.4 新增 CycloneDX 1.7 CBOM 只读导出（CLI/API/Web 同一 adapter，随包官方 Schema 离线校验，见 [v1.2 汇总](docs/reports/v1.2-summary.md)）。它仍是**静态分析 + 受控验证**工具，不是风险、合规或全系统安全认证产品。
 
 **发行版本说明**：`__version__ = "1.2.0"`（`cryptaloom --version`）是当前 main 的开发版本；最新已发布 Release 仍为 `v1.1.0`，内含 `cryptaloom-1.1.0` wheel、sdist、Windows/Linux 安装脚本压缩包与 `SHA256SUMS`。Electron 桌面壳依赖已升级到受支持的 45.4.1，但打包与发布仍暂停，Release 不含桌面安装包。**v1.2.0 尚未发布；是否创建 tag/Release 由用户明确指令决定，现有 v1.1.0 Release 保持不变。**
 

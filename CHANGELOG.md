@@ -44,6 +44,7 @@ v1.2「运行时基线升级 + CBOM 标准化输出」：**Python 最低版本�
 - Node 26.13.1：Vitest **32 passed**（+2 CBOM 面板用例）；ESLint、Prettier、`tsc`、Vite build 通过。
 - 打包实测：wheel、sdist 与 sdist→wheel 重建均含 Web 资源与两份 CBOM 官方 Schema（tag 1.7.2）；隔离安装后 Web UI 可发现、`cryptaloom --version` = 1.2.0，安装态 wheel 离线校验仓库 demo CBOM 通过；composite action 产物（SARIF/JSON/HTML）正常；Windows 安装脚本 install→uninstall round-trip 通过（wheel 要求 Python ≥3.14，系统默认 3.13 被正确拒绝，需显式指定 3.14 解释器）。
 - 互操作：`examples/cbom-demo/demo.cbom.json`（真实扫描导出：3 个 cryptographic-asset + 2 个 library 组件，compositions `complete`）通过随包官方 Schema 校验，证据扩展逐项保留，无绝对路径泄漏。
+- 托管 CI（commit `638488c`，含 `5ebe950` 全部 CBOM 改动）：run 45054101095 **12/12 job success**（Python 3.14 × Ubuntu/Windows、Web ×2、Playwright ×2、distribution ×2 含 CBOM Schema 随包断言的 sdist round-trip、desktop ×2、composite action、dependency audit）。
 
 **运行时基线升级阶段（commit `9f04b6e`）**
 
