@@ -148,20 +148,29 @@ def test_boundary_fixture_is_analysable(rule: RuleDefinition) -> None:
 
 
 def test_boundary_fixtures_cover_the_documented_limits() -> None:
-    """Assert the two preprocessor boundaries the docs promise to disclose."""
+    """Preprocessor boundaries after the v1.2 quality hardening.
+
+    Function-like single-call macros now expand (a provable capability upgrade,
+    recorded with a provenance note). What must stay silent: object-like
+    aliases, pointers never assigned from a known symbol, and dead ``#if 0``
+    branches.
+    """
     boundary = REPO_ROOT / "tests" / "fixtures" / "detection" / "c"
 
-    dead_branch = _detect_file(boundary / "openssl_sign_boundary.c")
-    assert dead_branch.hits == [], (
-        "a call inside #if 0 is not compiled and must not be reported; "
-        "the macro alias must not be reported either"
-    )
+    sign_boundary = _detect_file(boundary / "openssl_sign_boundary.c")
+    assert [(hit.symbol, hit.line_start) for hit in sign_boundary.hits] == [
+        ("EVP_DigestSignInit", 22)
+    ], "SIGN_IT is a function-like single-call macro: expansion is provable"
+    assert all(hit.provenance_note for hit in sign_boundary.hits)
+    # The unassigned file-scope pointer `signer` and the #if 0 EVP_DigestSign
+    # call produced no hits above.
 
     macro_alias = _detect_file(boundary / "gmssl_boundary.c")
-    assert macro_alias.hits == [], (
-        "the macro alias and the dead #if 0 branch must both stay silent; "
-        "the local helper is not a GmSSL symbol either"
+    assert [(hit.symbol, hit.line_start) for hit in macro_alias.hits] == [("sm2_sign", 18)], (
+        "SIGN is a function-like single-call macro: expansion is provable"
     )
+    assert all(hit.provenance_note for hit in macro_alias.hits)
+    # The local helper sm2_sign_local and the dead #if 0 sm2_verify stay silent.
 
 
 # ---------------------------------------------------------------------------

@@ -61,7 +61,12 @@ ANALYZED_LANGUAGES: tuple[SourceLanguage, ...] = (
 )
 
 #: A ceiling so a pathological tree cannot turn one scan into a huge table.
-MAX_FINDINGS_PER_SCAN = 5_000
+#: v1.2 quality hardening raised this from 5,000: real crypto libraries with
+#: OpenSSL compatibility layers (wolfSSL) legitimately exceed 5,000 call sites
+#: once macro expansion is resolved, and the old ceiling silently truncated
+#: their coverage. Findings stream to SQLite per file, and the report layer
+#: has its own far larger cap (MAX_REPORT_FINDINGS), so 20,000 stays bounded.
+MAX_FINDINGS_PER_SCAN = 20_000
 MAX_RECORDED_PROBLEMS = 200
 
 #: Below this many analysable files, spawning workers costs more than it saves.
@@ -520,6 +525,8 @@ class DetectionEngine:
     ) -> Finding:
         rule = self._registry.get(hit.rule_id)
         limitations: list[str] = []
+        if hit.provenance_note:
+            limitations.append(hit.provenance_note)
         if hit.include_hints:
             limitations.append(
                 "头文件线索: 文件包含 "
@@ -534,6 +541,8 @@ class DetectionEngine:
             evidence_types = (EvidenceType.SOURCE_TEXT,)
         else:
             evidence_types = (EvidenceType.AST_CALL,)
+            if hit.reference:
+                evidence_types = (EvidenceType.AST_CALL, EvidenceType.IMPORT_REFERENCE)
             rank = min(rule.max_confidence.rank, _MAX_STATIC_CONFIDENCE_RANK)
             data_flow = rank >= 3 and EvidenceType.DATA_FLOW in rule.evidence_requirements
             if data_flow and hit.context:

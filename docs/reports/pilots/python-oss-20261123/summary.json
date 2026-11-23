@@ -1,0 +1,743 @@
+{
+  "generated_at_utc": "2026-11-23T07:49:35Z",
+  "version": "cryptaloom 1.2.0",
+  "python": "3.14.10",
+  "aggregate": {
+    "projects": 3,
+    "findings_total": 161,
+    "findings_confirmed": 161,
+    "findings_by_library": {
+      "cryptography": 120,
+      "os": 3,
+      "hmac": 10,
+      "ssl": 2,
+      "hashlib": 26
+    },
+    "findings_by_usage": {
+      "message_digest": 65,
+      "unknown": 39,
+      "symmetric_encryption": 9,
+      "symmetric_decryption": 9,
+      "digital_signature": 12,
+      "kdf": 4,
+      "random": 3,
+      "public_key_encryption": 2,
+      "mac": 12,
+      "key_exchange": 1,
+      "certificate": 3,
+      "protocol": 2
+    }
+  },
+  "projects": [
+    {
+      "repository": {
+        "key": "jwcrypto",
+        "name": "jwcrypto",
+        "url": "https://github.com/latchset/jwcrypto.git",
+        "kind": "JOSE library on cryptography (v1.0 pilot baseline exists)",
+        "path": "C:\\Users\\lixin\\Documents\\GitHub\\CryptaLoom\\release-test\\python-oss\\jwcrypto",
+        "commit": "f957dd83bd9847476a237d8f0397c14cc41fbc44",
+        "commit_date": "2026-11-20T14:28:04-05:00",
+        "python_files": 13
+      },
+      "scan": {
+        "project_id": "prj_3ec61499d72846698c1211b9",
+        "scan_id": "scn_ddfc7cf4899f4a5493171043",
+        "status": "completed",
+        "wall_s": 1.74,
+        "summary": {
+          "files_scanned": 18,
+          "bytes_scanned": 448984,
+          "files_skipped": 0,
+          "files_unsupported": 0,
+          "files_manifest": 6,
+          "dirs_excluded": 1,
+          "files_ignored": 19,
+          "files_gitignored": 0,
+          "dirs_gitignored": 0,
+          "entries_dropped_files": 0,
+          "entries_dropped_dirs": 0,
+          "source_files_dropped": 0,
+          "depth_limited_dirs": 0,
+          "errors": 0,
+          "files_analyzed": 12,
+          "files_parsed": 12,
+          "files_parse_failed": 0,
+          "findings_total": 101,
+          "findings_confirmed": 101,
+          "findings_candidate": 0,
+          "findings_unknown": 27,
+          "findings_degraded": 0,
+          "rules_evaluated": 128,
+          "rules_loaded": 194,
+          "graph_nodes": 168,
+          "graph_edges": 488,
+          "graph_dependencies": 2,
+          "graph_direct_dependencies": 2,
+          "graph_transitive_dependencies": 0,
+          "graph_link_hints": 0,
+          "graph_truncated": 0,
+          "assets_total": 101
+        },
+        "findings_by_rule": {
+          "crypto.api.python.cryptography.hash_sha256": 14,
+          "crypto.api.python.cryptography.hash_sha384": 9,
+          "crypto.api.python.cryptography.hash_sha512": 9,
+          "crypto.api.python.cryptography.algorithm_descriptor": 6,
+          "crypto.api.python.cryptography.cipher": 6,
+          "crypto.api.python.cryptography.mode_descriptor": 6,
+          "crypto.api.python.cryptography.padding_pkcs1v15": 4,
+          "crypto.api.python.cryptography.cipher_dec_finalize": 3,
+          "crypto.api.python.cryptography.cipher_dec_update": 3,
+          "crypto.api.python.cryptography.cipher_decryptor": 3,
+          "crypto.api.python.cryptography.cipher_enc_finalize": 3,
+          "crypto.api.python.cryptography.cipher_enc_update": 3,
+          "crypto.api.python.cryptography.cipher_encryptor": 3,
+          "crypto.api.python.cryptography.padding_pss": 3,
+          "crypto.api.python.cryptography.ec_keygen": 2,
+          "crypto.api.python.cryptography.ecdsa": 2,
+          "crypto.api.python.cryptography.hash_sha1": 2,
+          "crypto.api.python.cryptography.hmac_hmac": 2,
+          "crypto.api.python.cryptography.padding_oaep": 2,
+          "crypto.api.python.cryptography.rsa_keygen": 2,
+          "crypto.api.python.random.source": 2,
+          "crypto.api.python.cryptography.concatkdf_derive": 1,
+          "crypto.api.python.cryptography.ecdh": 1,
+          "crypto.api.python.cryptography.hash_blake2b": 1,
+          "crypto.api.python.cryptography.hash_blake2s": 1,
+          "crypto.api.python.cryptography.hash_sha3_256": 1,
+          "crypto.api.python.cryptography.hash_sha3_384": 1,
+          "crypto.api.python.cryptography.hash_sha3_512": 1,
+          "crypto.api.python.cryptography.kdf_concatkdf": 1,
+          "crypto.api.python.cryptography.kdf_pbkdf2hmac": 1,
+          "crypto.api.python.cryptography.pbkdf2hmac_derive": 1,
+          "crypto.api.python.cryptography.serialization_load": 1,
+          "crypto.api.python.cryptography.x509_load": 1
+        },
+        "findings_by_usage": {
+          "message_digest": 39,
+          "unknown": 27,
+          "symmetric_encryption": 9,
+          "symmetric_decryption": 9,
+          "digital_signature": 5,
+          "kdf": 4,
+          "random": 2,
+          "public_key_encryption": 2,
+          "mac": 2,
+          "key_exchange": 1,
+          "certificate": 1
+        },
+        "findings_by_algorithm": {
+          "aes": 24,
+          "sha256": 14,
+          "rsa": 11,
+          "unknown": 10,
+          "sha512": 9,
+          "sha384": 9,
+          "not_applicable": 8,
+          "ec": 5,
+          "sha1": 2,
+          "pbkdf2": 2,
+          "concatkdf": 2,
+          "sha3-512": 1,
+          "sha3-384": 1,
+          "sha3-256": 1,
+          "blake2s": 1,
+          "blake2b": 1
+        },
+        "findings_by_status": {
+          "confirmed_static": 101
+        },
+        "findings_by_library": {
+          "cryptography": 99,
+          "os": 2
+        },
+        "sample_findings": [
+          {
+            "path": "jwcrypto/jwa.py",
+            "line": 127,
+            "symbol": "os.urandom",
+            "rule_id": "crypto.api.python.random.source",
+            "usage": "random",
+            "algorithm": "not_applicable",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwcrypto/jwa.py",
+            "line": 162,
+            "symbol": "cryptography.hazmat.primitives.hmac.HMAC",
+            "rule_id": "crypto.api.python.cryptography.hmac_hmac",
+            "usage": "mac",
+            "algorithm": "unknown",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwcrypto/jwa.py",
+            "line": 203,
+            "symbol": "cryptography.hazmat.primitives.asymmetric.ec.ECDSA",
+            "rule_id": "crypto.api.python.cryptography.ecdsa",
+            "usage": "digital_signature",
+            "algorithm": "ec",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwcrypto/jwa.py",
+            "line": 213,
+            "symbol": "cryptography.hazmat.primitives.asymmetric.ec.ECDSA",
+            "rule_id": "crypto.api.python.cryptography.ecdsa",
+            "usage": "digital_signature",
+            "algorithm": "ec",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwcrypto/jwa.py",
+            "line": 235,
+            "symbol": "cryptography.hazmat.primitives.hashes.SHA256",
+            "rule_id": "crypto.api.python.cryptography.hash_sha256",
+            "usage": "message_digest",
+            "algorithm": "sha256",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwcrypto/jwa.py",
+            "line": 247,
+            "symbol": "cryptography.hazmat.primitives.hashes.SHA384",
+            "rule_id": "crypto.api.python.cryptography.hash_sha384",
+            "usage": "message_digest",
+            "algorithm": "sha384",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwcrypto/jwa.py",
+            "line": 259,
+            "symbol": "cryptography.hazmat.primitives.hashes.SHA512",
+            "rule_id": "crypto.api.python.cryptography.hash_sha512",
+            "usage": "message_digest",
+            "algorithm": "sha512",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwcrypto/jwa.py",
+            "line": 271,
+            "symbol": "cryptography.hazmat.primitives.hashes.SHA256",
+            "rule_id": "crypto.api.python.cryptography.hash_sha256",
+            "usage": "message_digest",
+            "algorithm": "sha256",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwcrypto/jwa.py",
+            "line": 271,
+            "symbol": "cryptography.hazmat.primitives.asymmetric.padding.PKCS1v15",
+            "rule_id": "crypto.api.python.cryptography.padding_pkcs1v15",
+            "usage": "unknown",
+            "algorithm": "rsa",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwcrypto/jwa.py",
+            "line": 283,
+            "symbol": "cryptography.hazmat.primitives.hashes.SHA384",
+            "rule_id": "crypto.api.python.cryptography.hash_sha384",
+            "usage": "message_digest",
+            "algorithm": "sha384",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwcrypto/jwa.py",
+            "line": 283,
+            "symbol": "cryptography.hazmat.primitives.asymmetric.padding.PKCS1v15",
+            "rule_id": "crypto.api.python.cryptography.padding_pkcs1v15",
+            "usage": "unknown",
+            "algorithm": "rsa",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwcrypto/jwa.py",
+            "line": 295,
+            "symbol": "cryptography.hazmat.primitives.hashes.SHA512",
+            "rule_id": "crypto.api.python.cryptography.hash_sha512",
+            "usage": "message_digest",
+            "algorithm": "sha512",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwcrypto/jwa.py",
+            "line": 295,
+            "symbol": "cryptography.hazmat.primitives.asymmetric.padding.PKCS1v15",
+            "rule_id": "crypto.api.python.cryptography.padding_pkcs1v15",
+            "usage": "unknown",
+            "algorithm": "rsa",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwcrypto/jwa.py",
+            "line": 307,
+            "symbol": "cryptography.hazmat.primitives.hashes.SHA256",
+            "rule_id": "crypto.api.python.cryptography.hash_sha256",
+            "usage": "message_digest",
+            "algorithm": "sha256",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwcrypto/jwa.py",
+            "line": 319,
+            "symbol": "cryptography.hazmat.primitives.hashes.SHA256",
+            "rule_id": "crypto.api.python.cryptography.hash_sha256",
+            "usage": "message_digest",
+            "algorithm": "sha256",
+            "status": "confirmed_static"
+          }
+        ]
+      }
+    },
+    {
+      "repository": {
+        "key": "pyjwt",
+        "name": "PyJWT",
+        "url": "https://github.com/jpadilla/pyjwt.git",
+        "kind": "JWT library on cryptography (RSA/EC/EdDSA/HMAC algorithms)",
+        "path": "C:\\Users\\lixin\\Documents\\GitHub\\CryptaLoom\\release-test\\python-oss\\pyjwt",
+        "commit": "16231abfd1d8eab4953e8779b3017b859c88565e",
+        "commit_date": "2026-10-14T08:11:45-04:00",
+        "python_files": 26
+      },
+      "scan": {
+        "project_id": "prj_d83841e7e18a4fff9c1d3e7c",
+        "scan_id": "scn_456b2c230e4c461e9ee6aa55",
+        "status": "completed",
+        "wall_s": 1.432,
+        "summary": {
+          "files_scanned": 28,
+          "bytes_scanned": 362903,
+          "files_skipped": 0,
+          "files_unsupported": 0,
+          "files_manifest": 2,
+          "dirs_excluded": 1,
+          "files_ignored": 66,
+          "files_gitignored": 0,
+          "dirs_gitignored": 0,
+          "entries_dropped_files": 0,
+          "entries_dropped_dirs": 0,
+          "source_files_dropped": 0,
+          "depth_limited_dirs": 0,
+          "errors": 0,
+          "files_analyzed": 26,
+          "files_parsed": 26,
+          "files_parse_failed": 0,
+          "findings_total": 28,
+          "findings_confirmed": 28,
+          "findings_candidate": 0,
+          "findings_unknown": 12,
+          "findings_degraded": 0,
+          "rules_evaluated": 128,
+          "rules_loaded": 194,
+          "graph_nodes": 86,
+          "graph_edges": 153,
+          "graph_dependencies": 2,
+          "graph_direct_dependencies": 2,
+          "graph_transitive_dependencies": 0,
+          "graph_link_hints": 0,
+          "graph_truncated": 0,
+          "assets_total": 28
+        },
+        "findings_by_rule": {
+          "crypto.api.python.cryptography.serialization_load": 6,
+          "crypto.api.python.cryptography.rsa_keygen": 4,
+          "crypto.api.python.hmac.digest": 3,
+          "crypto.api.python.cryptography.ecdsa": 2,
+          "crypto.api.python.cryptography.ed448_key": 2,
+          "crypto.api.python.cryptography.padding_pkcs1v15": 2,
+          "crypto.api.python.cryptography.padding_pss": 2,
+          "crypto.api.python.cryptography.x509_load": 2,
+          "crypto.api.python.hashlib.sha256": 2,
+          "crypto.api.python.ssl.context": 2,
+          "crypto.api.python.cryptography.ed25519_key": 1
+        },
+        "findings_by_usage": {
+          "unknown": 12,
+          "digital_signature": 7,
+          "mac": 3,
+          "protocol": 2,
+          "message_digest": 2,
+          "certificate": 2
+        },
+        "findings_by_algorithm": {
+          "unknown": 8,
+          "rsa": 8,
+          "sha256": 2,
+          "not_applicable": 2,
+          "hmac-sha256": 2,
+          "ed448": 2,
+          "ec": 2,
+          "hmac-hashalg": 1,
+          "ed25519": 1
+        },
+        "findings_by_status": {
+          "confirmed_static": 28
+        },
+        "findings_by_library": {
+          "cryptography": 21,
+          "hmac": 3,
+          "ssl": 2,
+          "hashlib": 2
+        },
+        "sample_findings": [
+          {
+            "path": "jwt/algorithms.py",
+            "line": 340,
+            "symbol": "cryptography.x509.load_der_x509_certificate",
+            "rule_id": "crypto.api.python.cryptography.x509_load",
+            "usage": "certificate",
+            "algorithm": "unknown",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwt/algorithms.py",
+            "line": 494,
+            "symbol": "hmac.new",
+            "rule_id": "crypto.api.python.hmac.digest",
+            "usage": "mac",
+            "algorithm": "hmac-hashalg",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwt/algorithms.py",
+            "line": 548,
+            "symbol": "cryptography.hazmat.primitives.serialization.load_pem_private_key",
+            "rule_id": "crypto.api.python.cryptography.serialization_load",
+            "usage": "unknown",
+            "algorithm": "unknown",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwt/algorithms.py",
+            "line": 683,
+            "symbol": "cryptography.hazmat.primitives.asymmetric.padding.PKCS1v15",
+            "rule_id": "crypto.api.python.cryptography.padding_pkcs1v15",
+            "usage": "unknown",
+            "algorithm": "rsa",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwt/algorithms.py",
+            "line": 688,
+            "symbol": "cryptography.hazmat.primitives.asymmetric.padding.PKCS1v15",
+            "rule_id": "crypto.api.python.cryptography.padding_pkcs1v15",
+            "usage": "unknown",
+            "algorithm": "rsa",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwt/algorithms.py",
+            "line": 754,
+            "symbol": "cryptography.hazmat.primitives.serialization.load_pem_private_key",
+            "rule_id": "crypto.api.python.cryptography.serialization_load",
+            "usage": "unknown",
+            "algorithm": "unknown",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwt/algorithms.py",
+            "line": 761,
+            "symbol": "cryptography.hazmat.primitives.asymmetric.ec.ECDSA",
+            "rule_id": "crypto.api.python.cryptography.ecdsa",
+            "usage": "digital_signature",
+            "algorithm": "ec",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwt/algorithms.py",
+            "line": 777,
+            "symbol": "cryptography.hazmat.primitives.asymmetric.ec.ECDSA",
+            "rule_id": "crypto.api.python.cryptography.ecdsa",
+            "usage": "digital_signature",
+            "algorithm": "ec",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwt/algorithms.py",
+            "line": 916,
+            "symbol": "cryptography.hazmat.primitives.asymmetric.padding.PSS",
+            "rule_id": "crypto.api.python.cryptography.padding_pss",
+            "usage": "digital_signature",
+            "algorithm": "rsa",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwt/algorithms.py",
+            "line": 929,
+            "symbol": "cryptography.hazmat.primitives.asymmetric.padding.PSS",
+            "rule_id": "crypto.api.python.cryptography.padding_pss",
+            "usage": "digital_signature",
+            "algorithm": "rsa",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwt/algorithms.py",
+            "line": 973,
+            "symbol": "cryptography.hazmat.primitives.serialization.load_pem_private_key",
+            "rule_id": "crypto.api.python.cryptography.serialization_load",
+            "usage": "unknown",
+            "algorithm": "unknown",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwt/algorithms.py",
+            "line": 1104,
+            "symbol": "cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey.from_public_bytes",
+            "rule_id": "crypto.api.python.cryptography.ed25519_key",
+            "usage": "digital_signature",
+            "algorithm": "ed25519",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwt/algorithms.py",
+            "line": 1105,
+            "symbol": "cryptography.hazmat.primitives.asymmetric.ed448.Ed448PublicKey.from_public_bytes",
+            "rule_id": "crypto.api.python.cryptography.ed448_key",
+            "usage": "digital_signature",
+            "algorithm": "ed448",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "jwt/algorithms.py",
+            "line": 1111,
+            "symbol": "cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey.from_private_bytes",
+            "rule_id": "crypto.api.python.cryptography.ed448_key",
+            "usage": "digital_signature",
+            "algorithm": "ed448",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "tests/test_algorithms.py",
+            "line": 352,
+            "symbol": "cryptography.x509.load_pem_x509_certificate",
+            "rule_id": "crypto.api.python.cryptography.x509_load",
+            "usage": "certificate",
+            "algorithm": "unknown",
+            "status": "confirmed_static"
+          }
+        ]
+      }
+    },
+    {
+      "repository": {
+        "key": "python-ecdsa",
+        "name": "python-ecdsa",
+        "url": "https://github.com/tlsfuzzer/python-ecdsa.git",
+        "kind": "pure-Python ECDSA implementation (hashlib consumer)",
+        "path": "C:\\Users\\lixin\\Documents\\GitHub\\CryptaLoom\\release-test\\python-oss\\python-ecdsa",
+        "commit": "71e3fc7240cf31584fb0e10bd58e2830f2fc5afc",
+        "commit_date": "2026-11-08T13:07:28+01:00",
+        "python_files": 34
+      },
+      "scan": {
+        "project_id": "prj_5b9223a6ab724312a13ab85e",
+        "scan_id": "scn_2b37266135f544b8a962a58c",
+        "status": "completed",
+        "wall_s": 1.636,
+        "summary": {
+          "files_scanned": 38,
+          "bytes_scanned": 689733,
+          "files_skipped": 0,
+          "files_unsupported": 0,
+          "files_manifest": 5,
+          "dirs_excluded": 1,
+          "files_ignored": 43,
+          "files_gitignored": 0,
+          "dirs_gitignored": 0,
+          "entries_dropped_files": 0,
+          "entries_dropped_dirs": 0,
+          "source_files_dropped": 0,
+          "depth_limited_dirs": 0,
+          "errors": 0,
+          "files_analyzed": 33,
+          "files_parsed": 33,
+          "files_parse_failed": 0,
+          "findings_total": 32,
+          "findings_confirmed": 32,
+          "findings_candidate": 0,
+          "findings_unknown": 0,
+          "findings_degraded": 0,
+          "rules_evaluated": 128,
+          "rules_loaded": 194,
+          "graph_nodes": 84,
+          "graph_edges": 180,
+          "graph_dependencies": 2,
+          "graph_direct_dependencies": 2,
+          "graph_transitive_dependencies": 0,
+          "graph_link_hints": 0,
+          "graph_truncated": 0,
+          "assets_total": 32
+        },
+        "findings_by_rule": {
+          "crypto.api.python.hashlib.sha256": 11,
+          "crypto.api.python.hmac.digest": 7,
+          "crypto.api.python.hashlib.new": 5,
+          "crypto.api.python.hashlib.sha1": 5,
+          "crypto.api.python.hashlib.sha512": 3,
+          "crypto.api.python.random.source": 1
+        },
+        "findings_by_usage": {
+          "message_digest": 24,
+          "mac": 7,
+          "random": 1
+        },
+        "findings_by_algorithm": {
+          "sha256": 11,
+          "unknown": 8,
+          "sha512": 5,
+          "sha1": 5,
+          "shake256": 2,
+          "not_applicable": 1
+        },
+        "findings_by_status": {
+          "confirmed_static": 32
+        },
+        "findings_by_library": {
+          "hashlib": 24,
+          "hmac": 7,
+          "os": 1
+        },
+        "sample_findings": [
+          {
+            "path": "src/ecdsa/_sha3.py",
+            "line": 8,
+            "symbol": "hashlib.new",
+            "rule_id": "crypto.api.python.hashlib.new",
+            "usage": "message_digest",
+            "algorithm": "shake256",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "src/ecdsa/_sha3.py",
+            "line": 11,
+            "symbol": "hashlib.new",
+            "rule_id": "crypto.api.python.hashlib.new",
+            "usage": "message_digest",
+            "algorithm": "shake256",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "src/ecdsa/ecdsa.py",
+            "line": 327,
+            "symbol": "hashlib.sha1",
+            "rule_id": "crypto.api.python.hashlib.sha1",
+            "usage": "message_digest",
+            "algorithm": "sha1",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "src/ecdsa/eddsa.py",
+            "line": 41,
+            "symbol": "hashlib.new",
+            "rule_id": "crypto.api.python.hashlib.new",
+            "usage": "message_digest",
+            "algorithm": "sha512",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "src/ecdsa/rfc6979.py",
+            "line": 75,
+            "symbol": "hmac.new",
+            "rule_id": "crypto.api.python.hmac.digest",
+            "usage": "mac",
+            "algorithm": "unknown",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "src/ecdsa/rfc6979.py",
+            "line": 82,
+            "symbol": "hmac.new",
+            "rule_id": "crypto.api.python.hmac.digest",
+            "usage": "mac",
+            "algorithm": "unknown",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "src/ecdsa/rfc6979.py",
+            "line": 85,
+            "symbol": "hmac.new",
+            "rule_id": "crypto.api.python.hmac.digest",
+            "usage": "mac",
+            "algorithm": "unknown",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "src/ecdsa/rfc6979.py",
+            "line": 92,
+            "symbol": "hmac.new",
+            "rule_id": "crypto.api.python.hmac.digest",
+            "usage": "mac",
+            "algorithm": "unknown",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "src/ecdsa/rfc6979.py",
+            "line": 101,
+            "symbol": "hmac.new",
+            "rule_id": "crypto.api.python.hmac.digest",
+            "usage": "mac",
+            "algorithm": "unknown",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "src/ecdsa/rfc6979.py",
+            "line": 112,
+            "symbol": "hmac.new",
+            "rule_id": "crypto.api.python.hmac.digest",
+            "usage": "mac",
+            "algorithm": "unknown",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "src/ecdsa/rfc6979.py",
+            "line": 113,
+            "symbol": "hmac.new",
+            "rule_id": "crypto.api.python.hmac.digest",
+            "usage": "mac",
+            "algorithm": "unknown",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "src/ecdsa/test_eddsa.py",
+            "line": 606,
+            "symbol": "hashlib.new",
+            "rule_id": "crypto.api.python.hashlib.new",
+            "usage": "message_digest",
+            "algorithm": "sha512",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "src/ecdsa/test_keys.py",
+            "line": 897,
+            "symbol": "os.urandom",
+            "rule_id": "crypto.api.python.random.source",
+            "usage": "random",
+            "algorithm": "not_applicable",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "src/ecdsa/test_keys.py",
+            "line": 937,
+            "symbol": "hashlib.sha1",
+            "rule_id": "crypto.api.python.hashlib.sha1",
+            "usage": "message_digest",
+            "algorithm": "sha1",
+            "status": "confirmed_static"
+          },
+          {
+            "path": "src/ecdsa/test_malformed_sigs.py",
+            "line": 51,
+            "symbol": "hashlib.new",
+            "rule_id": "crypto.api.python.hashlib.new",
+            "usage": "message_digest",
+            "algorithm": "unknown",
+            "status": "confirmed_static"
+          }
+        ]
+      }
+    }
+  ]
+}

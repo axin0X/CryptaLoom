@@ -1,14 +1,15 @@
 /* Boundary fixtures for the OpenSSL signature rules.
  *
- * Three limits of the v0.3 preprocessor layer:
+ * Preprocessor behaviour after the v1.2 quality hardening:
  *
- * 1. a macro alias is not expanded, so SIGN_IT(...) is a miss;
- * 2. an indirect call through a function pointer has no symbol name, so it is
- *    a miss;
+ * 1. SIGN_IT is a function-like single-call macro: it expands to
+ *    EVP_DigestSignInit and is reported with a provenance note;
+ * 2. an indirect call through a pointer never assigned from a known symbol
+ *    has no provable target, so it is a miss;
  * 3. a call inside a constant-disabled #if 0 branch is dropped, because it is
  *    not compiled into the program.
  *
- * Point 3 is asserted as such by the suite.
+ * Points 2 and 3 are asserted as silence by the suite.
  */
 #include <openssl/evp.h>
 

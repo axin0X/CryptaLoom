@@ -13,6 +13,26 @@ v1.2「运行时基线升级 + CBOM 标准化输出」：**Python 最低版本�
 - **v1.2.3 CLI/API 导出与离线校验**：`report --format cbom`（stdout 纯 JSON、摘要走 stderr；`--output` 写文件并列出 warning）；API `GET /api/scans/{id}/report?format=cbom` 下载与 `GET /api/scans/{id}/cbom` 信封（BOM+warnings+summary+schema 来源），与 CLI 同一 adapter。随包 `src/cryptaloom/cbom/schema/`（bom-1.7 + cryptography-defs，draft-07，`referencing.Registry` 解析相对 `$ref`，离线可用）；`jsonschema>=4.23,<5` 升为运行时依赖。校验失败给出 JSON Pointer 路径、原因、Schema tag 与导出器版本。新增 `tests/unit/test_cbom_schema.py`（7）、`tests/integration/test_cbom_export.py`（8）与 [CBOM 使用指南](docs/user-guide/cbom.md)（PowerShell 示例）。
 - **v1.2.4 展示与互操作**：Web 扫描详情新增「CBOM 导出」面板（下载入口 + 规范/Schema tag/资产数/完整性/warning 列表，全部来自 API 信封，不硬编码统计）；新增公开 demo fixture `examples/cbom-demo/`（真实扫描导出 `demo.cbom.json`，`scripts/export_cbom_demo.py` 可再生）；`tests/integration/test_cbom_interop.py`（5）断言实际导出通过官方 Schema、证据扩展逐项保留、产物是含 `cryptoProperties` 的 CBOM 而非普通 SBOM。CI distribution job 的 sdist→wheel round-trip 增加 CBOM Schema 随包断言；`tests/unit/test_packaging_config.py` +3。
 
+### Added（v1.2 质量加固，2026-11-23）
+
+- **Python 规则 +87**：cryptography 1.3.0（+64：哈希族补全、AEAD 全家族构造+方法、Cipher 加解密生命周期、KDF 构造+derive、Ed448/X448、Fernet、DSA/DH、CMAC/Poly1305/HMAC、算法/模式描述符引用含 ARIA、私钥/证书加载）；stdlib 1.2.0（+4：sha224/sha3_384/sha3_512、`getattr(hashlib, name)` 动态分发 C1 候选）；pycryptodome 1.1.0（+19：哈希族、ChaCha20/DES3、AES/ChaCha20-Poly1305 生命周期）。注册表 253 rules / 194 api_detection / 365 符号。
+- **算法注册表 1.3.0**：24 → 47 项；`pqc-migration` 1.2.0：13 → 17 rules，新算法全部显式路由（MAC/对称 legacy 分类），强制路由测试通过。
+- **检测器语义**：Python 绑定失效（哨兵重赋值/歧义保守静默/纯标注 AnnAssign 跳过）、内联构造接收者（`AESGCM(key).encrypt(...)`）、描述符引用证据；C 函数式宏单层可证明展开 + 局部可证明函数指针追踪（命中保留书写被调名，目标写入 provenance）。
+- **evaluator/CBOM**：AEAD/KDF/Cipher/Fernet/Ed448/X448 语义分支；ARIA 描述符不再误判为 AES；`hmac-sm3` 归一化为 `sm3-hmac`；CBOM 新算法族与 Ed448/Curve448 曲线，Fernet/ConcatKDF 无官方族诚实省略。
+- **夹具与测试**：12 个新夹具（Python 9 + C 3），夹具总数 64；`tests/unit/test_v12_quality_hardening.py`（65 用例）；rule_coverage 1176 / semantic_rules 595 用例。
+- **真实项目实测工具与证据**：`scripts/benchmark_python_oss.py`（jwcrypto/PyJWT/python-ecdsa 只读扫描）；benchmark 归档 `docs/reports/benchmarks/v1.2-quality-after.json`、Python/C 矩阵快照 `docs/reports/pilots/{python-oss,crypto-oss}-20261123/summary.json`、汇总报告 [`docs/reports/v1.2-quality-hardening-2026-11-23.md`](docs/reports/v1.2-quality-hardening-2026-11-23.md)。
+
+### Changed（v1.2 质量加固，2026-11-23）
+
+- **扫描上限**：`MAX_FINDINGS_PER_SCAN` 5000 → 20000。wolfSSL 全量 5791 条命中此前会在 5000 处截断（仅分析 838/1619 文件）；findings 按文件流式落库、报告层上限 100000，截断仍写 warning。
+- **benchmark 打包快照再生**：dev confirmed recall 0.8644→0.9322、candidate-inclusive 0.9153→0.9915；heldout 0.7→0.9167、candidate-inclusive 0.7833→1.0；两 split precision/semantic/library 均保持 1.0。
+- **文档同步**：rules-coverage（253 条/365 符号/64 夹具/逐规则表）、detection-boundaries §10–§12、semantics §10、architecture/overview §10、ADR-0006 漏报边界注记。
+
+### Fixed（v1.2 质量加固，2026-11-23）
+
+- **指针命中符号**：函数指针解析不再把 hit.symbol 替换为目标符号（保留书写被调名 `fn`），消除 benchmark 尾匹配 FP 与 `dc-pp-indirect` 漏报；宏展开命中仍用目标符号（宏字面改写调用文本）。
+- **ARIA 描述符**、**AnnAssign 无 value 崩溃**、**hmac-sm3 注册表 identity** 三个实现 bug（由新增测试发现并修复）。
+
 ### Changed
 
 - **Python 基线**：`requires-python` 从 `>=3.11` 改为 `>=3.14`；classifier 改为 3.14；ruff `target-version = "py314"`；mypy `python_version = "3.14"`；CI 矩阵改为 Python 3.14 × Ubuntu/Windows，coverage 与 distribution/browser/release 固定到 3.14。Python 3.15.2 曾做隔离安装评估，因 `tree-sitter==0.26.1` 无 cp315 wheel、源码编译需要 MSVC/gcc，暂不纳入支持矩阵。
@@ -37,6 +57,12 @@ v1.2「运行时基线升级 + CBOM 标准化输出」：**Python 最低版本�
 - **陈旧元数据**：wheel 分类器从 `Development Status :: 2 - Pre-Alpha` 改为 `4 - Beta`；Web 顶栏与验证页移除过期的 `v0.9` 徽标前缀。
 
 ### Verification
+
+**v1.2 质量加固阶段（2026-11-23，本地全量）**
+
+- Windows 11 x64 + CPython 3.14.10：`pytest --cov --cov-fail-under=85` **2,905 passed / 2 skipped**；coverage **86.69%**（gate 85%）；ruff check/format（258 文件）、mypy（87 源文件）通过；Node 26：ESLint/Prettier/tsc 通过、Vitest **32 passed**、Vite build 通过。
+- Benchmark（同语料同口径）：dev confirmed 102/118→110/118、candidate-inclusive 108/118→117/118；heldout 42/60→55/60、candidate-inclusive 47/60→60/60（missed=0）；precision/semantic/library 全 1.0，FP=0。
+- 真实项目：jwcrypto（同试点 commit）45→101 全 confirmed；PyJWT 28、python-ecdsa 32；C/C++ 9 仓库解析率 78.54% 与 v7 一致，wolfSSL 上限修复后全量 5791 条。
 
 **v1.2 CBOM 阶段（2026-11-23，本地全量复验）**
 

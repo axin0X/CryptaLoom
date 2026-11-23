@@ -1,5 +1,5 @@
 rule_pack_id: crypto.api.python.cryptography
-rule_pack_version: 1.2.0
+rule_pack_version: 1.3.0
 description: Python cryptography（pyca）hazmat 层 API 与有限密钥对象语义识别
 min_engine_version: 0.3.0
 
@@ -715,3 +715,2150 @@ rules:
         - tests/fixtures/detection/python/cryptography_modern_negative.py
       boundary:
         - tests/fixtures/detection/python/cryptography_modern_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.hash_sha1
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.hashes.SHA1
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha1
+      usage: message_digest
+      operation: hash_algorithm_instance
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "SHA-1 已不抗碰撞，仅可用于兼容校验，不应作为安全摘要推荐。"
+      - "构造调用不等于完整哈希操作；update/digest 链不单独识别。"
+    references:
+      - identifier: FIPS 180-4
+        title: "Secure Hash Standard (SHS)"
+        url: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
+      - identifier: cryptography docs
+        title: "Message digests (Hashing)"
+        url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.hash_sha224
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.hashes.SHA224
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha224
+      usage: message_digest
+      operation: hash_algorithm_instance
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "该对象通常作为签名/KDF 参数出现；本规则只记录算法实例，不推断上层操作。"
+      - "构造调用不等于完整哈希操作；update/digest 链不单独识别。"
+    references:
+      - identifier: FIPS 180-4
+        title: "Secure Hash Standard (SHS)"
+        url: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
+      - identifier: cryptography docs
+        title: "Message digests (Hashing)"
+        url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.hash_sha512
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.hashes.SHA512
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha512
+      usage: message_digest
+      operation: hash_algorithm_instance
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "该对象通常作为签名/KDF 参数出现；本规则只记录算法实例，不推断上层操作。"
+      - "构造调用不等于完整哈希操作；update/digest 链不单独识别。"
+    references:
+      - identifier: FIPS 180-4
+        title: "Secure Hash Standard (SHS)"
+        url: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
+      - identifier: cryptography docs
+        title: "Message digests (Hashing)"
+        url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.hash_md5
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.hashes.MD5
+    match_kind: qualified_call
+    semantic:
+      algorithm: md5
+      usage: message_digest
+      operation: hash_algorithm_instance
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "MD5 已破碰撞抗性，属遗留算法，应迁移。"
+      - "构造调用不等于完整哈希操作；update/digest 链不单独识别。"
+    references:
+      - identifier: RFC 1321
+        title: "The MD5 Message-Digest Algorithm"
+        url: https://www.rfc-editor.org/rfc/rfc1321
+      - identifier: cryptography docs
+        title: "Message digests (Hashing)"
+        url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.hash_sha3_256
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.hashes.SHA3_256
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha3-256
+      usage: message_digest
+      operation: hash_algorithm_instance
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "该对象通常作为签名/KDF 参数出现；本规则只记录算法实例，不推断上层操作。"
+      - "构造调用不等于完整哈希操作；update/digest 链不单独识别。"
+    references:
+      - identifier: FIPS 202
+        title: "SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions"
+        url: https://csrc.nist.gov/pubs/fips/202/final
+      - identifier: cryptography docs
+        title: "Message digests (Hashing)"
+        url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.hash_sha3_384
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.hashes.SHA3_384
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha3-384
+      usage: message_digest
+      operation: hash_algorithm_instance
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "该对象通常作为签名/KDF 参数出现；本规则只记录算法实例，不推断上层操作。"
+      - "构造调用不等于完整哈希操作；update/digest 链不单独识别。"
+    references:
+      - identifier: FIPS 202
+        title: "SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions"
+        url: https://csrc.nist.gov/pubs/fips/202/final
+      - identifier: cryptography docs
+        title: "Message digests (Hashing)"
+        url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.hash_sha3_512
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.hashes.SHA3_512
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha3-512
+      usage: message_digest
+      operation: hash_algorithm_instance
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "该对象通常作为签名/KDF 参数出现；本规则只记录算法实例，不推断上层操作。"
+      - "构造调用不等于完整哈希操作；update/digest 链不单独识别。"
+    references:
+      - identifier: FIPS 202
+        title: "SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions"
+        url: https://csrc.nist.gov/pubs/fips/202/final
+      - identifier: cryptography docs
+        title: "Message digests (Hashing)"
+        url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.hash_blake2b
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.hashes.BLAKE2b
+    match_kind: qualified_call
+    semantic:
+      algorithm: blake2b
+      usage: message_digest
+      operation: hash_algorithm_instance
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "BLAKE2b 为带密钥能力的哈希；仅构造不推断 MAC 用途。"
+      - "构造调用不等于完整哈希操作；update/digest 链不单独识别。"
+    references:
+      - identifier: RFC 7693
+        title: "The BLAKE2 Cryptographic Hash and MAC"
+        url: https://www.rfc-editor.org/rfc/rfc7693
+      - identifier: cryptography docs
+        title: "Message digests (Hashing)"
+        url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.hash_blake2s
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.hashes.BLAKE2s
+    match_kind: qualified_call
+    semantic:
+      algorithm: blake2s
+      usage: message_digest
+      operation: hash_algorithm_instance
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "BLAKE2s 为带密钥能力的哈希；仅构造不推断 MAC 用途。"
+      - "构造调用不等于完整哈希操作；update/digest 链不单独识别。"
+    references:
+      - identifier: RFC 7693
+        title: "The BLAKE2 Cryptographic Hash and MAC"
+        url: https://www.rfc-editor.org/rfc/rfc7693
+      - identifier: cryptography docs
+        title: "Message digests (Hashing)"
+        url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.hash_sm3
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.hashes.SM3
+    match_kind: qualified_call
+    semantic:
+      algorithm: sm3
+      usage: message_digest
+      operation: hash_algorithm_instance
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "SM3 为中国商用密码杂凑标准；本规则只记录算法实例。"
+      - "构造调用不等于完整哈希操作；update/digest 链不单独识别。"
+    references:
+      - identifier: GB/T 32905-2016
+        title: "信息安全技术 SM3 密码杂凑算法"
+      - identifier: cryptography docs
+        title: "Message digests (Hashing)"
+        url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.hash_shake128
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.hashes.SHAKE128
+    match_kind: qualified_call
+    semantic:
+      algorithm: shake128
+      usage: message_digest
+      operation: hash_algorithm_instance
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "SHAKE 为可扩展输出函数，用途可能是摘要或 KDF；语义层将 usage refinement 为 unknown。"
+      - "构造调用不等于完整哈希操作；update/digest 链不单独识别。"
+    references:
+      - identifier: FIPS 202
+        title: "SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions"
+        url: https://csrc.nist.gov/pubs/fips/202/final
+      - identifier: cryptography docs
+        title: "Message digests (Hashing)"
+        url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.hash_shake256
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.hashes.SHAKE256
+    match_kind: qualified_call
+    semantic:
+      algorithm: shake256
+      usage: message_digest
+      operation: hash_algorithm_instance
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "SHAKE 为可扩展输出函数，用途可能是摘要或 KDF；语义层将 usage refinement 为 unknown。"
+      - "构造调用不等于完整哈希操作；update/digest 链不单独识别。"
+    references:
+      - identifier: FIPS 202
+        title: "SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions"
+        url: https://csrc.nist.gov/pubs/fips/202/final
+      - identifier: cryptography docs
+        title: "Message digests (Hashing)"
+        url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.kdf_pbkdf2hmac
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC
+    match_kind: qualified_call
+    semantic:
+      algorithm: pbkdf2
+      usage: kdf
+      operation: pbkdf2_kdf_instance
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "迭代次数与盐值在参数中，v1.2 不评估参数强度。"
+      - "derive 调用由独立的方向规则识别（接收者须可证明）。"
+    references:
+      - identifier: RFC 8018
+        title: "PKCS #5: Password-Based Cryptography Specification"
+        url: https://www.rfc-editor.org/rfc/rfc8018
+      - identifier: NIST SP 800-132
+        title: "Recommendation for Password-Based Key Derivation"
+        url: https://csrc.nist.gov/pubs/sp/800/132/final
+      - identifier: cryptography docs
+        title: "Key derivation functions"
+        url: https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.kdf_hkdfexpand
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.kdf.hkdf.HKDFExpand
+    match_kind: qualified_call
+    semantic:
+      algorithm: hkdf
+      usage: kdf
+      operation: hkdf_expand_instance
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "HKDFExpand 仅执行 expand 阶段；extract 阶段不在本调用点。"
+      - "derive 调用由独立的方向规则识别（接收者须可证明）。"
+    references:
+      - identifier: RFC 5869
+        title: "HMAC-based Extract-and-Expand Key Derivation Function (HKDF)"
+        url: https://www.rfc-editor.org/rfc/rfc5869
+      - identifier: cryptography docs
+        title: "Key derivation functions"
+        url: https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.kdf_concatkdf
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.kdf.concatkdf.ConcatKDFHash
+    match_kind: qualified_call
+    semantic:
+      algorithm: concatkdf
+      usage: kdf
+      operation: concatkdf_instance
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "ConcatKDF 无官方 CBOM 算法族，导出时省略族字段并告警。"
+      - "derive 调用由独立的方向规则识别（接收者须可证明）。"
+    references:
+      - identifier: NIST SP 800-56Ar3
+        title: "Recommendation for Pair-Wise Key-Establishment Schemes"
+        url: https://csrc.nist.gov/pubs/sp/800/56/a/r3/final
+      - identifier: cryptography docs
+        title: "Key derivation functions"
+        url: https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.kdf_kbkdf
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.kdf.kbkdf.KBKDFHMAC
+    match_kind: qualified_call
+    semantic:
+      algorithm: kbkdf
+      usage: kdf
+      operation: kbkdf_instance
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "KBKDFHMAC 需 cryptography>=43；模式参数（counter/feedback）不单独评估。"
+      - "derive 调用由独立的方向规则识别（接收者须可证明）。"
+    references:
+      - identifier: NIST SP 800-108r1
+        title: "Recommendation for Key Derivation Using Pseudorandom Functions"
+        url: https://csrc.nist.gov/pubs/sp/800/108/r1/upd1/final
+      - identifier: cryptography docs
+        title: "Key derivation functions"
+        url: https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.hmac_hmac
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.hmac.HMAC
+    match_kind: qualified_call
+    semantic:
+      algorithm: unknown
+      usage: mac
+      operation: hmac_instance
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "底层哈希由第二个参数（hashes 实例）决定，嵌套调用单独记录；本规则不推断具体 HMAC-SHA 变体。"
+      - "update/finalize 链不单独识别。"
+    references:
+      - identifier: RFC 2104
+        title: "HMAC: Keyed-Hashing for Message Authentication"
+        url: https://www.rfc-editor.org/rfc/rfc2104
+      - identifier: cryptography docs
+        title: "Message authentication codes"
+        url: https://cryptography.io/en/latest/hazmat/primitives/mac/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.cmac
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.cmac.CMAC
+    match_kind: qualified_call
+    semantic:
+      algorithm: unknown
+      usage: mac
+      operation: cmac_instance
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "底层分组密码由第一个参数（algorithms 实例）决定，嵌套调用单独记录。"
+    references:
+      - identifier: NIST SP 800-38B
+        title: "Recommendation for Block Cipher Modes: The CMAC Mode"
+        url: https://csrc.nist.gov/pubs/sp/800/38/b/final
+      - identifier: cryptography docs
+        title: "Message authentication codes"
+        url: https://cryptography.io/en/latest/hazmat/primitives/mac/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.poly1305
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.poly1305.Poly1305
+    match_kind: qualified_call
+    semantic:
+      algorithm: poly1305
+      usage: mac
+      operation: poly1305_instance
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "Poly1305 为一次性 MAC，密钥复用风险不在本规则评估范围。"
+    references:
+      - identifier: RFC 8439
+        title: "ChaCha20 and Poly1305 for IETF Protocols"
+        url: https://www.rfc-editor.org/rfc/rfc8439
+      - identifier: cryptography docs
+        title: "Message authentication codes"
+        url: https://cryptography.io/en/latest/hazmat/primitives/mac/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.aessiv
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.ciphers.aead.AESSIV
+    match_kind: qualified_call
+    semantic:
+      algorithm: aes
+      usage: aead
+      operation: aessiv_constructor
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "构造调用只证明 AEAD 密钥对象创建；encrypt/decrypt 由方向规则识别（接收者须可证明）。"
+      - "算法 id 沿用 aes（与 AESGCM 规则一致），具体变体由 operation 名区分。"
+    references:
+      - identifier: RFC 5297
+        title: "Synthetic Initialization Vector (SIV) Authenticated Encryption"
+        url: https://www.rfc-editor.org/rfc/rfc5297
+      - identifier: cryptography docs
+        title: "Authenticated encryption with associated data"
+        url: https://cryptography.io/en/latest/hazmat/primitives/aead/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.aesccm
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.ciphers.aead.AESCCM
+    match_kind: qualified_call
+    semantic:
+      algorithm: aes
+      usage: aead
+      operation: aesccm_constructor
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "构造调用只证明 AEAD 密钥对象创建；encrypt/decrypt 由方向规则识别（接收者须可证明）。"
+      - "算法 id 沿用 aes（与 AESGCM 规则一致），具体变体由 operation 名区分。"
+    references:
+      - identifier: NIST SP 800-38C
+        title: "Recommendation for Block Cipher Modes: The CCM Mode"
+        url: https://csrc.nist.gov/pubs/sp/800/38/c/final
+      - identifier: cryptography docs
+        title: "Authenticated encryption with associated data"
+        url: https://cryptography.io/en/latest/hazmat/primitives/aead/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.aesocb3
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.ciphers.aead.AESOCB3
+    match_kind: qualified_call
+    semantic:
+      algorithm: aes
+      usage: aead
+      operation: aesocb3_constructor
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "构造调用只证明 AEAD 密钥对象创建；encrypt/decrypt 由方向规则识别（接收者须可证明）。"
+      - "算法 id 沿用 aes（与 AESGCM 规则一致），具体变体由 operation 名区分。"
+    references:
+      - identifier: RFC 7253
+        title: "The OCB Authenticated-Encryption Algorithm"
+        url: https://www.rfc-editor.org/rfc/rfc7253
+      - identifier: cryptography docs
+        title: "Authenticated encryption with associated data"
+        url: https://cryptography.io/en/latest/hazmat/primitives/aead/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.aesgcmsiv
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.ciphers.aead.AESGCMSIV
+    match_kind: qualified_call
+    semantic:
+      algorithm: aes
+      usage: aead
+      operation: aesgcmsiv_constructor
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "构造调用只证明 AEAD 密钥对象创建；encrypt/decrypt 由方向规则识别（接收者须可证明）。"
+      - "算法 id 沿用 aes（与 AESGCM 规则一致），具体变体由 operation 名区分。"
+    references:
+      - identifier: RFC 8452
+        title: "AES-GCM-SIV: Nonce Misuse-Resistant Authenticated Encryption"
+        url: https://www.rfc-editor.org/rfc/rfc8452
+      - identifier: cryptography docs
+        title: "Authenticated encryption with associated data"
+        url: https://cryptography.io/en/latest/hazmat/primitives/aead/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.ed448_key
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey.generate
+      - cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey.from_private_bytes
+      - cryptography.hazmat.primitives.asymmetric.ed448.Ed448PublicKey.from_public_bytes
+    match_kind: qualified_call
+    semantic:
+      algorithm: ed448
+      usage: digital_signature
+      operation: ed448_key_construction
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "密钥对象跨函数传播不追踪；sign/verify/exchange 由方向规则识别（接收者须可证明）。"
+    references:
+      - identifier: RFC 8032
+        title: "Edwards-Curve Digital Signature Algorithm (EdDSA)"
+        url: https://www.rfc-editor.org/rfc/rfc8032
+      - identifier: cryptography docs
+        title: "Asymmetric algorithms"
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.x448_key
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey.generate
+      - cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey.from_private_bytes
+      - cryptography.hazmat.primitives.asymmetric.x448.X448PublicKey.from_public_bytes
+    match_kind: qualified_call
+    semantic:
+      algorithm: x448
+      usage: key_exchange
+      operation: x448_key_construction
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "密钥对象跨函数传播不追踪；sign/verify/exchange 由方向规则识别（接收者须可证明）。"
+    references:
+      - identifier: RFC 8032
+        title: "Edwards-Curve Digital Signature Algorithm (EdDSA)"
+        url: https://www.rfc-editor.org/rfc/rfc8032
+      - identifier: cryptography docs
+        title: "Asymmetric algorithms"
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.dsa_keygen
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.asymmetric.dsa.generate_private_key
+    match_kind: qualified_call
+    semantic:
+      algorithm: dsa
+      usage: digital_signature
+      operation: dsa_key_generation
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "密钥长度在参数中，v1.2 不评估强度；DSA 属遗留签名算法（FIPS 186-5 不再批准生成）。"
+    references:
+      - identifier: FIPS 186-5
+        title: "Digital Signature Standard (DSS)"
+        url: https://csrc.nist.gov/pubs/fips/186-5/final
+      - identifier: cryptography docs
+        title: "Asymmetric algorithms"
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.dh_params
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.asymmetric.dh.generate_parameters
+    match_kind: qualified_call
+    semantic:
+      algorithm: dh
+      usage: key_exchange
+      operation: dh_parameter_generation
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "参数生成不等于密钥交换完成；generate_private_key/exchange 链不单独识别。"
+    references:
+      - identifier: NIST SP 800-56Ar3
+        title: "Recommendation for Pair-Wise Key-Establishment Schemes"
+        url: https://csrc.nist.gov/pubs/sp/800/56/a/r3/final
+      - identifier: cryptography docs
+        title: "Asymmetric algorithms"
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.x509_load
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.x509.load_pem_x509_certificate
+      - cryptography.x509.load_der_x509_certificate
+    match_kind: qualified_call
+    semantic:
+      algorithm: unknown
+      usage: certificate
+      operation: x509_certificate_load
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "证书内公钥算法需解析证书内容，v1.2 不推断；签名验证链不单独识别。"
+    references:
+      - identifier: RFC 5280
+        title: "Internet X.509 PKI Certificate and CRL Profile"
+        url: https://www.rfc-editor.org/rfc/rfc5280
+      - identifier: cryptography docs
+        title: "X.509"
+        url: https://cryptography.io/en/latest/x509/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.serialization_load
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.serialization.load_pem_private_key
+      - cryptography.hazmat.primitives.serialization.load_der_private_key
+    match_kind: qualified_call
+    semantic:
+      algorithm: unknown
+      usage: unknown
+      operation: private_key_load
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "密钥算法编码在 PEM/DER 内容中，静态不推断；口令保护状态不评估。"
+    references:
+      - identifier: cryptography docs
+        title: "Key serialization"
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/serialization/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.fernet
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.fernet.Fernet
+    match_kind: qualified_call
+    semantic:
+      algorithm: fernet
+      usage: symmetric_encryption
+      operation: fernet_construction
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "Fernet 为 AES-128-CBC+HMAC-SHA256 的封装令牌方案；无官方 CBOM 算法族，导出时省略族字段并告警。"
+    references:
+      - identifier: cryptography docs
+        title: "Fernet (symmetric encryption)"
+        url: https://cryptography.io/en/latest/fernet/
+      - identifier: Fernet spec
+        title: "Fernet Specification"
+        url: https://github.com/fernet/spec/blob/master/Spec.md
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.fernet_keygen
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.fernet.Fernet.generate_key
+    match_kind: qualified_call
+    semantic:
+      algorithm: fernet
+      usage: symmetric_encryption
+      operation: fernet_key_generation
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "generate_key 固定生成 32 字节对称令牌密钥（内部 os.urandom）。"
+    references:
+      - identifier: cryptography docs
+        title: "Fernet (symmetric encryption)"
+        url: https://cryptography.io/en/latest/fernet/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.algorithm_descriptor
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.ciphers.algorithms.AES
+      - cryptography.hazmat.primitives.ciphers.algorithms.Camellia
+      - cryptography.hazmat.primitives.ciphers.algorithms.ARIA
+      - cryptography.hazmat.primitives.ciphers.algorithms.ChaCha20
+      - cryptography.hazmat.primitives.ciphers.algorithms.TripleDES
+      - cryptography.hazmat.primitives.ciphers.algorithms.SM4
+    match_kind: qualified_call
+    semantic:
+      algorithm: unknown
+      usage: unknown
+      operation: cipher_algorithm_descriptor
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "描述符是配置对象而非加密调用；算法由类名确定（语义层按符号尾段赋值），密钥长度/模式不在此推断。"
+      - "作为 HMAC/KDF 参数被引用时按引用证据记录（IMPORT_REFERENCE）。"
+    references:
+      - identifier: cryptography docs
+        title: "Symmetric encryption"
+        url: https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.mode_descriptor
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - cryptography.hazmat.primitives.ciphers.modes.CBC
+      - cryptography.hazmat.primitives.ciphers.modes.CTR
+      - cryptography.hazmat.primitives.ciphers.modes.ECB
+      - cryptography.hazmat.primitives.ciphers.modes.OFB
+      - cryptography.hazmat.primitives.ciphers.modes.CFB
+      - cryptography.hazmat.primitives.ciphers.modes.GCM
+    match_kind: qualified_call
+    semantic:
+      algorithm: not_applicable
+      usage: unknown
+      operation: cipher_mode_descriptor
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "模式描述符是配置对象；ECB 等弱模式的风险评估属评估层，不在检测层下结论。"
+    references:
+      - identifier: cryptography docs
+        title: "Symmetric encryption"
+        url: https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.ed25519_sign
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.ed25519.private_key.sign
+    match_kind: qualified_call
+    semantic:
+      algorithm: ed25519
+      usage: digital_signature
+      operation: eddsa_sign
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域工厂赋值或内联构造可证明；跨函数/参数接收者保持盲点。"
+      - "重赋值使绑定失效；模块级绑定被同名局部定义屏蔽。"
+    references:
+      - identifier: RFC 8032
+        title: "Edwards-Curve Digital Signature Algorithm (EdDSA)"
+        url: https://www.rfc-editor.org/rfc/rfc8032
+      - identifier: cryptography docs
+        title: "Asymmetric algorithms"
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.ed25519_verify
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.ed25519.public_key.verify
+    match_kind: qualified_call
+    semantic:
+      algorithm: ed25519
+      usage: signature_verification
+      operation: eddsa_verify
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域工厂赋值或内联构造可证明；跨函数/参数接收者保持盲点。"
+      - "重赋值使绑定失效；模块级绑定被同名局部定义屏蔽。"
+    references:
+      - identifier: RFC 8032
+        title: "Edwards-Curve Digital Signature Algorithm (EdDSA)"
+        url: https://www.rfc-editor.org/rfc/rfc8032
+      - identifier: cryptography docs
+        title: "Asymmetric algorithms"
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.ed448_sign
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.ed448.private_key.sign
+    match_kind: qualified_call
+    semantic:
+      algorithm: ed448
+      usage: digital_signature
+      operation: eddsa_sign
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域工厂赋值或内联构造可证明；跨函数/参数接收者保持盲点。"
+      - "重赋值使绑定失效；模块级绑定被同名局部定义屏蔽。"
+    references:
+      - identifier: RFC 8032
+        title: "Edwards-Curve Digital Signature Algorithm (EdDSA)"
+        url: https://www.rfc-editor.org/rfc/rfc8032
+      - identifier: cryptography docs
+        title: "Asymmetric algorithms"
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.ed448_verify
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.ed448.public_key.verify
+    match_kind: qualified_call
+    semantic:
+      algorithm: ed448
+      usage: signature_verification
+      operation: eddsa_verify
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域工厂赋值或内联构造可证明；跨函数/参数接收者保持盲点。"
+      - "重赋值使绑定失效；模块级绑定被同名局部定义屏蔽。"
+    references:
+      - identifier: RFC 8032
+        title: "Edwards-Curve Digital Signature Algorithm (EdDSA)"
+        url: https://www.rfc-editor.org/rfc/rfc8032
+      - identifier: cryptography docs
+        title: "Asymmetric algorithms"
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.x25519_exchange
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.x25519.private_key.exchange
+    match_kind: qualified_call
+    semantic:
+      algorithm: x25519
+      usage: key_exchange
+      operation: ecdh_exchange
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域工厂赋值或内联构造可证明；跨函数/参数接收者保持盲点。"
+      - "重赋值使绑定失效；模块级绑定被同名局部定义屏蔽。"
+    references:
+      - identifier: RFC 8032
+        title: "Edwards-Curve Digital Signature Algorithm (EdDSA)"
+        url: https://www.rfc-editor.org/rfc/rfc8032
+      - identifier: cryptography docs
+        title: "Asymmetric algorithms"
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.x448_exchange
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.x448.private_key.exchange
+    match_kind: qualified_call
+    semantic:
+      algorithm: x448
+      usage: key_exchange
+      operation: ecdh_exchange
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域工厂赋值或内联构造可证明；跨函数/参数接收者保持盲点。"
+      - "重赋值使绑定失效；模块级绑定被同名局部定义屏蔽。"
+    references:
+      - identifier: RFC 8032
+        title: "Edwards-Curve Digital Signature Algorithm (EdDSA)"
+        url: https://www.rfc-editor.org/rfc/rfc8032
+      - identifier: cryptography docs
+        title: "Asymmetric algorithms"
+        url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.aesgcm_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.aesgcm.aead.encrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: aes
+      usage: aead
+      operation: aead_encrypt
+      operation_type: encrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域工厂赋值或内联构造可证明；nonce/AAD 参数不评估。"
+      - "重赋值使绑定失效；跨函数传播保持盲点。"
+    references:
+      - identifier: NIST SP 800-38D
+        title: "Recommendation for Block Cipher Modes: GCM and GMAC"
+        url: https://csrc.nist.gov/pubs/sp/800/38/d/final
+      - identifier: cryptography docs
+        title: "Authenticated encryption with associated data"
+        url: https://cryptography.io/en/latest/hazmat/primitives/aead/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.aesgcm_decrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.aesgcm.aead.decrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: aes
+      usage: aead
+      operation: aead_decrypt
+      operation_type: decrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域工厂赋值或内联构造可证明；nonce/AAD 参数不评估。"
+      - "重赋值使绑定失效；跨函数传播保持盲点。"
+    references:
+      - identifier: NIST SP 800-38D
+        title: "Recommendation for Block Cipher Modes: GCM and GMAC"
+        url: https://csrc.nist.gov/pubs/sp/800/38/d/final
+      - identifier: cryptography docs
+        title: "Authenticated encryption with associated data"
+        url: https://cryptography.io/en/latest/hazmat/primitives/aead/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.chacha20poly1305_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.chacha20poly1305.aead.encrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: chacha20
+      usage: aead
+      operation: aead_encrypt
+      operation_type: encrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域工厂赋值或内联构造可证明；nonce/AAD 参数不评估。"
+      - "重赋值使绑定失效；跨函数传播保持盲点。"
+    references:
+      - identifier: RFC 8439
+        title: "ChaCha20 and Poly1305 for IETF Protocols"
+        url: https://www.rfc-editor.org/rfc/rfc8439
+      - identifier: cryptography docs
+        title: "Authenticated encryption with associated data"
+        url: https://cryptography.io/en/latest/hazmat/primitives/aead/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.chacha20poly1305_decrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.chacha20poly1305.aead.decrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: chacha20
+      usage: aead
+      operation: aead_decrypt
+      operation_type: decrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域工厂赋值或内联构造可证明；nonce/AAD 参数不评估。"
+      - "重赋值使绑定失效；跨函数传播保持盲点。"
+    references:
+      - identifier: RFC 8439
+        title: "ChaCha20 and Poly1305 for IETF Protocols"
+        url: https://www.rfc-editor.org/rfc/rfc8439
+      - identifier: cryptography docs
+        title: "Authenticated encryption with associated data"
+        url: https://cryptography.io/en/latest/hazmat/primitives/aead/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.aessiv_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.aessiv.aead.encrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: aes
+      usage: aead
+      operation: aead_encrypt
+      operation_type: encrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域工厂赋值或内联构造可证明；nonce/AAD 参数不评估。"
+      - "重赋值使绑定失效；跨函数传播保持盲点。"
+    references:
+      - identifier: RFC 5297
+        title: "Synthetic Initialization Vector (SIV) Authenticated Encryption"
+        url: https://www.rfc-editor.org/rfc/rfc5297
+      - identifier: cryptography docs
+        title: "Authenticated encryption with associated data"
+        url: https://cryptography.io/en/latest/hazmat/primitives/aead/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.aessiv_decrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.aessiv.aead.decrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: aes
+      usage: aead
+      operation: aead_decrypt
+      operation_type: decrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域工厂赋值或内联构造可证明；nonce/AAD 参数不评估。"
+      - "重赋值使绑定失效；跨函数传播保持盲点。"
+    references:
+      - identifier: RFC 5297
+        title: "Synthetic Initialization Vector (SIV) Authenticated Encryption"
+        url: https://www.rfc-editor.org/rfc/rfc5297
+      - identifier: cryptography docs
+        title: "Authenticated encryption with associated data"
+        url: https://cryptography.io/en/latest/hazmat/primitives/aead/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.aesccm_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.aesccm.aead.encrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: aes
+      usage: aead
+      operation: aead_encrypt
+      operation_type: encrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域工厂赋值或内联构造可证明；nonce/AAD 参数不评估。"
+      - "重赋值使绑定失效；跨函数传播保持盲点。"
+    references:
+      - identifier: NIST SP 800-38C
+        title: "Recommendation for Block Cipher Modes: The CCM Mode"
+        url: https://csrc.nist.gov/pubs/sp/800/38/c/final
+      - identifier: cryptography docs
+        title: "Authenticated encryption with associated data"
+        url: https://cryptography.io/en/latest/hazmat/primitives/aead/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.aesccm_decrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.aesccm.aead.decrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: aes
+      usage: aead
+      operation: aead_decrypt
+      operation_type: decrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域工厂赋值或内联构造可证明；nonce/AAD 参数不评估。"
+      - "重赋值使绑定失效；跨函数传播保持盲点。"
+    references:
+      - identifier: NIST SP 800-38C
+        title: "Recommendation for Block Cipher Modes: The CCM Mode"
+        url: https://csrc.nist.gov/pubs/sp/800/38/c/final
+      - identifier: cryptography docs
+        title: "Authenticated encryption with associated data"
+        url: https://cryptography.io/en/latest/hazmat/primitives/aead/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.aesocb3_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.aesocb3.aead.encrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: aes
+      usage: aead
+      operation: aead_encrypt
+      operation_type: encrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域工厂赋值或内联构造可证明；nonce/AAD 参数不评估。"
+      - "重赋值使绑定失效；跨函数传播保持盲点。"
+    references:
+      - identifier: RFC 7253
+        title: "The OCB Authenticated-Encryption Algorithm"
+        url: https://www.rfc-editor.org/rfc/rfc7253
+      - identifier: cryptography docs
+        title: "Authenticated encryption with associated data"
+        url: https://cryptography.io/en/latest/hazmat/primitives/aead/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.aesocb3_decrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.aesocb3.aead.decrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: aes
+      usage: aead
+      operation: aead_decrypt
+      operation_type: decrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域工厂赋值或内联构造可证明；nonce/AAD 参数不评估。"
+      - "重赋值使绑定失效；跨函数传播保持盲点。"
+    references:
+      - identifier: RFC 7253
+        title: "The OCB Authenticated-Encryption Algorithm"
+        url: https://www.rfc-editor.org/rfc/rfc7253
+      - identifier: cryptography docs
+        title: "Authenticated encryption with associated data"
+        url: https://cryptography.io/en/latest/hazmat/primitives/aead/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.aesgcmsiv_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.aesgcmsiv.aead.encrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: aes
+      usage: aead
+      operation: aead_encrypt
+      operation_type: encrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域工厂赋值或内联构造可证明；nonce/AAD 参数不评估。"
+      - "重赋值使绑定失效；跨函数传播保持盲点。"
+    references:
+      - identifier: RFC 8452
+        title: "AES-GCM-SIV: Nonce Misuse-Resistant Authenticated Encryption"
+        url: https://www.rfc-editor.org/rfc/rfc8452
+      - identifier: cryptography docs
+        title: "Authenticated encryption with associated data"
+        url: https://cryptography.io/en/latest/hazmat/primitives/aead/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.aesgcmsiv_decrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.aesgcmsiv.aead.decrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: aes
+      usage: aead
+      operation: aead_decrypt
+      operation_type: decrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域工厂赋值或内联构造可证明；nonce/AAD 参数不评估。"
+      - "重赋值使绑定失效；跨函数传播保持盲点。"
+    references:
+      - identifier: RFC 8452
+        title: "AES-GCM-SIV: Nonce Misuse-Resistant Authenticated Encryption"
+        url: https://www.rfc-editor.org/rfc/rfc8452
+      - identifier: cryptography docs
+        title: "Authenticated encryption with associated data"
+        url: https://cryptography.io/en/latest/hazmat/primitives/aead/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.fernet_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.fernet.cipher.encrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: fernet
+      usage: symmetric_encryption
+      operation: fernet_encrypt
+      operation_type: encrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域 Fernet 构造可证明；令牌时间戳/TTL 不评估。"
+    references:
+      - identifier: cryptography docs
+        title: "Fernet (symmetric encryption)"
+        url: https://cryptography.io/en/latest/fernet/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.fernet_decrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.fernet.cipher.decrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: fernet
+      usage: symmetric_decryption
+      operation: fernet_decrypt
+      operation_type: decrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域 Fernet 构造可证明；令牌时间戳/TTL 不评估。"
+    references:
+      - identifier: cryptography docs
+        title: "Fernet (symmetric encryption)"
+        url: https://cryptography.io/en/latest/fernet/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.hkdf_derive
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.hkdf.instance.derive
+    match_kind: qualified_call
+    semantic:
+      algorithm: hkdf
+      usage: kdf
+      operation: kdf_derive
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域 KDF 构造（赋值或内联链）可证明；派生参数强度不评估。"
+    references:
+      - identifier: RFC 5869
+        title: "HMAC-based Extract-and-Expand Key Derivation Function (HKDF)"
+        url: https://www.rfc-editor.org/rfc/rfc5869
+      - identifier: cryptography docs
+        title: "Key derivation functions"
+        url: https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.hkdfexpand_derive
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.hkdfexpand.instance.derive
+    match_kind: qualified_call
+    semantic:
+      algorithm: hkdf
+      usage: kdf
+      operation: kdf_derive
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域 KDF 构造（赋值或内联链）可证明；派生参数强度不评估。"
+    references:
+      - identifier: RFC 5869
+        title: "HMAC-based Extract-and-Expand Key Derivation Function (HKDF)"
+        url: https://www.rfc-editor.org/rfc/rfc5869
+      - identifier: cryptography docs
+        title: "Key derivation functions"
+        url: https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.pbkdf2hmac_derive
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.pbkdf2hmac.instance.derive
+    match_kind: qualified_call
+    semantic:
+      algorithm: pbkdf2
+      usage: kdf
+      operation: kdf_derive
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域 KDF 构造（赋值或内联链）可证明；派生参数强度不评估。"
+    references:
+      - identifier: RFC 8018
+        title: "PKCS #5: Password-Based Cryptography Specification"
+        url: https://www.rfc-editor.org/rfc/rfc8018
+      - identifier: cryptography docs
+        title: "Key derivation functions"
+        url: https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.concatkdf_derive
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.concatkdf.instance.derive
+    match_kind: qualified_call
+    semantic:
+      algorithm: concatkdf
+      usage: kdf
+      operation: kdf_derive
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域 KDF 构造（赋值或内联链）可证明；派生参数强度不评估。"
+    references:
+      - identifier: NIST SP 800-56Ar3
+        title: "Recommendation for Pair-Wise Key-Establishment Schemes"
+        url: https://csrc.nist.gov/pubs/sp/800/56/a/r3/final
+      - identifier: cryptography docs
+        title: "Key derivation functions"
+        url: https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.kbkdf_derive
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.kbkdf.instance.derive
+    match_kind: qualified_call
+    semantic:
+      algorithm: kbkdf
+      usage: kdf
+      operation: kdf_derive
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域 KDF 构造（赋值或内联链）可证明；派生参数强度不评估。"
+    references:
+      - identifier: NIST SP 800-108r1
+        title: "Recommendation for Key Derivation Using Pseudorandom Functions"
+        url: https://csrc.nist.gov/pubs/sp/800/108/r1/upd1/final
+      - identifier: cryptography docs
+        title: "Key derivation functions"
+        url: https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.cipher_encryptor
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.cipher.instance.encryptor
+    match_kind: qualified_call
+    semantic:
+      algorithm: unknown
+      usage: symmetric_encryption
+      operation: cipher_encryptor_factory
+      operation_type: configuration
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "算法/模式由 Cipher 构造参数（嵌套描述符调用）确定，描述符单独记录。"
+      - "接收者须可证明（Cipher 赋值或内联链）；update/finalize 方向由 encryptor/decryptor 绑定区分。"
+    references:
+      - identifier: cryptography docs
+        title: "Symmetric encryption"
+        url: https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.cipher_decryptor
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.cipher.instance.decryptor
+    match_kind: qualified_call
+    semantic:
+      algorithm: unknown
+      usage: symmetric_decryption
+      operation: cipher_decryptor_factory
+      operation_type: configuration
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "算法/模式由 Cipher 构造参数（嵌套描述符调用）确定，描述符单独记录。"
+      - "接收者须可证明（Cipher 赋值或内联链）；update/finalize 方向由 encryptor/decryptor 绑定区分。"
+    references:
+      - identifier: cryptography docs
+        title: "Symmetric encryption"
+        url: https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.cipher_enc_update
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.cipher.encryptor.update
+    match_kind: qualified_call
+    semantic:
+      algorithm: unknown
+      usage: symmetric_encryption
+      operation: cipher_encrypt_update
+      operation_type: encrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "算法/模式由 Cipher 构造参数（嵌套描述符调用）确定，描述符单独记录。"
+      - "接收者须可证明（Cipher 赋值或内联链）；update/finalize 方向由 encryptor/decryptor 绑定区分。"
+    references:
+      - identifier: cryptography docs
+        title: "Symmetric encryption"
+        url: https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.cipher_enc_finalize
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.cipher.encryptor.finalize
+    match_kind: qualified_call
+    semantic:
+      algorithm: unknown
+      usage: symmetric_encryption
+      operation: cipher_encrypt_finalize
+      operation_type: encrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "算法/模式由 Cipher 构造参数（嵌套描述符调用）确定，描述符单独记录。"
+      - "接收者须可证明（Cipher 赋值或内联链）；update/finalize 方向由 encryptor/decryptor 绑定区分。"
+    references:
+      - identifier: cryptography docs
+        title: "Symmetric encryption"
+        url: https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.cipher_dec_update
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.cipher.decryptor.update
+    match_kind: qualified_call
+    semantic:
+      algorithm: unknown
+      usage: symmetric_decryption
+      operation: cipher_decrypt_update
+      operation_type: decrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "算法/模式由 Cipher 构造参数（嵌套描述符调用）确定，描述符单独记录。"
+      - "接收者须可证明（Cipher 赋值或内联链）；update/finalize 方向由 encryptor/decryptor 绑定区分。"
+    references:
+      - identifier: cryptography docs
+        title: "Symmetric encryption"
+        url: https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+
+  - rule_id: crypto.api.python.cryptography.cipher_dec_finalize
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: cryptography
+    symbols:
+      - crypto.cipher.decryptor.finalize
+    match_kind: qualified_call
+    semantic:
+      algorithm: unknown
+      usage: symmetric_decryption
+      operation: cipher_decrypt_finalize
+      operation_type: decrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "算法/模式由 Cipher 构造参数（嵌套描述符调用）确定，描述符单独记录。"
+      - "接收者须可证明（Cipher 赋值或内联链）；update/finalize 方向由 encryptor/decryptor 绑定区分。"
+    references:
+      - identifier: cryptography docs
+        title: "Symmetric encryption"
+        url: https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/cryptography_v13_positive.py
+      negative:
+        - tests/fixtures/detection/python/cryptography_v13_negative.py
+      boundary:
+        - tests/fixtures/detection/python/cryptography_v13_boundary.py

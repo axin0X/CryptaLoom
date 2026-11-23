@@ -1,5 +1,5 @@
 rule_pack_id: crypto.api.python.pycryptodome
-rule_pack_version: 1.0.0
+rule_pack_version: 1.1.0
 description: PyCryptodome（Crypto.*）常用密码 API 识别
 min_engine_version: 0.2.0
 
@@ -185,3 +185,627 @@ rules:
         - tests/fixtures/detection/python/pycryptodome_modern_negative.py
       boundary:
         - tests/fixtures/detection/python/pycryptodome_modern_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.sha1
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - Crypto.Hash.SHA1.new
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha1
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "仅识别 Crypto.Hash.<mod>.new 直接调用；update/digest 链不单独识别。"
+    references:
+      - identifier: FIPS 180-4
+        title: "Secure Hash Standard (SHS)"
+        url: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
+      - identifier: PyCryptodome docs
+        title: "Hash functions"
+        url: https://pycryptodome.readthedocs.io/en/latest/src/hash/hash.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.sha224
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - Crypto.Hash.SHA224.new
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha224
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "仅识别 Crypto.Hash.<mod>.new 直接调用；update/digest 链不单独识别。"
+    references:
+      - identifier: FIPS 180-4
+        title: "Secure Hash Standard (SHS)"
+        url: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
+      - identifier: PyCryptodome docs
+        title: "Hash functions"
+        url: https://pycryptodome.readthedocs.io/en/latest/src/hash/hash.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.sha384
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - Crypto.Hash.SHA384.new
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha384
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "仅识别 Crypto.Hash.<mod>.new 直接调用；update/digest 链不单独识别。"
+    references:
+      - identifier: FIPS 180-4
+        title: "Secure Hash Standard (SHS)"
+        url: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
+      - identifier: PyCryptodome docs
+        title: "Hash functions"
+        url: https://pycryptodome.readthedocs.io/en/latest/src/hash/hash.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.sha512
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - Crypto.Hash.SHA512.new
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha512
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "仅识别 Crypto.Hash.<mod>.new 直接调用；update/digest 链不单独识别。"
+    references:
+      - identifier: FIPS 180-4
+        title: "Secure Hash Standard (SHS)"
+        url: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
+      - identifier: PyCryptodome docs
+        title: "Hash functions"
+        url: https://pycryptodome.readthedocs.io/en/latest/src/hash/hash.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.sha3_256
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - Crypto.Hash.SHA3_256.new
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha3-256
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "仅识别 Crypto.Hash.<mod>.new 直接调用；update/digest 链不单独识别。"
+    references:
+      - identifier: FIPS 202
+        title: "SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions"
+        url: https://csrc.nist.gov/pubs/fips/202/final
+      - identifier: PyCryptodome docs
+        title: "Hash functions"
+        url: https://pycryptodome.readthedocs.io/en/latest/src/hash/hash.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.sha3_384
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - Crypto.Hash.SHA3_384.new
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha3-384
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "仅识别 Crypto.Hash.<mod>.new 直接调用；update/digest 链不单独识别。"
+    references:
+      - identifier: FIPS 202
+        title: "SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions"
+        url: https://csrc.nist.gov/pubs/fips/202/final
+      - identifier: PyCryptodome docs
+        title: "Hash functions"
+        url: https://pycryptodome.readthedocs.io/en/latest/src/hash/hash.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.sha3_512
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - Crypto.Hash.SHA3_512.new
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha3-512
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "仅识别 Crypto.Hash.<mod>.new 直接调用；update/digest 链不单独识别。"
+    references:
+      - identifier: FIPS 202
+        title: "SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions"
+        url: https://csrc.nist.gov/pubs/fips/202/final
+      - identifier: PyCryptodome docs
+        title: "Hash functions"
+        url: https://pycryptodome.readthedocs.io/en/latest/src/hash/hash.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.blake2b
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - Crypto.Hash.BLAKE2b.new
+    match_kind: qualified_call
+    semantic:
+      algorithm: blake2b
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "仅识别 Crypto.Hash.<mod>.new 直接调用；update/digest 链不单独识别。"
+    references:
+      - identifier: RFC 7693
+        title: "The BLAKE2 Cryptographic Hash and MAC"
+        url: https://www.rfc-editor.org/rfc/rfc7693
+      - identifier: PyCryptodome docs
+        title: "Hash functions"
+        url: https://pycryptodome.readthedocs.io/en/latest/src/hash/hash.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.blake2s
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - Crypto.Hash.BLAKE2s.new
+    match_kind: qualified_call
+    semantic:
+      algorithm: blake2s
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "仅识别 Crypto.Hash.<mod>.new 直接调用；update/digest 链不单独识别。"
+    references:
+      - identifier: RFC 7693
+        title: "The BLAKE2 Cryptographic Hash and MAC"
+        url: https://www.rfc-editor.org/rfc/rfc7693
+      - identifier: PyCryptodome docs
+        title: "Hash functions"
+        url: https://pycryptodome.readthedocs.io/en/latest/src/hash/hash.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.chacha20
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - Crypto.Cipher.ChaCha20.new
+    match_kind: qualified_call
+    semantic:
+      algorithm: chacha20
+      usage: symmetric_encryption
+      operation: stream_cipher_construction
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "ChaCha20 为流密码（无 Poly1305 MAC）；nonce 复用风险不在检测层评估。"
+      - "构造器本身记为 configuration；encrypt/decrypt 方法不单独识别（流密码接口）。"
+    references:
+      - identifier: RFC 8439
+        title: "ChaCha20 and Poly1305 for IETF Protocols"
+        url: https://www.rfc-editor.org/rfc/rfc8439
+      - identifier: PyCryptodome docs
+        title: "ChaCha20"
+        url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/chacha20.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.des3
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - Crypto.Cipher.DES3.new
+    match_kind: qualified_call
+    semantic:
+      algorithm: 3des
+      usage: unknown
+      operation: block_cipher_construction
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "3DES 属遗留算法（Sweet32 风险），应迁移至 AES；模式由 MODE_* 参数确定。"
+      - "DES3.new 同时服务于加密与解密，语义层将 usage refinement 为 unknown。"
+    references:
+      - identifier: NIST SP 800-67r2
+        title: "Recommendation for the Triple Data Encryption Algorithm Block Cipher"
+        url: https://csrc.nist.gov/pubs/sp/800/67/r2/final
+      - identifier: PyCryptodome docs
+        title: "DES3"
+        url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/des3.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.aes_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - crypto.pcd.aes.cipher.encrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: aes
+      usage: symmetric_encryption
+      operation: aes_encrypt
+      operation_type: encrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域 AES.new 赋值可证明；模式由构造参数确定。"
+      - "update/finalize 方向默认按加密记录（流式接口不区分方向时保持保守）。"
+    references:
+      - identifier: PyCryptodome docs
+        title: "AES"
+        url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/aes.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.aes_decrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - crypto.pcd.aes.cipher.decrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: aes
+      usage: symmetric_decryption
+      operation: aes_decrypt
+      operation_type: decrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域 AES.new 赋值可证明；模式由构造参数确定。"
+      - "update/finalize 方向默认按加密记录（流式接口不区分方向时保持保守）。"
+    references:
+      - identifier: PyCryptodome docs
+        title: "AES"
+        url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/aes.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.aes_update
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - crypto.pcd.aes.cipher.update
+    match_kind: qualified_call
+    semantic:
+      algorithm: aes
+      usage: symmetric_encryption
+      operation: aes_update
+      operation_type: encrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域 AES.new 赋值可证明；模式由构造参数确定。"
+      - "update/finalize 方向默认按加密记录（流式接口不区分方向时保持保守）。"
+    references:
+      - identifier: PyCryptodome docs
+        title: "AES"
+        url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/aes.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.aes_finalize
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - crypto.pcd.aes.cipher.finalize
+    match_kind: qualified_call
+    semantic:
+      algorithm: aes
+      usage: symmetric_encryption
+      operation: aes_finalize
+      operation_type: encrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域 AES.new 赋值可证明；模式由构造参数确定。"
+      - "update/finalize 方向默认按加密记录（流式接口不区分方向时保持保守）。"
+    references:
+      - identifier: PyCryptodome docs
+        title: "AES"
+        url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/aes.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.chacha20poly1305_encrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - crypto.pcd.chacha20poly1305.aead.encrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: chacha20
+      usage: aead
+      operation: chacha20poly1305_encrypt
+      operation_type: encrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域 ChaCha20_Poly1305.new 赋值可证明；nonce/AAD 不评估。"
+      - "update/finalize 方向默认按加密记录。"
+    references:
+      - identifier: RFC 8439
+        title: "ChaCha20 and Poly1305 for IETF Protocols"
+        url: https://www.rfc-editor.org/rfc/rfc8439
+      - identifier: PyCryptodome docs
+        title: "ChaCha20_Poly1305"
+        url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/chacha20_poly1305.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.chacha20poly1305_decrypt
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - crypto.pcd.chacha20poly1305.aead.decrypt
+    match_kind: qualified_call
+    semantic:
+      algorithm: chacha20
+      usage: aead
+      operation: chacha20poly1305_decrypt
+      operation_type: decrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域 ChaCha20_Poly1305.new 赋值可证明；nonce/AAD 不评估。"
+      - "update/finalize 方向默认按加密记录。"
+    references:
+      - identifier: RFC 8439
+        title: "ChaCha20 and Poly1305 for IETF Protocols"
+        url: https://www.rfc-editor.org/rfc/rfc8439
+      - identifier: PyCryptodome docs
+        title: "ChaCha20_Poly1305"
+        url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/chacha20_poly1305.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.chacha20poly1305_update
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - crypto.pcd.chacha20poly1305.aead.update
+    match_kind: qualified_call
+    semantic:
+      algorithm: chacha20
+      usage: aead
+      operation: chacha20poly1305_update
+      operation_type: encrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域 ChaCha20_Poly1305.new 赋值可证明；nonce/AAD 不评估。"
+      - "update/finalize 方向默认按加密记录。"
+    references:
+      - identifier: RFC 8439
+        title: "ChaCha20 and Poly1305 for IETF Protocols"
+        url: https://www.rfc-editor.org/rfc/rfc8439
+      - identifier: PyCryptodome docs
+        title: "ChaCha20_Poly1305"
+        url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/chacha20_poly1305.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+
+  - rule_id: crypto.api.python.pycryptodome.chacha20poly1305_finalize
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pycryptodome
+    symbols:
+      - crypto.pcd.chacha20poly1305.aead.finalize
+    match_kind: qualified_call
+    semantic:
+      algorithm: chacha20
+      usage: aead
+      operation: chacha20poly1305_finalize
+      operation_type: encrypt
+    confidence_requirement: C3
+    evidence_requirements:
+      - AST_CALL
+      - DATA_FLOW
+    limitations:
+      - "接收者须由同作用域 ChaCha20_Poly1305.new 赋值可证明；nonce/AAD 不评估。"
+      - "update/finalize 方向默认按加密记录。"
+    references:
+      - identifier: RFC 8439
+        title: "ChaCha20 and Poly1305 for IETF Protocols"
+        url: https://www.rfc-editor.org/rfc/rfc8439
+      - identifier: PyCryptodome docs
+        title: "ChaCha20_Poly1305"
+        url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/chacha20_poly1305.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py

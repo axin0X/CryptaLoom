@@ -2,11 +2,11 @@
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | v0.7 沿用已实现的加载器、注册表、Schema、Python/C/C++ 检测器、语义求值器、受限 C3 与库存图解析；规则为 10 包 / **143 条**（107 检测 / 24 算法 / 12 库，**262 个检测符号**），v0.7 新增 GmSSL SM4 AEAD、SM9、ZUC、X.509 检测规则并扩充 SM4 模式符号；2026-11-22 新增 Mbed TLS / libsodium / wolfSSL 三个独立 C 包，v1.1.4/v1.1.5 又补 wolfSSL RNG、libsodium sealed box、stdlib `random.secrets`、cryptography EC keygen 与 secrets 库登记 |
+| 状态 | v0.7 沿用已实现的加载器、注册表、Schema、Python/C/C++ 检测器、语义求值器、受限 C3 与库存图解析；规则为 10 包 / **253 条**（194 检测 / 47 算法 / 12 库，**365 个检测符号**），v0.7 新增 GmSSL SM4 AEAD、SM9、ZUC、X.509 检测规则并扩充 SM4 模式符号；2026-11-22 新增 Mbed TLS / libsodium / wolfSSL 三个独立 C 包，v1.1.4/v1.1.5 又补 wolfSSL RNG、libsodium sealed box、stdlib `random.secrets`、cryptography EC keygen 与 secrets 库登记；v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则与 23 条算法登记 |
 | Schema | [`rules/_schema/rule-pack.schema.json`](../rules/_schema/rule-pack.schema.json) |
 | 模板 | [`rules/_examples/template-rule-pack.yaml`](../rules/_examples/template-rule-pack.yaml)（`enabled: false`，不参与运行） |
 | Python 契约 | `cryptaloom.core.models.RuleDefinition` / `RulePack` / `SemanticEvidence` |
-| 内置包 | `src/cryptaloom/rules/packs/*.yaml`（10 包 / **143 条**规则 = 107 检测 / 24 算法 / 12 库，**262 个检测符号**，见 `docs/rules-coverage.md`） |
+| 内置包 | `src/cryptaloom/rules/packs/*.yaml`（10 包 / **253 条**规则 = 194 检测 / 47 算法 / 12 库，**365 个检测符号**，见 `docs/rules-coverage.md`） |
 | 相关测试 | `test_rule_schema.py`、`test_rule_loader.py`、`test_rule_registry.py`、`test_rule_coverage.py`、`test_semantic_rules.py`、`test_semantic_models.py` |
 
 本文档描述**一条规则要进仓库必须满足什么**。规则是真实执行的：写错符号就会漏报，写着宽泛匹配就会污染命中量；语义规则还必须说明用途依据和未知边界。每条要求都由代码或测试强制，不是建议。

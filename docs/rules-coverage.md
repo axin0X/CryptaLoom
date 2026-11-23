@@ -1,40 +1,40 @@
-# 检测规则覆盖清单（v0.3–v1.1.0 Release；v1.1.7 内容）
+# 检测规则覆盖清单（v0.3–v1.2 Release；v1.2 质量加固内容）
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | v0.3–v0.7 的 115 条内置检测/登记规则，加上 2026-11-22 的 Mbed TLS / libsodium / wolfSSL 三个独立 C 规则包（+23 条），以及 v1.1.4/v1.1.5 的 4 条检测规则与 1 条库登记，共 **143 条**；v0.6/v0.7 各自新增独立策略规则包，不混入检测注册表；v1.0 未新增内置规则，增加外部规则包运行时加载；v1.1.7 只统一覆盖报告，未新增规则 |
+| 状态 | v0.3–v0.7 的 115 条内置检测/登记规则，加上 2026-11-22 的 Mbed TLS / libsodium / wolfSSL 三个独立 C 规则包（+23 条），以及 v1.1.4/v1.1.5 的 4 条检测规则与 1 条库登记（143 条）；**v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则（cryptography +64、stdlib +4、pycryptodome +19）与 23 条算法登记，共 253 条**；v0.6/v0.7 各自新增独立策略规则包，不混入检测注册表；v1.0 未新增内置规则，增加外部规则包运行时加载 |
 | 上游依据 | `docs/PROJECT_PLAN_V1.md` §12 v0.2–v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.4–v1.1.5 |
 | 代码映射 | `src/cryptaloom/rules/packs/*.yaml`、`policies/pqc/packs/*.yaml`、`policies/guomi/packs/*.yaml`、`detection/`、`semantic/evaluator.py`、`inventory/` |
 | 机器可读 | `cryptaloom rules list --json`、`GET /api/rules`（检测规则）；`cryptaloom assess pqc --json`（PQC 策略）、`cryptaloom assess guomi --json`（Guomi 策略） |
 | 语义说明 | [`semantics.md`](./semantics.md)、[`pqc-assessment.md`](./pqc-assessment.md)、[`guomi-assessment.md`](./guomi-assessment.md)、[`dependency-analysis.md`](./dependency-analysis.md) |
 
-这份文档回答：**检测规则到底能识别什么、语义依据是什么、验证在哪里**。PQC 算法登记和迁移规则、Guomi 国密适配规则是两套独立策略包，分别见 [`pqc-assessment.md`](./pqc-assessment.md) 与 [`guomi-assessment.md`](./guomi-assessment.md)，不计入下表的 143 条检测/登记规则。v1.0 的外部规则包（`CRYPTALOOM_RULE_PACKS` / `CRYPTALOOM_RULE_PACKS`）不计入内置计数，通过 `rules list` 查看实际加载的包与规则；其字段和验收要求见 [`plugin-development.md`](./plugin-development.md)。本文档不回答「系统是否安全」「是否满足国密要求」——那些不是本工具的结论（见 `docs/detection-boundaries.md` §8）。
+这份文档回答：**检测规则到底能识别什么、语义依据是什么、验证在哪里**。PQC 算法登记和迁移规则、Guomi 国密适配规则是两套独立策略包，分别见 [`pqc-assessment.md`](./pqc-assessment.md) 与 [`guomi-assessment.md`](./guomi-assessment.md)，不计入下表的 253 条检测/登记规则。v1.0 的外部规则包（`CRYPTALOOM_RULE_PACKS` / `CRYPTALOOM_RULE_PACKS`）不计入内置计数，通过 `rules list` 查看实际加载的包与规则；其字段和验收要求见 [`plugin-development.md`](./plugin-development.md)。本文档不回答「系统是否安全」「是否满足国密要求」——那些不是本工具的结论（见 `docs/detection-boundaries.md` §8）。
 
 ## 1. 总览
 
 | 指标 | 数值 |
 |---|---|
 | 规则包 | 10（检测包 8：Python 3、C 5；注册表包 2） |
-| 规则总数 | **143**（全部 `enabled: true`）：**107** `api_detection` + 24 `algorithm_registry` + **12** `library` |
-| 受检符号 | **262**（只属于检测规则；注册表规则不参与匹配） |
+| 规则总数 | **253**（全部 `enabled: true`）：**194** `api_detection` + 47 `algorithm_registry` + **12** `library` |
+| 受检符号 | **365**（只属于检测规则；注册表规则不参与匹配） |
 | 分析语言 | Python、C、C++（C++ 继承 C 规则集） |
 | 每条规则的信噪比背书 | 1 组正例 + 1 组负例 + 1 组边界夹具（Schema 强制，缺失即加载失败） |
 | 最高静态置信度 | C2：精确调用点；C3：规则要求 `DATA_FLOW` 且检测器证明局部绑定；C4 静态不产出 |
 
 | 规则包 | 语言 | 规则数 | 符号数 | 包版本 | 覆盖库 |
 |---|---|---|---|---|---|
-| `crypto.api.python.stdlib` | python | 13 | 19 | 1.1.0 | `hashlib`、`hmac`、`os`、`secrets`、`ssl` |
-| `crypto.api.python.cryptography` | python | 22 | 25 | 1.2.0 | `cryptography`（pyca/hazmat）+ RSA/ECDSA/ECDH 局部绑定伪符号 |
-| `crypto.api.python.pycryptodome` | python | 6 | 6 | 1.0.0 | `Crypto.*`（PyCryptodome） |
+| `crypto.api.python.stdlib` | python | 17 | 23 | 1.2.0 | `hashlib`、`hmac`、`os`、`secrets`、`ssl` |
+| `crypto.api.python.cryptography` | python | 86 | 105 | 1.3.0 | `cryptography`（pyca/hazmat）+ RSA/ECDSA/ECDH/AEAD/KDF/Cipher/Fernet 局部绑定伪符号 |
+| `crypto.api.python.pycryptodome` | python | 25 | 25 | 1.1.0 | `Crypto.*`（PyCryptodome）+ AES/ChaCha20-Poly1305 局部绑定伪符号 |
 | `crypto.api.c.openssl` | c | 19 | 56 | 1.1.0 | OpenSSL / Tongsuo（EVP 高层 + 经典低层） |
 | `crypto.api.c.gmssl` | c | 22 | 86 | 1.2.0 | GmSSL 3.x（SM2 / SM3 / SM4 / SM9 / ZUC，含 X.509） |
 | `crypto.api.c.mbedtls` | c | 7 | 20 | 1.0.0 | Mbed TLS 3.x/4.x（SHA-256/512、AES-GCM、ECDSA、TLS、CTR-DRBG） |
 | `crypto.api.c.libsodium` | c | 9 | 19 | 1.1.0 | libsodium 1.0.x（ChaCha20-Poly1305、Ed25519、Argon2id、sealed box） |
 | `crypto.api.c.wolfssl` | c | 9 | 31 | 1.1.0 | wolfSSL/wolfCrypt（TLS、SHA-256、AES-GCM、Ed25519、DRBG） |
-| `crypto.algorithms` | 语言无关 | 24 | — | 1.2.0 | 算法事实登记（不产生 finding；v0.7 增补 SM9/ZUC） |
+| `crypto.algorithms` | 语言无关 | 47 | — | 1.3.0 | 算法事实登记（不产生 finding；v0.7 增补 SM9/ZUC；v1.2 增补 SHA-224/SHAKE/scrypt/3DES/Camellia/ARIA/DES/Poly1305/Ed448/X448/DSA/DH/KBKDF/HMAC 族等 23 项） |
 | `crypto.libraries` | 语言无关 | 12 | — | 1.3.0 | 库事实登记（v0.7 版本范围；2026-11-22 增补 mbedtls/libsodium/wolfssl/secrets） |
 
-包版本按内容变化独立递增：stdlib/libsodium/wolfssl 为 `1.1.0`，cryptography 为 `1.2.0`，`crypto.libraries` 为 `1.3.0`；未改内容的 PyCryptodome、Mbed TLS、alg/openssl/gmssl 保持原版本。扫描记录把包版本写入 `scans.rule_pack_versions`，因此「这条 finding 是哪套规则、哪个版本产生的」可回溯。
+包版本按内容变化独立递增：v1.2 质量加固后 stdlib 为 `1.2.0`、cryptography 为 `1.3.0`、pycryptodome 为 `1.1.0`、`crypto.algorithms` 为 `1.3.0`；未改内容的 C 包与 `crypto.libraries` 保持原版本。扫描记录把包版本写入 `scans.rule_pack_versions`，因此「这条 finding 是哪套规则、哪个版本产生的」可回溯。
 
 注册表回答「算法/库是什么」，检测规则回答「代码里出现了哪个符号、在做什么」。后者的 `semantic.algorithm`（非 `unknown`）与 `library` 必须能在注册表中解析，否则 `RuleRegistry.unresolved_references()` 报错。注册表规则声明 `symbols` 会被加载器拒绝。
 
@@ -44,8 +44,8 @@
 
 | 语言 | `match_kind` | 匹配对象 | 说明 |
 |---|---|---|---|
-| Python | `qualified_call` | AST `Call` 节点的**解析后限定名** | import 别名、函数内 import；未还原的名字保持原样。v0.3 另在同一作用域追踪已知 key factory 绑定，发出内部伪符号 |
-| C / C++ | `call` | `call_expression` 的**函数名** | 支持 `identifier`、`field_expression`、C++ `qualified_identifier`；裸名精确匹配，不推断头文件 |
+| Python | `qualified_call` | AST `Call` 节点的**解析后限定名** | import 别名、函数内 import；未还原的名字保持原样。v0.3 另在同一作用域追踪已知 key factory 绑定，发出内部伪符号；v1.2 扩展绑定失效语义（重赋值/遮蔽即失效）、内联构造接收者（`AESGCM(key).encrypt(...)`）、`getattr` 动态分发（C1 候选）与算法/模式描述符引用 |
+| C / C++ | `call` | `call_expression` 的**函数名** | 支持 `identifier`、`field_expression`、C++ `qualified_identifier`；裸名精确匹配，不推断头文件。v1.2 另对同文件函数式宏做单层可证明展开、对局部可证明函数指针间接调用追踪（命中保留书写被调名，解析目标写入 provenance） |
 
 不可协商的约束：
 
@@ -57,12 +57,14 @@
 6. **构造器不是它配置的操作**。`PSS(...)`、`Cipher(...)`、`AES.new(...)` 记 `operation_type: configuration`；方向只能由后续 sign/encrypt/decrypt 调用证明。
 7. **被遮蔽的名字不解析**。Python 模块/函数参数/局部赋值/嵌套 def/class/comprehension 目标名会遮蔽 import；检测器宁可少报，也不把本地同名对象当成库调用。
 8. **静态扫描不产出 C4**。每条 finding 固定附带「静态分析无法证明代码在运行时实际执行」。
+9. **绑定可失效，歧义即静默**（v1.2）。工厂绑定记录生效行；哨兵重赋值（`key = None`/其他工厂）使旧绑定自该行失效；同一作用域对同一名字绑定不同工厂且无法区分时，方法伪符号静默（构造调用仍命中）。纯标注 `AnnAssign`（无值）不构成绑定。
+10. **宏展开与指针追踪只认可证明情形**（v1.2）。函数式宏：同文件 `#define`、宏体为单个已知符号调用、无 `#`/`##`/字面量拼接、单层、非 `#if 0` 死分支；对象式别名不展开。函数指针：仅追踪同一函数内由已知符号赋值的局部指针，重赋值即失效，参数/文件作用域未赋值指针静默。两类命中都带 provenance 说明；指针命中保留书写被调名（如 `fn`），不替换为解析目标。
 
 ---
 
 ## 3. Python 规则清单
 
-### 3.1 `crypto.api.python.stdlib`（13 条 / 19 符号）
+### 3.1 `crypto.api.python.stdlib`（17 条 / 23 符号）
 
 | 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
 |---|---|---|---|---|---|
@@ -79,10 +81,16 @@
 | `crypto.api.python.random.source` | `os.urandom` | not_applicable | random | random | C2 |
 | `crypto.api.python.random.secrets` | `secrets.token_bytes`、`secrets.token_hex`、`secrets.token_urlsafe` | not_applicable | random | random | C2 |
 | `crypto.api.python.ssl.context` | `ssl.SSLContext`、`ssl.create_default_context` | not_applicable | protocol | configuration | C2 |
+| `crypto.api.python.hashlib.sha224` | `hashlib.sha224` | sha224 | message_digest | hash | C2 |
+| `crypto.api.python.hashlib.sha3_384` | `hashlib.sha3_384` | sha3-384 | message_digest | hash | C2 |
+| `crypto.api.python.hashlib.sha3_512` | `hashlib.sha3_512` | sha3-512 | message_digest | hash | C2 |
+| `crypto.api.python.hashlib.dynamic_dispatch` | `crypto.hashlib.dynamic`* | unknown | message_digest | hash | C1 |
 
 `hashlib.new` 的算法来自可证明的字符串实参时提取；变量实参保持 `unknown`。`hashlib.blake2b` / `blake2s` 由符号本身确定变体，不靠参数猜。`hmac.new(..., "sha256")` 提取底层摘要为 `hmac-sha256`；摘要参数是变量时保持 `unknown`。
 
-### 3.2 `crypto.api.python.cryptography`（22 条 / 25 符号）
+\* `crypto.hashlib.dynamic` 是 `getattr(hashlib, name)(...)` 动态分发的内部伪符号：算法名不可静态证明，固定 `algorithm=unknown`、C1 候选、`needs_review`，不猜测具体摘要。
+
+### 3.2 `crypto.api.python.cryptography`（86 条 / 105 符号）
 
 | 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
 |---|---|---|---|---|---|
@@ -109,11 +117,80 @@
 | `crypto.api.python.cryptography.ecdsa_verify` | `crypto.ec.public_key.verify`* | ec | signature_verification | verify | C3 |
 | `crypto.api.python.cryptography.ecdh_exchange` | `crypto.ec.private_key.exchange`*、`crypto.ec.public_key.exchange`* | ec | key_exchange | key_exchange | C3 |
 
-\* 内部伪符号：只有检测器证明接收者来自同一作用域内的已知 RSA/EC 工厂（或其 `.public_key()` 派生）才发出。裸 `sign()`、未知接收者、函数参数、`getattr` 均不命中。`ecdsa` 构造器的用途可以是 `digital_signature`，但 `operation=configuration`，因为同一对象可 sign 或 verify。
+v1.2 质量加固新增 64 条（哈希族补全、AEAD 全家族构造+方法、Cipher 加解密生命周期、KDF 构造+derive、Ed448/X448、Fernet、DSA/DH、CMAC/Poly1305/HMAC、描述符引用、密钥/证书加载）：
 
-现代 AEAD/密钥规则只证明“构造了该方案/该密钥对象”，不把 `AESGCM(key)` 记成 encrypt、不把 `Ed25519PrivateKey.generate()` 记成 sign；方向与执行由后续 `encrypt`/`decrypt`/`sign`/`verify` 调用证明。
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.python.cryptography.aesccm` | `...ciphers.aead.AESCCM` | aes | aead | configuration | C2 |
+| `crypto.api.python.cryptography.aesccm_decrypt` | `crypto.aesccm.aead.decrypt`* | aes | aead | decrypt | C3 |
+| `crypto.api.python.cryptography.aesccm_encrypt` | `crypto.aesccm.aead.encrypt`* | aes | aead | encrypt | C3 |
+| `crypto.api.python.cryptography.aesgcm_decrypt` | `crypto.aesgcm.aead.decrypt`* | aes | aead | decrypt | C3 |
+| `crypto.api.python.cryptography.aesgcm_encrypt` | `crypto.aesgcm.aead.encrypt`* | aes | aead | encrypt | C3 |
+| `crypto.api.python.cryptography.aesgcmsiv` | `...ciphers.aead.AESGCMSIV` | aes | aead | configuration | C2 |
+| `crypto.api.python.cryptography.aesgcmsiv_decrypt` | `crypto.aesgcmsiv.aead.decrypt`* | aes | aead | decrypt | C3 |
+| `crypto.api.python.cryptography.aesgcmsiv_encrypt` | `crypto.aesgcmsiv.aead.encrypt`* | aes | aead | encrypt | C3 |
+| `crypto.api.python.cryptography.aesocb3` | `...ciphers.aead.AESOCB3` | aes | aead | configuration | C2 |
+| `crypto.api.python.cryptography.aesocb3_decrypt` | `crypto.aesocb3.aead.decrypt`* | aes | aead | decrypt | C3 |
+| `crypto.api.python.cryptography.aesocb3_encrypt` | `crypto.aesocb3.aead.encrypt`* | aes | aead | encrypt | C3 |
+| `crypto.api.python.cryptography.aessiv` | `...ciphers.aead.AESSIV` | aes | aead | configuration | C2 |
+| `crypto.api.python.cryptography.aessiv_decrypt` | `crypto.aessiv.aead.decrypt`* | aes | aead | decrypt | C3 |
+| `crypto.api.python.cryptography.aessiv_encrypt` | `crypto.aessiv.aead.encrypt`* | aes | aead | encrypt | C3 |
+| `crypto.api.python.cryptography.algorithm_descriptor` | `...ciphers.algorithms.AES`、`...ciphers.algorithms.Camellia`、`...ciphers.algorithms.ARIA`、`...ciphers.algorithms.ChaCha20`、`...ciphers.algorithms.TripleDES`、`...ciphers.algorithms.SM4` | unknown | unknown | configuration | C2 |
+| `crypto.api.python.cryptography.chacha20poly1305_decrypt` | `crypto.chacha20poly1305.aead.decrypt`* | chacha20 | aead | decrypt | C3 |
+| `crypto.api.python.cryptography.chacha20poly1305_encrypt` | `crypto.chacha20poly1305.aead.encrypt`* | chacha20 | aead | encrypt | C3 |
+| `crypto.api.python.cryptography.cipher_dec_finalize` | `crypto.cipher.decryptor.finalize`* | unknown | symmetric_decryption | decrypt | C3 |
+| `crypto.api.python.cryptography.cipher_dec_update` | `crypto.cipher.decryptor.update`* | unknown | symmetric_decryption | decrypt | C3 |
+| `crypto.api.python.cryptography.cipher_decryptor` | `crypto.cipher.instance.decryptor`* | unknown | symmetric_decryption | configuration | C3 |
+| `crypto.api.python.cryptography.cipher_enc_finalize` | `crypto.cipher.encryptor.finalize`* | unknown | symmetric_encryption | encrypt | C3 |
+| `crypto.api.python.cryptography.cipher_enc_update` | `crypto.cipher.encryptor.update`* | unknown | symmetric_encryption | encrypt | C3 |
+| `crypto.api.python.cryptography.cipher_encryptor` | `crypto.cipher.instance.encryptor`* | unknown | symmetric_encryption | configuration | C3 |
+| `crypto.api.python.cryptography.cmac` | `...cmac.CMAC` | unknown | mac | configuration | C2 |
+| `crypto.api.python.cryptography.concatkdf_derive` | `crypto.concatkdf.instance.derive`* | concatkdf | kdf | kdf | C3 |
+| `crypto.api.python.cryptography.dh_params` | `...asymmetric.dh.generate_parameters` | dh | key_exchange | configuration | C2 |
+| `crypto.api.python.cryptography.dsa_keygen` | `...asymmetric.dsa.generate_private_key` | dsa | digital_signature | configuration | C2 |
+| `crypto.api.python.cryptography.ed25519_sign` | `crypto.ed25519.private_key.sign`* | ed25519 | digital_signature | sign | C3 |
+| `crypto.api.python.cryptography.ed25519_verify` | `crypto.ed25519.public_key.verify`* | ed25519 | signature_verification | verify | C3 |
+| `crypto.api.python.cryptography.ed448_key` | `...asymmetric.ed448.Ed448PrivateKey.generate`、`...asymmetric.ed448.Ed448PrivateKey.from_private_bytes`、`...asymmetric.ed448.Ed448PublicKey.from_public_bytes` | ed448 | digital_signature | configuration | C2 |
+| `crypto.api.python.cryptography.ed448_sign` | `crypto.ed448.private_key.sign`* | ed448 | digital_signature | sign | C3 |
+| `crypto.api.python.cryptography.ed448_verify` | `crypto.ed448.public_key.verify`* | ed448 | signature_verification | verify | C3 |
+| `crypto.api.python.cryptography.fernet` | `...fernet.Fernet` | fernet | symmetric_encryption | configuration | C2 |
+| `crypto.api.python.cryptography.fernet_decrypt` | `crypto.fernet.cipher.decrypt`* | fernet | symmetric_decryption | decrypt | C3 |
+| `crypto.api.python.cryptography.fernet_encrypt` | `crypto.fernet.cipher.encrypt`* | fernet | symmetric_encryption | encrypt | C3 |
+| `crypto.api.python.cryptography.fernet_keygen` | `...fernet.Fernet.generate_key` | fernet | symmetric_encryption | configuration | C2 |
+| `crypto.api.python.cryptography.hash_blake2b` | `...hashes.BLAKE2b` | blake2b | message_digest | hash | C2 |
+| `crypto.api.python.cryptography.hash_blake2s` | `...hashes.BLAKE2s` | blake2s | message_digest | hash | C2 |
+| `crypto.api.python.cryptography.hash_md5` | `...hashes.MD5` | md5 | message_digest | hash | C2 |
+| `crypto.api.python.cryptography.hash_sha1` | `...hashes.SHA1` | sha1 | message_digest | hash | C2 |
+| `crypto.api.python.cryptography.hash_sha224` | `...hashes.SHA224` | sha224 | message_digest | hash | C2 |
+| `crypto.api.python.cryptography.hash_sha3_256` | `...hashes.SHA3_256` | sha3-256 | message_digest | hash | C2 |
+| `crypto.api.python.cryptography.hash_sha3_384` | `...hashes.SHA3_384` | sha3-384 | message_digest | hash | C2 |
+| `crypto.api.python.cryptography.hash_sha3_512` | `...hashes.SHA3_512` | sha3-512 | message_digest | hash | C2 |
+| `crypto.api.python.cryptography.hash_sha512` | `...hashes.SHA512` | sha512 | message_digest | hash | C2 |
+| `crypto.api.python.cryptography.hash_shake128` | `...hashes.SHAKE128` | shake128 | message_digest | hash | C2 |
+| `crypto.api.python.cryptography.hash_shake256` | `...hashes.SHAKE256` | shake256 | message_digest | hash | C2 |
+| `crypto.api.python.cryptography.hash_sm3` | `...hashes.SM3` | sm3 | message_digest | hash | C2 |
+| `crypto.api.python.cryptography.hkdf_derive` | `crypto.hkdf.instance.derive`* | hkdf | kdf | kdf | C3 |
+| `crypto.api.python.cryptography.hkdfexpand_derive` | `crypto.hkdfexpand.instance.derive`* | hkdf | kdf | kdf | C3 |
+| `crypto.api.python.cryptography.hmac_hmac` | `...hmac.HMAC` | unknown | mac | configuration | C2 |
+| `crypto.api.python.cryptography.kbkdf_derive` | `crypto.kbkdf.instance.derive`* | kbkdf | kdf | kdf | C3 |
+| `crypto.api.python.cryptography.kdf_concatkdf` | `...kdf.concatkdf.ConcatKDFHash` | concatkdf | kdf | configuration | C2 |
+| `crypto.api.python.cryptography.kdf_hkdfexpand` | `...kdf.hkdf.HKDFExpand` | hkdf | kdf | configuration | C2 |
+| `crypto.api.python.cryptography.kdf_kbkdf` | `...kdf.kbkdf.KBKDFHMAC` | kbkdf | kdf | configuration | C2 |
+| `crypto.api.python.cryptography.kdf_pbkdf2hmac` | `...kdf.pbkdf2.PBKDF2HMAC` | pbkdf2 | kdf | configuration | C2 |
+| `crypto.api.python.cryptography.mode_descriptor` | `...ciphers.modes.CBC`、`...ciphers.modes.CTR`、`...ciphers.modes.ECB`、`...ciphers.modes.OFB`、`...ciphers.modes.CFB`、`...ciphers.modes.GCM` | not_applicable | unknown | configuration | C2 |
+| `crypto.api.python.cryptography.pbkdf2hmac_derive` | `crypto.pbkdf2hmac.instance.derive`* | pbkdf2 | kdf | kdf | C3 |
+| `crypto.api.python.cryptography.poly1305` | `...poly1305.Poly1305` | poly1305 | mac | configuration | C2 |
+| `crypto.api.python.cryptography.serialization_load` | `...serialization.load_pem_private_key`、`...serialization.load_der_private_key` | unknown | unknown | configuration | C2 |
+| `crypto.api.python.cryptography.x25519_exchange` | `crypto.x25519.private_key.exchange`* | x25519 | key_exchange | key_exchange | C3 |
+| `crypto.api.python.cryptography.x448_exchange` | `crypto.x448.private_key.exchange`* | x448 | key_exchange | key_exchange | C3 |
+| `crypto.api.python.cryptography.x448_key` | `...asymmetric.x448.X448PrivateKey.generate`、`...asymmetric.x448.X448PrivateKey.from_private_bytes`、`...asymmetric.x448.X448PublicKey.from_public_bytes` | x448 | key_exchange | configuration | C2 |
+| `crypto.api.python.cryptography.x509_load` | `...x509.load_pem_x509_certificate`、`...x509.load_der_x509_certificate` | unknown | certificate | certificate | C2 |
 
-### 3.3 `crypto.api.python.pycryptodome`（6 条 / 6 符号）
+\* 内部伪符号：只有检测器证明接收者来自同一作用域内的已知工厂（或其 `.public_key()` 派生、内联构造）才发出。裸 `sign()`、未知接收者、函数参数均不命中；`getattr` 动态分发仅 stdlib 以 C1 候选记录。绑定可失效：重赋值/遮蔽使旧绑定失效，歧义绑定静默（见 §2 第 9 条）。`ecdsa` 构造器的用途可以是 `digital_signature`，但 `operation=configuration`，因为同一对象可 sign 或 verify。
+
+现代 AEAD/密钥规则只证明“构造了该方案/该密钥对象”，不把 `AESGCM(key)` 记成 encrypt、不把 `Ed25519PrivateKey.generate()` 记成 sign；方向与执行由后续 `encrypt`/`decrypt`/`sign`/`verify` 调用证明。`algorithm_descriptor`/`mode_descriptor` 是引用型命中：证明代码引用了该算法/模式描述符，`usage=unknown`，不推断操作方向。
+
+### 3.3 `crypto.api.python.pycryptodome`（25 条 / 25 符号）
 
 | 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
 |---|---|---|---|---|---|
@@ -123,6 +200,32 @@
 | `crypto.api.python.pycryptodome.sha256` | `Crypto.Hash.SHA256.new` | sha256 | message_digest | hash | C2 |
 | `crypto.api.python.pycryptodome.rsa_keygen` | `Crypto.PublicKey.RSA.generate` | rsa | unknown | unknown | C2 |
 | `crypto.api.python.pycryptodome.pbkdf2` | `Crypto.Protocol.KDF.PBKDF2` | pbkdf2 | kdf | kdf | C2 |
+
+v1.2 质量加固新增 19 条（哈希族补全、ChaCha20/DES3 构造、AES 与 ChaCha20-Poly1305 加解密生命周期伪符号）：
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.python.pycryptodome.aes_decrypt` | `crypto.pcd.aes.cipher.decrypt`* | aes | symmetric_decryption | decrypt | C3 |
+| `crypto.api.python.pycryptodome.aes_encrypt` | `crypto.pcd.aes.cipher.encrypt`* | aes | symmetric_encryption | encrypt | C3 |
+| `crypto.api.python.pycryptodome.aes_finalize` | `crypto.pcd.aes.cipher.finalize`* | aes | symmetric_encryption | encrypt | C3 |
+| `crypto.api.python.pycryptodome.aes_update` | `crypto.pcd.aes.cipher.update`* | aes | symmetric_encryption | encrypt | C3 |
+| `crypto.api.python.pycryptodome.blake2b` | `Crypto.Hash.BLAKE2b.new` | blake2b | message_digest | hash | C2 |
+| `crypto.api.python.pycryptodome.blake2s` | `Crypto.Hash.BLAKE2s.new` | blake2s | message_digest | hash | C2 |
+| `crypto.api.python.pycryptodome.chacha20` | `Crypto.Cipher.ChaCha20.new` | chacha20 | symmetric_encryption | configuration | C2 |
+| `crypto.api.python.pycryptodome.chacha20poly1305_decrypt` | `crypto.pcd.chacha20poly1305.aead.decrypt`* | chacha20 | aead | decrypt | C3 |
+| `crypto.api.python.pycryptodome.chacha20poly1305_encrypt` | `crypto.pcd.chacha20poly1305.aead.encrypt`* | chacha20 | aead | encrypt | C3 |
+| `crypto.api.python.pycryptodome.chacha20poly1305_finalize` | `crypto.pcd.chacha20poly1305.aead.finalize`* | chacha20 | aead | encrypt | C3 |
+| `crypto.api.python.pycryptodome.chacha20poly1305_update` | `crypto.pcd.chacha20poly1305.aead.update`* | chacha20 | aead | encrypt | C3 |
+| `crypto.api.python.pycryptodome.des3` | `Crypto.Cipher.DES3.new` | 3des | unknown | configuration | C2 |
+| `crypto.api.python.pycryptodome.sha1` | `Crypto.Hash.SHA1.new` | sha1 | message_digest | hash | C2 |
+| `crypto.api.python.pycryptodome.sha224` | `Crypto.Hash.SHA224.new` | sha224 | message_digest | hash | C2 |
+| `crypto.api.python.pycryptodome.sha384` | `Crypto.Hash.SHA384.new` | sha384 | message_digest | hash | C2 |
+| `crypto.api.python.pycryptodome.sha3_256` | `Crypto.Hash.SHA3_256.new` | sha3-256 | message_digest | hash | C2 |
+| `crypto.api.python.pycryptodome.sha3_384` | `Crypto.Hash.SHA3_384.new` | sha3-384 | message_digest | hash | C2 |
+| `crypto.api.python.pycryptodome.sha3_512` | `Crypto.Hash.SHA3_512.new` | sha3-512 | message_digest | hash | C2 |
+| `crypto.api.python.pycryptodome.sha512` | `Crypto.Hash.SHA512.new` | sha512 | message_digest | hash | C2 |
+
+\* 内部伪符号：接收者须由同一作用域内 `AES.new(...)` / `ChaCha20_Poly1305.new(...)` 绑定证明。`update`/`finalize` 的方向按加密侧记录（PyCryptodome 的 AEAD `update` 只喂入待加密/待认证数据）；`decrypt` 由方法名证明。
 
 ---
 
@@ -235,58 +338,70 @@ EVP 签名/验签的摘要参数可提取为 `digest`，但签名算法仍是 `u
 
 正例必须让每条规则的每个符号真实调用；负例必须整体零命中；边界夹具固定误报/漏报与未知值行为。
 
-### 5.1 Python（18 个夹具）
+### 5.1 Python（27 个夹具）
 
 | 夹具 | 角色 | 命中 | 覆盖规则 |
 |---|---|---|---|
-| `python/stdlib_positive.py` | 正例 | 19 | 12 |
+| `python/stdlib_positive.py` | 正例 | 19 | 13 |
 | `python/stdlib_negative.py` | 负例 | 0 | — |
 | `python/stdlib_alias.py` | 边界：别名解析 | 5 | 5 |
 | `python/stdlib_syntax_error.py` | 边界：C0 降级 | 3 | 3（全部 `degraded`） |
-| `python/cryptography_positive.py` | 正例（v0.2 API） | 13 | 9 |
+| `python/stdlib_v12_positive.py` | 正例：SHA-224/SHA-3 变体/动态分发 | 4 | 4 |
+| `python/stdlib_v12_negative.py` | 负例 | 0 | — |
+| `python/stdlib_v12_boundary.py` | 边界：动态分发 C1/遮蔽 | 2 | 2 |
+| `python/cryptography_positive.py` | 正例（v0.2 API） | 16 | 12 |
 | `python/cryptography_negative.py` | 负例 | 0 | — |
 | `python/cryptography_boundary.py` | 边界 | 4 | 2 |
-| `python/cryptography_semantic_positive.py` | 正例：RSA/ECDSA/ECDH 用途与参数 | 26 | 13 |
+| `python/cryptography_semantic_positive.py` | 正例：RSA/ECDSA/ECDH 用途与参数 | 27 | 14 |
 | `python/cryptography_semantic_negative.py` | 负例：裸方法名/未知接收者/字符串 | 0 | — |
 | `python/cryptography_modern_positive.py` | 正例：AESGCM/ChaCha20/Ed25519/X25519/SHA-384 | 7 | 5 |
 | `python/cryptography_modern_negative.py` | 负例：只导入/字符串/同名本地函数 | 0 | — |
 | `python/cryptography_modern_boundary.py` | 边界：别名、参数遮蔽、`getattr`、嵌套摘要 | 2 | 2 |
+| `python/cryptography_v13_positive.py` | 正例：v1.2 新增 64 条全家族 | 112 | 71 |
+| `python/cryptography_v13_negative.py` | 负例 | 0 | — |
+| `python/cryptography_v13_boundary.py` | 边界：绑定失效/歧义/内联/描述符 | 9 | 8 |
 | `python/pycryptodome_positive.py` | 正例 | 5 | 5 |
 | `python/pycryptodome_negative.py` | 负例 | 0 | — |
 | `python/pycryptodome_boundary.py` | 边界 | 2 | 2 |
 | `python/pycryptodome_modern_positive.py` | 正例：ChaCha20_Poly1305 | 1 | 1 |
 | `python/pycryptodome_modern_negative.py` | 负例 | 0 | — |
 | `python/pycryptodome_modern_boundary.py` | 边界：别名、参数遮蔽、`getattr` | 1 | 1 |
+| `python/pycryptodome_v12_positive.py` | 正例：哈希族/ChaCha20/DES3/生命周期 | 21 | 21 |
+| `python/pycryptodome_v12_negative.py` | 负例 | 0 | — |
+| `python/pycryptodome_v12_boundary.py` | 边界：绑定失效/未知接收者 | 4 | 2 |
 
-### 5.2 C（34 个夹具）
+### 5.2 C（37 个夹具）
 
 | 夹具 | 角色 | 命中 | 覆盖规则 |
 |---|---|---|---|
 | `c/gmssl_positive.c` | 正例 | 27 | 9 |
 | `c/gmssl_negative.c` | 负例 | 0 | — |
-| `c/gmssl_boundary.c` | 边界：宏/函数指针；`#if 0` 死分支 | 0 | — |
+| `c/gmssl_boundary.c` | 边界：函数式宏展开命中；对象式别名/`#if 0` 死分支静默 | 1 | 1 |
 | `c/gmssl_keyexchange_positive.c` | 正例：SM2 密钥交换 | 5 | 2 |
 | `c/gmssl_keyexchange_boundary.c` | 边界：动态参数/宏别名 | 1 | 1 |
 | `c/gmssl_v07_positive.c` | 正例：SM4 AEAD、SM9 全用途、ZUC、X.509 | 60 | 13 |
 | `c/gmssl_v07_boundary.c` | 边界：参数遮蔽/同名局部函数 | 0 | — |
 | `c/openssl_sign_positive.c` | 正例 | 8 | 3 |
 | `c/openssl_sign_negative.c` | 负例 | 0 | — |
-| `c/openssl_sign_boundary.c` | 边界；`#if 0` 死分支 | 0 | — |
+| `c/openssl_sign_boundary.c` | 边界：函数式宏展开命中；`#if 0` 死分支静默 | 1 | 1 |
 | `c/openssl_cipher_positive.c` | 正例 | 8 | 2 |
 | `c/openssl_cipher_negative.c` | 负例 | 0 | — |
-| `c/openssl_cipher_boundary.c` | 边界 | 0 | — |
+| `c/openssl_cipher_boundary.c` | 边界：函数式宏展开命中；未赋值指针静默 | 1 | 1 |
 | `c/openssl_digest_positive.c` | 正例 | 17 | 5 |
 | `c/openssl_digest_negative.c` | 负例 | 0 | — |
-| `c/openssl_digest_boundary.c` | 边界 | 0 | — |
+| `c/openssl_digest_boundary.c` | 边界：函数式宏展开命中 | 1 | 1 |
 | `c/openssl_kdf_positive.c` | 正例 | 4 | 2 |
 | `c/openssl_kdf_negative.c` | 负例 | 0 | — |
-| `c/openssl_kdf_boundary.c` | 边界 | 0 | — |
+| `c/openssl_kdf_boundary.c` | 边界：函数式宏展开命中 | 1 | 1 |
 | `c/openssl_keyexchange_positive.c` | 正例（含 ECDH 独立规则） | 8 | 4 |
 | `c/openssl_keyexchange_negative.c` | 负例 | 0 | — |
-| `c/openssl_keyexchange_boundary.c` | 边界 | 0 | — |
+| `c/openssl_keyexchange_boundary.c` | 边界：函数式宏展开命中 | 1 | 1 |
 | `c/openssl_modern_positive.c` | 正例：keygen / EVP_MAC / TLS context | 13 | 3 |
 | `c/openssl_modern_negative.c` | 负例 | 0 | — |
-| `c/openssl_modern_boundary.c` | 边界：宏别名/函数指针漏报，未知 `#ifdef` 保持活跃 | 1 | 1 |
+| `c/openssl_modern_boundary.c` | 边界：函数式宏展开 2 命中；对象式别名漏报，未知 `#ifdef` 保持活跃 | 2 | 1 |
+| `c/openssl_macro_positive.c` | 正例：函数式宏单层展开 + 局部函数指针追踪 | 3 | 2 |
+| `c/openssl_macro_negative.c` | 负例：对象式别名/字符串化/拼接/跨文件宏 | 0 | — |
+| `c/openssl_macro_boundary.c` | 边界：重赋值指针失效；参数指针静默 | 1 | 1 |
 | `c/mbedtls_positive.c` | 正例：SHA-256/512、AES-GCM、ECDSA、TLS、CTR-DRBG | 20 | 7 |
 | `c/mbedtls_negative.c` | 负例 | 0 | — |
 | `c/mbedtls_boundary.c` | 边界：宏别名；`#if 0` 死分支 | 0 | — |
@@ -297,7 +412,7 @@ EVP 签名/验签的摘要参数可提取为 `digest`，但签名算法仍是 `u
 | `c/wolfssl_negative.c` | 负例 | 0 | — |
 | `c/wolfssl_boundary.c` | 边界：宏别名；`#if 0` 死分支 | 0 | — |
 
-注：Python 18 个 + C 34 个 = 52 个夹具文件。两个边界夹具各有 1 次预期命中：`gmssl_keyexchange_boundary.c` 是动态实参仍确认调用；`openssl_modern_boundary.c` 是未知 `#ifdef` 分支保持活跃。`#if 0` 死分支已不再命中，相关旧注释与断言同步改写。v1.1.4/v1.1.5 的增量调用点已并入对应正例夹具（`cryptography_positive.py` 增加 EC keypair、`libsodium_positive.c` 增加 `crypto_box_seal`、`wolfssl_positive.c` 增加 DRBG 三调用）；表中未逐行重算的命中数仍为 v0.7 基线，准确值以 `test_rule_coverage` 实际输出为准。
+注：Python 27 个 + C 37 个 = 64 个夹具文件。v1.2 质量加固后，多个 C 边界夹具的函数式宏调用成为预期命中（单层可证明展开），对象式别名、字符串化/拼接宏、未赋值/重赋值指针仍固定为静默漏报。`#if 0` 死分支不命中。表中命中数为 2026-11-23 实测（`detect_python`/`detect_c` 全规则求值），准确值以 `test_rule_coverage` 实际输出为准。
 
 ---
 
@@ -305,35 +420,36 @@ EVP 签名/验签的摘要参数可提取为 `digest`，但签名算法仍是 `u
 
 | 文件 | 例数 | 覆盖内容 |
 |---|---|---|
-| `tests/integration/test_rule_coverage.py` | 630 | 规则 ↔ 夹具矩阵、符号完整性、匹配契约、死分支边界 |
-| `tests/integration/test_semantic_rules.py` | 220 | 逐规则语义 verdict、负例零命中、边界可分析、RSA/ECDSA/SM2 互斥、modern AEAD/密钥、参数与 unknown、SQLite/API |
+| `tests/integration/test_rule_coverage.py` | 1176 | 规则 ↔ 夹具矩阵、符号完整性、匹配契约、死分支边界 |
+| `tests/integration/test_semantic_rules.py` | 595 | 逐规则语义 verdict、负例零命中、边界可分析、RSA/ECDSA/SM2 互斥、modern AEAD/密钥、参数与 unknown、SQLite/API |
+| `tests/unit/test_v12_quality_hardening.py` | 65 | v1.2 质量加固：绑定失效/歧义/内联接收者、getattr 动态分发、描述符引用、宏展开/指针追踪契约、AEAD/KDF/Fernet 语义、CBOM 新族、扫描上限 |
 | `tests/unit/test_semantic_models.py` | 12 | C0/C2/C3/C4 证据匹配、三轴分离、unknown→needs_review、configuration / not_applicable |
 | `tests/unit/test_python_detector.py` | 40 | import 别名、遮蔽、`getattr`、降级、参数与局部绑定 |
-| `tests/unit/test_c_detector.py` | 58 | 裸调用、成员调用、C++ 限定名、参数节点、`#if 0`、条件编译放宽、include 线索与传递证据 |
+| `tests/unit/test_c_detector.py` | 60 | 裸调用、成员调用、C++ 限定名、参数节点、`#if 0`、条件编译放宽、include 线索与传递证据、函数式宏展开 |
 | `tests/unit/test_rule_loader.py` | 36 | YAML/JSON 加载、结构校验、版本闸门 |
 | `tests/unit/test_rule_schema.py` | 24 | Schema 与 10 包一致、`operation_type` 词表 parity |
 | `tests/unit/test_rule_registry.py` | 15 | `rule_id` 唯一性、语言继承、引用解析 |
 | `tests/integration/test_detection_engine.py` | 30 | 置信度策略、C3 条件、库归属证据、条件编译候选、计数、上限 |
-| `tests/integration/test_scan_detection.py` | 15 | 落库、迁移 v3/v4、重扫、跨进程安全 |
-| `tests/integration/test_scan_service.py` | 13 | 同步扫描、取消、恢复、后台线程 + spawn 池 |
+| `tests/integration/test_scan_detection.py` | 16 | 落库、迁移 v3/v4、重扫、跨进程安全 |
+| `tests/integration/test_scan_service.py` | 15 | 同步扫描、取消、恢复、后台线程 + spawn 池 |
 | `tests/integration/test_parallel_detection.py` | 2 | 串并行结果一致、不可读文件 |
 | `tests/integration/test_cli.py::TestRulesCommand` | 3 | `rules list` 文本 / JSON / verbose |
 
-最近一次完整验证（2026-11-22，v1.1.7 收口，Windows 11 / Python 3.13.4）：
-
-> **v1.2.0 运行时更新：** 规则包内容与计数未变（10 包 / 143 条 / 262 符号）；在 Windows 11 + Python 3.14.10 上重跑全量测试为 **1,989 passed / 2 skipped**、覆盖率 **86.48%**，详见 [`development/environment.md`](development/environment.md#91-v1202026-11-22)。以下 v1.1.7 记录保留为历史证据。
+最近一次完整验证（2026-11-23，v1.2 质量加固，Windows 11 / Python 3.14.10）：
 
 ```text
-pytest -q -p no:cacheprovider
-  1991 passed, 2 skipped
-  coverage: 86%（branch，闸门 85%，82 个源文件）
+pytest --cov --cov-fail-under=85 -q
+  2905 passed, 2 skipped
+  coverage: 86.69%（branch，闸门 85%）
 
-ruff check .                  All checks passed（246 文件）
-ruff format --check .         246 files already formatted
-mypy (strict, src only)      Success: no issues found in 82 source files
-npm run lint / typecheck / test / build
-                             27 frontend tests passed；vite build 通过
+ruff check .                  All checks passed（258 文件）
+ruff format --check .         258 files already formatted
+mypy (strict, src only)       Success: no issues found in 87 source files
+npm run lint / format:check / typecheck / test / build
+                              32 frontend tests passed；vite build 通过
 ```
+
+> 历史证据：v1.1.7 收口（2026-11-22）为 1,991 passed / 2 skipped、覆盖率 86%；v1.2.0 运行时更新重跑为 1,989 passed / 2 skipped、覆盖率 86.48%，见 [`development/environment.md`](development/environment.md#91-v1202026-11-22)。
 
 ---
 
@@ -344,11 +460,12 @@ npm run lint / typecheck / test / build
 | 类别 | 现象 | 方向 | 是否被测试固定 |
 |---|---|---|---|
 | 非常量死分支 | `#if FEATURE`/`#ifdef` 的未选分支仍可能被报告 | 保守误报 | 是（未知条件保持活跃） |
-| 宏别名 | `#define SIGN(...) sm2_sign(...)` 展开前不可见 | 漏报 | 是 |
-| 函数指针 | `(*fn)(...)`、`signer(...)` 无符号名 | 漏报 | 是 |
+| 宏别名 | 对象式 `#define SIGN sm2_sign`、字符串化/拼接/多层宏仍不可见；**同文件函数式单层宏 v1.2 已展开** | 漏报（剩余部分） | 是 |
+| 函数指针 | 参数/文件作用域未赋值指针、重赋值后仍漏报；**同函数内已知符号赋值的局部指针 v1.2 已追踪**（保留书写被调名） | 漏报（剩余部分） | 是 |
 | 同名局部函数 | `sm2_sign_local` 不匹配 `sm2_sign` | 正确行为 | 是 |
 | 未知接收者方法 | `some_key.sign(...)` 不触发伪符号规则 | 有意漏报 | 是 |
 | 跨函数工厂 | `make_key()` 返回值再 `.sign()` | 有意漏报 | 是（文档披露） |
+| 同 scope 歧义绑定 | 同一名字先后绑定不同工厂且无法区分时方法伪符号静默 | 有意漏报（保守） | 是 |
 | 未导入名字 | `padding.PSS()` 若从未导入，不假设属于某库 | 正确行为 | 是 |
 | 被遮蔽的 Python 名 | 参数/局部赋值/lambda/嵌套 def 遮蔽 import 后不命中 | 正确行为（保守漏报） | 是 |
 | 语法错误文件 | 只能给出 C0/`SOURCE_TEXT` 候选 | 降级 | 是 |
@@ -358,7 +475,7 @@ npm run lint / typecheck / test / build
 
 ---
 
-## 8. 检测规则明确不覆盖的部分（v0.7 基线；2026-11-22 补注）
+## 8. 检测规则明确不覆盖的部分（v0.7 基线；2026-11-22 补注；v1.2 更新）
 
 | 缺口 | 说明 |
 |---|---|

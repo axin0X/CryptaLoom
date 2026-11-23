@@ -18,7 +18,7 @@ Cryptographic Discovery, Assessment & Migration Platform
 
 ## 当前状态：v1.2.0 开发线（运行时基线升级 + CBOM 标准化输出；v1.1.0 为最新 Release）
 
-v1.0 收口了安装/卸载、Electron 桌面壳、GitHub Action、SARIF、规则插件入口、数据库备份恢复、跨版本兼容、性能基线、真实开源试点和发布流程。v1.1.1–v1.1.7 在保持数据与契约兼容的前提下，补上了可重复的人工标注 benchmark、C/C++ 规则缺口、语义/库归属修正、自动并行性能治理和四格式统一的扫描覆盖统计（见 [v1.1 汇总](docs/reports/v1.1-summary.md)）。v1.2.0 把运行时基线抬到 **Python 3.14、Node.js 26 LTS、Electron 45.4.1**，不再支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1；v1.2.1–v1.2.4 新增 CycloneDX 1.7 CBOM 只读导出（CLI/API/Web 同一 adapter，随包官方 Schema 离线校验，见 [v1.2 汇总](docs/reports/v1.2-summary.md)）。它仍是**静态分析 + 受控验证**工具，不是风险、合规或全系统安全认证产品。
+v1.0 收口了安装/卸载、Electron 桌面壳、GitHub Action、SARIF、规则插件入口、数据库备份恢复、跨版本兼容、性能基线、真实开源试点和发布流程。v1.1.1–v1.1.7 在保持数据与契约兼容的前提下，补上了可重复的人工标注 benchmark、C/C++ 规则缺口、语义/库归属修正、自动并行性能治理和四格式统一的扫描覆盖统计（见 [v1.1 汇总](docs/reports/v1.1-summary.md)）。v1.2.0 把运行时基线抬到 **Python 3.14、Node.js 26 LTS、Electron 45.4.1**，不再支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1；v1.2.1–v1.2.4 新增 CycloneDX 1.7 CBOM 只读导出（CLI/API/Web 同一 adapter，随包官方 Schema 离线校验，见 [v1.2 汇总](docs/reports/v1.2-summary.md)）。v1.2 质量加固（2026-11-23）在既有 Python/C/C++ 能力内新增 87 条检测规则与绑定失效/内联接收者/宏展开/指针追踪语义，标注语料 heldout candidate-inclusive 召回达 100%、精度保持 1.0，jwcrypto 真实扫描命中 45→101（见 [质量加固汇总](docs/reports/v1.2-quality-hardening-2026-11-23.md)）。它仍是**静态分析 + 受控验证**工具，不是风险、合规或全系统安全认证产品。
 
 **发行版本说明**：`__version__ = "1.2.0"`（`cryptaloom --version`）是当前 main 的开发版本；最新已发布 Release 仍为 `v1.1.0`，内含 `cryptaloom-1.1.0` wheel、sdist、Windows/Linux 安装脚本压缩包与 `SHA256SUMS`。Electron 桌面壳依赖已升级到受支持的 45.4.1，但打包与发布仍暂停，Release 不含桌面安装包。**v1.2.0 尚未发布；是否创建 tag/Release 由用户明确指令决定，现有 v1.1.0 Release 保持不变。**
 
@@ -35,7 +35,7 @@ v1.0 收口了安装/卸载、Electron 桌面壳、GitHub Action、SARIF、规�
 
 - **CLI**：`doctor`、`project`、`scan`、`assess pqc|guomi`、`plan`、`validation`、`report`、`graph`、`serve`、`data backup|restore|clear`；退出码 0–6
 - **本地 API + 10 页 Web UI**：总览、资产、PQC、Guomi、迁移计划、迁移验证、关系图、项目、扫描记录、设置；默认仅绑定 `127.0.0.1`
-- **检测与资产图**：10 个内置规则包 / 143 条规则（107 条语义检测、262 个符号 + 24 条算法登记 + 12 条库登记）；跨扫描去重资产、证据/置信度/状态三轴、JSON/HTML/SARIF 报告；覆盖统计四格式同源（eligible/scanned/parsed/failed/unsupported/unknown 分开）
+- **检测与资产图**：10 个内置规则包 / 253 条规则（194 条语义检测、365 个符号 + 47 条算法登记 + 12 条库登记）；跨扫描去重资产、证据/置信度/状态三轴、JSON/HTML/SARIF 报告；覆盖统计四格式同源（eligible/scanned/parsed/failed/unsupported/unknown 分开）
 - **CBOM 标准化输出（v1.2）**：CycloneDX 1.7（ECMA-424 第 2 版）只读导出，CLI `report --format cbom` / API / Web 同一 adapter；随包官方 Schema（tag 1.7.2）离线校验；证据四维与限制保留在 `cryptaloom:` properties；[使用指南](docs/user-guide/cbom.md) / [字段映射](docs/architecture/cbom-mapping.md)
 - **PQC 与 Guomi**：两套独立规则包和策略引擎，不共享 verdict；7 维双目标比较、任务 DAG、不可变计划、人工决定
 - **迁移验证**：四类功能模板、OpenSSL/GmSSL/Tongsuo/liboqs 探测与适配、六态执行/证据分离、迁移前后扫描差异、argv/日志脱敏

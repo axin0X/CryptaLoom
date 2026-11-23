@@ -159,12 +159,12 @@ CryptaLoom 是辅助发现、分析与验证的工程工具。它：
 
 | 类别 | 具体现象 | 成因 | 固定方式 |
 |---|---|---|---|
-| 宏别名 | `#define SIGN(k,d,s,l) sm2_sign(...)` 后调用 `SIGN(...)` | 解析不做预处理展开，源码里没有那个符号 | `c/gmssl_boundary.c`、`c/openssl_*_boundary.c` |
-| 函数指针 | `signer(ctx, ...)`、`(*fn)(ctx, ...)` | 调用表达式的 function 不是标识符，没有符号名 | 同上 |
+| 宏别名（剩余） | 对象式 `#define SIGN sm2_sign`、字符串化/拼接宏体、多层展开、跨文件宏 | v1.2 已展开同文件函数式单层宏（宏体为单个已知符号调用、无 `#`/`##`）；其余仍不可证明 | `c/openssl_macro_negative.c`、`c/gmssl_boundary.c` |
+| 函数指针（剩余） | 参数指针、文件作用域未赋值指针、重赋值后的间接调用 | v1.2 已追踪同函数内由已知符号赋值的局部指针（命中保留书写被调名，目标写入 provenance）；其余静默 | `c/openssl_macro_boundary.c` |
 | 同名但不同函数 | `sm2_sign_local(...)` 不匹配 `sm2_sign` | 符号级精确匹配（这是特性，不是缺陷） | 同上 |
-| 接收者方法 | `private_key.sign(...)` | 接收者类型未知；若按裸名 `sign` 建规则会在任何项目里匹配所有对象 | `python/cryptography_boundary.py` |
+| 接收者方法（剩余） | `private_key.sign(...)` 接收者无法证明时 | 接收者类型未知；若按裸名 `sign` 建规则会在任何项目里匹配所有对象。v1.2 起可证明绑定/内联构造接收者以伪符号命中（C3） | `python/cryptography_boundary.py`、`python/cryptography_v13_boundary.py` |
 | 未导入的名字 | `padding.PSS()` 在 `padding` 未导入时 | 不假设未绑定的名字属于某个库 | `python/cryptography_boundary.py`、`test_python_detector.py::test_unimported_name_is_not_assumed_to_be_a_library` |
-| 动态取属性 | `getattr(hashlib, "md5")` | 不是静态调用表达式 | `test_python_detector.py::test_getattr_lookup_is_not_a_static_call` |
+| 动态取属性（降级而非静默） | `getattr(hashlib, name)(...)` | v1.2 起以 `crypto.hashlib.dynamic` 伪符号记录为 C1 候选，`algorithm=unknown`、`needs_review`；不猜测具体摘要 | `python/stdlib_v12_boundary.py`、`test_v12_quality_hardening.py::TestEngineSemantics::test_dynamic_dispatch_is_candidate_c1` |
 | 语法错误的文件 | 只能给出 C0/`SOURCE_TEXT` 候选，且命中可能不全 | `ast` 无法解析，降级为标识符记号 | `python/stdlib_syntax_error.py` |
 | 其他语言 | Java/Go/Rust/JS/TS 不解析 | 无解析器 | `test_detection_engine.py::test_languages_without_rules_are_skipped` |
 | 参数里的算法 | `EVP_DigestInit_ex(ctx, EVP_sha256(), NULL)` 只报 digest，不报 sha256 | 无参数流分析 | `c/openssl_digest_positive.c` |
@@ -182,6 +182,14 @@ CryptaLoom 是辅助发现、分析与验证的工程工具。它：
 
 - `#if 0` 死分支：三值预处理器丢弃常量假分支，相关夹具从“各登记 1 例”改为 0 命中；
 - Python 局部遮蔽：`def md5(...)`、参数、赋值、lambda、comprehension 目标遮蔽 import 后不再命中；旧 `test_local_definition_shadowing_is_a_known_limitation` 已改为断言 0 命中。
+
+**v1.2 质量加固（2026-11-23）收窄的漏报：**
+
+- 同文件函数式宏单层展开：`HASH_ONCE(...)` → `EVP_Digest(...)` 等可证明宏调用现在命中，provenance 记录宏名与 `#define` 行；
+- 局部可证明函数指针：`fn = EVP_Digest; fn(...)` 现在命中（symbol 保留 `fn`）；
+- Python 绑定失效语义：重赋值/遮蔽使旧绑定失效，歧义绑定静默，纯标注 `AnnAssign` 不构成绑定——消除「过期绑定误命中」；
+- 内联构造接收者：`AESGCM(key).encrypt(...)`、`HKDF(...).derive(...)` 无需变量绑定即可证明；
+- AEAD/Cipher/KDF/Fernet 方法生命周期、Ed448/X448、哈希族补全等 87 条新规则（见 `rules-coverage.md` §3）。
 
 **不接受**的误报（已用测试挡住，不允许回退）：
 
@@ -242,7 +250,7 @@ CryptaLoom 是辅助发现、分析与验证的工程工具。它：
 | 规则封顶 C3 且局部绑定被证明 | `confirmed_static` | C3 | `AST_CALL` + `DATA_FLOW` |
 | 规则封顶 C3 但绑定不足 | `confirmed_static` | C2 | `AST_CALL` |
 
-C3 的准入条件（缺一不可）：规则声明 `confidence_requirement: C3` 且包含 `DATA_FLOW`；文件解析成功；接收者在同一作用域内由已知 RSA/EC 工厂赋值，或由该私钥 `.public_key()` 派生；绑定无歧义。未经证明时降为 C2，不升档、不猜测。引擎 `_MAX_STATIC_CONFIDENCE_RANK = 3`，**静态扫描不产生 C4**。
+C3 的准入条件（缺一不可）：规则声明 `confidence_requirement: C3` 且包含 `DATA_FLOW`；文件解析成功；接收者在同一作用域内由已知工厂赋值（RSA/EC/AEAD/Cipher/KDF/Fernet/Ed25519/X25519/Ed448/X448 等），或由该私钥 `.public_key()` 派生，或为内联构造（`AESGCM(key).encrypt(...)`）；绑定无歧义且在使用行仍有效（v1.2 失效语义）。未经证明时降为 C2，不升档、不猜测。引擎 `_MAX_STATIC_CONFIDENCE_RANK = 3`，**静态扫描不产生 C4**。
 
 ### 11.2 C3 仍不覆盖的接收者
 
@@ -251,8 +259,8 @@ C3 的准入条件（缺一不可）：规则声明 `confidence_requirement: C3`
 | `key = make_key(); key.sign(...)` | 不触发 RSA/ECDSA 伪符号 | 不跨函数追踪返回值 |
 | `def f(key): key.sign(...)` | 不触发 | 函数参数不是已证明绑定 |
 | `self.key.sign(...)` | 不触发 | 不建模对象字段 |
-| `getattr(obj, "sign")(...)` | 不触发 | 不是静态调用表达式 |
-| `p = rsa_private; p = ec_private; p.sign(...)` | 绑定视为歧义，降为 C2 | 同一变量被赋值为不同工厂目标 |
+| `getattr(obj, "sign")(...)` | 不触发（hashlib 动态分发除外，见下） | 不是静态调用表达式；`getattr(hashlib, name)(...)` 以 C1 候选记录 |
+| `p = rsa_private; p = ec_private; p.sign(...)` | 方法伪符号静默（构造调用仍命中） | 同一变量被赋值为不同工厂目标，绑定歧义（v1.2 起保守静默，不再降 C2 命中） |
 | 已知工厂在另一函数内赋值并返回 | 不触发 | 无跨函数数据流 |
 
 这些是有意的漏报；用裸 `sign` 规则覆盖它们会制造大量误报，违反 ADR-0006。
@@ -268,7 +276,7 @@ C3 的准入条件（缺一不可）：规则声明 `confidence_requirement: C3`
 | 变量算法名 | `hashlib.new(algo)` | 防止误报 | `algorithm=unknown`；字面量 `"sha256"` 才提取 |
 | 熵源/TLS 上下文 | `os.urandom`、`SSL_CTX_new` | 防止误报 | `algorithm=not_applicable`，不进入 `unknown_fields` |
 | 自定义同名函数 | 项目自己实现 `RAND_bytes` | 既有误报 | `#include` 只作为线索写入 `limitations` |
-| 宏别名与函数指针 | C 侧既有漏报 | 既有漏报 | 不做预处理展开 |
+| 宏别名与函数指针 | C 侧剩余漏报 | 部分收窄 | v1.2 展开同文件函数式单层宏、追踪局部可证明指针；对象式别名/复杂宏/未赋值指针仍漏报 |
 | SM2 确认消息 | `sm2_key_exchange_verify_confirm` | 分类边界 | 归入 `key_exchange`，不新建验签规则 |
 | 变量长度/ initiator | `sm2_*` 动态实参 | 防止误报 | 参数值 `unknown`，保留原因 |
 
@@ -306,9 +314,9 @@ C3 的准入条件（缺一不可）：规则声明 `confidence_requirement: C3`
 4. 解析视图会清空 ABI/声明/属性标注（如 `Foundation_API`、`*_EXPORT`、`__declspec(dllexport)`、`*_DEPRECATED`、`*_BEGIN_NAMESPACE`、`EXTERN_C_BEGIN`、`extern template class`）和 `__cdecl` 等调用约定，并把 `namespace A::B {` 降为单级命名空间；改写只发生在声明位置，`FN_NOEXCEPT = 256`、`WIN32_FILE_ATTRIBUTE_DATA` 这类值/类型保持原样，原始行号、excerpt 和命中符号来自原文；
 5. 预处理器行不参与归一化，`#define` 不会被当成宏使用。
 
-这不是通用宏展开。以下边界仍然存在：
+这不是通用宏展开。归一化本身不展开宏体；v1.2 另有一条**独立的可证明宏展开通道**（同文件函数式宏、宏体为单个已知符号调用、无 `#`/`##`、单层、非死分支），命中带 provenance。以下边界仍然存在：
 
-- `#define SIGN sm2_sign` 后的 `SIGN()` 仍是漏报；归一化只移除声明标注，不展开宏体；
+- `#define SIGN sm2_sign`（对象式别名）后的 `SIGN()` 仍是漏报；字符串化/拼接/多层/跨文件宏同样不展开；
 - 宏参数中若嵌入密码调用（例如某个声明宏的参数里调用 `EVP_DigestInit_ex`），该调用可能随整行被清空；
 - `parse_ok=true` 只表示所选语法树没有 ERROR/missing 节点，不表示预处理后的语义完整、调用图完整或运行时执行；
 - Poco 1.15.4 修复后仍有 430/7,628 个文件解析失败，说明该归一化不是无条件的 C++ 兼容层。
@@ -338,7 +346,7 @@ OpenSSL 规则的库归属从“裸符号匹配”收紧为“正向头文件证
 
 1. **依赖存在 ≠ 已使用**：`depends_on` 只证明清单或锁文件写了该包；`link_hint` 只证明构建文件写了链接目标名。两者不得产生算法节点，也不得带 `rule_id`。
 2. **API 节点只来自确认调用**：只有 `confirmed_static` finding 能产生 `calls_api`、`uses_library`、`implements_algorithm`；候选/降级命中不建边。
-3. **不解引用**：`calls_api` 不解析函数指针、宏别名、反射或动态导入；`uses_library` 来自规则声明的库归属，不证明实际链接来源。
+3. **不解引用（剩余）**：`calls_api` 不解析不可证明的函数指针、对象式宏别名、反射或动态导入；v1.2 起可证明的函数式宏展开与局部指针追踪命中属于 confirmed finding，正常建边并带 provenance。`uses_library` 来自规则声明的库归属，不证明实际链接来源。
 4. **不建包间传递树**：锁文件通常没有父依赖，v0.4 只建项目→包的 `depends_on`，不伪造 package→package 边。
 5. **清单只读数据**：`setup.py`、`conanfile.py` 不执行；不支持格式只记 warning，不静默成功。
 6. **图完整性**：去重、悬空端点拒绝、环检测、4000/8000 限额；任何截断或丢弃都写入扫描 warnings/errors。

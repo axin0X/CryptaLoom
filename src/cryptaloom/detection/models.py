@@ -55,6 +55,14 @@ class Hit:
     #: so the engine must keep the hit at candidate confidence even if the
     #: relaxed parse itself is error-free.
     preprocessor_relaxed: bool = False
+    #: True when the match is a reference to a known constructor passed as an
+    #: argument (a digest descriptor), not a call expression. The engine adds
+    #: IMPORT_REFERENCE evidence and the semantic layer records configuration
+    #: rather than an executed operation.
+    reference: bool = False
+    #: Provenance of a recovered call (macro expansion, function-pointer
+    #: assignment). Recorded as a limitation; never upgrades confidence.
+    provenance_note: str | None = None
 
 
 @dataclass(slots=True)

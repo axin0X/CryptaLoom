@@ -2,7 +2,8 @@
 
 最小、自包含、可公开分发的 CBOM 示例（Apache-2.0，与仓库同许可）。
 
-- `src/`：三个自编写的小 Python 文件——SHA-256 摘要、AES-GCM 加密、EC 密钥生成
+- `src/`：三个自编写的小 Python 文件——SHA-256 摘要、AES-GCM 加密（内联
+  `AESGCM(key).encrypt(...)` 链：v1.2 质量加固后构造与加密方向分别命中）、EC 密钥生成
   （后者用途按设计为 `unknown`，演示未知用途资产如何保留标识导出）。
 - `demo.cbom.json`：由 `scripts/export_cbom_demo.py` 对 `src/` 做**真实扫描**后导出的
   CycloneDX 1.7 CBOM，已通过随包官方 Schema（tag 1.7.2）本地校验。不是手写示例，

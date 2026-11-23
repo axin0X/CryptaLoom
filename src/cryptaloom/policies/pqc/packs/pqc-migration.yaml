@@ -1,8 +1,8 @@
 rule_pack_id: cryptaloom.pqc.migration
-rule_pack_version: 1.1.0
+rule_pack_version: 1.2.0
 min_engine_version: 0.6.0
 profile: pqc
-description: 基于资产用途和部署上下文的后量子迁移评估；候选不等于替换指令或迁移完成。
+description: 基于资产用途和部署上下文的后量子迁移评估；候选不等于替换指令或迁移完成。v1.2 质量加固：新增注册算法（Ed448/X448、SHAKE、scrypt/ConcatKDF/KBKDF、HMAC-*、Poly1305、3DES/DES/Camellia/ARIA、Fernet）全部显式路由。
 
 algorithms:
   - algorithm_id: ml-kem
@@ -119,11 +119,11 @@ rules:
   - rule_id: pqc.signature.ecdsa_dsa
     rule_version: 1
     category: signature
-    algorithms: [ec, ecdsa, dsa, ed25519]
+    algorithms: [ec, ecdsa, dsa, ed25519, ed448]
     usages: [digital_signature, signature_verification]
     exposure: quantum_vulnerable
     verdict: migration_recommended
-    rationale: ECDSA/DSA/Ed25519 及 ec 的已确认签名用途走签名迁移路径，与相同算法标识的密钥交换用途分开。
+    rationale: ECDSA/DSA/Ed25519/Ed448 及 ec 的已确认签名用途走签名迁移路径，与相同算法标识的密钥交换用途分开。
     risk_summary: 传统离散对数签名存在未来量子暴露；该判断不是当前可攻破或合规失败声明。
     candidate_ids: [ml-dsa, slh-dsa]
     preconditions: [确认曲线/参数仅用于理解现状，不将其位数映射为 PQC 参数集。]
@@ -159,11 +159,11 @@ rules:
   - rule_id: pqc.key_establishment.ecdh_dh
     rule_version: 1
     category: key_establishment
-    algorithms: [ec, ecdh, dh, x25519]
+    algorithms: [ec, ecdh, dh, x25519, x448]
     usages: [key_exchange]
     exposure: quantum_vulnerable
     verdict: migration_recommended
-    rationale: ECDH/DH/X25519 的密钥交换需要协议层密钥建立迁移评估；ML-KEM 是候选能力而非名称级替换。
+    rationale: ECDH/DH/X25519/X448 的密钥交换需要协议层密钥建立迁移评估；ML-KEM 是候选能力而非名称级替换。
     risk_summary: 长期保密数据的密钥交换需考虑先采集后解密和迁移窗口；不据此断言当前可被攻破。
     candidate_ids: [ml-kem]
     preconditions: [梳理双方协商、身份绑定、共享秘密派生、会话密钥生命周期及对端支持。]
@@ -178,11 +178,11 @@ rules:
   - rule_id: pqc.hash.sha2_sha3
     rule_version: 1
     category: hash
-    algorithms: [sha224, sha256, sha384, sha512, sha3-224, sha3-256, sha3-384, sha3-512]
+    algorithms: [sha224, sha256, sha384, sha512, sha3-224, sha3-256, sha3-384, sha3-512, shake128, shake256]
     usages: [message_digest, mac, kdf]
     exposure: not_primary_pqc_target
     verdict: no_unconditional_replacement
-    rationale: SHA-2/SHA-3 的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。
+    rationale: SHA-2/SHA-3（含 SHAKE XOF）的摘要、MAC 或 KDF 用途不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象，应按实际构造和协议目标复核。
     risk_summary: 哈希与公钥算法的量子风险模型不同；本规则不因出现 SHA-2/SHA-3 就要求迁移。
     candidate_ids: []
     preconditions: [确认摘要、MAC、KDF 的具体构造、输出长度、协议限制和已识别的传统安全要求。]
@@ -197,11 +197,11 @@ rules:
   - rule_id: pqc.hash.extended
     rule_version: 1
     category: hash
-    algorithms: [hkdf, pbkdf2, blake2b, blake2s]
+    algorithms: [hkdf, pbkdf2, blake2b, blake2s, scrypt, concatkdf, kbkdf]
     usages: [kdf, message_digest, mac]
     exposure: not_primary_pqc_target
     verdict: no_unconditional_replacement
-    rationale: HKDF、PBKDF2 与 BLAKE2 不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象；其安全性取决于构造、参数和用途。
+    rationale: HKDF、PBKDF2、scrypt、ConcatKDF、KBKDF 与 BLAKE2 不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象；其安全性取决于构造、参数和用途。
     risk_summary: 这些哈希/KDF 的量子风险模型不同于公钥算法，发现它们不构成必须迁移或当前可攻破的结论。
     candidate_ids: []
     preconditions: [确认 KDF/哈希构造、输出长度、盐/迭代参数及协议安全目标。]
@@ -334,6 +334,82 @@ rules:
       positive: ['tests/unit/test_pqc_engine.py::test_rule_positive[pqc.standardized.signatures]']
       negative: ['tests/unit/test_pqc_engine.py::test_rule_negative[pqc.standardized.signatures]']
       boundary: ['tests/unit/test_pqc_engine.py::test_rule_boundary[pqc.standardized.signatures]']
+
+  - rule_id: pqc.mac.classical
+    rule_version: 1
+    category: hash
+    algorithms: [hmac-sha1, hmac-sha256, hmac-sha384, hmac-sha512, hmac-md5, poly1305]
+    usages: [mac]
+    exposure: not_primary_pqc_target
+    verdict: no_unconditional_replacement
+    rationale: HMAC 构造与 Poly1305 属于对称 MAC，不是签名或 KEM 的替换对象；底层摘要的传统强度问题需独立评审。
+    risk_summary: MAC 的量子风险模型不同于公钥算法；发现 HMAC/Poly1305 不构成必须迁移或当前可攻破的结论。
+    candidate_ids: []
+    preconditions: [确认密钥管理、底层摘要/一次性密钥约束、协议安全目标与标签长度。]
+    impacts: [仅在有独立安全依据时调整构造或参数，并评估消息格式与互操作。]
+    limitations: [不判断密钥是否重用、实现正确性或协议整体安全性；HMAC-MD5/HMAC-SHA1 的传统强度需单独评审。]
+    references: *migration_ref
+    tests:
+      positive: ['tests/unit/test_pqc_engine.py::test_rule_positive[pqc.mac.classical]']
+      negative: ['tests/unit/test_pqc_engine.py::test_rule_negative[pqc.mac.classical]']
+      boundary: ['tests/unit/test_pqc_engine.py::test_rule_boundary[pqc.mac.classical]']
+
+  - rule_id: pqc.symmetric.legacy_block
+    rule_version: 1
+    category: symmetric
+    algorithms: [3des, des]
+    usages: [symmetric_encryption, symmetric_decryption]
+    exposure: not_primary_pqc_target
+    verdict: needs_review
+    rationale: 3DES/DES 不是 PQC 算法替换的主要对象，但属于已弃用/撤回的遗留分组密码，需要独立传统安全复核与淘汰计划。
+    risk_summary: 本规则不把 3DES/DES 表述为量子迁移目标；Sweet32 与 56 位密钥等传统强度问题必须单独评审。
+    candidate_ids: []
+    preconditions: [确认是否仍受协议兼容约束、保护数据的保密年限，并记录独立的淘汰/替换决定。]
+    impacts: [若决定替换为 AES 等现代分组密码，需评估密文格式、密钥管理和互操作。]
+    limitations: [该发现不证明实际利用可行；也不能用 PQC 候选替代传统强度评审。]
+    references: *migration_ref
+    tests:
+      positive: ['tests/unit/test_pqc_engine.py::test_rule_positive[pqc.symmetric.legacy_block]']
+      negative: ['tests/unit/test_pqc_engine.py::test_rule_negative[pqc.symmetric.legacy_block]']
+      boundary: ['tests/unit/test_pqc_engine.py::test_rule_boundary[pqc.symmetric.legacy_block]']
+
+  - rule_id: pqc.symmetric.other_block
+    rule_version: 1
+    category: symmetric
+    algorithms: [camellia, aria]
+    usages: [symmetric_encryption, symmetric_decryption]
+    exposure: not_primary_pqc_target
+    verdict: no_unconditional_replacement
+    rationale: Camellia/ARIA 是 128 位分组的现代分组密码，不是签名或 KEM 的替换对象；应结合密钥长度、模式与协议目标复核。
+    risk_summary: 对称密码的量子考量不同于 RSA/ECC；发现 Camellia/ARIA 不构成必须迁移的结论。
+    candidate_ids: []
+    preconditions: [确认密钥长度、工作模式、nonce/IV 管理与协议安全目标。]
+    impacts: [仅在有独立安全依据时调整模式或参数，并评估密文格式和互操作。]
+    limitations: [不认证实现、模式使用或协议安全性；与 AES 是不同算法，不得合并评估。]
+    references: *migration_ref
+    tests:
+      positive: ['tests/unit/test_pqc_engine.py::test_rule_positive[pqc.symmetric.other_block]']
+      negative: ['tests/unit/test_pqc_engine.py::test_rule_negative[pqc.symmetric.other_block]']
+      boundary: ['tests/unit/test_pqc_engine.py::test_rule_boundary[pqc.symmetric.other_block]']
+
+  - rule_id: pqc.symmetric.fernet
+    rule_version: 1
+    category: symmetric
+    algorithms: [fernet]
+    usages: [symmetric_encryption, symmetric_decryption]
+    exposure: not_primary_pqc_target
+    verdict: no_unconditional_replacement
+    rationale: Fernet 是 AES-128-CBC + HMAC-SHA256 的复合令牌构造，不是 PQC 替换对象；密钥为 128 位加密密钥，应复核其安全目标与令牌生命周期。
+    risk_summary: 对称复合构造的量子风险模型不同于公钥算法；发现 Fernet 不构成必须迁移的结论。
+    candidate_ids: []
+    preconditions: [确认令牌 TTL、密钥轮换、128 位密钥的安全目标与协议约束。]
+    impacts: [仅在有独立安全依据时调整构造，并评估令牌格式与互操作。]
+    limitations: [不证明密钥管理、时间戳校验或协议整体安全性；Fernet 无官方 CBOM 算法族。]
+    references: *migration_ref
+    tests:
+      positive: ['tests/unit/test_pqc_engine.py::test_rule_positive[pqc.symmetric.fernet]']
+      negative: ['tests/unit/test_pqc_engine.py::test_rule_negative[pqc.symmetric.fernet]']
+      boundary: ['tests/unit/test_pqc_engine.py::test_rule_boundary[pqc.symmetric.fernet]']
 
   - rule_id: pqc.fallback.unknown
     rule_version: 1

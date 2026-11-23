@@ -1,5 +1,5 @@
 rule_pack_id: crypto.api.python.stdlib
-rule_pack_version: 1.1.0
+rule_pack_version: 1.2.0
 description: Python 标准库密码 API 识别（hashlib / hmac / secrets / os / ssl）
 min_engine_version: 0.2.0
 
@@ -423,3 +423,129 @@ rules:
         - tests/fixtures/detection/python/stdlib_negative.py
       boundary:
         - tests/fixtures/detection/python/stdlib_alias.py
+
+  - rule_id: crypto.api.python.hashlib.sha224
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: hashlib
+    symbols:
+      - hashlib.sha224
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha224
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "仅识别 hashlib.<name> 直接调用；getattr 动态构造由 dynamic_dispatch 规则以候选级记录。"
+    references:
+      - identifier: FIPS 180-4
+        title: "Secure Hash Standard (SHS)"
+        url: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
+      - identifier: Python 3 hashlib
+        title: "hashlib — Secure hashes and message digests"
+        url: https://docs.python.org/3/library/hashlib.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/stdlib_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/stdlib_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/stdlib_v12_boundary.py
+
+  - rule_id: crypto.api.python.hashlib.sha3_384
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: hashlib
+    symbols:
+      - hashlib.sha3_384
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha3-384
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "仅识别 hashlib.<name> 直接调用；getattr 动态构造由 dynamic_dispatch 规则以候选级记录。"
+    references:
+      - identifier: FIPS 202
+        title: "SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions"
+        url: https://csrc.nist.gov/pubs/fips/202/final
+      - identifier: Python 3 hashlib
+        title: "hashlib — Secure hashes and message digests"
+        url: https://docs.python.org/3/library/hashlib.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/stdlib_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/stdlib_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/stdlib_v12_boundary.py
+
+  - rule_id: crypto.api.python.hashlib.sha3_512
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: hashlib
+    symbols:
+      - hashlib.sha3_512
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha3-512
+      usage: message_digest
+      operation: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "仅识别 hashlib.<name> 直接调用；getattr 动态构造由 dynamic_dispatch 规则以候选级记录。"
+    references:
+      - identifier: FIPS 202
+        title: "SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions"
+        url: https://csrc.nist.gov/pubs/fips/202/final
+      - identifier: Python 3 hashlib
+        title: "hashlib — Secure hashes and message digests"
+        url: https://docs.python.org/3/library/hashlib.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/stdlib_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/stdlib_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/stdlib_v12_boundary.py
+
+  - rule_id: crypto.api.python.hashlib.dynamic_dispatch
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: hashlib
+    symbols:
+      - crypto.hashlib.dynamic
+    match_kind: qualified_call
+    semantic:
+      algorithm: unknown
+      usage: message_digest
+      operation: hash_by_name
+    confidence_requirement: C1
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "getattr(hashlib, name) 的算法名在运行时才确定：只记录动态分派线索（候选级），不猜算法。"
+      - "仅 hashlib 模块被识别；getattr 结果未被调用时不产生发现。"
+    references:
+      - identifier: Python 3 hashlib
+        title: "hashlib — Secure hashes and message digests"
+        url: https://docs.python.org/3/library/hashlib.html
+    tests:
+      positive:
+        - tests/fixtures/detection/python/stdlib_v12_positive.py
+      negative:
+        - tests/fixtures/detection/python/stdlib_v12_negative.py
+      boundary:
+        - tests/fixtures/detection/python/stdlib_v12_boundary.py

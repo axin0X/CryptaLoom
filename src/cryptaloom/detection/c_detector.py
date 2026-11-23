@@ -22,9 +22,18 @@ v0.3 hardening adds a deliberately narrow preprocessor layer:
 
 What this deliberately does **not** do:
 
-* no general macro expansion, so ``#define SIGN sm2_sign`` followed by ``SIGN()``
-  is still a miss;
+* no general macro expansion: only a function-like macro defined in the same
+  file whose body is a single call to a known symbol (no ``#``/``##``, no
+  literals, single level) is expanded; object-like aliases such as
+  ``#define SIGN sm2_sign`` remain a miss;
 * no type resolution, so ``p->sign()`` is not attributed to any library.
+
+v1.2 quality hardening adds two provable recoveries, each recorded as a
+provenance limitation on the hit:
+
+* the narrow function-like macro expansion described above;
+* a local function pointer assigned from a known symbol (``digest_fn fn =
+  EVP_Digest; fn(...)``); reassignment from anything else invalidates it.
 
 The one preprocessing step added for real C++ headers is deliberately narrow:
 declaration export markers such as ``class Foundation_API Exception``,
@@ -40,6 +49,7 @@ from __future__ import annotations
 import re
 import threading
 from collections.abc import Iterable, Iterator, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 import tree_sitter_c
@@ -725,6 +735,225 @@ def _walk_calls(node: Node) -> Iterator[Node]:
         yield from _walk_calls(child)
 
 
+# -- v1.2 quality hardening: provable macro expansion & function pointers ----
+#
+# The expansion is deliberately narrow: a function-like macro defined in the
+# same file whose body is a single call to a known symbol, with no
+# stringification (#), token pasting (##) or literals. Anything else stays a
+# documented blind spot. Object-like aliases (``#define SIGN sm2_sign``) are
+# NOT expanded.
+
+_DEFINE_RE = re.compile(r"^\s*#\s*define\s+([A-Za-z_][A-Za-z0-9_]*)\(([^)]*)\)\s*(.*)$")
+_UNDEF_RE = re.compile(r"^\s*#\s*undef\s+([A-Za-z_][A-Za-z0-9_]*)\b")
+_MACRO_CALL_BODY_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\s*\((.*)\)\s*$", re.DOTALL)
+
+
+@dataclass(frozen=True, slots=True)
+class _CallMacro:
+    name: str
+    params: tuple[str, ...]
+    target: str
+    body_args: str
+    line: int
+
+
+def _split_top_level(text: str) -> list[str]:
+    """Split a macro argument list on commas outside brackets/strings."""
+    parts: list[str] = []
+    depth = 0
+    quote: str | None = None
+    current: list[str] = []
+    index = 0
+    while index < len(text):
+        char = text[index]
+        if quote is not None:
+            current.append(char)
+            if char == "\\" and index + 1 < len(text):
+                current.append(text[index + 1])
+                index += 2
+                continue
+            if char == quote:
+                quote = None
+        elif char in {'"', "'"}:
+            quote = char
+            current.append(char)
+        elif char in "([{":
+            depth += 1
+            current.append(char)
+        elif char in ")]}":
+            depth -= 1
+            current.append(char)
+        elif char == "," and depth == 0:
+            parts.append("".join(current).strip())
+            current = []
+        else:
+            current.append(char)
+        index += 1
+    parts.append("".join(current).strip())
+    return parts
+
+
+def _collect_call_macros(
+    lines: Sequence[str], disabled: set[int], known_symbols: set[str]
+) -> dict[str, _CallMacro]:
+    """Collect single-level function-like macros whose body is one known call."""
+    macros: dict[str, _CallMacro] = {}
+    index = 0
+    while index < len(lines):
+        raw = lines[index]
+        number = index + 1
+        if number in disabled:
+            index += 1
+            continue
+        undef = _UNDEF_RE.match(raw)
+        if undef is not None:
+            macros.pop(undef.group(1), None)
+            index += 1
+            continue
+        match = _DEFINE_RE.match(raw)
+        if match is None:
+            index += 1
+            continue
+        body = match.group(3)
+        start = number
+        while body.rstrip().endswith("\\") and index + 1 < len(lines):
+            body = body.rstrip()[:-1] + " " + lines[index + 1].strip()
+            index += 1
+        index += 1
+        name, params_text, body = match.group(1), match.group(2), body.strip()
+        if name in macros or name in known_symbols:
+            continue
+        if "#" in body or '"' in body or "'" in body:
+            continue
+        params = tuple(part.strip() for part in params_text.split(",") if part.strip())
+        if any(not part.isidentifier() for part in params):
+            continue
+        body_match = _MACRO_CALL_BODY_RE.match(body)
+        if body_match is None:
+            continue
+        target, body_args = body_match.group(1), body_match.group(2)
+        if target not in known_symbols or target in macros:
+            continue
+        macros[name] = _CallMacro(name, params, target, body_args, start)
+    return macros
+
+
+def _expand_macro_call(
+    macro: _CallMacro, actual_text: str, language: SourceLanguage
+) -> tuple[CallArgument, ...] | None:
+    """Substitute parameters and re-parse the expanded call; None if unprovable."""
+    actuals = _split_top_level(actual_text)
+    if len(actuals) != len(macro.params):
+        return None
+    expanded = macro.body_args
+    for param, actual in zip(macro.params, actuals, strict=True):
+
+        def _repl(_m: re.Match[str], a: str = actual) -> str:
+            return a
+
+        expanded = re.sub(rf"\b{re.escape(param)}\b", _repl, expanded)
+    tree = _parse_root(f"{macro.target}({expanded});", language)
+    if tree.has_error:
+        return None
+    for call in _walk_calls(tree):
+        if _function_name(call) == macro.target:
+            return _c_arguments(call)
+    return None
+
+
+@dataclass(frozen=True, slots=True)
+class _PointerAssignment:
+    line: int
+    symbol: str | None
+
+
+def _local_declared_names(function: Node | None) -> set[str]:
+    """Parameter and local declarator names inside one function (shadow guard)."""
+    names: set[str] = set()
+    if function is None:
+        return names
+    stack = [function]
+    while stack:
+        node = stack.pop()
+        if node.type in {"parameter_declaration", "declaration", "init_declarator"}:
+            declarator = node.child_by_field_name("declarator")
+            name = _declarator_name(declarator)
+            if name:
+                names.add(name)
+        stack.extend(node.children)
+    return names
+
+
+def _enclosing_function(node: Node) -> Node | None:
+    ancestor = node.parent
+    while ancestor is not None:
+        if ancestor.type == "function_definition":
+            return ancestor
+        ancestor = ancestor.parent
+    return None
+
+
+def _collect_pointer_assignments(
+    tree: Node, by_symbol: dict[str, RuleDefinition]
+) -> dict[tuple[str, str], list[_PointerAssignment]]:
+    """Track ``fn = KnownSymbol`` declarations/assignments per function scope.
+
+    A pointer assigned from a known crypto function makes a later ``fn(...)``
+    call provable. Reassignment from anything else invalidates the tracking
+    instead of guessing. Locals that shadow the symbol name are never tracked.
+    """
+    tracked: dict[tuple[str, str], list[_PointerAssignment]] = {}
+    shadow_cache: dict[int, set[str]] = {}
+
+    def record(node: Node, name: str, value: Node | None) -> None:
+        function = _enclosing_function(node)
+        scope = _enclosing_function_name(node) or ""
+        line = node.start_point.row + 1
+        key = (scope, name)
+        symbol: str | None = None
+        if value is not None and value.type == "identifier":
+            candidate = _text(value).strip()
+            cache_key = id(function) if function is not None else 0
+            if cache_key not in shadow_cache:
+                shadow_cache[cache_key] = _local_declared_names(function)
+            if candidate in by_symbol and candidate not in shadow_cache[cache_key]:
+                symbol = candidate
+        tracked.setdefault(key, []).append(_PointerAssignment(line, symbol))
+
+    stack = [tree]
+    while stack:
+        node = stack.pop()
+        if node.type == "init_declarator":
+            declarator = node.child_by_field_name("declarator")
+            name = _declarator_name(declarator)
+            if name:
+                record(node, name, node.child_by_field_name("value"))
+        elif node.type == "assignment_expression":
+            left = node.child_by_field_name("left")
+            if left is not None and left.type == "identifier":
+                record(node, _text(left).strip(), node.child_by_field_name("right"))
+        stack.extend(node.children)
+    for entries in tracked.values():
+        entries.sort(key=lambda item: item.line)
+    return tracked
+
+
+def _resolve_pointer(
+    tracked: dict[tuple[str, str], list[_PointerAssignment]],
+    scope: str,
+    name: str,
+    line: int,
+) -> str | None:
+    entries = tracked.get((scope, name))
+    if not entries:
+        return None
+    latest: _PointerAssignment | None = None
+    for entry in entries:
+        if entry.line <= line:
+            latest = entry
+    return latest.symbol if latest is not None else None
+
+
 def detect_c(
     text: str,
     rules: Sequence[RuleDefinition],
@@ -750,6 +979,8 @@ def detect_c(
     lines = text.splitlines()
     disabled = _disabled_preprocessor_lines(lines)
     includes = _transitive_crypto_headers(text, source_path=source_path, root=root)
+    macros = _collect_call_macros(lines, disabled, set(by_symbol))
+    pointers = _collect_pointer_assignments(tree, by_symbol)
     hits: list[Hit] = []
     seen: set[tuple[int, str]] = set()
 
@@ -758,6 +989,35 @@ def detect_c(
         if name is None:
             continue
         rule = by_symbol.get(name)
+        provenance_note: str | None = None
+        arguments: tuple[CallArgument, ...] | None = None
+        symbol = name
+        if rule is None:
+            macro = macros.get(name)
+            if macro is not None:
+                argument_list = node.child_by_field_name("arguments")
+                actual_text = _text(argument_list)[1:-1] if argument_list is not None else ""
+                expanded = _expand_macro_call(macro, actual_text, parse_language)
+                if expanded is not None:
+                    rule = by_symbol.get(macro.target)
+                    symbol = macro.target
+                    arguments = expanded
+                    provenance_note = (
+                        f"命中来自函数式宏 {macro.name}（第 {macro.line} 行 #define）"
+                        f"的同文件单层展开（{macro.target}）；宏体无字符串化/拼接，展开可证明"
+                    )
+            if rule is None:
+                scope = _enclosing_function_name(node) or ""
+                resolved = _resolve_pointer(pointers, scope, name, node.start_point.row + 1)
+                if resolved is not None:
+                    rule = by_symbol.get(resolved)
+                    # The written callee stays the pointer name: unlike macro
+                    # expansion, resolution does not rewrite the call text.
+                    # The proven target is recorded in the provenance note.
+                    provenance_note = (
+                        f"命中来自函数指针 {name} 的间接调用；{name} 在同一函数内由 "
+                        f"{resolved} 赋值，赋值可证明，重赋值会使追踪失效"
+                    )
         if rule is None:
             continue
         row = node.start_point.row
@@ -765,21 +1025,22 @@ def detect_c(
         line_end = node.end_point.row + 1
         if any(line in disabled for line in range(line_start, line_end + 1)):
             continue
-        key = (row, name)
+        key = (row, symbol)
         if key in seen:
             continue
         seen.add(key)
         hits.append(
             Hit(
                 rule_id=rule.rule_id,
-                symbol=name,
+                symbol=symbol,
                 line_start=line_start,
                 line_end=line_end,
                 excerpt=_line_excerpt(lines, row),
-                arguments=_c_arguments(node),
+                arguments=_c_arguments(node) if arguments is None else arguments,
                 include_hints=includes,
                 scope=_enclosing_function_name(node),
                 preprocessor_relaxed=relaxed,
+                provenance_note=provenance_note,
             )
         )
 

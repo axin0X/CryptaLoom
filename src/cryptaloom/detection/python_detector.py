@@ -45,7 +45,87 @@ _FACTORY_TARGETS: dict[str, str] = {
         "crypto.rsa.private_key"
     ),
     "cryptography.hazmat.primitives.asymmetric.ec.generate_private_key": ("crypto.ec.private_key"),
+    # v1.2 quality hardening: key objects whose methods carry a direction.
+    "cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey.generate": (
+        "crypto.ed25519.private_key"
+    ),
+    "cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey.from_private_bytes": (
+        "crypto.ed25519.private_key"
+    ),
+    "cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey.from_public_bytes": (
+        "crypto.ed25519.public_key"
+    ),
+    "cryptography.hazmat.primitives.asymmetric.x25519.X25519PrivateKey.generate": (
+        "crypto.x25519.private_key"
+    ),
+    "cryptography.hazmat.primitives.asymmetric.x25519.X25519PrivateKey.from_private_bytes": (
+        "crypto.x25519.private_key"
+    ),
+    "cryptography.hazmat.primitives.asymmetric.x25519.X25519PublicKey.from_public_bytes": (
+        "crypto.x25519.public_key"
+    ),
+    "cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey.generate": (
+        "crypto.ed448.private_key"
+    ),
+    "cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey.from_private_bytes": (
+        "crypto.ed448.private_key"
+    ),
+    "cryptography.hazmat.primitives.asymmetric.ed448.Ed448PublicKey.from_public_bytes": (
+        "crypto.ed448.public_key"
+    ),
+    "cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey.generate": (
+        "crypto.x448.private_key"
+    ),
+    "cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey.from_private_bytes": (
+        "crypto.x448.private_key"
+    ),
+    "cryptography.hazmat.primitives.asymmetric.x448.X448PublicKey.from_public_bytes": (
+        "crypto.x448.public_key"
+    ),
+    # AEAD objects: encrypt/decrypt direction is fixed by the method name.
+    "cryptography.hazmat.primitives.ciphers.aead.AESGCM": "crypto.aesgcm.aead",
+    "cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305": (
+        "crypto.chacha20poly1305.aead"
+    ),
+    "cryptography.hazmat.primitives.ciphers.aead.AESSIV": "crypto.aessiv.aead",
+    "cryptography.hazmat.primitives.ciphers.aead.AESCCM": "crypto.aesccm.aead",
+    "cryptography.hazmat.primitives.ciphers.aead.AESOCB3": "crypto.aesocb3.aead",
+    "cryptography.hazmat.primitives.ciphers.aead.AESGCMSIV": "crypto.aesgcmsiv.aead",
+    "cryptography.fernet.Fernet": "crypto.fernet.cipher",
+    # KDF instances: .derive() is the operation; the constructor only configures.
+    "cryptography.hazmat.primitives.kdf.hkdf.HKDF": "crypto.hkdf.instance",
+    "cryptography.hazmat.primitives.kdf.hkdf.HKDFExpand": "crypto.hkdfexpand.instance",
+    "cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC": "crypto.pbkdf2hmac.instance",
+    "cryptography.hazmat.primitives.kdf.concatkdf.ConcatKDFHash": "crypto.concatkdf.instance",
+    "cryptography.hazmat.primitives.kdf.kbkdf.KBKDFHMAC": "crypto.kbkdf.instance",
+    # Cipher instance: encryptor()/decryptor() fix the direction.
+    "cryptography.hazmat.primitives.ciphers.Cipher": "crypto.cipher.instance",
+    # PyCryptodome cipher objects.
+    "Crypto.Cipher.AES.new": "crypto.pcd.aes.cipher",
+    "Crypto.Cipher.ChaCha20_Poly1305.new": "crypto.pcd.chacha20poly1305.aead",
 }
+
+#: Method calls on a proven binding that produce another proven object. The
+#: context (factory arguments) propagates so algorithm/curve stay provable.
+_METHOD_TARGETS: dict[tuple[str, str], str] = {
+    ("crypto.cipher.instance", "encryptor"): "crypto.cipher.encryptor",
+    ("crypto.cipher.instance", "decryptor"): "crypto.cipher.decryptor",
+    ("crypto.rsa.private_key", "public_key"): "crypto.rsa.public_key",
+    ("crypto.ec.private_key", "public_key"): "crypto.ec.public_key",
+    ("crypto.ed25519.private_key", "public_key"): "crypto.ed25519.public_key",
+    ("crypto.x25519.private_key", "public_key"): "crypto.x25519.public_key",
+    ("crypto.ed448.private_key", "public_key"): "crypto.ed448.public_key",
+    ("crypto.x448.private_key", "public_key"): "crypto.x448.public_key",
+}
+
+#: Namespaces whose members may be passed as digest descriptors (for example
+#: ``hmac.new(key, msg, hashlib.sha256)``). A bare reference to one of these
+#: constructors is a real use of the algorithm even though it is not a call.
+_REFERENCE_NAMESPACES: tuple[str, ...] = (
+    "hashlib.",
+    "cryptography.hazmat.primitives.hashes.",
+    "Crypto.Hash.",
+)
 
 
 class _ImportTable:
@@ -81,8 +161,13 @@ class _Binding:
     #: shadows it.
     scope_start: int = 0
     scope_end: int = 0
+    #: Invalidation bindings take effect only at/after their assignment line;
+    #: 0 means the whole scope (factory bindings, legacy behaviour).
+    valid_from: int = 0
 
     def contains(self, line: int) -> bool:
+        if self.valid_from and line < self.valid_from:
+            return False
         if self.scope_start == 0:
             return True
         return self.scope_start <= line <= self.scope_end
@@ -108,6 +193,7 @@ class _BindingTable:
                 and existing.arguments == binding.arguments
                 and existing.scope_start == binding.scope_start
                 and existing.scope_end == binding.scope_end
+                and existing.valid_from == binding.valid_from
             ):
                 return
         entries.append(binding)
@@ -123,6 +209,9 @@ class _BindingTable:
         entries = self._narrowest(name, line)
         if not entries:
             return None
+        if any(binding.target == "" for binding in entries):
+            # A reassignment from an unprovable source invalidates the binding.
+            return None
         if len({binding.target for binding in entries}) > 1:
             return None
         binding = entries[0]
@@ -134,7 +223,9 @@ class _BindingTable:
 
     def context(self, name: str, line: int, shadows: frozenset[str]) -> tuple[CallArgument, ...]:
         entries = self._narrowest(name, line)
-        if not entries or len({binding.target for binding in entries}) > 1:
+        if not entries or any(binding.target == "" for binding in entries):
+            return ()
+        if len({binding.target for binding in entries}) > 1:
             return ()
         binding = entries[0]
         if binding.scope_start == 0 and name in shadows:
@@ -669,32 +760,55 @@ def _collect_bindings(tree: ast.AST, table: _ImportTable, shadows: _ShadowModel)
     assignments = [
         node
         for node in ast.walk(tree)
-        if isinstance(node, (ast.Assign, ast.AnnAssign)) and isinstance(node.value, ast.Call)
+        if isinstance(node, ast.Assign)
+        or (isinstance(node, ast.AnnAssign) and node.value is not None)
     ]
     assignments.sort(key=lambda node: getattr(node, "lineno", 0))
     for node in assignments:
         call = node.value
-        assert isinstance(call, ast.Call)
         line = getattr(node, "lineno", 1)
         local_shadows = shadows.at(line)
-        qualified = _qualify(call.func, table, bindings, local_shadows, line)
-        if qualified is None:
-            continue
         target: str | None = None
         context: tuple[CallArgument, ...] = ()
-        if qualified in _FACTORY_TARGETS:
-            target = _FACTORY_TARGETS[qualified]
-            context = _call_arguments(call, table, bindings, local_shadows)
-        elif qualified.endswith(".public_key"):
-            receiver = (
-                _qualify(call.func.value, table, bindings, local_shadows, line)
-                if isinstance(call.func, ast.Attribute)
-                else None
-            )
-            if receiver in {"crypto.rsa.private_key", "crypto.ec.private_key"}:
-                target = receiver.replace(".private_key", ".public_key")
-        if target is None:
-            continue
+        if isinstance(call, ast.Call):
+            qualified = _qualify(call.func, table, bindings, local_shadows, line)
+            if qualified is not None:
+                if qualified in _FACTORY_TARGETS:
+                    target = _FACTORY_TARGETS[qualified]
+                    context = _call_arguments(call, table, bindings, local_shadows)
+                elif isinstance(call.func, ast.Attribute):
+                    method = call.func.attr
+                    receiver_node = call.func.value
+                    if isinstance(receiver_node, ast.Name):
+                        receiver = bindings.resolve(receiver_node.id, line, local_shadows)
+                        mapped = _METHOD_TARGETS.get((receiver or "", method))
+                        if mapped is not None:
+                            target = mapped
+                            context = bindings.context(receiver_node.id, line, local_shadows)
+                    elif isinstance(receiver_node, ast.Call):
+                        # ``enc = Cipher(...).encryptor()``: the receiver is a
+                        # factory call written inline; its arguments are the
+                        # proven context.
+                        inner_qual = _qualify(
+                            receiver_node.func, table, bindings, local_shadows, receiver_node.lineno
+                        )
+                        inner_target = _FACTORY_TARGETS.get(inner_qual or "")
+                        mapped = _METHOD_TARGETS.get((inner_target or "", method))
+                        if mapped is not None:
+                            target = mapped
+                            context = _call_arguments(receiver_node, table, bindings, local_shadows)
+                elif qualified == "getattr" and len(call.args) >= 2:
+                    # ``factory = getattr(hashlib, name)``: only the hashlib
+                    # module is recognised. A literal name resolves to that
+                    # constructor; a dynamic name stays a candidate-level
+                    # dispatch clue, never a guess.
+                    module = _qualify(call.args[0], table, bindings, local_shadows, line)
+                    if module == "hashlib":
+                        ok, value = _literal_value(call.args[1])
+                        if ok and isinstance(value, str) and value.isidentifier():
+                            target = f"hashlib.{value}"
+                        else:
+                            target = "crypto.hashlib.dynamic"
         names: list[str] = []
         if isinstance(node, ast.Assign):
             names = [item.id for item in node.targets if isinstance(item, ast.Name)]
@@ -702,7 +816,13 @@ def _collect_bindings(tree: ast.AST, table: _ImportTable, shadows: _ShadowModel)
             names = [node.target.id]
         scope_start, scope_end = shadows.scope_at(line)
         for name in names:
-            bindings.bind(name, _Binding(target, context, scope_start, scope_end))
+            if target is not None:
+                bindings.bind(name, _Binding(target, context, scope_start, scope_end))
+            elif name in bindings._bindings:
+                # Reassignment from anything unprovable invalidates the earlier
+                # binding from this line onward, instead of letting it leak
+                # past the assignment line.
+                bindings.bind(name, _Binding("", (), scope_start, scope_end, line))
     return bindings
 
 
@@ -802,20 +922,32 @@ def detect_python(text: str, rules: Sequence[RuleDefinition]) -> FileResult:
     by_symbol = _index_by_symbol(rules)
     lines = text.splitlines()
     hits: list[Hit] = []
+    seen_references: set[tuple[int, str]] = set()
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
         shadows = shadow_model.at(node.lineno)
         qualified = _qualify(node.func, table, bindings, shadows, node.lineno)
-        if qualified is None:
-            continue
-        matched = by_symbol.get(qualified)
-        if matched is None:
+        matched = by_symbol.get(qualified) if qualified is not None else None
+        receiver = None
+        context: tuple[CallArgument, ...] = ()
+        if matched is None and isinstance(node.func, ast.Attribute):
+            # ``HKDF(...).derive(...)`` / ``AESGCM(key).encrypt(...)``: the
+            # receiver is an inline factory call, so its identity and arguments
+            # are statically provable without any variable binding.
+            inner = node.func.value
+            if isinstance(inner, ast.Call):
+                inner_qual = _qualify(inner.func, table, bindings, shadows, inner.lineno)
+                inner_target = _FACTORY_TARGETS.get(inner_qual or "")
+                pseudo = f"{inner_target}.{node.func.attr}" if inner_target else None
+                matched = by_symbol.get(pseudo) if pseudo is not None else None
+                if matched is not None:
+                    qualified = pseudo
+                    context = _call_arguments(inner, table, bindings, shadows)
+        if matched is None or qualified is None:
             continue
         line_start = node.lineno
         line_end = getattr(node, "end_lineno", None) or line_start
-        receiver = None
-        context: tuple[CallArgument, ...] = ()
         if isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
             receiver = node.func.value.id
             context = bindings.context(receiver, node.lineno, shadows)
@@ -832,5 +964,33 @@ def detect_python(text: str, rules: Sequence[RuleDefinition]) -> FileResult:
                 scope=_scope_at(scope_spans, line_start),
             )
         )
+        # Digest descriptors passed as arguments (``hmac.new(k, m, hashlib.sha256)``)
+        # are real uses of the constructor even though they are not calls. Only
+        # the digest namespaces qualify; a nested call is already its own hit.
+        for arg_node in (*node.args, *(kw.value for kw in node.keywords)):
+            if not isinstance(arg_node, (ast.Attribute, ast.Name)):
+                continue
+            ref_qual = _qualify(arg_node, table, bindings, shadows, arg_node.lineno)
+            if ref_qual is None or not ref_qual.startswith(_REFERENCE_NAMESPACES):
+                continue
+            ref_rule = by_symbol.get(ref_qual)
+            if ref_rule is None:
+                continue
+            ref_line = arg_node.lineno
+            ref_key = (ref_line, ref_qual)
+            if ref_key in seen_references:
+                continue
+            seen_references.add(ref_key)
+            hits.append(
+                Hit(
+                    rule_id=ref_rule.rule_id,
+                    symbol=ref_qual,
+                    line_start=ref_line,
+                    line_end=getattr(arg_node, "end_lineno", None) or ref_line,
+                    excerpt=_line_excerpt(lines, ref_line),
+                    reference=True,
+                    scope=_scope_at(scope_spans, ref_line),
+                )
+            )
     hits.sort(key=lambda hit: (hit.line_start, hit.rule_id, hit.symbol))
     return FileResult(hits=hits)

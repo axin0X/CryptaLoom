@@ -235,16 +235,28 @@ def _nested_digest(arg: CallArgument | None, position: int = 0) -> CallArgument 
 def _cipher(arg: CallArgument | None) -> dict[str, str | int]:
     text = str(_raw(arg) or "").lower()
     result: dict[str, str | int] = {}
-    if "aes" in text or "ria" in text:
+    # ARIA is a distinct block cipher, never AES; check it before the AES
+    # substring test. 3DES variants are checked before single DES.
+    if "aria" in text:
+        result["algorithm"] = "aria"
+        for size in (128, 192, 256):
+            if str(size) in text:
+                result["key_size"] = size
+                break
+    elif "aes" in text:
         result["algorithm"] = "aes"
         for size in (128, 192, 256):
             if str(size) in text:
                 result["key_size"] = size
                 break
-    elif "3des" in text or "des_ede3" in text:
+    elif "3des" in text or "des_ede3" in text or "des3" in text:
         result["algorithm"] = "3des"
+    elif "camellia" in text:
+        result["algorithm"] = "camellia"
     elif "chacha" in text:
         result["algorithm"] = "chacha20"
+    elif "des" in text:
+        result["algorithm"] = "des"
     mode = _mode(text)
     if mode:
         result["mode"] = mode
@@ -265,6 +277,12 @@ def _base(rule: RuleDefinition, hit: Hit) -> _Judgement:
         f"规则 {rule.rule_id} 将精确符号 {hit.symbol} 定义为 "
         f"{judgement.algorithm}/{judgement.usage.value}/{judgement.operation.value}"
     )
+    if hit.reference:
+        judgement.operation = OperationType.CONFIGURATION
+        judgement.note(
+            "该命中是构造器作为参数传递的描述符引用（如 HMAC digestmod），不是直接调用；"
+            "操作记为 configuration，算法身份由引用本身证明"
+        )
     return judgement
 
 
@@ -307,7 +325,9 @@ def _judge_python(rule: RuleDefinition, hit: Hit, judgement: _Judgement) -> None
         if digest is None:
             judgement.unknown("algorithm", _unknown_reason(arg))
         else:
-            judgement.algorithm = f"hmac-{_digest(digest)}"
+            resolved = f"hmac-{_digest(digest)}"
+            # The registry spells HMAC-SM3 as sm3-hmac; keep one identity.
+            judgement.algorithm = "sm3-hmac" if resolved == "hmac-sm3" else resolved
             judgement.note(f"第三个参数（digestmod/digest）为 {digest!r}，据此确定 HMAC 底层摘要")
         _add(judgement, "digest", arg, normalise=_digest)
     elif rule_id in {"crypto.api.python.random.source", "crypto.api.python.random.secrets"}:
@@ -365,6 +385,9 @@ def _judge_python(rule: RuleDefinition, hit: Hit, judgement: _Judgement) -> None
     elif rule_id == "crypto.api.python.cryptography.rsa_keygen":
         _add(judgement, "public_exponent", _named(hit, "public_exponent", 0))
         _add(judgement, "key_size", _named(hit, "key_size", 1))
+    elif rule_id == "crypto.api.python.cryptography.ec_keygen":
+        _add(judgement, "curve", _named(hit, "curve", 0), normalise=_curve)
+        judgement.note("曲线来自 generate_private_key 的第一个参数；密钥用途仍不由生成调用固定")
     elif rule_id == "crypto.api.python.cryptography.ecdh":
         judgement.note("符号 ec.ECDH 明确属于密钥交换，不得与 ECDSA 混用")
     elif rule_id == "crypto.api.python.cryptography.ecdsa":
@@ -452,6 +475,261 @@ def _judge_python(rule: RuleDefinition, hit: Hit, judgement: _Judgement) -> None
             normalise=_curve,
         )
         judgement.note("接收者由已知 EC 私钥工厂绑定，方法 exchange 属于密钥交换")
+    # -- v1.2 quality hardening ------------------------------------------------
+    elif rule_id == "crypto.api.python.hashlib.dynamic_dispatch":
+        judgement.unknown("algorithm", "getattr(hashlib, name) 的构造器在运行时选择，静态无法确定")
+        judgement.note(
+            "仅证明通过 hashlib 模块动态取得构造器并调用；hashlib 构造器均为摘要族，"
+            "usage 记 message_digest，具体算法保持 unknown"
+        )
+    elif rule_id in {
+        "crypto.api.python.cryptography.ed25519_key",
+        "crypto.api.python.cryptography.x25519_key",
+        "crypto.api.python.cryptography.ed448_key",
+        "crypto.api.python.cryptography.x448_key",
+    }:
+        curve = rule.semantic.algorithm
+        judgement.parameters.append(
+            ExtractedParameter(name="curve", value=curve, kind=ArgumentKind.CONSTANT)
+        )
+        judgement.note(f"曲线由 API 身份固定为 {curve}，无需参数证明")
+    elif rule_id in {
+        "crypto.api.python.cryptography.ed25519_sign",
+        "crypto.api.python.cryptography.ed25519_verify",
+        "crypto.api.python.cryptography.ed448_sign",
+        "crypto.api.python.cryptography.ed448_verify",
+    }:
+        curve = rule.semantic.algorithm
+        judgement.parameters.append(
+            ExtractedParameter(name="curve", value=curve, kind=ArgumentKind.CONSTANT)
+        )
+        judgement.note("接收者由已知 EdDSA 密钥工厂绑定；EdDSA 签名不接受外部摘要参数")
+    elif rule_id in {
+        "crypto.api.python.cryptography.x25519_exchange",
+        "crypto.api.python.cryptography.x448_exchange",
+    }:
+        curve = rule.semantic.algorithm
+        judgement.parameters.append(
+            ExtractedParameter(name="curve", value=curve, kind=ArgumentKind.CONSTANT)
+        )
+        judgement.note("接收者由已知 X25519/X448 私钥工厂绑定，方法 exchange 属于密钥交换")
+    elif rule_id == "crypto.api.python.cryptography.algorithm_descriptor":
+        tail = hit.symbol.rsplit(".", 1)[-1].lower()
+        families = {
+            "aes": "aes",
+            "camellia": "camellia",
+            "aria": "aria",
+            "chacha20": "chacha20",
+            "tripledes": "3des",
+            "sm4": "sm4",
+        }
+        judgement.algorithm = families.get(tail, "unknown")
+        judgement.note(f"算法描述符 {hit.symbol} 只选择算法，不决定加解密方向；usage 保持 unknown")
+    elif rule_id == "crypto.api.python.cryptography.mode_descriptor":
+        mode = hit.symbol.rsplit(".", 1)[-1].lower()
+        judgement.parameters.append(
+            ExtractedParameter(name="mode", value=mode, kind=ArgumentKind.CONSTANT)
+        )
+        judgement.note("模式描述符只选择工作模式，不选择算法；algorithm 记 not_applicable")
+    elif rule_id in {
+        "crypto.api.python.cryptography.kdf_pbkdf2hmac",
+        "crypto.api.python.cryptography.pbkdf2hmac_derive",
+    }:
+        source = hit.arguments if rule_id.endswith("pbkdf2hmac") else hit.context
+        pseudo = Hit(
+            rule_id=rule.rule_id,
+            symbol=hit.symbol,
+            line_start=hit.line_start,
+            line_end=hit.line_end,
+            excerpt=hit.excerpt,
+            arguments=source,
+        )
+        _add(judgement, "digest", _named(pseudo, "algorithm", 0), normalise=_digest)
+        _add(judgement, "length", _named(pseudo, "length", 1))
+        _add_flag(judgement, "salt_present", _named(pseudo, "salt", 2))
+        _add(judgement, "iterations", _named(pseudo, "iterations", 3))
+    elif rule_id in {
+        "crypto.api.python.cryptography.kdf_hkdfexpand",
+        "crypto.api.python.cryptography.hkdfexpand_derive",
+    }:
+        source = hit.arguments if rule_id.endswith("hkdfexpand") else hit.context
+        pseudo = Hit(
+            rule_id=rule.rule_id,
+            symbol=hit.symbol,
+            line_start=hit.line_start,
+            line_end=hit.line_end,
+            excerpt=hit.excerpt,
+            arguments=source,
+        )
+        _add(judgement, "digest", _named(pseudo, "algorithm", 0), normalise=_digest)
+        _add(judgement, "length", _named(pseudo, "length", 1))
+        _add_flag(judgement, "info_present", _named(pseudo, "info", 2))
+    elif rule_id == "crypto.api.python.cryptography.hkdf_derive":
+        _add(judgement, "digest", _context(hit, 0, keyword="algorithm"), normalise=_digest)
+        _add(judgement, "length", _context(hit, 1, keyword="length"))
+        _add_flag(judgement, "salt_present", _context(hit, 2, keyword="salt"))
+        _add_flag(judgement, "info_present", _context(hit, 3, keyword="info"))
+        judgement.note("接收者由已知 HKDF 构造绑定（含内联构造），方法 derive 执行密钥派生")
+    elif rule_id in {
+        "crypto.api.python.cryptography.kdf_concatkdf",
+        "crypto.api.python.cryptography.concatkdf_derive",
+    }:
+        source = hit.arguments if rule_id.endswith("concatkdf") else hit.context
+        pseudo = Hit(
+            rule_id=rule.rule_id,
+            symbol=hit.symbol,
+            line_start=hit.line_start,
+            line_end=hit.line_end,
+            excerpt=hit.excerpt,
+            arguments=source,
+        )
+        _add(judgement, "digest", _named(pseudo, "algorithm", 0), normalise=_digest)
+        _add(judgement, "length", _named(pseudo, "length", 1))
+    elif rule_id in {
+        "crypto.api.python.cryptography.kdf_kbkdf",
+        "crypto.api.python.cryptography.kbkdf_derive",
+    }:
+        source = hit.arguments if rule_id.endswith("kbkdf") else hit.context
+        pseudo = Hit(
+            rule_id=rule.rule_id,
+            symbol=hit.symbol,
+            line_start=hit.line_start,
+            line_end=hit.line_end,
+            excerpt=hit.excerpt,
+            arguments=source,
+        )
+        _add(judgement, "digest", _named(pseudo, "algorithm", 0), normalise=_digest)
+        _add(judgement, "length", _named(pseudo, "length", 1))
+    elif rule_id in {
+        "crypto.api.python.cryptography.cipher_encryptor",
+        "crypto.api.python.cryptography.cipher_decryptor",
+        "crypto.api.python.cryptography.cipher_enc_update",
+        "crypto.api.python.cryptography.cipher_enc_finalize",
+        "crypto.api.python.cryptography.cipher_dec_update",
+        "crypto.api.python.cryptography.cipher_dec_finalize",
+    }:
+        details = _cipher(_context(hit, 0, keyword="algorithm") or _context(hit, 0))
+        if details:
+            for name, value in details.items():
+                judgement.parameters.append(
+                    ExtractedParameter(name=name, value=value, kind=ArgumentKind.NESTED_CALL)
+                )
+            if "algorithm" in details:
+                judgement.algorithm = str(details["algorithm"])
+        else:
+            judgement.unknown("algorithm", "Cipher 构造参数不可证明（接收者绑定缺失或算法为变量）")
+        mode_arg = _context(hit, 1, keyword="mode")
+        mode = _mode(_raw(mode_arg)) if mode_arg else None
+        if mode:
+            judgement.parameters.append(
+                ExtractedParameter(name="mode", value=mode, kind=ArgumentKind.NESTED_CALL)
+            )
+        judgement.note("方向与算法来自同一函数内可证明的 Cipher 工厂绑定（encryptor/decryptor）")
+    elif rule_id in {
+        "crypto.api.python.cryptography.aesgcm_encrypt",
+        "crypto.api.python.cryptography.aesgcm_decrypt",
+        "crypto.api.python.cryptography.chacha20poly1305_encrypt",
+        "crypto.api.python.cryptography.chacha20poly1305_decrypt",
+        "crypto.api.python.cryptography.aessiv_encrypt",
+        "crypto.api.python.cryptography.aessiv_decrypt",
+        "crypto.api.python.cryptography.aesccm_encrypt",
+        "crypto.api.python.cryptography.aesccm_decrypt",
+        "crypto.api.python.cryptography.aesocb3_encrypt",
+        "crypto.api.python.cryptography.aesocb3_decrypt",
+        "crypto.api.python.cryptography.aesgcmsiv_encrypt",
+        "crypto.api.python.cryptography.aesgcmsiv_decrypt",
+    }:
+        judgement.note(
+            "接收者由已知 AEAD 构造绑定（含内联构造）；方向由方法名证明，nonce/AAD 不提取"
+        )
+    elif rule_id in {
+        "crypto.api.python.cryptography.fernet_encrypt",
+        "crypto.api.python.cryptography.fernet_decrypt",
+    }:
+        judgement.note(
+            "接收者由已知 Fernet 构造绑定；Fernet 是 AES-128-CBC + HMAC-SHA256 复合构造，"
+            "不是标准单一 AEAD 算法族"
+        )
+    elif rule_id == "crypto.api.python.cryptography.fernet":
+        judgement.note("Fernet 密钥为 32 字节 url-safe base64（16 字节签名密钥 + 16 字节加密密钥）")
+    elif rule_id == "crypto.api.python.cryptography.fernet_keygen":
+        judgement.parameters.append(
+            ExtractedParameter(name="bytes_requested", value=32, kind=ArgumentKind.CONSTANT)
+        )
+        judgement.note("Fernet.generate_key 固定返回 32 字节新密钥（内部 os.urandom）")
+    elif rule_id == "crypto.api.python.cryptography.hmac_hmac":
+        _add(judgement, "digest", _argument(hit, 1), normalise=_digest)
+        judgement.note("HMAC 构造只配置密钥与摘要；密钥值不检查，finalize/verify 才执行操作")
+    elif rule_id == "crypto.api.python.cryptography.cmac":
+        details = _cipher(_argument(hit, 1))
+        if "algorithm" in details:
+            judgement.algorithm = str(details["algorithm"])
+            judgement.note(f"CMAC 底层分组密码由嵌套参数证明：{details['algorithm']}")
+        else:
+            judgement.unknown("algorithm", "CMAC 的算法参数不可证明")
+    elif rule_id == "crypto.api.python.cryptography.poly1305":
+        judgement.note("Poly1305 是一次性密钥 MAC；密钥值不检查，也不证明密钥未重用")
+    elif rule_id in {
+        "crypto.api.python.cryptography.aessiv",
+        "crypto.api.python.cryptography.aesccm",
+        "crypto.api.python.cryptography.aesocb3",
+        "crypto.api.python.cryptography.aesgcmsiv",
+    }:
+        if rule_id.endswith("aesccm"):
+            _add(judgement, "tag_length", _named(hit, "tag_length", 1))
+        judgement.note("构造 AEAD 参数对象只证明算法选择，不证明执行了 encrypt/decrypt")
+    elif rule_id == "crypto.api.python.cryptography.dsa_keygen":
+        _add(judgement, "key_size", _named(hit, "key_size", 0))
+    elif rule_id == "crypto.api.python.cryptography.dh_params":
+        _add(judgement, "generator", _named(hit, "generator", 0))
+        _add(judgement, "key_size", _named(hit, "key_size", 1))
+    elif rule_id == "crypto.api.python.cryptography.x509_load":
+        judgement.parameters.append(
+            ExtractedParameter(
+                name="certificate_evidence",
+                value="cryptography_x509_api",
+                kind=ArgumentKind.CONSTANT,
+            )
+        )
+        judgement.note("证书加载只证明代码处理 X.509 证书，不证明证书链校验通过或证书可信")
+    elif rule_id == "crypto.api.python.cryptography.serialization_load":
+        judgement.unknown("algorithm", "加载的密钥类型由序列化内容决定，调用本身不能证明")
+        judgement.note("仅证明加载了 PEM/DER 私钥材料；不检查口令保护，也不推断密钥算法")
+    elif rule_id in {
+        "crypto.api.python.cryptography.hash_shake128",
+        "crypto.api.python.cryptography.hash_shake256",
+    }:
+        judgement.unknown("usage", "SHAKE 是 XOF，可用于摘要或 KDF，构造本身不区分用途")
+    elif rule_id in {
+        "crypto.api.python.pycryptodome.aes_encrypt",
+        "crypto.api.python.pycryptodome.aes_decrypt",
+        "crypto.api.python.pycryptodome.aes_update",
+        "crypto.api.python.pycryptodome.aes_finalize",
+    }:
+        mode_arg = _context(hit, 1, keyword="mode")
+        mode = _mode(_raw(mode_arg)) if mode_arg else None
+        if mode:
+            judgement.parameters.append(
+                ExtractedParameter(name="mode", value=mode, kind=ArgumentKind.CONSTANT)
+            )
+        judgement.note("接收者由已知 AES.new 工厂绑定；工作模式来自构造参数")
+    elif rule_id in {
+        "crypto.api.python.pycryptodome.chacha20poly1305_encrypt",
+        "crypto.api.python.pycryptodome.chacha20poly1305_decrypt",
+        "crypto.api.python.pycryptodome.chacha20poly1305_update",
+        "crypto.api.python.pycryptodome.chacha20poly1305_finalize",
+    }:
+        judgement.note("接收者由已知 ChaCha20_Poly1305.new 工厂绑定；方向由方法名证明")
+    elif rule_id == "crypto.api.python.pycryptodome.des3":
+        mode_arg = _named(hit, "mode", 1)
+        mode = _mode(_raw(mode_arg)) if mode_arg else None
+        if mode:
+            judgement.parameters.append(
+                ExtractedParameter(name="mode", value=mode, kind=ArgumentKind.CONSTANT)
+            )
+        else:
+            judgement.unknown("mode", _unknown_reason(mode_arg))
+        judgement.unknown("usage", "DES3.new 同时服务于加密与解密，构造不区分方向")
 
 
 def _gmssl_sm4_context(hit: Hit, judgement: _Judgement) -> None:

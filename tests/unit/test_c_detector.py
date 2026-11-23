@@ -4,8 +4,9 @@ The properties under test are the ones a regex scanner cannot provide: a call is
 a syntax node, so a comment, a string, a prototype and a struct field that reuse
 a symbol name are all different node types and none of them is a call.
 
-The known limits are asserted too, so they cannot silently change: macro bodies
-are not expanded, and a call inside a dead ``#if 0`` branch is dropped. Unknown
+The known limits are asserted too, so they cannot silently change: object-like
+macro aliases are not expanded (function-like single-call macros are, with a
+provenance note), and a call inside a dead ``#if 0`` branch is dropped. Unknown
 conditions stay active so the remaining behaviour is recorded, not guessed.
 """
 
@@ -122,9 +123,10 @@ class TestFalsePositives:
         source = "struct s { int Demo_SignInit; };\n"
         assert _detect(source, "Demo_SignInit").hits == []
 
-    def test_macro_body_is_not_expanded(self) -> None:
-        """The macro body is a token blob, not a call expression."""
-        source = "#define SIGN(ctx) Demo_SignInit((ctx))\nvoid f(void) { SIGN(c); }\n"
+    def test_object_like_macro_alias_is_not_expanded(self) -> None:
+        """Object-like aliases stay silent: only function-like single-call
+        macros are provably expandable (v1.2 hardening)."""
+        source = "#define SIGN Demo_SignInit\nvoid f(void) { SIGN(c); }\n"
         assert _detect(source, "Demo_SignInit").hits == []
 
     def test_indirect_call_has_no_symbol(self) -> None:
@@ -242,9 +244,22 @@ class TestKnownFalsePositiveBoundaries:
         assert result.includes == ()
         assert result.hits[0].include_hints == ()
 
-    def test_macro_alias_is_a_miss(self) -> None:
+    def test_function_like_single_call_macro_expands(self) -> None:
+        """v1.2 hardening: the call site reports the wrapped symbol with a
+        provenance note naming the macro and its #define line."""
         source = """
             #define SIGN(ctx) Demo_SignInit((ctx))
+            void f(void) { SIGN(ctx); }
+        """
+        result = _detect(source, "Demo_SignInit")
+        assert [(hit.symbol, hit.line_start) for hit in result.hits] == [("Demo_SignInit", 3)]
+        note = result.hits[0].provenance_note
+        assert note
+        assert "SIGN" in note
+
+    def test_object_like_macro_alias_is_a_miss(self) -> None:
+        source = """
+            #define SIGN Demo_SignInit
             void f(void) { SIGN(ctx); }
         """
         assert _detect(source, "Demo_SignInit").hits == []

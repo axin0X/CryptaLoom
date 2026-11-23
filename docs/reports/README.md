@@ -4,7 +4,8 @@
 
 | 报告 | 时点 | 性质 |
 |---|---|---|
-| [`v1.2-summary.md`](v1.2-summary.md) | 2026-11-23 | **当前**：v1.2.1–v1.2.4 汇总（CycloneDX 1.7 CBOM 只读导出：规范核验/映射契约、适配器、CLI/API 离线校验、Web 面板与互操作）；含全量验证数字与信息损失声明 |
+| [`v1.2-quality-hardening-2026-11-23.md`](v1.2-quality-hardening-2026-11-23.md) | 2026-11-23 | **当前质量基线**：v1.2 质量加固（+87 规则、绑定失效/内联接收者/宏展开/指针追踪、扫描上限 20000）；benchmark 前后对比、jwcrypto/PyJWT/python-ecdsa 与 9 仓库 C/C++ 矩阵实测、证据索引 |
+| [`v1.2-summary.md`](v1.2-summary.md) | 2026-11-23 | v1.2.1–v1.2.4 汇总（CycloneDX 1.7 CBOM 只读导出：规范核验/映射契约、适配器、CLI/API 离线校验、Web 面板与互操作）；含全量验证数字与信息损失声明 |
 | [`v1.1.7-audit-remediation.md`](v1.1.7-audit-remediation.md) | 2026-11-23 | v1.1.7 审计修复收口：sdist Web 资源、截断分解、benchmark 四格式、供应链与发布治理（commit `9f04b6e`，托管 CI 12/12） |
 | [`cpp-oss-regression-baseline.md`](cpp-oss-regression-baseline.md) | 2026-11-23 | 托管 C++ 回归基线：首次 Poco 1.15.4 回归 run 45046799574 实测数字归档 |
 | [`v1.1-summary.md`](v1.1-summary.md) | 2026-11-22 | v1.1.0 Release / v1.1.1–v1.1.7 汇总（品牌、benchmark、C 规则缺口、语义质量、性能、覆盖报告）；含指标演进、性能前后、质量门与已知限制 |
@@ -20,6 +21,6 @@
 | [`crypto-oss-matrix-2026-11-22.md`](crypto-oss-matrix-2026-11-22.md) | 2026-11-22 | 基线快照：修复前 9 仓库矩阵；69.4% 扫描 / 68.9% 探针、6,315 findings、106 条跨库 confirmed 降级；最终数据见 remediation 报告 |
 | [`large-multilang-cpp-pilot.md`](large-multilang-cpp-pilot.md) | 2026-11-22 | 试点证据：合成 1,100 文件多语言项目 + Poco 1.15.4 真实 C++ 压力测试与解析修复；合成 900/900 解析、3,200 命中；Poco 解析成功从 1,952/7,628 提升到 7,198/7,628（94.4%），剩余 430 失败（本轮未重跑，见 v1.1.1 审计 §15） |
 | [`performance-baseline-v1.0.md`](performance-baseline-v1.0.md) | 2026-11-22 | 性能快照：600 文件/1,200 命中、自动与单 worker 时间/峰值内存、图与报告字节 |
-| [`jwcrypto-pilot.md`](jwcrypto-pilot.md) | 2026-11-22 | 试点快照：`latchset/jwcrypto 1.6.1` 真实 OSS 静态扫描、PQC/Guomi 分布与证据；45 条命中不是 45 个漏洞；规则计数为扫描时 80 条，当前规则库 143 条 |
+| [`jwcrypto-pilot.md`](jwcrypto-pilot.md) | 2026-11-22 | 试点快照：`latchset/jwcrypto 1.6.1` 真实 OSS 静态扫描、PQC/Guomi 分布与证据；45 条命中不是 45 个漏洞；规则计数为扫描时 80 条，当前规则库 253 条（质量加固后同 commit 复扫 101 条，见 quality-hardening 报告） |
 
 新增报告时同步更新本索引，并在开头写清时点、HEAD、范围与“历史/当前”性质。

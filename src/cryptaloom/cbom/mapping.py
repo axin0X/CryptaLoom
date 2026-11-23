@@ -36,6 +36,28 @@ _ALGORITHM_FAMILY: dict[str, str] = {
     "blake2s": "BLAKE2",
     "chacha20": "ChaCha20",
     "ed25519": "EdDSA",
+    # v1.2 quality hardening: ids the evaluator already produced or that real
+    # projects use frequently. Families verified against cryptography-defs
+    # (tag 1.7.2). fernet/concatkdf have no faithful single family -> omitted.
+    "sha224": "SHA-2",
+    "shake128": "SHA-3",
+    "shake256": "SHA-3",
+    "scrypt": "scrypt",
+    "3des": "3DES",
+    "camellia": "CAMELLIA",
+    "aria": "ARIA",
+    "des": "DES",
+    "poly1305": "Poly1305",
+    "ed448": "EdDSA",
+    "x448": "ECDH",
+    "dsa": "DSA",
+    "dh": "FFDH",
+    "kbkdf": "SP800-108",
+    "hmac-sha1": "HMAC",
+    "hmac-sha256": "HMAC",
+    "hmac-sha384": "HMAC",
+    "hmac-sha512": "HMAC",
+    "hmac-md5": "HMAC",
 }
 
 #: Families that need the usage axis to disambiguate (ec / rsa).
@@ -58,6 +80,9 @@ _CURVE: dict[str, str] = {
     "curve25519": "other/Curve25519",
     "x25519": "other/Curve25519",
     "ed25519": "other/Ed25519",
+    "curve448": "other/Curve448",
+    "x448": "other/Curve448",
+    "ed448": "other/Ed448",
 }
 
 #: Internal registry family for the symmetric primitive refinement. Mirrors
@@ -65,6 +90,10 @@ _CURVE: dict[str, str] = {
 _INTERNAL_FAMILY: dict[str, str] = {
     "aes": "block_cipher",
     "sm4": "block_cipher",
+    "3des": "block_cipher",
+    "camellia": "block_cipher",
+    "aria": "block_cipher",
+    "des": "block_cipher",
     "chacha20": "stream_cipher",
     "zuc": "stream_cipher",
     "zuc256": "stream_cipher",
@@ -139,6 +168,10 @@ def algorithm_family(algorithm_id: str, usage: str, parameters: dict[str, object
         return None
     if algorithm_id.startswith("sha3-"):
         return "SHA-3"
+    if algorithm_id.startswith("hmac-"):
+        # HMAC construction with any underlying digest; the digest itself stays
+        # in cryptaloom:algorithm_id and the parameters.
+        return "HMAC"
     return _ALGORITHM_FAMILY.get(algorithm_id)
 
 

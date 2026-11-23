@@ -1,7 +1,8 @@
 /* Boundary fixtures for the GmSSL rules.
  *
- * 1. GmSSL is commonly wrapped in project macros; a macro alias is a miss
- *    because v0.3 does not expand the preprocessor;
+ * 1. SIGN is a function-like single-call macro wrapping sm2_sign: the v1.2
+ *    hardening expands it (provable, single level) and reports sm2_sign with
+ *    a provenance note;
  * 2. a local helper with a similar name is a miss;
  * 3. a call inside a dead #if 0 branch is not compiled and is dropped.
  */

@@ -1,6 +1,6 @@
 rule_pack_id: crypto.algorithms
-rule_pack_version: 1.2.0
-description: 算法注册表（PROJECT_PLAN §7.5、§12 v0.2 第 1 条；v0.7 增补 SM9/ZUC）
+rule_pack_version: 1.3.0
+description: 算法注册表（PROJECT_PLAN §7.5、§12 v0.2 第 1 条；v0.7 增补 SM9/ZUC；v1.2 质量加固增补 SHA-2/3 变体、SHAKE、scrypt、3DES、Camellia、Poly1305、Fernet、Ed448/X448、DSA/DH、ConcatKDF/KBKDF、HMAC-*）
 min_engine_version: 0.3.0
 
 # 这里回答的是「这个算法是什么」，不是「它够不够安全」。
@@ -435,3 +435,380 @@ rules:
           title: Elliptic Curves for Security
           url: https://www.rfc-editor.org/rfc/rfc7748
       notes: 只描述密钥交换；不证明对端公钥经过身份绑定，也不与 Ed25519 签名混用。
+
+  # -- v1.2 质量加固：补齐语义层已产生或真实项目高频使用的算法身份 ------------
+
+  - rule_id: crypto.algo.sha224
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: sha224
+      name: SHA-224
+      family: hash
+      usages:
+        - message_digest
+      references:
+        - identifier: FIPS 180-4
+          title: Secure Hash Standard (SHS)
+          url: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
+      notes: SHA-256 的截断变体，输出 224 位。
+
+  - rule_id: crypto.algo.sha3-384
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: sha3-384
+      name: SHA3-384
+      family: hash
+      usages:
+        - message_digest
+      references:
+        - identifier: FIPS 202
+          title: SHA-3 Standard - Permutation-Based Hash and Extendable-Output Functions
+          url: https://csrc.nist.gov/pubs/fips/202/final
+
+  - rule_id: crypto.algo.sha3-512
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: sha3-512
+      name: SHA3-512
+      family: hash
+      usages:
+        - message_digest
+      references:
+        - identifier: FIPS 202
+          title: SHA-3 Standard - Permutation-Based Hash and Extendable-Output Functions
+          url: https://csrc.nist.gov/pubs/fips/202/final
+
+  - rule_id: crypto.algo.shake128
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: shake128
+      name: SHAKE128
+      family: hash
+      usages:
+        - message_digest
+        - kdf
+      references:
+        - identifier: FIPS 202
+          title: SHA-3 Standard - Permutation-Based Hash and Extendable-Output Functions
+          url: https://csrc.nist.gov/pubs/fips/202/final
+      notes: 可扩展输出函数（XOF）；用途可能是摘要也可能是 KDF，规则不猜测，usage 保持 unknown。
+
+  - rule_id: crypto.algo.shake256
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: shake256
+      name: SHAKE256
+      family: hash
+      usages:
+        - message_digest
+        - kdf
+      references:
+        - identifier: FIPS 202
+          title: SHA-3 Standard - Permutation-Based Hash and Extendable-Output Functions
+          url: https://csrc.nist.gov/pubs/fips/202/final
+      notes: 可扩展输出函数（XOF）；用途可能是摘要也可能是 KDF，规则不猜测，usage 保持 unknown。
+
+  - rule_id: crypto.algo.scrypt
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: scrypt
+      name: scrypt
+      family: kdf
+      usages:
+        - kdf
+      references:
+        - identifier: RFC 7914
+          title: The scrypt Password-Based Key Derivation Function
+          url: https://www.rfc-editor.org/rfc/rfc7914
+      notes: 内存困难 KDF；n/r/p 参数由调用方决定，语义层在可证明时提取。
+
+  - rule_id: crypto.algo.3des
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: 3des
+      name: Triple DES (3DES / TDEA)
+      family: block_cipher
+      usages:
+        - symmetric_encryption
+        - symmetric_decryption
+      references:
+        - identifier: NIST SP 800-67 Rev. 2
+          title: Recommendation for the Triple Data Encryption Algorithm (TDEA) Block Cipher
+          url: https://csrc.nist.gov/pubs/sp/800/67/r2/final
+      notes: NIST 已弃用（2023 年后不再批准）；登记为事实，不构成风险评估。
+
+  - rule_id: crypto.algo.camellia
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: camellia
+      name: Camellia
+      family: block_cipher
+      usages:
+        - symmetric_encryption
+        - symmetric_decryption
+      references:
+        - identifier: RFC 3713
+          title: A Description of the Camellia Encryption Algorithm
+          url: https://www.rfc-editor.org/rfc/rfc3713
+      notes: 128 位分组，密钥 128/192/256 位；与 AES 是不同算法，不得合并。
+
+  - rule_id: crypto.algo.aria
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: aria
+      name: ARIA
+      family: block_cipher
+      usages:
+        - symmetric_encryption
+        - symmetric_decryption
+      references:
+        - identifier: RFC 5794
+          title: A Description of the ARIA Encryption Algorithm
+          url: https://www.rfc-editor.org/rfc/rfc5794
+      notes: 韩国标准分组密码（KS X 1213）；与 AES 结构相似但是不同算法，不得映射为 AES。
+
+  - rule_id: crypto.algo.des
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: des
+      name: DES
+      family: block_cipher
+      usages:
+        - symmetric_encryption
+        - symmetric_decryption
+      references:
+        - identifier: FIPS 46-3
+          title: Data Encryption Standard (DES)（已撤回）
+          url: https://csrc.nist.gov/pubs/fips/46-3/final
+      notes: 56 位密钥已不安全，NIST 已撤回；登记为事实，不构成风险评估。
+
+  - rule_id: crypto.algo.poly1305
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: poly1305
+      name: Poly1305
+      family: mac
+      usages:
+        - mac
+      references:
+        - identifier: RFC 8439
+          title: ChaCha20 and Poly1305 for IETF Protocols
+          url: https://www.rfc-editor.org/rfc/rfc8439
+      notes: 一次性密钥 MAC；单独使用时不提供加密。
+
+  - rule_id: crypto.algo.fernet
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: fernet
+      name: Fernet (AES-128-CBC + HMAC-SHA256)
+      family: authenticated_encryption
+      usages:
+        - symmetric_encryption
+        - symmetric_decryption
+      references:
+        - identifier: Fernet spec
+          title: Fernet (symmetric encryption) specification
+          url: https://cryptography.io/en/latest/fernet/
+      notes: 复合构造（AES-128-CBC 加密 + HMAC-SHA256 认证），不是标准单一算法族；CBOM 不映射 algorithmFamily，保留内部 id 并给出 warning。
+
+  - rule_id: crypto.algo.ed448
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: ed448
+      name: Ed448
+      family: edwards_curve_signature
+      usages:
+        - digital_signature
+        - signature_verification
+      references:
+        - identifier: RFC 8032
+          title: "EdDSA: Ed25519 and Ed448"
+          url: https://www.rfc-editor.org/rfc/rfc8032
+      notes: 与 Ed25519 同属 EdDSA 但曲线与参数不同，不得合并。
+
+  - rule_id: crypto.algo.x448
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: x448
+      name: X448
+      family: elliptic_curve_key_agreement
+      usages:
+        - key_exchange
+      references:
+        - identifier: RFC 7748
+          title: Elliptic Curves for Security
+          url: https://www.rfc-editor.org/rfc/rfc7748
+      notes: 与 X25519 同族但曲线不同（Curve448）；只描述密钥交换。
+
+  - rule_id: crypto.algo.dsa
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: dsa
+      name: DSA
+      family: signature
+      usages:
+        - digital_signature
+        - signature_verification
+      references:
+        - identifier: FIPS 186-5
+          title: Digital Signature Standard (DSS)
+          url: https://csrc.nist.gov/pubs/fips/186-5/final
+      notes: FIPS 186-5 不再批准 DSA 用于签名生成；登记为事实。
+
+  - rule_id: crypto.algo.dh
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: dh
+      name: Finite-field Diffie-Hellman
+      family: key_exchange
+      usages:
+        - key_exchange
+      references:
+        - identifier: RFC 2631
+          title: Diffie-Hellman Key Agreement Method
+          url: https://www.rfc-editor.org/rfc/rfc2631
+      notes: 有限域 DH，与 ECDH/X25519/X448 区分；参数组由调用方提供。
+
+  - rule_id: crypto.algo.concatkdf
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: concatkdf
+      name: ConcatKDF (SP 800-56A)
+      family: kdf
+      usages:
+        - kdf
+      references:
+        - identifier: NIST SP 800-56A Rev. 3
+          title: Recommendation for Pair-Wise Key-Establishment Schemes Using Discrete Logarithm Cryptography
+          url: https://csrc.nist.gov/pubs/sp/800/56/a/r3/final
+      notes: 拼接式 KDF；CycloneDX 1.7 无对应算法族，CBOM 省略 algorithmFamily 并给出 warning。
+
+  - rule_id: crypto.algo.kbkdf
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: kbkdf
+      name: KBKDF (SP 800-108)
+      family: kdf
+      usages:
+        - kdf
+      references:
+        - identifier: NIST SP 800-108 Rev. 1
+          title: Recommendation for Key Derivation Using Pseudorandom Functions
+          url: https://csrc.nist.gov/pubs/sp/800/108/r1/upd1/final
+      notes: 基于 PRF 的密钥派生（HMAC/CMAC 模式）；映射到官方 SP800-108 族。
+
+  - rule_id: crypto.algo.hmac-sha1
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: hmac-sha1
+      name: HMAC-SHA1
+      family: mac
+      usages:
+        - mac
+      references:
+        - identifier: RFC 2104
+          title: HMAC - Keyed-Hashing for Message Authentication
+          url: https://www.rfc-editor.org/rfc/rfc2104
+      notes: HMAC 构造 + SHA-1；底层摘要的碰撞问题不直接等同于 HMAC 失效，登记为事实。
+
+  - rule_id: crypto.algo.hmac-sha256
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: hmac-sha256
+      name: HMAC-SHA256
+      family: mac
+      usages:
+        - mac
+      references:
+        - identifier: RFC 2104
+          title: HMAC - Keyed-Hashing for Message Authentication
+          url: https://www.rfc-editor.org/rfc/rfc2104
+        - identifier: FIPS 198-1
+          title: The Keyed-Hash Message Authentication Code (HMAC)
+          url: https://csrc.nist.gov/pubs/fips/198-1/final
+
+  - rule_id: crypto.algo.hmac-sha384
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: hmac-sha384
+      name: HMAC-SHA384
+      family: mac
+      usages:
+        - mac
+      references:
+        - identifier: RFC 2104
+          title: HMAC - Keyed-Hashing for Message Authentication
+          url: https://www.rfc-editor.org/rfc/rfc2104
+
+  - rule_id: crypto.algo.hmac-sha512
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: hmac-sha512
+      name: HMAC-SHA512
+      family: mac
+      usages:
+        - mac
+      references:
+        - identifier: RFC 2104
+          title: HMAC - Keyed-Hashing for Message Authentication
+          url: https://www.rfc-editor.org/rfc/rfc2104
+
+  - rule_id: crypto.algo.hmac-md5
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: hmac-md5
+      name: HMAC-MD5
+      family: mac
+      usages:
+        - mac
+      references:
+        - identifier: RFC 2104
+          title: HMAC - Keyed-Hashing for Message Authentication
+          url: https://www.rfc-editor.org/rfc/rfc2104
+      notes: 登记为事实；HMAC-MD5 在部分协议中仍被容忍，但不代表推荐。

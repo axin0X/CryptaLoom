@@ -43,7 +43,7 @@ class TestCommittedDemo:
     def test_demo_is_a_cbom_not_a_plain_sbom(self) -> None:
         bom = json.loads(COMMITTED.read_text(encoding="utf-8"))
         assets = _crypto_assets(bom)
-        assert len(assets) == 3
+        assert len(assets) == 4
         for component in assets:
             assert "cryptoProperties" in component
             assert component["cryptoProperties"]["assetType"] == "algorithm"
@@ -100,7 +100,7 @@ class TestFreshScanInterop:
 
         committed = json.loads(COMMITTED.read_text(encoding="utf-8"))
         fresh_assets = _crypto_assets(export.bom)
-        assert len(fresh_assets) == len(_crypto_assets(committed)) == 3
+        assert len(fresh_assets) == len(_crypto_assets(committed)) == 4
         assert export.summary["completeness"] == "complete"
         # Same algorithm/usage inventory from the same sources.
         assert {(component["name"]) for component in fresh_assets} == {

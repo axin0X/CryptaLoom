@@ -1,7 +1,7 @@
 {
   "schema": "cryptaloom.benchmark-status/v1",
-  "generated_from": "docs/reports/benchmarks/v1.1.7-after.json",
-  "engine_version": "1.1.0",
+  "generated_from": "docs/reports/benchmarks/v1.2-quality-after.json",
+  "engine_version": "1.2.0",
   "review": "single_review",
   "corpus": {
     "kind": "synthetic",
@@ -23,28 +23,28 @@
         "value": 0.9286
       },
       "confirmed_recall": {
-        "numerator": 102,
+        "numerator": 110,
         "denominator": 118,
-        "value": 0.8644
+        "value": 0.9322
       },
       "candidate_inclusive_recall": {
-        "numerator": 108,
+        "numerator": 117,
         "denominator": 118,
-        "value": 0.9153
+        "value": 0.9915
       },
       "confirmed_precision": {
-        "numerator": 102,
-        "denominator": 102,
+        "numerator": 110,
+        "denominator": 110,
         "value": 1.0
       },
       "semantic_accuracy": {
-        "numerator": 91,
-        "denominator": 91,
+        "numerator": 100,
+        "denominator": 100,
         "value": 1.0
       },
       "library_attribution_accuracy": {
-        "numerator": 108,
-        "denominator": 108,
+        "numerator": 117,
+        "denominator": 117,
         "value": 1.0
       }
     },
@@ -58,28 +58,28 @@
         "value": 1.0
       },
       "confirmed_recall": {
-        "numerator": 42,
+        "numerator": 55,
         "denominator": 60,
-        "value": 0.7
+        "value": 0.9167
       },
       "candidate_inclusive_recall": {
-        "numerator": 47,
+        "numerator": 60,
         "denominator": 60,
-        "value": 0.7833
+        "value": 1.0
       },
       "confirmed_precision": {
-        "numerator": 42,
-        "denominator": 42,
+        "numerator": 55,
+        "denominator": 55,
         "value": 1.0
       },
       "semantic_accuracy": {
-        "numerator": 42,
-        "denominator": 42,
+        "numerator": 51,
+        "denominator": 51,
         "value": 1.0
       },
       "library_attribution_accuracy": {
-        "numerator": 47,
-        "denominator": 47,
+        "numerator": 60,
+        "denominator": 60,
         "value": 1.0
       }
     }

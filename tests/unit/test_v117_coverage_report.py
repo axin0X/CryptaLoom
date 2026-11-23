@@ -215,6 +215,7 @@ class TestBenchmarkCoverageStatus:
         run = scan_service.run_sync(project.project_id)
         html = render_html(_report_service(repos).build(run.scan_id))
         assert "benchmark 覆盖状态" in html
-        assert "102/118" in html
-        assert "42/60" in html
+        # v1.2 quality hardening snapshot (docs/reports/benchmarks/v1.2-quality-after.json)
+        assert "110/118" in html
+        assert "55/60" in html
         assert "single_review" in html
