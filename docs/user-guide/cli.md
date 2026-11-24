@@ -522,8 +522,8 @@ JSON/HTML 报告包含扫描器与规则版本、实际范围、错误/警告、
 
 ```console
 $ cryptaloom rules list --verbose
-rule packs: 11   rules: 264 (enabled 264)   symbols: 380
-  api_detection 201   algorithms 50   libraries 13
+rule packs: 28   rules: 369 (enabled 369)   symbols: 517
+  api_detection 290   algorithms 51   libraries 28
 
 crypto.algorithms  1.4.0
   算法注册表（PROJECT_PLAN §7.5、§12 v0.2 第 1 条；v0.7 增补 SM9/ZUC；v1.2 质量加固增补 SHA-2/3 变体、SHAKE、scrypt、3DES、Camellia、Poly1305、Fernet、Ed448/X448、DSA/DH、ConcatKDF/KBKDF、HMAC-*；11-24 增补 Argon2/XSalsa20）
@@ -583,7 +583,7 @@ crypto.api.c.gmssl.sm2_sign
 | `--json` | 机读输出：包、规则、规则类型、符号、`match_kind`、语义、置信度上限、`limitations`、三类夹具路径，以及算法/库登记项 |
 | `--verbose` | 打印检测规则的符号与夹具，并打印算法/库登记项的内容 |
 
-`algorithm_registry` 与 `library` 规则记录事实、不参与匹配，因此没有 `symbols` 和夹具；把符号写进它们会在加载时被拒绝。规则覆盖清单（**264 条规则 / 380 个检测符号**的完整表格）见 [`docs/rules-coverage.md`](../rules-coverage.md)。
+`algorithm_registry` 与 `library` 规则记录事实、不参与匹配，因此没有 `symbols` 和夹具；把符号写进它们会在加载时被拒绝。规则覆盖清单（**369 条规则 / 517 个检测符号**的完整表格）见 [`docs/rules-coverage.md`](../rules-coverage.md)。
 
 ### 外部规则包
 

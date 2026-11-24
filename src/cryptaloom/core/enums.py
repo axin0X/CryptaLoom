@@ -82,6 +82,7 @@ class EvidenceType(StrEnum):
 
     SOURCE_TEXT = "SOURCE_TEXT"
     AST_CALL = "AST_CALL"
+    TYPE_REFERENCE = "TYPE_REFERENCE"
     IMPORT_REFERENCE = "IMPORT_REFERENCE"
     CALL_GRAPH = "CALL_GRAPH"
     DATA_FLOW = "DATA_FLOW"
@@ -345,7 +346,15 @@ class MatchKind(StrEnum):
         (``EVP_DigestSignInit``). Valid for C/C++ only: those APIs have no
         module namespace, and a bare name plus a call expression is a real
         symbol reference.
+    ``TYPE_REFERENCE``
+        ``symbols`` are C++ type names as written in a declaration
+        (``Botan::AutoSeeded_RNG``, ``CryptoPP::SHA256``). C++ libraries expose
+        much of their API as types and templates rather than free functions,
+        so a declaration is the only provable reference. This is a C1
+        configuration clue, not a call: the detector never claims the object
+        was constructed or the operation executed. C++ only.
     """
 
     QUALIFIED_CALL = "qualified_call"
     CALL = "call"
+    TYPE_REFERENCE = "type_reference"

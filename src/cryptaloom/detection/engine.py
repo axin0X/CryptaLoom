@@ -541,9 +541,15 @@ class DetectionEngine:
             evidence_types = (EvidenceType.SOURCE_TEXT,)
         else:
             evidence_types = (EvidenceType.AST_CALL,)
+            rank = min(rule.max_confidence.rank, _MAX_STATIC_CONFIDENCE_RANK)
+            if hit.type_reference:
+                # A declared type is a configuration clue: the type is used,
+                # but no call, construction or execution is proven. It never
+                # becomes a confirmed call.
+                evidence_types = (EvidenceType.TYPE_REFERENCE,)
+                rank = min(rank, 1)
             if hit.reference:
                 evidence_types = (EvidenceType.AST_CALL, EvidenceType.IMPORT_REFERENCE)
-            rank = min(rule.max_confidence.rank, _MAX_STATIC_CONFIDENCE_RANK)
             data_flow = rank >= 3 and EvidenceType.DATA_FLOW in rule.evidence_requirements
             if data_flow and hit.context:
                 evidence_types = (EvidenceType.AST_CALL, EvidenceType.DATA_FLOW)

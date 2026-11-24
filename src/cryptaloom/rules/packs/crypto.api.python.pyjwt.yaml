@@ -1,0 +1,63 @@
+rule_pack_id: crypto.api.python.pyjwt
+rule_pack_version: 1.0.0
+description: PyJWT 识别，覆盖 JWT 编码与解码
+min_engine_version: 0.3.0
+rules:
+- rule_id: crypto.api.python.pyjwt.encode
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: pyjwt
+  symbols:
+  - jwt.encode
+  match_kind: qualified_call
+  semantic:
+    algorithm: unknown
+    usage: digital_signature
+    operation: jwt_encode
+    operation_type: sign
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 jwt.encode；算法由 algorithm 参数决定，未读取参数时保持 unknown；JWE 与 JWS 不区分。
+  references:
+  - identifier: PyJWT
+    title: PyJWT documentation
+    url: https://pyjwt.readthedocs.io/en/stable/
+  tests:
+    positive:
+    - tests/fixtures/detection/python/pyjwt_positive.py
+    negative:
+    - tests/fixtures/detection/python/pyjwt_negative.py
+    boundary:
+    - tests/fixtures/detection/python/pyjwt_boundary.py
+- rule_id: crypto.api.python.pyjwt.decode
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: pyjwt
+  symbols:
+  - jwt.decode
+  match_kind: qualified_call
+  semantic:
+    algorithm: unknown
+    usage: signature_verification
+    operation: jwt_decode
+    operation_type: verify
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 jwt.decode；算法白名单由 algorithms 参数决定，未检查 options/verify 设置。
+  references:
+  - identifier: PyJWT
+    title: PyJWT documentation
+    url: https://pyjwt.readthedocs.io/en/stable/
+  tests:
+    positive:
+    - tests/fixtures/detection/python/pyjwt_positive.py
+    negative:
+    - tests/fixtures/detection/python/pyjwt_negative.py
+    boundary:
+    - tests/fixtures/detection/python/pyjwt_boundary.py

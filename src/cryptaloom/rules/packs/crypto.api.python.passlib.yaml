@@ -1,0 +1,238 @@
+rule_pack_id: crypto.api.python.passlib
+rule_pack_version: 1.1.0
+description: passlib 识别，覆盖 bcrypt、Argon2、PBKDF2-SHA256 与 scrypt 的 hash/verify
+min_engine_version: 0.3.0
+rules:
+- rule_id: crypto.api.python.passlib.bcrypt_hash
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: passlib
+  symbols:
+  - passlib.hash.bcrypt.hash
+  match_kind: qualified_call
+  semantic:
+    algorithm: bcrypt
+    usage: kdf
+    operation: passlib_bcrypt_hash
+    operation_type: kdf
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 passlib bcrypt hash；成本因子、盐与 72 字节截断未从调用参数判断。
+  references:
+  - identifier: passlib bcrypt
+    title: passlib - bcrypt
+    url: https://passlib.readthedocs.io/en/stable/lib/passlib.hash.bcrypt.html
+  tests:
+    positive:
+    - tests/fixtures/detection/python/passlib_positive.py
+    negative:
+    - tests/fixtures/detection/python/passlib_negative.py
+    boundary:
+    - tests/fixtures/detection/python/passlib_boundary.py
+- rule_id: crypto.api.python.passlib.bcrypt_verify
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: passlib
+  symbols:
+  - passlib.hash.bcrypt.verify
+  match_kind: qualified_call
+  semantic:
+    algorithm: bcrypt
+    usage: kdf
+    operation: passlib_bcrypt_verify
+    operation_type: verify
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 passlib bcrypt verify；未证明比较结果被正确处理。
+  references:
+  - identifier: passlib bcrypt
+    title: passlib - bcrypt
+    url: https://passlib.readthedocs.io/en/stable/lib/passlib.hash.bcrypt.html
+  tests:
+    positive:
+    - tests/fixtures/detection/python/passlib_positive.py
+    negative:
+    - tests/fixtures/detection/python/passlib_negative.py
+    boundary:
+    - tests/fixtures/detection/python/passlib_boundary.py
+- rule_id: crypto.api.python.passlib.argon2_hash
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: passlib
+  symbols:
+  - passlib.hash.argon2.hash
+  match_kind: qualified_call
+  semantic:
+    algorithm: argon2id
+    usage: kdf
+    operation: passlib_argon2_hash
+    operation_type: kdf
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 passlib Argon2 hash；默认 variant 为 Argon2id，但显式 type 参数未读取。
+  references:
+  - identifier: passlib argon2
+    title: passlib - argon2
+    url: https://passlib.readthedocs.io/en/stable/lib/passlib.hash.argon2.html
+  tests:
+    positive:
+    - tests/fixtures/detection/python/passlib_positive.py
+    negative:
+    - tests/fixtures/detection/python/passlib_negative.py
+    boundary:
+    - tests/fixtures/detection/python/passlib_boundary.py
+- rule_id: crypto.api.python.passlib.argon2_verify
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: passlib
+  symbols:
+  - passlib.hash.argon2.verify
+  match_kind: qualified_call
+  semantic:
+    algorithm: argon2id
+    usage: kdf
+    operation: passlib_argon2_verify
+    operation_type: verify
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 passlib Argon2 verify；默认 variant 为 Argon2id，但显式 type 参数未读取。
+  references:
+  - identifier: passlib argon2
+    title: passlib - argon2
+    url: https://passlib.readthedocs.io/en/stable/lib/passlib.hash.argon2.html
+  tests:
+    positive:
+    - tests/fixtures/detection/python/passlib_positive.py
+    negative:
+    - tests/fixtures/detection/python/passlib_negative.py
+    boundary:
+    - tests/fixtures/detection/python/passlib_boundary.py
+- rule_id: crypto.api.python.passlib.pbkdf2_sha256_hash
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: passlib
+  symbols:
+  - passlib.hash.pbkdf2_sha256.hash
+  match_kind: qualified_call
+  semantic:
+    algorithm: pbkdf2
+    usage: kdf
+    operation: passlib_pbkdf2_hash
+    operation_type: kdf
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 passlib PBKDF2-SHA256 hash；迭代次数与盐长度未从调用参数判断。
+  references:
+  - identifier: passlib pbkdf2
+    title: passlib - pbkdf2_sha256
+    url: https://passlib.readthedocs.io/en/stable/lib/passlib.hash.pbkdf2_digest.html
+  tests:
+    positive:
+    - tests/fixtures/detection/python/passlib_positive.py
+    negative:
+    - tests/fixtures/detection/python/passlib_negative.py
+    boundary:
+    - tests/fixtures/detection/python/passlib_boundary.py
+- rule_id: crypto.api.python.passlib.pbkdf2_sha256_verify
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: passlib
+  symbols:
+  - passlib.hash.pbkdf2_sha256.verify
+  match_kind: qualified_call
+  semantic:
+    algorithm: pbkdf2
+    usage: kdf
+    operation: passlib_pbkdf2_verify
+    operation_type: verify
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 passlib PBKDF2-SHA256 verify；未证明比较结果被正确处理。
+  references:
+  - identifier: passlib pbkdf2
+    title: passlib - pbkdf2_sha256
+    url: https://passlib.readthedocs.io/en/stable/lib/passlib.hash.pbkdf2_digest.html
+  tests:
+    positive:
+    - tests/fixtures/detection/python/passlib_positive.py
+    negative:
+    - tests/fixtures/detection/python/passlib_negative.py
+    boundary:
+    - tests/fixtures/detection/python/passlib_boundary.py
+- rule_id: crypto.api.python.passlib.scrypt_hash
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: passlib
+  symbols:
+  - passlib.hash.scrypt.hash
+  match_kind: qualified_call
+  semantic:
+    algorithm: scrypt
+    usage: kdf
+    operation: passlib_scrypt_hash
+    operation_type: kdf
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 passlib scrypt hash；N/r/p 参数未读取，不能判断内存成本是否足够。
+  references:
+  - identifier: passlib scrypt
+    title: passlib - scrypt
+    url: https://passlib.readthedocs.io/en/stable/lib/passlib.hash.scrypt.html
+  tests:
+    positive:
+    - tests/fixtures/detection/python/passlib_positive.py
+    negative:
+    - tests/fixtures/detection/python/passlib_negative.py
+    boundary:
+    - tests/fixtures/detection/python/passlib_boundary.py
+- rule_id: crypto.api.python.passlib.scrypt_verify
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: passlib
+  symbols:
+  - passlib.hash.scrypt.verify
+  match_kind: qualified_call
+  semantic:
+    algorithm: scrypt
+    usage: kdf
+    operation: passlib_scrypt_verify
+    operation_type: verify
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 passlib scrypt verify；N/r/p 参数未读取，不能判断内存成本是否足够。
+  references:
+  - identifier: passlib scrypt
+    title: passlib - scrypt
+    url: https://passlib.readthedocs.io/en/stable/lib/passlib.hash.scrypt.html
+  tests:
+    positive:
+    - tests/fixtures/detection/python/passlib_positive.py
+    negative:
+    - tests/fixtures/detection/python/passlib_negative.py
+    boundary:
+    - tests/fixtures/detection/python/passlib_boundary.py
+

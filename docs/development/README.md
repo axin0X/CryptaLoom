@@ -82,7 +82,7 @@ bash scripts/check.sh
 
 验证门禁（`scripts/check.ps1` / `check.sh`）：
 
-- Python：`ruff check`、`ruff format --check`、`mypy`（87 个源文件）、`pytest`（2905 passed / 2 skipped，覆盖率 86.69%，门槛 85）；
+- Python：`ruff check`、`ruff format --check`、`mypy`（87 个源文件）、`pytest`（3782 passed / 2 skipped；覆盖率门槛 85，本轮未重跑覆盖率）；
 - Web：eslint、prettier、tsc、Vitest（32 用例）、`vite build`；
 - 分发：wheel/sdist 往返、CBOM Schema 随包断言、CLI 冒烟。
 
@@ -102,7 +102,7 @@ bash scripts/check.sh
   - 质量基线对比：dev 102/118 → 110/118，heldout 42/60 → 55/60。
 - **真实 Python 项目**（[python-oss 快照](../reports/pilots/python-oss-20261123/summary.json)）：jwcrypto 同 commit 45 → 101 条全 confirmed；PyJWT 28；python-ecdsa 32。
 - **C/C++ 9 仓库矩阵**（[crypto-oss 快照](../reports/pilots/crypto-oss-20261123/summary.json)）：analyzed 9562 / parsed 7510（78.54%），findings 11691（confirmed 3755），宏/指针加固零 FP 增量。
-- **规则覆盖**：[rules-coverage.md](../rules-coverage.md)（11 包 / 264 条 / 201 语义检测 / 380 符号 / 50 算法登记 / 13 库登记）；夹具 67 个。
+- **规则覆盖**：[rules-coverage.md](../rules-coverage.md)（28 包 / 369 条 / 290 语义检测 / 517 符号 / 51 算法登记 / 28 库登记）；夹具 112 个。
 - **性能**：[v1.0 性能基线](../reports/performance-baseline-v1.0.md)、[v1.1.6 性能治理](../reports/v1.1.6-scan-performance.md)。
 
 ## 6. 发布与桌面壳

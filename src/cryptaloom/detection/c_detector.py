@@ -56,7 +56,7 @@ import tree_sitter_c
 import tree_sitter_cpp
 from tree_sitter import Language, Node, Parser
 
-from cryptaloom.core.enums import ArgumentKind, SourceLanguage
+from cryptaloom.core.enums import ArgumentKind, MatchKind, SourceLanguage
 from cryptaloom.core.models import RuleDefinition
 from cryptaloom.detection.models import CallArgument, FileResult, Hit
 
@@ -146,6 +146,13 @@ _CRYPTO_HEADER_HINTS = (
     "tongsuo",
     "gnutls",
     "nettle/",
+    "gcrypt",
+    "bearssl/",
+    "bearssl.h",
+    "pk11pub.h",
+    "sechash.h",
+    "nss.h",
+    "blapit.h",
     # OpenSSL project-internal headers are not installed by `make install`;
     # they are positive evidence only when the scanned tree is OpenSSL itself.
     "crypto/",
@@ -611,24 +618,55 @@ def _line_excerpt(lines: Sequence[str], row: int) -> str:
 
 
 def _symbol_index(rules: Iterable[RuleDefinition]) -> dict[str, RuleDefinition]:
+    """Call-symbol index. Type-reference rules never match a call site."""
     by_symbol: dict[str, RuleDefinition] = {}
     for rule in rules:
+        if rule.effective_match_kind is MatchKind.TYPE_REFERENCE:
+            continue
         for symbol in rule.symbols:
             by_symbol.setdefault(symbol, rule)
     return by_symbol
 
 
-def _function_name(node: Node) -> str | None:
+def _type_symbol_index(rules: Iterable[RuleDefinition]) -> dict[str, RuleDefinition]:
+    """Type-name index for C++ declarations (``Botan::AutoSeeded_RNG``)."""
+    by_symbol: dict[str, RuleDefinition] = {}
+    for rule in rules:
+        if rule.effective_match_kind is not MatchKind.TYPE_REFERENCE:
+            continue
+        for symbol in rule.symbols:
+            by_symbol.setdefault(symbol, rule)
+    return by_symbol
+
+
+def _function_names(node: Node) -> tuple[str, ...]:
+    """Call names as written: the full qualified spelling first, then the short.
+
+    ``Botan::HashFunction::create_or_throw`` must match the Botan rule by its
+    full spelling, while ``demo::Demo_SignInit`` must still match the bare C++
+    rule ``Demo_SignInit``. Returning both, most-specific first, preserves both
+    contracts without widening a rule.
+    """
     function = node.child_by_field_name("function")
     if function is None:
-        return None
+        return ()
     if function.type == "field_expression":
         field = function.child_by_field_name("field")
-        return _text(field) if field is not None else None
+        text = _text(field).strip() if field is not None else ""
+        return (text,) if text else ()
     if function.type == "qualified_identifier":
+        full = " ".join(_text(function).split())
         name = function.child_by_field_name("name")
-        return _text(name) if name is not None else _text(function).strip() or None
-    return _text(function).strip() or None
+        short = _text(name).strip() if name is not None else full.rsplit("::", 1)[-1]
+        return (full,) if short == full else (full, short)
+    text = _text(function).strip()
+    return (text,) if text else ()
+
+
+def _function_name(node: Node) -> str | None:
+    """Short call name used by argument parsing and macro tracking."""
+    names = _function_names(node)
+    return names[-1] if names else None
 
 
 def _declarator_name(node: Node | None) -> str | None:
@@ -733,6 +771,192 @@ def _walk_calls(node: Node) -> Iterator[Node]:
         yield node
     for child in node.children:
         yield from _walk_calls(child)
+
+
+_TYPE_DECLARATION_NODES = frozenset(
+    {"declaration", "parameter_declaration", "field_declaration", "alias_declaration"}
+)
+
+
+def _type_names(node: Node) -> Iterator[str]:
+    """Yield the type names written in one declaration, exactly as spelled.
+
+    ``Botan::AutoSeeded_RNG rng;`` yields the full qualified name; a
+    ``using namespace Botan;`` declaration yields ``AutoSeeded_RNG``. Templates
+    are descended into, so ``std::unique_ptr<Botan::TLS::Client>`` yields the
+    inner library type rather than only the standard-library wrapper. No name
+    is shortened or guessed: a rule symbol must equal the written text.
+    """
+    if node.type in {"type_identifier", "qualified_identifier"}:
+        text = " ".join(_text(node).split())
+        if text:
+            yield text
+        # ``std::unique_ptr<Botan::TLS::Client>`` arrives as one
+        # qualified_identifier; the library type lives in its template
+        # argument list. The outer name is still yielded above, so a rule may
+        # match either the wrapper or the inner type.
+        for child in node.children:
+            if child.type in {
+                "template_argument_list",
+                "template_parameter_list",
+                "template_type",
+            }:
+                yield from _type_names(child)
+        return
+    for child in node.children:
+        yield from _type_names(child)
+
+
+_USING_NAMESPACE_RE = re.compile(r"\busing\s+namespace\s+([A-Za-z_][A-Za-z0-9_:]*)\s*;")
+
+
+def _resolve_using(
+    name: str,
+    namespaces: Sequence[str],
+    by_symbol: dict[str, RuleDefinition],
+    shadowed_types: set[str] | None = None,
+) -> str:
+    """Qualify a name with the one imported namespace that declares a rule.
+
+    ``using namespace CryptoPP; SHA256 h;`` resolves to ``CryptoPP::SHA256``.
+    With zero or several candidate namespaces the written name is returned
+    unchanged: ambiguity is a miss, never a guess. A type declared in this file
+    shadows the imported name and is never qualified.
+    """
+    if name in by_symbol:
+        return name
+    head = name.split("::", 1)[0]
+    if shadowed_types is not None and head in shadowed_types:
+        return name
+    candidates = [
+        f"{namespace}::{name}" for namespace in namespaces if f"{namespace}::{name}" in by_symbol
+    ]
+    return candidates[0] if len(candidates) == 1 else name
+
+
+def _declared_type_names(tree: Node) -> set[str]:
+    """Types defined in this file, which shadow any imported namespace name."""
+    names: set[str] = set()
+    stack = [tree]
+    while stack:
+        node = stack.pop()
+        if node.type in {
+            "class_specifier",
+            "struct_specifier",
+            "union_specifier",
+            "enum_specifier",
+        }:
+            name = node.child_by_field_name("name")
+            if name is not None:
+                names.add(_text(name).strip())
+        stack.extend(node.children)
+    return names
+
+
+def _using_namespaces(tree: Node) -> tuple[str, ...]:
+    """Namespaces imported by ``using namespace X;`` in this file, in order."""
+    seen: list[str] = []
+    stack = [tree]
+    while stack:
+        node = stack.pop()
+        if node.type == "using_declaration":
+            match = _USING_NAMESPACE_RE.search(_text(node))
+            if match is not None and match.group(1) not in seen:
+                seen.append(match.group(1))
+        stack.extend(node.children)
+    return tuple(seen)
+
+
+def _enclosing_namespaces(node: Node) -> tuple[str, ...]:
+    """Qualified namespaces a node is lexically inside, innermost first."""
+    parts: list[str] = []
+    parent = node.parent
+    while parent is not None:
+        if parent.type == "namespace_definition":
+            name = parent.child_by_field_name("name")
+            if name is not None:
+                parts.append(_text(name).strip())
+        parent = parent.parent
+    if not parts:
+        return ()
+    ordered = list(reversed(parts))
+    return tuple("::".join(ordered[:depth]) for depth in range(len(ordered), 0, -1))
+
+
+def _include_hints_allow(rule: RuleDefinition, includes: Sequence[str]) -> bool:
+    """Whether a rule's optional include gate is satisfied.
+
+    An empty gate is always satisfied. A non-empty gate requires at least one
+    recorded crypto include to contain one of the declared substrings. This is
+    a scope fence for generic C symbols, not proof that the implementation is
+    that library; the finding remains static evidence.
+    """
+    hints = getattr(rule, "include_hints", ())
+    if not hints:
+        return True
+    return any(hint.lower() in included.lower() for hint in hints for included in includes)
+
+
+def _collect_type_hits(
+    tree: Node,
+    lines: Sequence[str],
+    by_type: dict[str, RuleDefinition],
+    disabled: set[int],
+    includes: tuple[str, ...],
+    relaxed: bool,
+) -> list[Hit]:
+    """C++ declarations whose written type is a registered library type.
+
+    This is deliberately a C1 clue: ``CryptoPP::SHA256 hash;`` proves the type
+    is referenced and an object is declared, not that a crypto operation ran.
+    An unqualified ``SHA256`` is qualified only when the file imports exactly
+    one namespace that declares a matching rule symbol; with several candidate
+    namespaces it stays a miss rather than a guess.
+    """
+    namespaces = _using_namespaces(tree)
+    shadowed = _declared_type_names(tree)
+    hits: list[Hit] = []
+    seen: set[tuple[int, str]] = set()
+    stack = [tree]
+    while stack:
+        node = stack.pop()
+        if node.type in _TYPE_DECLARATION_NODES:
+            type_node = node.child_by_field_name("type")
+            if type_node is not None:
+                row = node.start_point.row
+                line_start = row + 1
+                line_end = node.end_point.row + 1
+                if not any(line in disabled for line in range(line_start, line_end + 1)):
+                    local_namespaces = _enclosing_namespaces(node)
+                    for name in _type_names(type_node):
+                        symbol = _resolve_using(
+                            name,
+                            (*local_namespaces, *namespaces),
+                            by_type,
+                            shadowed,
+                        )
+                        rule = by_type.get(symbol)
+                        if rule is None:
+                            continue
+                        key = (row, symbol)
+                        if key in seen:
+                            continue
+                        seen.add(key)
+                        hits.append(
+                            Hit(
+                                rule_id=rule.rule_id,
+                                symbol=symbol,
+                                line_start=line_start,
+                                line_end=line_end,
+                                excerpt=_line_excerpt(lines, row),
+                                include_hints=includes,
+                                scope=_enclosing_function_name(node),
+                                preprocessor_relaxed=relaxed,
+                                type_reference=True,
+                            )
+                        )
+        stack.extend(node.children)
+    return hits
 
 
 # -- v1.2 quality hardening: provable macro expansion & function pointers ----
@@ -976,19 +1200,32 @@ def detect_c(
     )
     has_error = error_count > 0
     by_symbol = _symbol_index(rules)
+    by_type = _type_symbol_index(rules)
     lines = text.splitlines()
     disabled = _disabled_preprocessor_lines(lines)
     includes = _transitive_crypto_headers(text, source_path=source_path, root=root)
     macros = _collect_call_macros(lines, disabled, set(by_symbol))
     pointers = _collect_pointer_assignments(tree, by_symbol)
+    namespaces = _using_namespaces(tree)
+    shadowed = _declared_type_names(tree)
     hits: list[Hit] = []
     seen: set[tuple[int, str]] = set()
 
     for node in _walk_calls(tree):
-        name = _function_name(node)
-        if name is None:
+        names = _function_names(node)
+        if not names:
             continue
-        rule = by_symbol.get(name)
+        # The short spelling is the fallback for macro/pointer tracking; the
+        # loop only overrides it when a more specific spelling has a rule.
+        name = names[-1]
+        rule = None
+        for written_name in names:
+            resolved_name = _resolve_using(written_name, namespaces, by_symbol, shadowed)
+            candidate = by_symbol.get(resolved_name)
+            if candidate is not None:
+                name = resolved_name
+                rule = candidate
+                break
         provenance_note: str | None = None
         arguments: tuple[CallArgument, ...] | None = None
         symbol = name
@@ -1045,6 +1282,19 @@ def detect_c(
         )
 
     hits.sort(key=lambda hit: (hit.line_start, hit.rule_id, hit.symbol))
+    if parse_language is SourceLanguage.CPP and by_type:
+        hits.extend(_collect_type_hits(tree, lines, by_type, disabled, includes, relaxed))
+        hits.sort(key=lambda hit: (hit.line_start, hit.rule_id, hit.symbol))
+    if hits:
+        rules_by_id = {rule.rule_id: rule for rule in by_symbol.values()}
+        if by_type:
+            rules_by_id.update({rule.rule_id: rule for rule in by_type.values()})
+        hits = [
+            hit
+            for hit in hits
+            if (rule := rules_by_id.get(hit.rule_id)) is not None
+            and _include_hints_allow(rule, includes)
+        ]
     result = FileResult(
         hits=hits,
         parse_ok=not has_error,

@@ -1,0 +1,232 @@
+rule_pack_id: crypto.api.c.bearssl
+rule_pack_version: 1.1.0
+description: BearSSL API 识别，覆盖 SHA-256、AES-CBC、ECDSA、RSA 与 TLS 客户端初始化
+min_engine_version: 0.3.0
+rules:
+- rule_id: crypto.api.c.bearssl.sha256
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: bearssl
+  include_hints:
+  - bearssl
+  symbols:
+  - br_sha256_init
+  - br_sha256_update
+  - br_sha256_out
+  match_kind: call
+  semantic:
+    algorithm: sha256
+    usage: message_digest
+    operation: br_sha256
+    operation_type: hash
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 BearSSL SHA-256 接口；未判断输入来源或摘要用途。
+  references:
+  - identifier: BearSSL hash
+    title: BearSSL - Hash functions
+    url: https://bearssl.org/apidoc/br_sha256_ctx.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/bearssl_positive.c
+    negative:
+    - tests/fixtures/detection/c/bearssl_negative.c
+    boundary:
+    - tests/fixtures/detection/c/bearssl_boundary.c
+- rule_id: crypto.api.c.bearssl.aes_cbc_encrypt
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: bearssl
+  include_hints:
+  - bearssl
+  symbols:
+  - br_aes_ct_cbcenc_init
+  - br_aes_ct_cbcenc_run
+  match_kind: call
+  semantic:
+    algorithm: aes
+    usage: symmetric_encryption
+    operation: br_aes_cbc_encrypt
+    operation_type: encrypt
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 BearSSL AES-CBC 加密接口；CBC 本身不提供完整性，未检查是否另行做 MAC。
+  references:
+  - identifier: BearSSL AES
+    title: BearSSL - AES
+    url: https://bearssl.org/apidoc/br_aes_ct_cbcenc_init.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/bearssl_positive.c
+    negative:
+    - tests/fixtures/detection/c/bearssl_negative.c
+    boundary:
+    - tests/fixtures/detection/c/bearssl_boundary.c
+- rule_id: crypto.api.c.bearssl.aes_cbc_decrypt
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: bearssl
+  include_hints:
+  - bearssl
+  symbols:
+  - br_aes_ct_cbcdec_init
+  - br_aes_ct_cbcdec_run
+  match_kind: call
+  semantic:
+    algorithm: aes
+    usage: symmetric_decryption
+    operation: br_aes_cbc_decrypt
+    operation_type: decrypt
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 BearSSL AES-CBC 解密接口；CBC 本身不提供完整性，未检查是否另行做 MAC。
+  references:
+  - identifier: BearSSL AES
+    title: BearSSL - AES
+    url: https://bearssl.org/apidoc/br_aes_ct_cbcdec_init.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/bearssl_positive.c
+    negative:
+    - tests/fixtures/detection/c/bearssl_negative.c
+    boundary:
+    - tests/fixtures/detection/c/bearssl_boundary.c
+- rule_id: crypto.api.c.bearssl.ecdsa_sign
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: bearssl
+  include_hints:
+  - bearssl
+  symbols:
+  - br_ecdsa_sign
+  match_kind: call
+  semantic:
+    algorithm: ec
+    usage: digital_signature
+    operation: br_ecdsa_sign
+    operation_type: sign
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 BearSSL ECDSA 签名接口；曲线由参数决定，未证明曲线强度或私钥保护。
+  references:
+  - identifier: BearSSL ECDSA
+    title: BearSSL - ECDSA
+    url: https://bearssl.org/apidoc/br_ecdsa_sign.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/bearssl_positive.c
+    negative:
+    - tests/fixtures/detection/c/bearssl_negative.c
+    boundary:
+    - tests/fixtures/detection/c/bearssl_boundary.c
+- rule_id: crypto.api.c.bearssl.ecdsa_verify
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: bearssl
+  include_hints:
+  - bearssl
+  symbols:
+  - br_ecdsa_vrfy
+  match_kind: call
+  semantic:
+    algorithm: ec
+    usage: signature_verification
+    operation: br_ecdsa_vrfy
+    operation_type: verify
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 BearSSL ECDSA 验签接口；曲线由参数决定，未证明曲线强度或公钥信任。
+  references:
+  - identifier: BearSSL ECDSA
+    title: BearSSL - ECDSA
+    url: https://bearssl.org/apidoc/br_ecdsa_vrfy.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/bearssl_positive.c
+    negative:
+    - tests/fixtures/detection/c/bearssl_negative.c
+    boundary:
+    - tests/fixtures/detection/c/bearssl_boundary.c
+- rule_id: crypto.api.c.bearssl.rsa
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: bearssl
+  include_hints:
+  - bearssl
+  symbols:
+  - br_rsa_public
+  - br_rsa_private
+  match_kind: call
+  semantic:
+    algorithm: rsa
+    usage: unknown
+    operation: br_rsa
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 BearSSL RSA 公私钥运算；未证明填充方案或用于签名/加密。
+  references:
+  - identifier: BearSSL RSA
+    title: BearSSL - RSA
+    url: https://bearssl.org/apidoc/br_rsa_public.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/bearssl_positive.c
+    negative:
+    - tests/fixtures/detection/c/bearssl_negative.c
+    boundary:
+    - tests/fixtures/detection/c/bearssl_boundary.c
+- rule_id: crypto.api.c.bearssl.tls
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: bearssl
+  include_hints:
+  - bearssl
+  symbols:
+  - br_ssl_client_init_full
+  - br_ssl_client_reset
+  - br_ssl_engine_set_buffer
+  match_kind: call
+  semantic:
+    algorithm: not_applicable
+    usage: protocol
+    operation: br_ssl_client
+    operation_type: protocol
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 BearSSL TLS 客户端初始化/复位接口；未证明握手成功或证书校验通过。
+  references:
+  - identifier: BearSSL TLS
+    title: BearSSL - TLS client
+    url: https://bearssl.org/apidoc/br_ssl_client_init_full.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/bearssl_positive.c
+    negative:
+    - tests/fixtures/detection/c/bearssl_negative.c
+    boundary:
+    - tests/fixtures/detection/c/bearssl_boundary.c
+
+
+

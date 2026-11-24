@@ -63,6 +63,10 @@ class Hit:
     #: Provenance of a recovered call (macro expansion, function-pointer
     #: assignment). Recorded as a limitation; never upgrades confidence.
     provenance_note: str | None = None
+    #: True when the match is a C++ type declaration, not a call. The engine
+    #: records TYPE_REFERENCE evidence and keeps the finding at candidate
+    #: confidence: the type is used, but construction and execution are unproven.
+    type_reference: bool = False
 
 
 @dataclass(slots=True)

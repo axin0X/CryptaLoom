@@ -1,0 +1,151 @@
+rule_pack_id: crypto.api.python.pyopenssl
+rule_pack_version: 1.1.0
+description: pyOpenSSL 识别，覆盖签名/验签、对称加解密与 PKey 构造
+min_engine_version: 0.3.0
+rules:
+- rule_id: crypto.api.python.pyopenssl.sign
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: pyopenssl
+  symbols:
+  - OpenSSL.crypto.sign
+  match_kind: qualified_call
+  semantic:
+    algorithm: unknown
+    usage: digital_signature
+    operation: pyopenssl_sign
+    operation_type: sign
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 pyOpenSSL sign；摘要算法由参数决定，符号本身不能证明 RSA/ECDSA 或填充方案。
+  references:
+  - identifier: pyOpenSSL crypto
+    title: pyOpenSSL - crypto module
+    url: https://www.pyopenssl.org/en/stable/api/crypto.html
+  tests:
+    positive:
+    - tests/fixtures/detection/python/pyopenssl_positive.py
+    negative:
+    - tests/fixtures/detection/python/pyopenssl_negative.py
+    boundary:
+    - tests/fixtures/detection/python/pyopenssl_boundary.py
+- rule_id: crypto.api.python.pyopenssl.verify
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: pyopenssl
+  symbols:
+  - OpenSSL.crypto.verify
+  match_kind: qualified_call
+  semantic:
+    algorithm: unknown
+    usage: signature_verification
+    operation: pyopenssl_verify
+    operation_type: verify
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 pyOpenSSL verify；未证明证书/公钥信任来源或返回异常被处理。
+  references:
+  - identifier: pyOpenSSL crypto
+    title: pyOpenSSL - crypto module
+    url: https://www.pyopenssl.org/en/stable/api/crypto.html
+  tests:
+    positive:
+    - tests/fixtures/detection/python/pyopenssl_positive.py
+    negative:
+    - tests/fixtures/detection/python/pyopenssl_negative.py
+    boundary:
+    - tests/fixtures/detection/python/pyopenssl_boundary.py
+- rule_id: crypto.api.python.pyopenssl.encrypt
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: pyopenssl
+  symbols:
+  - OpenSSL.crypto.encrypt
+  match_kind: qualified_call
+  semantic:
+    algorithm: unknown
+    usage: symmetric_encryption
+    operation: pyopenssl_encrypt
+    operation_type: encrypt
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 pyOpenSSL 对称加密；算法/模式由 cipher 参数决定，符号本身不能证明。
+  references:
+  - identifier: pyOpenSSL crypto
+    title: pyOpenSSL - crypto module
+    url: https://www.pyopenssl.org/en/stable/api/crypto.html
+  tests:
+    positive:
+    - tests/fixtures/detection/python/pyopenssl_positive.py
+    negative:
+    - tests/fixtures/detection/python/pyopenssl_negative.py
+    boundary:
+    - tests/fixtures/detection/python/pyopenssl_boundary.py
+- rule_id: crypto.api.python.pyopenssl.decrypt
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: pyopenssl
+  symbols:
+  - OpenSSL.crypto.decrypt
+  match_kind: qualified_call
+  semantic:
+    algorithm: unknown
+    usage: symmetric_decryption
+    operation: pyopenssl_decrypt
+    operation_type: decrypt
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 pyOpenSSL 对称解密；算法/模式由 cipher 参数决定，符号本身不能证明。
+  references:
+  - identifier: pyOpenSSL crypto
+    title: pyOpenSSL - crypto module
+    url: https://www.pyopenssl.org/en/stable/api/crypto.html
+  tests:
+    positive:
+    - tests/fixtures/detection/python/pyopenssl_positive.py
+    negative:
+    - tests/fixtures/detection/python/pyopenssl_negative.py
+    boundary:
+    - tests/fixtures/detection/python/pyopenssl_boundary.py
+- rule_id: crypto.api.python.pyopenssl.pkey
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: pyopenssl
+  symbols:
+  - OpenSSL.crypto.PKey
+  match_kind: qualified_call
+  semantic:
+    algorithm: unknown
+    usage: unknown
+    operation: pyopenssl_pkey
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认构造 PKey 对象；未证明生成/导入哪种密钥，也未判断密钥用途。
+  references:
+  - identifier: pyOpenSSL crypto
+    title: pyOpenSSL - PKey
+    url: https://www.pyopenssl.org/en/stable/api/crypto.html#OpenSSL.crypto.PKey
+  tests:
+    positive:
+    - tests/fixtures/detection/python/pyopenssl_positive.py
+    negative:
+    - tests/fixtures/detection/python/pyopenssl_negative.py
+    boundary:
+    - tests/fixtures/detection/python/pyopenssl_boundary.py
+

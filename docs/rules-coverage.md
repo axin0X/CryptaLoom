@@ -1,25 +1,25 @@
-# 检测规则覆盖清单（v0.3–v1.2 Release；v1.2 质量加固内容）
+# 检测规则覆盖清单（v0.3–v1.2 Release；v1.2 质量加固与 2026-11-24 扩展）
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | v0.3–v0.7 的 115 条内置检测/登记规则，加上 2026-11-22 的 Mbed TLS / libsodium / wolfSSL 三个独立 C 规则包（+23 条），以及 v1.1.4/v1.1.5 的 4 条检测规则与 1 条库登记（143 条）；**v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则（cryptography +64、stdlib +4、pycryptodome +19）与 23 条算法登记**；**2026-11-24 真实密码库回灌新增 PyNaCl 5 条 Python 检测规则、libsodium 口令哈希拆分（+2 条）、3 条算法登记与 1 条库登记，共 264 条**；v0.6/v0.7 各自新增独立策略规则包，不混入检测注册表；v1.0 未新增内置规则，增加外部规则包运行时加载 |
+| 状态 | v0.3–v0.7 的 115 条内置检测/登记规则，加上 2026-11-22 的 Mbed TLS / libsodium / wolfSSL 三个独立 C 规则包（+23 条），以及 v1.1.4/v1.1.5 的 4 条检测规则与 1 条库登记（143 条）；**v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则（cryptography +64、stdlib +4、pycryptodome +19）与 23 条算法登记**；**2026-11-24 真实密码库回灌新增 PyNaCl 5 条 Python 检测规则、libsodium 口令哈希拆分（+2 条）、3 条算法登记与 1 条库登记**；**2026-11-24 扩展新增 C++ 类型引用检测、Botan/Crypto++ 22 条、C 的 Nettle/libgcrypt/BearSSL/NSS 30 条、9 个 Python 库 37 条，加 4 条算法与 15 条库登记，共 369 条**；v0.6/v0.7 各自新增独立策略规则包，不混入检测注册表；v1.0 未新增内置规则，增加外部规则包运行时加载 |
 | 上游依据 | `docs/PROJECT_PLAN_V1.md` §12 v0.2–v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.4–v1.1.5 |
 | 代码映射 | `src/cryptaloom/rules/packs/*.yaml`、`policies/pqc/packs/*.yaml`、`policies/guomi/packs/*.yaml`、`detection/`、`semantic/evaluator.py`、`inventory/` |
 | 机器可读 | `cryptaloom rules list --json`、`GET /api/rules`（检测规则）；`cryptaloom assess pqc --json`（PQC 策略）、`cryptaloom assess guomi --json`（Guomi 策略） |
 | 语义说明 | [`detection-boundaries.md`](./detection-boundaries.md)（§11 与附录 A）、[`pqc-assessment.md`](./pqc-assessment.md)、[`guomi-assessment.md`](./guomi-assessment.md) |
 
-这份文档回答：**检测规则到底能识别什么、语义依据是什么、验证在哪里**。PQC 算法登记和迁移规则、Guomi 国密适配规则是两套独立策略包，分别见 [`pqc-assessment.md`](./pqc-assessment.md) 与 [`guomi-assessment.md`](./guomi-assessment.md)，不计入下表的 264 条检测/登记规则。v1.0 的外部规则包（`CRYPTALOOM_RULE_PACKS` / `CRYPTALOOM_RULE_PACKS`）不计入内置计数，通过 `rules list` 查看实际加载的包与规则；其字段和验收要求见 [`rules-authoring.md`](./rules-authoring.md#6-外部规则包插件)。本文档不回答「系统是否安全」「是否满足国密要求」——那些不是本工具的结论（见 `docs/detection-boundaries.md` §8）。
+这份文档回答：**检测规则到底能识别什么、语义依据是什么、验证在哪里**。PQC 算法登记和迁移规则、Guomi 国密适配规则是两套独立策略包，分别见 [`pqc-assessment.md`](./pqc-assessment.md) 与 [`guomi-assessment.md`](./guomi-assessment.md)，不计入下表的 369 条检测/登记规则。v1.0 的外部规则包（`CRYPTALOOM_RULE_PACKS` / `CRYPTALOOM_RULE_PACKS`）不计入内置计数，通过 `rules list` 查看实际加载的包与规则；其字段和验收要求见 [`rules-authoring.md`](./rules-authoring.md#6-外部规则包插件)。本文档不回答「系统是否安全」「是否满足国密要求」——那些不是本工具的结论（见 `docs/detection-boundaries.md` §8）。
 
 ## 1. 总览
 
 | 指标 | 数值 |
 |---|---|
-| 规则包 | 11（检测包 9：Python 4、C 5；注册表包 2） |
-| 规则总数 | **264**（全部 `enabled: true`）：**201** `api_detection` + 50 `algorithm_registry` + **13** `library` |
-| 受检符号 | **380**（只属于检测规则；注册表规则不参与匹配） |
+| 规则包 | 28（检测包 24：Python 9、C 9、C++ 2；注册表包 4） |
+| 规则总数 | **369**（全部 `enabled: true`）：**290** `api_detection` + 51 `algorithm_registry` + **28** `library` |
+| 受检符号 | **517**（只属于检测规则；注册表规则不参与匹配） |
 | 分析语言 | Python、C、C++（C++ 继承 C 规则集） |
 | 每条规则的信噪比背书 | 1 组正例 + 1 组负例 + 1 组边界夹具（Schema 强制，缺失即加载失败） |
-| 最高静态置信度 | C2：精确调用点；C3：规则要求 `DATA_FLOW` 且检测器证明局部绑定；C4 静态不产出 |
+| 最高静态置信度 | C2：精确调用点；C3：规则要求 `DATA_FLOW` 且检测器证明局部绑定；C++ 类型引用固定 C1；C4 静态不产出 |
 
 | 规则包 | 语言 | 规则数 | 符号数 | 包版本 | 覆盖库 |
 |---|---|---|---|---|---|
@@ -27,15 +27,32 @@
 | `crypto.api.python.cryptography` | python | 86 | 105 | 1.3.0 | `cryptography`（pyca/hazmat）+ RSA/ECDSA/ECDH/AEAD/KDF/Cipher/Fernet 局部绑定伪符号 |
 | `crypto.api.python.pycryptodome` | python | 25 | 25 | 1.1.0 | `Crypto.*`（PyCryptodome）+ AES/ChaCha20-Poly1305 局部绑定伪符号 |
 | `crypto.api.python.pynacl` | python | 5 | 9 | 1.0.0 | PyNaCl（`nacl.secret` / `nacl.signing` / `nacl.public` 公开类构造） |
+| `crypto.api.python.pyopenssl` | python | 5 | 5 | 1.1.0 | pyOpenSSL（X509、PKey、签名/验签、对称加解密） |
+| `crypto.api.python.pyjwt` | python | 2 | 2 | 1.0.0 | PyJWT（`encode`/`decode` 与 `algorithm(s)` 参数） |
+| `crypto.api.python.passlib` | python | 8 | 8 | 1.1.0 | passlib（bcrypt/Argon2/PBKDF2/scrypt 的 hash 与 verify） |
+| `crypto.api.python.argon2_cffi` | python | 3 | 3 | 1.1.0 | argon2-cffi（`PasswordHasher`、`hash_secret`、`verify_secret`） |
+| `crypto.api.python.bcrypt` | python | 3 | 3 | 1.1.0 | bcrypt（`hashpw`、`gensalt`、`checkpw`） |
+| `crypto.api.python.python_jose` | python | 4 | 4 | 1.0.0 | python-jose（JWT/JWE 与算法） |
+| `crypto.api.python.m2crypto` | python | 5 | 6 | 1.0.0 | M2Crypto（EVP、RSA、X509） |
+| `crypto.api.python.ecdsa` | python | 2 | 3 | 1.0.0 | python-ecdsa（曲线签名/验签） |
+| `crypto.api.python.rsa` | python | 5 | 5 | 1.0.0 | `rsa`（PKCS#1 v1.5 / OAEP / PSS） |
 | `crypto.api.c.openssl` | c | 19 | 56 | 1.1.0 | OpenSSL / Tongsuo（EVP 高层 + 经典低层） |
 | `crypto.api.c.gmssl` | c | 22 | 86 | 1.2.0 | GmSSL 3.x（SM2 / SM3 / SM4 / SM9 / ZUC，含 X.509） |
 | `crypto.api.c.mbedtls` | c | 7 | 20 | 1.0.0 | Mbed TLS 3.x/4.x（SHA-256/512、AES-GCM、ECDSA、TLS、CTR-DRBG） |
 | `crypto.api.c.libsodium` | c | 11 | 25 | 1.2.0 | libsodium 1.0.x（ChaCha20-Poly1305、Ed25519、Argon2i/Argon2id、sealed box） |
 | `crypto.api.c.wolfssl` | c | 9 | 31 | 1.1.0 | wolfSSL/wolfCrypt（TLS、SHA-256、AES-GCM、Ed25519、DRBG） |
-| `crypto.algorithms` | 语言无关 | 50 | — | 1.4.0 | 算法事实登记（不产生 finding；v0.7 增补 SM9/ZUC；v1.2 增补 SHA-224/SHAKE/scrypt/3DES/Camellia/ARIA/DES/Poly1305/Ed448/X448/DSA/DH/KBKDF/HMAC 族等 23 项；2026-11-24 增补 Argon2id/Argon2i/XSalsa20） |
-| `crypto.libraries` | 语言无关 | 13 | — | 1.4.0 | 库事实登记（v0.7 版本范围；2026-11-22 增补 mbedtls/libsodium/wolfssl/secrets；2026-11-24 增补 pynacl） |
+| `crypto.api.c.nettle` | c | 9 | 26 | 1.1.0 | Nettle（哈希、HMAC、AES 加/解密、AES-GCM 加/解密、X25519 基点乘、RSA） |
+| `crypto.api.c.libgcrypt` | c | 6 | 15 | 1.0.0 | libgcrypt（摘要、MAC、对称加解密、公钥） |
+| `crypto.api.c.bearssl` | c | 7 | 14 | 1.1.0 | BearSSL（哈希、AES-CBC 加/解密、ECDSA 签名/验签、RSA、TLS） |
+| `crypto.api.c.nss` | c | 8 | 15 | 1.1.0 | NSS（PK11 摘要、对称上下文、签名/验签、密钥生成、公钥加/解密） |
+| `crypto.api.cpp.botan` | cpp | 10 | 15 | 1.0.0 | Botan（RNG、哈希/分组密码/MAC 工厂、PK 签名验签、TLS） |
+| `crypto.api.cpp.cryptopp` | cpp | 12 | 13 | 1.0.0 | Crypto++（哈希/对称/MAC 类型、RSA/ECDSA、AES-GCM） |
+| `crypto.algorithms` | 语言无关 | 51 | — | 1.5.0 | 算法事实登记（不产生 finding；v0.7 增补 SM9/ZUC；v1.2 增补 SHA-224/SHAKE/scrypt/3DES/Camellia/ARIA/DES/Poly1305/Ed448/X448/DSA/DH/KBKDF/HMAC 族等 23 项；2026-11-24 增补 Argon2id/Argon2i/XSalsa20/bcrypt） |
+| `crypto.libraries` | 语言无关 | 15 | — | 1.5.0 | 库事实登记（v0.7 版本范围；2026-11-22 增补 mbedtls/libsodium/wolfssl/secrets；2026-11-24 增补 pynacl/botan/cryptopp） |
+| `crypto.libraries.extended` | 语言无关 | 4 | — | 1.0.0 | 库事实登记扩展（Nettle、libgcrypt、BearSSL、NSS） |
+| `crypto.libraries.python_extended` | 语言无关 | 9 | — | 1.0.0 | 库事实登记扩展（PyOpenSSL、PyJWT、passlib、argon2-cffi、bcrypt、python-jose、M2Crypto、ecdsa、rsa） |
 
-包版本按内容变化独立递增：v1.2 质量加固后 stdlib 为 `1.2.0`、cryptography 为 `1.3.0`、pycryptodome 为 `1.1.0`；2026-11-24 新增 `crypto.api.python.pynacl` `1.0.0`，libsodium `1.2.0`，`crypto.algorithms` 与 `crypto.libraries` 均为 `1.4.0`；未改内容的其它 C 包保持原版本。扫描记录把包版本写入 `scans.rule_pack_versions`，因此「这条 finding 是哪套规则、哪个版本产生的」可回溯。
+包版本按内容变化独立递增：v1.2 质量加固后 stdlib 为 `1.2.0`、cryptography 为 `1.3.0`、pycryptodome 为 `1.1.0`；2026-11-24 新增 `crypto.api.python.pynacl` `1.0.0`，libsodium `1.2.0`；随后扩展新增 15 个检测包（均为 `1.0.0`），`crypto.algorithms` 与 `crypto.libraries` 升至 `1.5.0`，`crypto.libraries.extended` / `crypto.libraries.python_extended` 为 `1.0.0`；未改内容的其它 C 包保持原版本。扫描记录把包版本写入 `scans.rule_pack_versions`，因此「这条 finding 是哪套规则、哪个版本产生的」可回溯。
 
 注册表回答「算法/库是什么」，检测规则回答「代码里出现了哪个符号、在做什么」。后者的 `semantic.algorithm`（非 `unknown`）与 `library` 必须能在注册表中解析，否则 `RuleRegistry.unresolved_references()` 报错。注册表规则声明 `symbols` 会被加载器拒绝。
 
@@ -47,6 +64,7 @@
 |---|---|---|---|
 | Python | `qualified_call` | AST `Call` 节点的**解析后限定名** | import 别名、函数内 import；未还原的名字保持原样。v0.3 另在同一作用域追踪已知 key factory 绑定，发出内部伪符号；v1.2 扩展绑定失效语义（重赋值/遮蔽即失效）、内联构造接收者（`AESGCM(key).encrypt(...)`）、`getattr` 动态分发（C1 候选）与算法/模式描述符引用 |
 | C / C++ | `call` | `call_expression` 的**函数名** | 支持 `identifier`、`field_expression`、C++ `qualified_identifier`；裸名精确匹配，不推断头文件。v1.2 另对同文件函数式宏做单层可证明展开、对局部可证明函数指针间接调用追踪（命中保留书写被调名，解析目标写入 provenance） |
+| C++ | `type_reference` | `declaration` / `parameter_declaration` / `field_declaration` / `alias_declaration` 的类型文本 | 提取具名类型（含模板实参内层类型、唯一 `using namespace` 与词法命名空间解析）；命中固定 `TYPE_REFERENCE` 证据、C1 候选，不证明构造执行或参数安全 |
 
 不可协商的约束：
 
@@ -60,6 +78,8 @@
 8. **静态扫描不产出 C4**。每条 finding 固定附带「静态分析无法证明代码在运行时实际执行」。
 9. **绑定可失效，歧义即静默**（v1.2）。工厂绑定记录生效行；哨兵重赋值（`key = None`/其他工厂）使旧绑定自该行失效；同一作用域对同一名字绑定不同工厂且无法区分时，方法伪符号静默（构造调用仍命中）。纯标注 `AnnAssign`（无值）不构成绑定。
 10. **宏展开与指针追踪只认可证明情形**（v1.2）。函数式宏：同文件 `#define`、宏体为单个已知符号调用、无 `#`/`##`/字面量拼接、单层、非 `#if 0` 死分支；对象式别名不展开。函数指针：仅追踪同一函数内由已知符号赋值的局部指针，重赋值即失效，参数/文件作用域未赋值指针静默。两类命中都带 provenance 说明；指针命中保留书写被调名（如 `fn`），不替换为解析目标。
+11. **类型声明不等于调用**（2026-11-24）。C++ `type_reference` 只从声明位置提取类型名，固定 C1/candidate；即使类型构造可能隐含初始化，也不升级为 confirmed，不推断模板参数的安全属性。
+12. **通用 C 符号可按头文件围栏**（2026-11-24）。Nettle/libgcrypt/BearSSL/NSS 等无唯一前缀的 API 可声明 `include_hints`；文件未包含对应密码头时命中被丢弃，避免把另一个库的同名实现算作本库。OpenSSL 的 `HMAC_*` 与 GmSSL 低层符号也采用同类围栏。该围栏不构成实现归属证明。
 
 ---
 
@@ -240,11 +260,95 @@ v1.2 质量加固新增 19 条（哈希族补全、ChaCha20/DES3 构造、AES �
 
 `nacl.public.Box` 同时使用 X25519 与 XSalsa20-Poly1305，规则只登记密钥交换原语；构造器不证明后续执行了密钥交换或加解密。`SecretBox` 的 XSalsa20-Poly1305 由类身份确定，`SigningKey`/`VerifyKey` 固定为 Ed25519。PyNaCl 仓库自身的 `tests/` 不在项目扫描范围，规则命中由 `pynacl_positive.py` 与消费者样本验证；底层 `nacl.bindings` 的 cffi 函数不展开。
 
+### 3.5 2026-11-24 新增 Python 库包（37 条）
+
+#### `crypto.api.python.pyopenssl`（5 条 / 5 符号）
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.python.pyopenssl.sign` | `OpenSSL.crypto.sign` | unknown | digital_signature | sign | C2 |
+| `crypto.api.python.pyopenssl.verify` | `OpenSSL.crypto.verify` | unknown | signature_verification | verify | C2 |
+| `crypto.api.python.pyopenssl.encrypt` | `OpenSSL.crypto.encrypt` | unknown | symmetric_encryption | encrypt | C2 |
+| `crypto.api.python.pyopenssl.decrypt` | `OpenSSL.crypto.decrypt` | unknown | symmetric_decryption | decrypt | C2 |
+| `crypto.api.python.pyopenssl.pkey` | `OpenSSL.crypto.PKey` | unknown | unknown | configuration | C2 |
+
+#### `crypto.api.python.pyjwt` (2 条 / 2 符号)
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.python.pyjwt.encode` | `jwt.encode` | unknown | digital_signature | sign | C2 |
+| `crypto.api.python.pyjwt.decode` | `jwt.decode` | unknown | signature_verification | verify | C2 |
+
+#### `crypto.api.python.passlib` (8 条 / 8 符号)
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.python.passlib.bcrypt_hash` | `passlib.hash.bcrypt.hash` | bcrypt | kdf | kdf | C2 |
+| `crypto.api.python.passlib.bcrypt_verify` | `passlib.hash.bcrypt.verify` | bcrypt | kdf | verify | C2 |
+| `crypto.api.python.passlib.argon2_hash` | `passlib.hash.argon2.hash` | argon2id | kdf | kdf | C2 |
+| `crypto.api.python.passlib.argon2_verify` | `passlib.hash.argon2.verify` | argon2id | kdf | verify | C2 |
+| `crypto.api.python.passlib.pbkdf2_sha256_hash` | `passlib.hash.pbkdf2_sha256.hash` | pbkdf2 | kdf | kdf | C2 |
+| `crypto.api.python.passlib.pbkdf2_sha256_verify` | `passlib.hash.pbkdf2_sha256.verify` | pbkdf2 | kdf | verify | C2 |
+| `crypto.api.python.passlib.scrypt_hash` | `passlib.hash.scrypt.hash` | scrypt | kdf | kdf | C2 |
+| `crypto.api.python.passlib.scrypt_verify` | `passlib.hash.scrypt.verify` | scrypt | kdf | verify | C2 |
+
+#### `crypto.api.python.argon2_cffi` (3 条 / 3 符号)
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.python.argon2_cffi.password_hasher` | `argon2.PasswordHasher` | argon2id | kdf | configuration | C2 |
+| `crypto.api.python.argon2_cffi.hash_secret` | `argon2.low_level.hash_secret` | unknown | kdf | kdf | C2 |
+| `crypto.api.python.argon2_cffi.verify_secret` | `argon2.low_level.verify_secret` | unknown | kdf | verify | C2 |
+
+#### `crypto.api.python.bcrypt` (3 条 / 3 符号)
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.python.bcrypt.hashpw` | `bcrypt.hashpw` | bcrypt | kdf | kdf | C2 |
+| `crypto.api.python.bcrypt.gensalt` | `bcrypt.gensalt` | bcrypt | kdf | configuration | C2 |
+| `crypto.api.python.bcrypt.check` | `bcrypt.checkpw` | bcrypt | unknown | verify | C2 |
+
+#### `crypto.api.python.python_jose` (4 条 / 4 符号)
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.python.python_jose.jwt_encode` | `jose.jwt.encode` | unknown | digital_signature | sign | C2 |
+| `crypto.api.python.python_jose.jwt_decode` | `jose.jwt.decode` | unknown | signature_verification | verify | C2 |
+| `crypto.api.python.python_jose.jws_sign` | `jose.jws.sign` | unknown | digital_signature | sign | C2 |
+| `crypto.api.python.python_jose.jws_verify` | `jose.jws.verify` | unknown | signature_verification | verify | C2 |
+
+#### `crypto.api.python.m2crypto` (5 条 / 6 符号)
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.python.m2crypto.rsa` | `M2Crypto.RSA.load_key`、`M2Crypto.RSA.load_pub_key` | rsa | unknown | configuration | C2 |
+| `crypto.api.python.m2crypto.ec` | `M2Crypto.EC.load_key` | ec | unknown | configuration | C2 |
+| `crypto.api.python.m2crypto.dh` | `M2Crypto.DH.load_params` | dh | key_exchange | configuration | C2 |
+| `crypto.api.python.m2crypto.digest` | `M2Crypto.EVP.MessageDigest` | unknown | message_digest | configuration | C2 |
+| `crypto.api.python.m2crypto.x509` | `M2Crypto.X509.load_cert` | not_applicable | certificate | certificate | C2 |
+
+#### `crypto.api.python.ecdsa` (2 条 / 3 符号)
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.python.ecdsa.signing_key` | `ecdsa.SigningKey.generate`、`ecdsa.SigningKey.from_pem` | ec | digital_signature | configuration | C2 |
+| `crypto.api.python.ecdsa.verifying_key` | `ecdsa.VerifyingKey.from_public_key_recovery` | ec | signature_verification | configuration | C2 |
+
+#### `crypto.api.python.rsa` (5 条 / 5 符号)
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.python.rsa.newkeys` | `rsa.newkeys` | rsa | unknown | configuration | C2 |
+| `crypto.api.python.rsa.sign` | `rsa.sign` | rsa | digital_signature | sign | C2 |
+| `crypto.api.python.rsa.verify` | `rsa.verify` | rsa | signature_verification | verify | C2 |
+| `crypto.api.python.rsa.encrypt` | `rsa.encrypt` | rsa | public_key_encryption | encrypt | C2 |
+| `crypto.api.python.rsa.decrypt` | `rsa.decrypt` | rsa | public_key_decryption | decrypt | C2 |
+
 ---
 
 ## 4. C / C++ 规则清单
 
-C++ 单向继承 C 规则（`_INHERITS_FROM[cpp] = (c,)`），因此 **68 条** C 检测规则对 `.cpp` 同样生效；C 不继承 C++ 规则。
+C++ 单向继承 C 规则（`_INHERITS_FROM[cpp] = (c,)`），因此 **98 条** C 检测规则对 `.cpp` 同样生效；C 不继承 C++ 规则。另有 22 条 C++ 专属规则：12 条 `call` + 10 条 `type_reference`。
 
 ### 4.1 `crypto.api.c.openssl`（19 条 / 56 符号）
 
@@ -349,11 +453,101 @@ EVP 签名/验签的摘要参数可提取为 `digest`，但签名算法仍是 `u
 | `crypto.api.c.wolfssl.ed25519_verify` | `wc_ed25519_verify_msg`、`wc_ed25519_verify_msg_ex`、`wc_ed25519_verify_msg_init`、`wc_ed25519_verify_msg_update`、`wc_ed25519_verify_msg_final` | ed25519 | signature_verification | verify | C2 |
 | `crypto.api.c.wolfssl.random` | `wc_InitRng`、`wc_RNG_GenerateBlock`、`wc_RNG_GenerateByte` | not_applicable | random | random | C2 |
 
+### 4.4 2026-11-24 新增 C 库包（30 条）
+
+#### `crypto.api.c.nettle`（9 条 / 26 符号）
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.c.nettle.sha256` | `sha256_init`、`sha256_update`、`sha256_digest` | sha256 | message_digest | hash | C2 |
+| `crypto.api.c.nettle.sha512` | `sha512_init`、`sha512_update`、`sha512_digest` | sha512 | message_digest | hash | C2 |
+| `crypto.api.c.nettle.aes_encrypt` | `aes128_set_encrypt_key`、`aes128_encrypt`、`aes256_set_encrypt_key`、`aes256_encrypt` | aes | symmetric_encryption | encrypt | C2 |
+| `crypto.api.c.nettle.aes_decrypt` | `aes128_set_decrypt_key`、`aes128_decrypt`、`aes256_set_decrypt_key`、`aes256_decrypt` | aes | symmetric_decryption | decrypt | C2 |
+| `crypto.api.c.nettle.hmac_sha256` | `hmac_sha256_set_key`、`hmac_sha256_update`、`hmac_sha256_digest` | hmac-sha256 | mac | mac | C2 |
+| `crypto.api.c.nettle.x25519` | `curve25519_mul_g` | x25519 | key_exchange | key_exchange | C2 |
+| `crypto.api.c.nettle.gcm_aes_encrypt` | `gcm_aes128_encrypt`、`gcm_aes256_encrypt` | aes | aead | encrypt | C2 |
+| `crypto.api.c.nettle.gcm_aes_decrypt` | `gcm_aes128_decrypt`、`gcm_aes256_decrypt` | aes | aead | decrypt | C2 |
+| `crypto.api.c.nettle.rsa` | `rsa_public_key_init`、`rsa_private_key_init`、`rsa_public_key_prepare`、`rsa_private_key_prepare` | rsa | unknown | configuration | C2 |
+
+#### `crypto.api.c.libgcrypt` (6 条 / 15 符号)
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.c.libgcrypt.md` | `gcry_md_open`、`gcry_md_write`、`gcry_md_read`、`gcry_md_close` | unknown | message_digest | hash | C2 |
+| `crypto.api.c.libgcrypt.cipher` | `gcry_cipher_open`、`gcry_cipher_setkey`、`gcry_cipher_encrypt`、`gcry_cipher_decrypt` | unknown | symmetric_encryption | encrypt | C2 |
+| `crypto.api.c.libgcrypt.pk_sign` | `gcry_pk_sign`、`gcry_pk_sign_md` | unknown | digital_signature | sign | C2 |
+| `crypto.api.c.libgcrypt.pk_verify` | `gcry_pk_verify`、`gcry_pk_verify_md` | unknown | signature_verification | verify | C2 |
+| `crypto.api.c.libgcrypt.kdf` | `gcry_kdf_derive` | unknown | kdf | kdf | C2 |
+| `crypto.api.c.libgcrypt.random` | `gcry_randomize`、`gcry_create_nonce` | not_applicable | random | random | C2 |
+
+#### `crypto.api.c.bearssl` (7 条 / 14 符号)
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.c.bearssl.sha256` | `br_sha256_init`、`br_sha256_update`、`br_sha256_out` | sha256 | message_digest | hash | C2 |
+| `crypto.api.c.bearssl.aes_cbc_encrypt` | `br_aes_ct_cbcenc_init`、`br_aes_ct_cbcenc_run` | aes | symmetric_encryption | encrypt | C2 |
+| `crypto.api.c.bearssl.aes_cbc_decrypt` | `br_aes_ct_cbcdec_init`、`br_aes_ct_cbcdec_run` | aes | symmetric_decryption | decrypt | C2 |
+| `crypto.api.c.bearssl.ecdsa_sign` | `br_ecdsa_sign` | ec | digital_signature | sign | C2 |
+| `crypto.api.c.bearssl.ecdsa_verify` | `br_ecdsa_vrfy` | ec | signature_verification | verify | C2 |
+| `crypto.api.c.bearssl.rsa` | `br_rsa_public`、`br_rsa_private` | rsa | unknown | configuration | C2 |
+| `crypto.api.c.bearssl.tls` | `br_ssl_client_init_full`、`br_ssl_client_reset`、`br_ssl_engine_set_buffer` | not_applicable | protocol | protocol | C2 |
+
+#### `crypto.api.c.nss` (8 条 / 15 符号)
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.c.nss.hash` | `HASH_Create`、`HASH_Begin`、`HASH_Update`、`HASH_End` | unknown | message_digest | hash | C2 |
+| `crypto.api.c.nss.sign` | `PK11_Sign`、`PK11_SignWithMechanism` | unknown | digital_signature | sign | C2 |
+| `crypto.api.c.nss.verify` | `PK11_Verify`、`PK11_VerifyWithMechanism` | unknown | signature_verification | verify | C2 |
+| `crypto.api.c.nss.symmetric` | `PK11_CreateContextBySymKey`、`PK11_CipherOp` | unknown | symmetric_encryption | unknown | C2 |
+| `crypto.api.c.nss.digest_op` | `PK11_DigestOp` | unknown | message_digest | hash | C2 |
+| `crypto.api.c.nss.keygen` | `PK11_GenerateKeyPair`、`PK11_GenerateKeyPairWithFlags` | unknown | unknown | configuration | C2 |
+| `crypto.api.c.nss.public_encrypt` | `PK11_PubEncrypt` | unknown | public_key_encryption | encrypt | C2 |
+| `crypto.api.c.nss.public_decrypt` | `PK11_PubDecrypt` | unknown | public_key_decryption | decrypt | C2 |
+
+### 4.5 C++ 专属规则包（22 条）
+
+C++ 调用规则使用 `call`，类型声明规则使用 `type_reference`；类型命中固定 C1，不证明构造执行。
+
+#### `crypto.api.cpp.botan` (10 条 / 15 符号)
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.cpp.botan.rng` | `Botan::AutoSeeded_RNG` | not_applicable | random | configuration | C1 |
+| `crypto.api.cpp.botan.tls_context` | `Botan::TLS::Client`、`Botan::TLS::Server` | not_applicable | protocol | configuration | C1 |
+| `crypto.api.cpp.botan.pk_signer` | `Botan::PK_Signer` | unknown | digital_signature | configuration | C1 |
+| `crypto.api.cpp.botan.pk_verifier` | `Botan::PK_Verifier` | unknown | signature_verification | configuration | C1 |
+| `crypto.api.cpp.botan.hash_factory` | `Botan::HashFunction::create`、`Botan::HashFunction::create_or_throw` | unknown | message_digest | configuration | C2 |
+| `crypto.api.cpp.botan.cipher_factory` | `Botan::Cipher_Mode::create`、`Botan::Cipher_Mode::create_or_throw` | unknown | unknown | configuration | C2 |
+| `crypto.api.cpp.botan.mac_factory` | `Botan::MessageAuthenticationCode::create`、`Botan::MessageAuthenticationCode::create_or_throw` | unknown | mac | configuration | C2 |
+| `crypto.api.cpp.botan.sha256_type` | `Botan::SHA_256` | sha256 | message_digest | configuration | C1 |
+| `crypto.api.cpp.botan.aes_type` | `Botan::AES_128`、`Botan::AES_256` | aes | symmetric_encryption | configuration | C1 |
+| `crypto.api.cpp.botan.sm4_type` | `Botan::SM4` | sm4 | symmetric_encryption | configuration | C1 |
+
+#### `crypto.api.cpp.cryptopp` (12 条 / 13 符号)
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.cpp.cryptopp.sha256_type` | `CryptoPP::SHA256` | sha256 | message_digest | configuration | C1 |
+| `crypto.api.cpp.cryptopp.sha1_type` | `CryptoPP::SHA1` | sha1 | message_digest | configuration | C1 |
+| `crypto.api.cpp.cryptopp.sha512_type` | `CryptoPP::SHA512` | sha512 | message_digest | configuration | C1 |
+| `crypto.api.cpp.cryptopp.md5_type` | `CryptoPP::MD5` | md5 | message_digest | configuration | C1 |
+| `crypto.api.cpp.cryptopp.aes_type` | `CryptoPP::AES` | aes | symmetric_encryption | configuration | C1 |
+| `crypto.api.cpp.cryptopp.des_type` | `CryptoPP::DES` | des | symmetric_encryption | configuration | C1 |
+| `crypto.api.cpp.cryptopp.triple_des_type` | `CryptoPP::TripleDES` | 3des | symmetric_encryption | configuration | C1 |
+| `crypto.api.cpp.cryptopp.sm4_type` | `CryptoPP::SM4` | sm4 | symmetric_encryption | configuration | C1 |
+| `crypto.api.cpp.cryptopp.rng` | `CryptoPP::AutoSeededRandomPool` | not_applicable | random | configuration | C1 |
+| `crypto.api.cpp.cryptopp.rsa_key` | `CryptoPP::RSA::PrivateKey`、`CryptoPP::RSA::PublicKey` | rsa | unknown | configuration | C1 |
+| `crypto.api.cpp.cryptopp.ecdsa_signer` | `CryptoPP::ECDSA` | ec | digital_signature | configuration | C1 |
+| `crypto.api.cpp.cryptopp.pbkdf2_type` | `CryptoPP::PKCS5_PBKDF2_HMAC` | pbkdf2 | kdf | configuration | C1 |
+
+---
+
 ## 5. Fixture 矩阵
 
 正例必须让每条规则的每个符号真实调用；负例必须整体零命中；边界夹具固定误报/漏报与未知值行为。
 
-### 5.1 Python（30 个夹具）
+### 5.1 Python（57 个夹具）
 
 | 夹具 | 角色 | 命中 | 覆盖规则 |
 |---|---|---|---|
@@ -384,8 +578,35 @@ EVP 签名/验签的摘要参数可提取为 `digest`，但签名算法仍是 `u
 | `python/pycryptodome_v12_positive.py` | 正例：哈希族/ChaCha20/DES3/生命周期 | 21 | 21 |
 | `python/pycryptodome_v12_negative.py` | 负例 | 0 | — |
 | `python/pycryptodome_v12_boundary.py` | 边界：绑定失效/未知接收者 | 4 | 2 |
+| `python/pyopenssl_positive.py` | 正例 | 5 | — |
+| `python/pyopenssl_negative.py` | 负例 | 0 | — |
+| `python/pyopenssl_boundary.py` | 边界 | 2 | — |
+| `python/pyjwt_positive.py` | 正例 | 2 | — |
+| `python/pyjwt_negative.py` | 负例 | 0 | — |
+| `python/pyjwt_boundary.py` | 边界 | 2 | — |
+| `python/passlib_positive.py` | 正例 | 8 | — |
+| `python/passlib_negative.py` | 负例 | 0 | — |
+| `python/passlib_boundary.py` | 边界 | 2 | — |
+| `python/argon2_cffi_positive.py` | 正例 | 3 | — |
+| `python/argon2_cffi_negative.py` | 负例 | 0 | — |
+| `python/argon2_cffi_boundary.py` | 边界 | 1 | — |
+| `python/bcrypt_positive.py` | 正例 | 3 | — |
+| `python/bcrypt_negative.py` | 负例 | 0 | — |
+| `python/bcrypt_boundary.py` | 边界 | 2 | — |
+| `python/python_jose_positive.py` | 正例 | 4 | — |
+| `python/python_jose_negative.py` | 负例 | 0 | — |
+| `python/python_jose_boundary.py` | 边界 | 1 | — |
+| `python/m2crypto_positive.py` | 正例 | 6 | — |
+| `python/m2crypto_negative.py` | 负例 | 0 | — |
+| `python/m2crypto_boundary.py` | 边界 | 1 | — |
+| `python/ecdsa_positive.py` | 正例 | 3 | — |
+| `python/ecdsa_negative.py` | 负例 | 0 | — |
+| `python/ecdsa_boundary.py` | 边界 | 1 | — |
+| `python/rsa_positive.py` | 正例 | 5 | — |
+| `python/rsa_negative.py` | 负例 | 0 | — |
+| `python/rsa_boundary.py` | 边界 | 1 | — |
 
-### 5.2 C（37 个夹具）
+### 5.2 C（49 个夹具）
 
 | 夹具 | 角色 | 命中 | 覆盖规则 |
 |---|---|---|---|
@@ -426,8 +647,31 @@ EVP 签名/验签的摘要参数可提取为 `digest`，但签名算法仍是 `u
 | `c/wolfssl_positive.c` | 正例：TLS、SHA-256、AES-GCM、Ed25519、DRBG | 31 | 9 |
 | `c/wolfssl_negative.c` | 负例 | 0 | — |
 | `c/wolfssl_boundary.c` | 边界：宏别名；`#if 0` 死分支 | 0 | — |
+| `c/nettle_positive.c` | 正例 | 27 | — |
+| `c/nettle_negative.c` | 负例 | 0 | — |
+| `c/nettle_boundary.c` | 边界 | 0 | — |
+| `c/libgcrypt_positive.c` | 正例 | 15 | — |
+| `c/libgcrypt_negative.c` | 负例 | 0 | — |
+| `c/libgcrypt_boundary.c` | 边界 | 0 | — |
+| `c/bearssl_positive.c` | 正例 | 14 | — |
+| `c/bearssl_negative.c` | 负例 | 0 | — |
+| `c/bearssl_boundary.c` | 边界 | 0 | — |
+| `c/nss_positive.c` | 正例 | 15 | — |
+| `c/nss_negative.c` | 负例 | 0 | — |
+| `c/nss_boundary.c` | 边界 | 0 | — |
 
-注：Python 30 个 + C 37 个 = 67 个夹具文件。v1.2 质量加固后，多个 C 边界夹具的函数式宏调用成为预期命中（单层可证明展开），对象式别名、字符串化/拼接宏、未赋值/重赋值指针仍固定为静默漏报。`#if 0` 死分支不命中。表中命中数为 2026-11-23 实测（`detect_python`/`detect_c` 全规则求值），准确值以 `test_rule_coverage` 实际输出为准。
+注：Python 57 个 + C 49 个 + C++ 6 个 = 112 个夹具文件。v1.2 质量加固后，多个 C 边界夹具的函数式宏调用成为预期命中（单层可证明展开），对象式别名、字符串化/拼接宏、未赋值/重赋值指针仍固定为静默漏报。`#if 0` 死分支不命中。表中命中数为 2026-11-23 实测（`detect_python`/`detect_c` 全规则求值），准确值以 `test_rule_coverage` 实际输出为准。
+
+### 5.3 C++（6 个夹具）
+
+| 夹具 | 角色 | 命中 | 覆盖规则 |
+|---|---|---|---|
+| `cpp/botan_positive.cpp` | 正例 | 15 | — |
+| `cpp/botan_negative.cpp` | 负例 | 0 | — |
+| `cpp/botan_boundary.cpp` | 边界 | 0 | — |
+| `cpp/cryptopp_positive.cpp` | 正例 | 15 | — |
+| `cpp/cryptopp_negative.cpp` | 负例 | 0 | — |
+| `cpp/cryptopp_boundary.cpp` | 边界 | 0 | — |
 
 ---
 
@@ -440,9 +684,9 @@ EVP 签名/验签的摘要参数可提取为 `digest`，但签名算法仍是 `u
 | `tests/unit/test_v12_quality_hardening.py` | 65 | v1.2 质量加固：绑定失效/歧义/内联接收者、getattr 动态分发、描述符引用、宏展开/指针追踪契约、AEAD/KDF/Fernet 语义、CBOM 新族、扫描上限 |
 | `tests/unit/test_semantic_models.py` | 12 | C0/C2/C3/C4 证据匹配、三轴分离、unknown→needs_review、configuration / not_applicable |
 | `tests/unit/test_python_detector.py` | 40 | import 别名、遮蔽、`getattr`、降级、参数与局部绑定 |
-| `tests/unit/test_c_detector.py` | 60 | 裸调用、成员调用、C++ 限定名、参数节点、`#if 0`、条件编译放宽、include 线索与传递证据、函数式宏展开 |
+| `tests/unit/test_c_detector.py` | 71 | 裸调用、成员调用、C++ 限定名、参数节点、`#if 0`、条件编译放宽、include 线索与传递证据、函数式宏展开、类型引用与命名空间解析 |
 | `tests/unit/test_rule_loader.py` | 36 | YAML/JSON 加载、结构校验、版本闸门 |
-| `tests/unit/test_rule_schema.py` | 24 | Schema 与 11 包一致、`operation_type` 词表 parity |
+| `tests/unit/test_rule_schema.py` | 24 | Schema 与 28 包一致、`operation_type` 词表 parity |
 | `tests/unit/test_rule_registry.py` | 15 | `rule_id` 唯一性、语言继承、引用解析 |
 | `tests/integration/test_detection_engine.py` | 30 | 置信度策略、C3 条件、库归属证据、条件编译候选、计数、上限 |
 | `tests/integration/test_scan_detection.py` | 16 | 落库、迁移 v3/v4、重扫、跨进程安全 |
@@ -450,18 +694,11 @@ EVP 签名/验签的摘要参数可提取为 `digest`，但签名算法仍是 `u
 | `tests/integration/test_parallel_detection.py` | 2 | 串并行结果一致、不可读文件 |
 | `tests/integration/test_cli.py::TestRulesCommand` | 3 | `rules list` 文本 / JSON / verbose |
 
-最近一次完整验证（2026-11-23，v1.2 质量加固，Windows 11 / Python 3.14.10）：
+最近一次完整验证（2026-11-24，Windows 11 / Python 3.14.10）：
 
 ```text
-pytest --cov --cov-fail-under=85 -q
-  2905 passed, 2 skipped
-  coverage: 86.69%（branch，闸门 85%）
-
-ruff check .                  All checks passed（258 文件）
-ruff format --check .         258 files already formatted
-mypy (strict, src only)       Success: no issues found in 87 source files
-npm run lint / format:check / typecheck / test / build
-                              32 frontend tests passed；vite build 通过
+pytest -q
+  3782 passed, 2 skipped
 ```
 
 > 历史证据：v1.1.7 收口（2026-11-22）为 1,991 passed / 2 skipped、覆盖率 86%；v1.2.0 运行时更新重跑为 1,989 passed / 2 skipped、覆盖率 86.48%，见 [`development/environment.md`](development/environment.md#91-v1202026-11-22)。

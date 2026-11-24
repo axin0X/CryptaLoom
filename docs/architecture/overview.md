@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | v1.0 架构基线 + v1.1.0 Release（v1.1.7 里程碑）（CLI/API/UI/存储/遍历/规则/检测/语义/图/去重资产/PQC 与 Guomi 独立评估/证书/TLCP 静态证据/双目标比较/迁移计划与人工决定/验证任务与证据闭环/JSON-HTML-SARIF/外部规则包/备份恢复/分发包已落地；Electron 桌面壳源码保留，本地运行与本地打包自 2026-11-24 恢复（ADR-0019，unsigned），托管打包发布仍暂停；v1.1 增加人工标注 benchmark、auto 按字节选 worker 与批处理、四格式统一覆盖统计，v1.2 质量加固后规则 11 包 / 264 条 / 380 符号；自动迁移执行不在范围） |
+| 状态 | v1.0 架构基线 + v1.1.0 Release（v1.1.7 里程碑）（CLI/API/UI/存储/遍历/规则/检测/语义/图/去重资产/PQC 与 Guomi 独立评估/证书/TLCP 静态证据/双目标比较/迁移计划与人工决定/验证任务与证据闭环/JSON-HTML-SARIF/外部规则包/备份恢复/分发包已落地；Electron 桌面壳源码保留，本地运行与本地打包自 2026-11-24 恢复（ADR-0019，unsigned），托管打包发布仍暂停；v1.1 增加人工标注 benchmark、auto 按字节选 worker 与批处理、四格式统一覆盖统计，v1.2 质量加固与 2026-11-24 真实库扩展后规则 28 包 / 369 条 / 517 符号；自动迁移执行不在范围） |
 | 上游依据 | `docs/PROJECT_PLAN_V1.md` §6、§10、§11、§12 v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.1–v1.1.7 |
 | 实现映射 | `src/cryptaloom/*`、`apps/web/*`、`apps/desktop/main.js`、`packaging/*`、`action.yml` |
 | 相关文档 | [`data-model.md`](./data-model.md)、[`../detection-boundaries.md`](../detection-boundaries.md)、[`../development/README.md`](../development/README.md)、[`../adr/`](../adr/) |
@@ -311,7 +311,7 @@ API 与报告不接收证书、TLCP 或工具证据；这三类证据是 CLI 的
 
 ## 7. 扩展点
 
-1. **规则包**：新增算法/API/库规则不改代码，只加规则包；检测规则还必须附 fixture（v1.2 质量加固后：11 包 / **264 条**规则 = 201 检测 / 50 算法 / 13 库，**380 个检测符号**）。PQC 与 Guomi 各自使用独立的 `policies/*/packs/*.yaml`，每条算法/规则必须带来源、版本、理由与正/负/边界测试引用。C3 规则还需证明局部数据流。
+1. **规则包**：新增算法/API/库规则不改代码，只加规则包；检测规则还必须附 fixture（2026-11-24 扩展后：28 包 / **369 条**规则 = 290 检测 / 51 算法 / 28 库，**517 个检测符号**）。C++ 的 `type_reference` 匹配把类型声明记为 C1 配置线索，绝不升级为已执行调用。PQC 与 Guomi 各自使用独立的 `policies/*/packs/*.yaml`，每条算法/规则必须带来源、版本、理由与正/负/边界测试引用。C3 规则还需证明局部数据流。
 2. **策略 profile**：`pqc`、`guomi`、`pqc+guomi` 为独立策略包；新增自定义 profile 不改资产模型。
 3. **语言支持**：Discovery 以语言适配器注册（v0.2 已支持 Python、C/C++）。新增语言需要解析器、`MatchKind` 取值、规则与 fixture 三件套。
 4. **外部工具适配**：`adapters` 暴露 `available()/version()/run()` 三件套，缺失时降级为 `not_available`。

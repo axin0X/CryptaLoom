@@ -1,0 +1,319 @@
+rule_pack_id: crypto.api.cpp.botan
+rule_pack_version: 1.0.0
+description: Botan C++ API 识别，覆盖 RNG/TLS 上下文、PK 签名器、哈希/分组/MAC 工厂与常用类型
+min_engine_version: 0.3.0
+
+# 符号依据 Botan 3.x 公开头文件与 src/examples。
+# Botan 大量 API 以类型和工厂函数出现，因此本包同时使用 type_reference 与 call：
+# - 类型声明只证明类型被引用，规则 confidence_requirement 固定为 C1；
+# - 工厂调用只在字符串参数可读时由 evaluator 写明确算法，读不出时保持 unknown。
+rules:
+  - rule_id: crypto.api.cpp.botan.rng
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: botan
+    symbols:
+      - Botan::AutoSeeded_RNG
+    match_kind: type_reference
+    semantic:
+      algorithm: not_applicable
+      usage: random
+      operation: rng_construction
+      operation_type: configuration
+    confidence_requirement: C1
+    evidence_requirements:
+      - TYPE_REFERENCE
+    limitations:
+      - 仅确认声明了 Botan::AutoSeeded_RNG 类型；未证明构造了对象或调用了随机数接口，也未判断熵源配置。
+    references:
+      - identifier: Botan AutoSeeded_RNG
+        title: Botan API - AutoSeeded_RNG
+        url: https://botanproject.org/api-docs/classbotan_1_1_auto_seeded_rng.html
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/botan_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/botan_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/botan_boundary.cpp
+
+  - rule_id: crypto.api.cpp.botan.tls_context
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: botan
+    symbols:
+      - Botan::TLS::Client
+      - Botan::TLS::Server
+    match_kind: type_reference
+    semantic:
+      algorithm: not_applicable
+      usage: protocol
+      operation: tls_context_construction
+      operation_type: configuration
+    confidence_requirement: C1
+    evidence_requirements:
+      - TYPE_REFERENCE
+    limitations:
+      - 仅确认引用了 Botan TLS Client/Server 类型；未证明建立连接或完成握手，也未判断证书校验策略。
+    references:
+      - identifier: Botan TLS
+        title: Botan API - TLS
+        url: https://botanproject.org/api-docs/group__tls.html
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/botan_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/botan_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/botan_boundary.cpp
+
+  - rule_id: crypto.api.cpp.botan.pk_signer
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: botan
+    symbols:
+      - Botan::PK_Signer
+    match_kind: type_reference
+    semantic:
+      algorithm: unknown
+      usage: digital_signature
+      operation: pk_signer_construction
+      operation_type: configuration
+    confidence_requirement: C1
+    evidence_requirements:
+      - TYPE_REFERENCE
+    limitations:
+      - 仅确认引用了 Botan::PK_Signer 类型；具体签名算法由密钥类型和填充参数决定，类型声明不能证明。
+      - 未证明执行签名，也未判断私钥来源与保护方式。
+    references:
+      - identifier: Botan PK_Signer
+        title: Botan API - PK_Signer
+        url: https://botanproject.org/api-docs/classbotan_1_1_p_k___signer.html
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/botan_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/botan_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/botan_boundary.cpp
+
+  - rule_id: crypto.api.cpp.botan.pk_verifier
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: botan
+    symbols:
+      - Botan::PK_Verifier
+    match_kind: type_reference
+    semantic:
+      algorithm: unknown
+      usage: signature_verification
+      operation: pk_verifier_construction
+      operation_type: configuration
+    confidence_requirement: C1
+    evidence_requirements:
+      - TYPE_REFERENCE
+    limitations:
+      - 仅确认引用了 Botan::PK_Verifier 类型；具体验签算法由公钥类型和填充参数决定，类型声明不能证明。
+      - 未证明执行验签，也未判断公钥信任来源。
+    references:
+      - identifier: Botan PK_Verifier
+        title: Botan API - PK_Verifier
+        url: https://botanproject.org/api-docs/classbotan_1_1_p_k___verifier.html
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/botan_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/botan_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/botan_boundary.cpp
+
+  - rule_id: crypto.api.cpp.botan.hash_factory
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: botan
+    symbols:
+      - Botan::HashFunction::create
+      - Botan::HashFunction::create_or_throw
+    match_kind: call
+    semantic:
+      algorithm: unknown
+      usage: message_digest
+      operation: hash_factory
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用 Botan 哈希工厂；算法名来自字符串参数，evaluator 只识别 SHA-1/SHA-2/SHA-3 等明确名称。
+      - 未证明对数据执行摘要，也未判断输入是否敏感。
+    references:
+      - identifier: Botan HashFunction
+        title: Botan API - HashFunction
+        url: https://botanproject.org/api-docs/classbotan_1_1_hash_function.html
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/botan_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/botan_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/botan_boundary.cpp
+
+  - rule_id: crypto.api.cpp.botan.cipher_factory
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: botan
+    symbols:
+      - Botan::Cipher_Mode::create
+      - Botan::Cipher_Mode::create_or_throw
+    match_kind: call
+    semantic:
+      algorithm: unknown
+      usage: unknown
+      operation: cipher_factory
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用 Botan 分组密码工厂；算法/模式来自 "AES-128/CBC/PKCS7" 形式的字符串，evaluator 只识别明确前缀。
+      - 未证明执行加解密，也未判断 IV 随机性与密钥来源。
+    references:
+      - identifier: Botan Cipher_Mode
+        title: Botan API - Cipher_Mode
+        url: https://botanproject.org/api-docs/classbotan_1_1_cipher___mode.html
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/botan_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/botan_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/botan_boundary.cpp
+
+  - rule_id: crypto.api.cpp.botan.mac_factory
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: botan
+    symbols:
+      - Botan::MessageAuthenticationCode::create
+      - Botan::MessageAuthenticationCode::create_or_throw
+    match_kind: call
+    semantic:
+      algorithm: unknown
+      usage: mac
+      operation: mac_factory
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用 Botan MAC 工厂；算法名来自 "HMAC(SHA-256)" 等字符串，嵌套形式不能完全解析时保持 unknown。
+      - 未证明执行 MAC 计算，也未判断密钥长度与重放保护。
+    references:
+      - identifier: Botan MessageAuthenticationCode
+        title: Botan API - MessageAuthenticationCode
+        url: https://botanproject.org/api-docs/classbotan_1_1_message_authentication_code.html
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/botan_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/botan_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/botan_boundary.cpp
+
+  - rule_id: crypto.api.cpp.botan.sha256_type
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: botan
+    symbols:
+      - Botan::SHA_256
+    match_kind: type_reference
+    semantic:
+      algorithm: sha256
+      usage: message_digest
+      operation: sha256_construction
+      operation_type: configuration
+    confidence_requirement: C1
+    evidence_requirements:
+      - TYPE_REFERENCE
+    limitations:
+      - 仅确认声明了 Botan::SHA_256 类型；未证明构造对象或对数据执行摘要。
+    references:
+      - identifier: Botan SHA_256
+        title: Botan API - SHA-256
+        url: https://botanproject.org/api-docs/classbotan_1_1_s_h_a__256.html
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/botan_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/botan_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/botan_boundary.cpp
+
+  - rule_id: crypto.api.cpp.botan.aes_type
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: botan
+    symbols:
+      - Botan::AES_128
+      - Botan::AES_256
+    match_kind: type_reference
+    semantic:
+      algorithm: aes
+      usage: symmetric_encryption
+      operation: aes_construction
+      operation_type: configuration
+    confidence_requirement: C1
+    evidence_requirements:
+      - TYPE_REFERENCE
+    limitations:
+      - 仅确认声明了 AES-128/AES-256 类型；未证明构造对象、模式或执行加解密。
+    references:
+      - identifier: Botan AES
+        title: Botan API - AES
+        url: https://botanproject.org/api-docs/classbotan_1_1_a_e_s__128.html
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/botan_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/botan_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/botan_boundary.cpp
+
+  - rule_id: crypto.api.cpp.botan.sm4_type
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: botan
+    symbols:
+      - Botan::SM4
+    match_kind: type_reference
+    semantic:
+      algorithm: sm4
+      usage: symmetric_encryption
+      operation: sm4_construction
+      operation_type: configuration
+    confidence_requirement: C1
+    evidence_requirements:
+      - TYPE_REFERENCE
+    limitations:
+      - 仅确认声明了 Botan::SM4 类型；未证明构造对象、模式或执行加解密。
+    references:
+      - identifier: Botan SM4
+        title: Botan API - SM4
+        url: https://botanproject.org/api-docs/classbotan_1_1_s_m4.html
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/botan_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/botan_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/botan_boundary.cpp

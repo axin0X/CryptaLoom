@@ -1,5 +1,5 @@
 rule_pack_id: crypto.api.c.gmssl
-rule_pack_version: 1.2.0
+rule_pack_version: 1.3.0
 description: GmSSL 3.x 国密低层 API 识别，含 SM2/SM3/SM4/SM9/ZUC 用途语义
 min_engine_version: 0.3.0
 
@@ -12,6 +12,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - sm2_sign
       - sm2_sign_init
@@ -49,6 +51,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - sm2_verify
       - sm2_verify_init
@@ -85,6 +89,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - sm2_encrypt
       - sm2_encrypt_ex
@@ -119,6 +125,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - sm2_do_decrypt
     match_kind: call
@@ -151,6 +159,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - sm3_init
       - sm3_update
@@ -186,6 +196,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - sm3_hmac_init
       - sm3_hmac_update
@@ -220,6 +232,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - sm4_set_encrypt_key
       - sm4_encrypt
@@ -263,6 +277,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - sm4_set_decrypt_key
       - sm4_cbc_decrypt_blocks
@@ -300,6 +316,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - sm3_pbkdf2
     match_kind: call
@@ -332,6 +350,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - sm2_do_ecdh
       - sm2_ecdh
@@ -364,6 +384,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - sm2_key_exchange
       - sm2_key_exchange_compute_confirm
@@ -400,6 +422,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - sm4_gcm_encrypt
       - sm4_ccm_encrypt
@@ -435,6 +459,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - sm4_gcm_decrypt
       - sm4_ccm_decrypt
@@ -469,6 +495,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - sm9_sign_init
       - sm9_sign_update
@@ -504,6 +532,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - sm9_verify_init
       - sm9_verify_update
@@ -538,6 +568,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - sm9_encrypt
       - sm9_do_encrypt
@@ -570,6 +602,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - sm9_decrypt
       - sm9_do_decrypt
@@ -602,6 +636,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - sm9_kem_encrypt
       - sm9_kem_decrypt
@@ -635,6 +671,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - sm9_key_exchange
       - sm9_key_exchange_compute_confirm
@@ -672,6 +710,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - zuc_init
       - zuc_generate_keystream
@@ -716,6 +756,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - zuc_mac_init
       - zuc_mac_update
@@ -753,6 +795,8 @@ rules:
     rule_type: api_detection
     language: c
     library: gmssl
+    include_hints:
+    - gmssl/
     symbols:
       - x509_cert_new_from_file
       - x509_certs_new_from_file

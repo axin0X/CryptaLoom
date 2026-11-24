@@ -780,6 +780,11 @@ class RuleDefinition(DomainModel):
     semantic: RuleSemantic = Field(default_factory=RuleSemantic)
     confidence_requirement: ConfidenceLevel = ConfidenceLevel.C0
     evidence_requirements: tuple[EvidenceType, ...] = ()
+    #: C/C++ only: if set, a hit is kept only when one of the file's crypto
+    #: includes contains at least one of these substrings. Generic C names
+    #: (``sha256_init``, ``curve25519_mul``) otherwise collide with other
+    #: libraries that implement the same primitive under the same name.
+    include_hints: tuple[str, ...] = ()
     limitations: tuple[str, ...] = ()
     references: tuple[StandardReference, ...] = ()
     tests: RuleTests = Field(default_factory=RuleTests)
@@ -865,6 +870,11 @@ class RuleDefinition(DomainModel):
             self.match_kind is MatchKind.QUALIFIED_CALL
         ):
             raise ValueError("c/c++ rules must use call matching; those APIs have no namespace")
+        if self.match_kind is MatchKind.TYPE_REFERENCE and self.language is not SourceLanguage.CPP:
+            raise ValueError(
+                "type_reference matching is C++ only: C has no qualified type usage "
+                "that could be attributed to a library"
+            )
         return self
 
     @property

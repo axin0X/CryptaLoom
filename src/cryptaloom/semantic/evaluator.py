@@ -253,6 +253,8 @@ def _cipher(arg: CallArgument | None) -> dict[str, str | int]:
         result["algorithm"] = "3des"
     elif "camellia" in text:
         result["algorithm"] = "camellia"
+    elif "sm4" in text:
+        result["algorithm"] = "sm4"
     elif "chacha" in text:
         result["algorithm"] = "chacha20"
     elif "des" in text:
@@ -286,9 +288,52 @@ def _base(rule: RuleDefinition, hit: Hit) -> _Judgement:
     return judgement
 
 
+_JWT_ALGORITHMS = {
+    "hs256": "hmac-sha256",
+    "hs384": "hmac-sha384",
+    "hs512": "hmac-sha512",
+    "rs256": "rsa",
+    "rs384": "rsa",
+    "rs512": "rsa",
+    "ps256": "rsa",
+    "ps384": "rsa",
+    "ps512": "rsa",
+    "es256": "ec",
+    "es384": "ec",
+    "es512": "ec",
+    "eddsa": "ed25519",
+}
+
+_JWT_RULES = frozenset(
+    {
+        "crypto.api.python.pyjwt.encode",
+        "crypto.api.python.python_jose.jwt_encode",
+        "crypto.api.python.python_jose.jws_sign",
+        "crypto.api.python.python_jose.jws_verify",
+    }
+)
+
+
 def _judge_python(rule: RuleDefinition, hit: Hit, judgement: _Judgement) -> None:
     rule_id = rule.rule_id
-    if rule_id == "crypto.api.python.hashlib.new":
+    if rule_id in _JWT_RULES:
+        arg = _named(hit, "algorithm", 2)
+        raw = _raw(arg)
+        if raw is None:
+            judgement.unknown(
+                "algorithm",
+                "JWT/JWS 的 algorithm 参数不是字符串字面量，静态无法确定签名算法",
+            )
+        elif str(raw).lower() == "none":
+            judgement.unknown("algorithm", "JWT alg=none 表示无签名，不属于密码算法")
+        else:
+            mapped = _JWT_ALGORITHMS.get(str(raw).lower())
+            if mapped is None:
+                judgement.unknown("algorithm", f"JWT/JWS 算法 {raw!r} 未登记映射")
+            else:
+                judgement.algorithm = mapped
+                judgement.note(f"JWT/JWS 的 algorithm 参数为 {raw!r}，映射到 {mapped}")
+    elif rule_id == "crypto.api.python.hashlib.new":
         arg = _named(hit, "name", 0)
         raw = _raw(arg)
         if raw is None:
@@ -837,9 +882,48 @@ def _gmssl_zuc_context(hit: Hit, judgement: _Judgement) -> None:
     judgement.note(f"符号 {hit.symbol} 明确属于 {algorithm} 的 {mode} 用途")
 
 
+def _judge_botan(rule_id: str, hit: Hit, judgement: _Judgement) -> None:
+    """Botan factories name their algorithm in the first string argument."""
+    if rule_id.endswith("hash_factory"):
+        value = _raw(_argument(hit, 0))
+        if value is not None:
+            judgement.algorithm = _digest(value)
+            judgement.note(f"Botan 哈希工厂第 1 个参数为 {value!r}，据此确定摘要算法")
+        else:
+            judgement.unknown("algorithm", "哈希工厂的算法名来自变量或表达式，静态无法确定")
+    elif rule_id.endswith("cipher_factory"):
+        arg = _argument(hit, 0)
+        details = _cipher(arg)
+        if details:
+            for name, value in details.items():
+                judgement.parameters.append(
+                    ExtractedParameter(name=name, value=value, kind=ArgumentKind.LITERAL)
+                )
+            judgement.algorithm = str(details["algorithm"])
+            judgement.note(f"Botan 分组密码工厂第 1 个参数解析出 {details}")
+        else:
+            judgement.unknown("algorithm", _unknown_reason(arg))
+    elif rule_id.endswith("mac_factory"):
+        value = _raw(_argument(hit, 0))
+        text = str(value or "").strip()
+        if text.upper().startswith("HMAC(") and text.endswith(")"):
+            digest = _digest(text[5:-1])
+            judgement.algorithm = f"hmac-{digest}"
+            judgement.note(f"Botan MAC 工厂参数 {text!r} 是 HMAC，摘要为 {digest}")
+        elif text.lower() in {"poly1305", "cmac"}:
+            judgement.unknown(
+                "algorithm",
+                f"Botan MAC 工厂参数 {text!r} 不能唯一映射到已登记算法",
+            )
+        else:
+            judgement.unknown("algorithm", "MAC 工厂的算法名来自变量或无法识别的字符串")
+
+
 def _judge_c(rule: RuleDefinition, hit: Hit, judgement: _Judgement) -> None:
     rule_id = rule.rule_id
-    if rule_id == "crypto.api.c.libsodium.pwhash_generic":
+    if rule_id.startswith("crypto.api.cpp.botan."):
+        _judge_botan(rule_id, hit, judgement)
+    elif rule_id == "crypto.api.c.libsodium.pwhash_generic":
         if hit.symbol == "crypto_pwhash":
             alg = _argument(hit, 7)
             # The algorithm argument is either a preprocessor macro or one of
@@ -877,9 +961,13 @@ def _judge_c(rule: RuleDefinition, hit: Hit, judgement: _Judgement) -> None:
         nested = _first_nested(hit)
         details = _cipher(nested)
         if details:
-            for name, value in details.items():
+            for parameter_name, parameter_value in details.items():
                 judgement.parameters.append(
-                    ExtractedParameter(name=name, value=value, kind=ArgumentKind.NESTED_CALL)
+                    ExtractedParameter(
+                        name=parameter_name,
+                        value=str(parameter_value),
+                        kind=ArgumentKind.NESTED_CALL,
+                    )
                 )
             if "algorithm" in details:
                 judgement.algorithm = str(details["algorithm"])

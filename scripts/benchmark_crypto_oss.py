@@ -97,6 +97,18 @@ REPOSITORIES: list[dict[str, str]] = [
         "kind": "C crypto library (independent API)",
     },
     {
+        "key": "nettle",
+        "name": "Nettle",
+        "url": "https://github.com/gnutls/nettle.git",
+        "kind": "C crypto library (independent API)",
+    },
+    {
+        "key": "libgcrypt",
+        "name": "libgcrypt",
+        "url": "https://github.com/gpg/libgcrypt.git",
+        "kind": "C crypto library (independent API)",
+    },
+    {
         "key": "openssh",
         "name": "OpenSSH portable",
         "url": "https://github.com/openssh/openssh-portable.git",

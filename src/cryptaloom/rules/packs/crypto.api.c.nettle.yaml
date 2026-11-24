@@ -1,0 +1,303 @@
+rule_pack_id: crypto.api.c.nettle
+rule_pack_version: 1.1.0
+description: Nettle API 识别，覆盖 SHA-2、AES、HMAC-SHA256、X25519、GCM 与 RSA
+min_engine_version: 0.3.0
+rules:
+- rule_id: crypto.api.c.nettle.sha256
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: nettle
+  include_hints:
+  - nettle/
+  symbols:
+  - sha256_init
+  - sha256_update
+  - sha256_digest
+  match_kind: call
+  semantic:
+    algorithm: sha256
+    usage: message_digest
+    operation: sha256_digest
+    operation_type: hash
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 Nettle SHA-256 三段式接口；未证明输入包含敏感数据或摘要用于签名。
+  references:
+  - identifier: Nettle SHA-256
+    title: Nettle manual - SHA-256
+    url: https://www.lysator.liu.se/~nisse/nettle/nettle.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/nettle_positive.c
+    negative:
+    - tests/fixtures/detection/c/nettle_negative.c
+    boundary:
+    - tests/fixtures/detection/c/nettle_boundary.c
+- rule_id: crypto.api.c.nettle.sha512
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: nettle
+  include_hints:
+  - nettle/
+  symbols:
+  - sha512_init
+  - sha512_update
+  - sha512_digest
+  match_kind: call
+  semantic:
+    algorithm: sha512
+    usage: message_digest
+    operation: sha512_digest
+    operation_type: hash
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 Nettle SHA-512 三段式接口；未判断输出长度截断或调用方用途。
+  references:
+  - identifier: Nettle SHA-512
+    title: Nettle manual - SHA-512
+    url: https://www.lysator.liu.se/~nisse/nettle/nettle.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/nettle_positive.c
+    negative:
+    - tests/fixtures/detection/c/nettle_negative.c
+    boundary:
+    - tests/fixtures/detection/c/nettle_boundary.c
+- rule_id: crypto.api.c.nettle.aes_encrypt
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: nettle
+  include_hints:
+  - nettle/
+  symbols:
+  - aes128_set_encrypt_key
+  - aes128_encrypt
+  - aes256_set_encrypt_key
+  - aes256_encrypt
+  match_kind: call
+  semantic:
+    algorithm: aes
+    usage: symmetric_encryption
+    operation: aes_block_encrypt
+    operation_type: encrypt
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 Nettle AES-128/256 加密分组接口；模式、IV 与密钥来源不在符号中，未证明安全配置。
+  references:
+  - identifier: Nettle AES
+    title: Nettle manual - AES
+    url: https://www.lysator.liu.se/~nisse/nettle/nettle.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/nettle_positive.c
+    negative:
+    - tests/fixtures/detection/c/nettle_negative.c
+    boundary:
+    - tests/fixtures/detection/c/nettle_boundary.c
+- rule_id: crypto.api.c.nettle.aes_decrypt
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: nettle
+  include_hints:
+  - nettle/
+  symbols:
+  - aes128_set_decrypt_key
+  - aes128_decrypt
+  - aes256_set_decrypt_key
+  - aes256_decrypt
+  match_kind: call
+  semantic:
+    algorithm: aes
+    usage: symmetric_decryption
+    operation: aes_block_decrypt
+    operation_type: decrypt
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 Nettle AES-128/256 解密分组接口；模式、IV 与密钥来源不在符号中，未证明安全配置。
+  references:
+  - identifier: Nettle AES
+    title: Nettle manual - AES
+    url: https://www.lysator.liu.se/~nisse/nettle/nettle.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/nettle_positive.c
+    negative:
+    - tests/fixtures/detection/c/nettle_negative.c
+    boundary:
+    - tests/fixtures/detection/c/nettle_boundary.c
+- rule_id: crypto.api.c.nettle.hmac_sha256
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: nettle
+  include_hints:
+  - nettle/
+  symbols:
+  - hmac_sha256_set_key
+  - hmac_sha256_update
+  - hmac_sha256_digest
+  match_kind: call
+  semantic:
+    algorithm: hmac-sha256
+    usage: mac
+    operation: hmac_sha256
+    operation_type: mac
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 Nettle HMAC-SHA256 接口；未判断密钥长度、密钥复用或摘要比较是否恒定时间。
+  references:
+  - identifier: Nettle HMAC
+    title: Nettle manual - HMAC
+    url: https://www.lysator.liu.se/~nisse/nettle/nettle.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/nettle_positive.c
+    negative:
+    - tests/fixtures/detection/c/nettle_negative.c
+    boundary:
+    - tests/fixtures/detection/c/nettle_boundary.c
+- rule_id: crypto.api.c.nettle.x25519
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: nettle
+  include_hints:
+  - nettle/
+  symbols:
+  - curve25519_mul_g
+  match_kind: call
+  semantic:
+    algorithm: x25519
+    usage: key_exchange
+    operation: x25519_public_key
+    operation_type: key_exchange
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 Nettle Curve25519 基点标量乘接口；未证明结果用作共享密钥或执行了密钥确认。裸名 `curve25519_mul` 因与其他库同名而刻意不匹配。
+  references:
+  - identifier: Nettle Curve25519
+    title: Nettle manual - Curve25519
+    url: https://www.lysator.liu.se/~nisse/nettle/nettle.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/nettle_positive.c
+    negative:
+    - tests/fixtures/detection/c/nettle_negative.c
+    boundary:
+    - tests/fixtures/detection/c/nettle_boundary.c
+- rule_id: crypto.api.c.nettle.gcm_aes_encrypt
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: nettle
+  include_hints:
+  - nettle/
+  symbols:
+  - gcm_aes128_encrypt
+  - gcm_aes256_encrypt
+  match_kind: call
+  semantic:
+    algorithm: aes
+    usage: aead
+    operation: aes_gcm_encrypt
+    operation_type: encrypt
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 Nettle AES-GCM 加密接口；未检查 nonce 唯一性、AAD 绑定或认证失败处理。
+  references:
+  - identifier: Nettle GCM
+    title: Nettle manual - GCM
+    url: https://www.lysator.liu.se/~nisse/nettle/nettle.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/nettle_positive.c
+    negative:
+    - tests/fixtures/detection/c/nettle_negative.c
+    boundary:
+    - tests/fixtures/detection/c/nettle_boundary.c
+- rule_id: crypto.api.c.nettle.gcm_aes_decrypt
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: nettle
+  include_hints:
+  - nettle/
+  symbols:
+  - gcm_aes128_decrypt
+  - gcm_aes256_decrypt
+  match_kind: call
+  semantic:
+    algorithm: aes
+    usage: aead
+    operation: aes_gcm_decrypt
+    operation_type: decrypt
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 Nettle AES-GCM 解密接口；未检查 nonce 唯一性、AAD 绑定或认证失败处理。
+  references:
+  - identifier: Nettle GCM
+    title: Nettle manual - GCM
+    url: https://www.lysator.liu.se/~nisse/nettle/nettle.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/nettle_positive.c
+    negative:
+    - tests/fixtures/detection/c/nettle_negative.c
+    boundary:
+    - tests/fixtures/detection/c/nettle_boundary.c
+- rule_id: crypto.api.c.nettle.rsa
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: nettle
+  include_hints:
+  - nettle/
+  symbols:
+  - rsa_public_key_init
+  - rsa_private_key_init
+  - rsa_public_key_prepare
+  - rsa_private_key_prepare
+  match_kind: call
+  semantic:
+    algorithm: rsa
+    usage: unknown
+    operation: rsa_key_setup
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 Nettle RSA 密钥初始化/准备接口；未证明密钥长度、填充方案或用于签名还是加密。
+  references:
+  - identifier: Nettle RSA
+    title: Nettle manual - RSA
+    url: https://www.lysator.liu.se/~nisse/nettle/nettle.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/nettle_positive.c
+    negative:
+    - tests/fixtures/detection/c/nettle_negative.c
+    boundary:
+    - tests/fixtures/detection/c/nettle_boundary.c
+
+

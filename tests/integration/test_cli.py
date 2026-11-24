@@ -499,9 +499,9 @@ class TestRulesCommand:
         code, out, _ = cli("rules", "list")
 
         assert code == EXIT_OK
-        assert "rule packs: 11" in out
-        assert "rules: 264 (enabled 264)" in out
-        assert "api_detection 201   algorithms 50   libraries 13" in out
+        assert "rule packs: 28" in out
+        assert "rules: 369 (enabled 369)" in out
+        assert "api_detection 290   algorithms 51   libraries 28" in out
         assert "crypto.api.c.gmssl" in out
         assert "crypto.api.c.mbedtls" in out
         assert "crypto.api.c.libsodium" in out
@@ -535,7 +535,7 @@ class TestRulesCommand:
             assert item["symbols"] == []
 
         for item in by_type["api_detection"]:
-            assert item["match_kind"] in {"qualified_call", "call"}
+            assert item["match_kind"] in {"qualified_call", "call", "type_reference"}
             # Every detection rule must show its evidence, not just claim it.
             assert item["tests"]["positive"]
             assert item["tests"]["negative"]

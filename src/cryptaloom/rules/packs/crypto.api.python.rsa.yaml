@@ -1,0 +1,150 @@
+rule_pack_id: crypto.api.python.rsa
+rule_pack_version: 1.0.0
+description: rsa（Python 包）识别，覆盖密钥生成、签名/验签与公钥加解密
+min_engine_version: 0.3.0
+rules:
+- rule_id: crypto.api.python.rsa.newkeys
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: rsa
+  symbols:
+  - rsa.newkeys
+  match_kind: qualified_call
+  semantic:
+    algorithm: rsa
+    usage: unknown
+    operation: rsa_newkeys
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 rsa.newkeys 生成密钥；密钥长度由参数决定，未读取时不能判断是否足够。
+  references:
+  - identifier: Python rsa
+    title: Python rsa documentation
+    url: https://stuvel.eu/python-rsa-doc/
+  tests:
+    positive:
+    - tests/fixtures/detection/python/rsa_positive.py
+    negative:
+    - tests/fixtures/detection/python/rsa_negative.py
+    boundary:
+    - tests/fixtures/detection/python/rsa_boundary.py
+- rule_id: crypto.api.python.rsa.sign
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: rsa
+  symbols:
+  - rsa.sign
+  match_kind: qualified_call
+  semantic:
+    algorithm: rsa
+    usage: digital_signature
+    operation: rsa_sign
+    operation_type: sign
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 rsa.sign；哈希算法由参数决定，未读取时不能证明摘要强度或填充方案。
+  references:
+  - identifier: Python rsa
+    title: Python rsa documentation
+    url: https://stuvel.eu/python-rsa-doc/
+  tests:
+    positive:
+    - tests/fixtures/detection/python/rsa_positive.py
+    negative:
+    - tests/fixtures/detection/python/rsa_negative.py
+    boundary:
+    - tests/fixtures/detection/python/rsa_boundary.py
+- rule_id: crypto.api.python.rsa.verify
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: rsa
+  symbols:
+  - rsa.verify
+  match_kind: qualified_call
+  semantic:
+    algorithm: rsa
+    usage: signature_verification
+    operation: rsa_verify
+    operation_type: verify
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 rsa.verify；未证明公钥信任来源或异常处理正确。
+  references:
+  - identifier: Python rsa
+    title: Python rsa documentation
+    url: https://stuvel.eu/python-rsa-doc/
+  tests:
+    positive:
+    - tests/fixtures/detection/python/rsa_positive.py
+    negative:
+    - tests/fixtures/detection/python/rsa_negative.py
+    boundary:
+    - tests/fixtures/detection/python/rsa_boundary.py
+- rule_id: crypto.api.python.rsa.encrypt
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: rsa
+  symbols:
+  - rsa.encrypt
+  match_kind: qualified_call
+  semantic:
+    algorithm: rsa
+    usage: public_key_encryption
+    operation: rsa_encrypt
+    operation_type: encrypt
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 rsa.encrypt；PKCS#1 v1.5 填充由库决定，未证明是否使用 OAEP。
+  references:
+  - identifier: Python rsa
+    title: Python rsa documentation
+    url: https://stuvel.eu/python-rsa-doc/
+  tests:
+    positive:
+    - tests/fixtures/detection/python/rsa_positive.py
+    negative:
+    - tests/fixtures/detection/python/rsa_negative.py
+    boundary:
+    - tests/fixtures/detection/python/rsa_boundary.py
+- rule_id: crypto.api.python.rsa.decrypt
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: rsa
+  symbols:
+  - rsa.decrypt
+  match_kind: qualified_call
+  semantic:
+    algorithm: rsa
+    usage: public_key_decryption
+    operation: rsa_decrypt
+    operation_type: decrypt
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 rsa.decrypt；未证明填充校验失败会被拒绝（ Bleichenbacher 风险）。
+  references:
+  - identifier: Python rsa
+    title: Python rsa documentation
+    url: https://stuvel.eu/python-rsa-doc/
+  tests:
+    positive:
+    - tests/fixtures/detection/python/rsa_positive.py
+    negative:
+    - tests/fixtures/detection/python/rsa_negative.py
+    boundary:
+    - tests/fixtures/detection/python/rsa_boundary.py

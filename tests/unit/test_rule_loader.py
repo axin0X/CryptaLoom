@@ -62,16 +62,33 @@ class TestBuiltinPacks:
         packs = load_builtin_packs()
         assert {pack.rule_pack_id for pack in packs} == {
             "crypto.algorithms",
+            "crypto.api.c.bearssl",
             "crypto.api.c.gmssl",
+            "crypto.api.c.libgcrypt",
             "crypto.api.c.libsodium",
             "crypto.api.c.mbedtls",
+            "crypto.api.c.nettle",
+            "crypto.api.c.nss",
             "crypto.api.c.openssl",
             "crypto.api.c.wolfssl",
+            "crypto.api.cpp.botan",
+            "crypto.api.cpp.cryptopp",
+            "crypto.api.python.argon2_cffi",
+            "crypto.api.python.bcrypt",
             "crypto.api.python.cryptography",
+            "crypto.api.python.ecdsa",
+            "crypto.api.python.m2crypto",
+            "crypto.api.python.passlib",
             "crypto.api.python.pycryptodome",
+            "crypto.api.python.pyjwt",
             "crypto.api.python.pynacl",
+            "crypto.api.python.pyopenssl",
+            "crypto.api.python.python_jose",
+            "crypto.api.python.rsa",
             "crypto.api.python.stdlib",
             "crypto.libraries",
+            "crypto.libraries.extended",
+            "crypto.libraries.python_extended",
         }
 
     def test_registry_packs_carry_their_entries(self) -> None:

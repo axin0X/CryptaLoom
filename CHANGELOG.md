@@ -6,7 +6,18 @@
 
 v1.2「运行时基线升级 + CBOM 标准化输出」：**Python 最低版本提升到 3.14、Node.js 提升到 26 LTS、Electron 提升到受支持的 45.4.1，并移除 Windows 7/8/8.1 与老 glibc 发行版支持；新增 CycloneDX 1.7 CBOM 只读导出（CLI/API/Web），随包官方 Schema 离线校验。** 运行时基线是破坏性变更：仍在使用 Python 3.11–3.13、Node 22 或 Windows 7/8/8.1 的用户应继续固定 `v1.1.0` Release。桌面安装包按用户决定继续暂停发布（原因从 Electron EOL 变为安装包未签名；2026-11-24 恢复本地运行与本地打包，托管发布仍暂停）。
 
-### Added（真实密码库规则回灌，2026-11-24）
+### Added（C++ 检测缺口与常见库扩展，2026-11-24）
+
+- **C++ 类型引用检测**：新增 `MatchKind.TYPE_REFERENCE` 与 `EvidenceType.TYPE_REFERENCE`，从 `declaration` / `parameter_declaration` / `field_declaration` / `alias_declaration` 的类型文本提取具名类型，支持模板实参内层类型（如 `std::unique_ptr<Botan::TLS::Client>`）、唯一 `using namespace` 与词法命名空间（`namespace CryptoPP { SHA256 hash; }`）解析；本文件同名类会遮蔽导入名。类型命中固定为 C1/candidate，绝不升级为 confirmed 调用。
+- **C++ 规则包**：`crypto.api.cpp.botan` 10 条、`crypto.api.cpp.cryptopp` 12 条；覆盖 RNG、哈希/分组密码/MAC 工厂、PK 签名验签、TLS，以及 Crypto++ 的哈希/对称/MAC 类型、RSA/ECDSA、PBKDF2。Botan 工厂参数由 evaluator 解析（哈希 `_digest`、分组密码 `_cipher` 含 SM4、`HMAC(SHA-256)` → `hmac-sha256`）。
+- **C 规则包**：`crypto.api.c.nettle` 9 条、`libgcrypt` 6 条、`bearssl` 7 条、`nss` 8 条；加解密、签名验签与摘要上下文按方向拆分为独立规则，`PK11_CipherOp` 等方向未定接口保持 `operation_type: unknown`。
+- **Python 规则包**：pyOpenSSL 5、PyJWT 2、passlib 8、argon2-cffi 3、bcrypt 3、python-jose 4、M2Crypto 5、ecdsa 2、rsa 5；口令哈希的 hash/verify 拆开，JWT 类规则解析 `algorithm` 参数映射 HS/RS/PS/ES/EdDSA。
+- **注册表与策略**：规则注册表 28 包 / 369 条 / 290 `api_detection` / 517 符号 / 51 算法 / 28 库；新增 15 个检测包与 `crypto.libraries.extended`、`crypto.libraries.python_extended`；`crypto.algorithms`、`crypto.libraries` 升至 `1.5.0`；PQC `1.4.0` 将 bcrypt 显式路由到 `pqc.hash.extended`，避免落入 fallback unknown。
+- **夹具与测试**：新增 45 个正/负/边界夹具，夹具总数 112；`test_rule_coverage` 的逐符号/逐规则/负例零命中契约全部通过。
+- **低误报加固**：新增仅 C/C++ 生效的 `include_hints` 作用域围栏。Nettle 的裸名 `curve25519_mul` 与 Crypto++ 内部 Donna 辅助函数同名，曾在 Crypto++ 语料产生 162 条错误归属；已删除该裸名，仅保留 Nettle 特有的 `curve25519_mul_g`，并对 Nettle/libgcrypt/BearSSL/NSS、OpenSSL `HMAC_*`、GmSSL 规则按密码头文件名围栏。围栏只丢弃无对应头的命中，不构成实现归属证明；库自身源码使用本地短头名时会被抑制，这是低误报取舍。
+- **真实库复核**：四仓库（Botan/Crypto++/libgcrypt/Nettle，3,071 个源文件）复扫得到 557 findings（151 confirmed / 406 candidate）；Crypto++ 由初版 172 条降至 35 条，Nettle 自身源码由 206 条降至 16 条（其本地 `"sha2.h"` 等短头名被围栏抑制，消费者使用 `<nettle/...>` 时正常命中）。
+
+
 
 - **libsodium 口令哈希拆分**（包 `1.2.0`）：原 `argon2id_pwhash` 一条拆为 `argon2id_pwhash` / `argon2i_pwhash` / `pwhash_generic`，修正 `pwhash_argon2i.c` 调用被错误归为 Argon2id 的问题，并补上三个 `crypto_pwhash_argon2i*` 符号。`crypto_pwhash` 的第八参数为 `crypto_pwhash_ALG_ARGON2ID13/ARGON2I13` 宏或 `crypto_pwhash_alg_argon2id13()/argon2i13()` 访问函数时，evaluator 写入明确变体；变量与 `alg_default` 保持 unknown。PyNaCl 语料 algorithm unknown 34 → 27。
 - **PyNaCl 公开 API 规则**（新包 `crypto.api.python.pynacl` `1.0.0`，5 条 / 9 符号）：`SecretBox`（XSalsa20-Poly1305/AEAD）、`SigningKey`/`VerifyKey`（Ed25519）、`PrivateKey`/`PublicKey`/`Box`（X25519 密钥交换）、`SealedBox`（X25519 公钥加密）。只匹配公开类构造，不按方法名猜方向；消费者样本 9 条 finding、unknown 0。

@@ -59,6 +59,7 @@
       "enum": [
         "SOURCE_TEXT",
         "AST_CALL",
+        "TYPE_REFERENCE",
         "IMPORT_REFERENCE",
         "CALL_GRAPH",
         "DATA_FLOW",
@@ -108,8 +109,8 @@
     },
     "match_kind": {
       "type": "string",
-      "enum": ["qualified_call", "call"],
-      "description": "How symbols are compared. qualified_call resolves import aliases first and is the only valid choice for Python; call compares the bare function name at a call expression and applies to C/C++."
+      "enum": ["qualified_call", "call", "type_reference"],
+      "description": "How symbols are compared. qualified_call resolves import aliases first and is the only valid choice for Python; call compares the bare function name at a call expression and applies to C/C++; type_reference compares the written type name in a C++ declaration and is a C1 configuration clue, never a call."
     },
     "reference": {
       "type": "object",
@@ -223,6 +224,11 @@
           "type": "array",
           "items": { "$ref": "#/$defs/evidence_type" }
         },
+        "include_hints": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "C/C++ only. If present, a hit is kept only when the file includes one of these crypto headers (substring match). Used for generic C names that collide across libraries; it is not proof of origin by itself."
+        },
         "limitations": {
           "type": "array",
           "items": { "type": "string", "minLength": 1 }
@@ -298,11 +304,20 @@
         },
         {
           "if": {
-            "properties": { "language": { "enum": ["c", "cpp"] } },
+            "properties": { "language": { "const": "c" } },
             "required": ["language"]
           },
           "then": {
             "properties": { "match_kind": { "const": "call" } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "language": { "const": "cpp" } },
+            "required": ["language"]
+          },
+          "then": {
+            "properties": { "match_kind": { "enum": ["call", "type_reference"] } }
           }
         },
         {

@@ -1,0 +1,121 @@
+rule_pack_id: crypto.api.python.python_jose
+rule_pack_version: 1.0.0
+description: python-jose 识别，覆盖 JWT/JWS 编码与验签
+min_engine_version: 0.3.0
+rules:
+- rule_id: crypto.api.python.python_jose.jwt_encode
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: python_jose
+  symbols:
+  - jose.jwt.encode
+  match_kind: qualified_call
+  semantic:
+    algorithm: unknown
+    usage: digital_signature
+    operation: jose_jwt_encode
+    operation_type: sign
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 python-jose jwt.encode；算法由 algorithm 参数决定，未读取时保持 unknown。
+  references:
+  - identifier: python-jose
+    title: python-jose documentation
+    url: https://python-jose.readthedocs.io/
+  tests:
+    positive:
+    - tests/fixtures/detection/python/python_jose_positive.py
+    negative:
+    - tests/fixtures/detection/python/python_jose_negative.py
+    boundary:
+    - tests/fixtures/detection/python/python_jose_boundary.py
+- rule_id: crypto.api.python.python_jose.jwt_decode
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: python_jose
+  symbols:
+  - jose.jwt.decode
+  match_kind: qualified_call
+  semantic:
+    algorithm: unknown
+    usage: signature_verification
+    operation: jose_jwt_decode
+    operation_type: verify
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 python-jose jwt.decode；algorithms 白名单与 key 信任来源未检查。
+  references:
+  - identifier: python-jose
+    title: python-jose documentation
+    url: https://python-jose.readthedocs.io/
+  tests:
+    positive:
+    - tests/fixtures/detection/python/python_jose_positive.py
+    negative:
+    - tests/fixtures/detection/python/python_jose_negative.py
+    boundary:
+    - tests/fixtures/detection/python/python_jose_boundary.py
+- rule_id: crypto.api.python.python_jose.jws_sign
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: python_jose
+  symbols:
+  - jose.jws.sign
+  match_kind: qualified_call
+  semantic:
+    algorithm: unknown
+    usage: digital_signature
+    operation: jose_jws_sign
+    operation_type: sign
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 python-jose jws.sign；签名算法由 algorithm 参数决定，未读取时保持 unknown。
+  references:
+  - identifier: python-jose
+    title: python-jose JWS
+    url: https://python-jose.readthedocs.io/en/latest/jws/index.html
+  tests:
+    positive:
+    - tests/fixtures/detection/python/python_jose_positive.py
+    negative:
+    - tests/fixtures/detection/python/python_jose_negative.py
+    boundary:
+    - tests/fixtures/detection/python/python_jose_boundary.py
+- rule_id: crypto.api.python.python_jose.jws_verify
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: python_jose
+  symbols:
+  - jose.jws.verify
+  match_kind: qualified_call
+  semantic:
+    algorithm: unknown
+    usage: signature_verification
+    operation: jose_jws_verify
+    operation_type: verify
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 python-jose jws.verify；未证明算法白名单和公钥来源可信。
+  references:
+  - identifier: python-jose
+    title: python-jose JWS
+    url: https://python-jose.readthedocs.io/en/latest/jws/index.html
+  tests:
+    positive:
+    - tests/fixtures/detection/python/python_jose_positive.py
+    negative:
+    - tests/fixtures/detection/python/python_jose_negative.py
+    boundary:
+    - tests/fixtures/detection/python/python_jose_boundary.py

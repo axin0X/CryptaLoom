@@ -168,10 +168,17 @@ class TestBuiltinRegistry:
         assert total == len(registry.rules)
         # Detection packs declare a language; registry packs are facts and are
         # deliberately language-neutral, so an empty tuple is correct for them.
+        detection_packs = {
+            pack.rule_pack_id
+            for pack in registry.packs
+            if any(rule.rule_type is RuleType.API_DETECTION for rule in pack.rules)
+        }
+        assert detection_packs
         assert all(
             summary.languages
             for pack_id, summary in summaries.items()
-            if pack_id not in {"crypto.algorithms", "crypto.libraries"}
+            if pack_id in detection_packs
         )
-        assert summaries["crypto.algorithms"].languages == ()
-        assert summaries["crypto.libraries"].languages == ()
+        registry_packs = set(summaries) - detection_packs
+        assert registry_packs
+        assert all(summaries[pack_id].languages == () for pack_id in registry_packs)

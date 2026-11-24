@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pytest
 
-from cryptaloom.core.enums import RuleType, SourceLanguage
+from cryptaloom.core.enums import ConfidenceLevel, EvidenceType, RuleType, SourceLanguage
 from cryptaloom.core.models import RuleDefinition
 from cryptaloom.detection.c_detector import detect_c
 from cryptaloom.detection.models import FileResult
@@ -183,7 +183,7 @@ def test_registry_is_not_empty() -> None:
         for pack in REGISTRY.packs
         if any(rule.rule_type is RuleType.API_DETECTION for rule in pack.rules)
     }
-    assert len(detection_packs) == 9
+    assert len(detection_packs) == 24
 
 
 def test_algorithm_registry_is_consistent() -> None:
@@ -242,8 +242,20 @@ def test_python_rules_only_use_qualified_matching() -> None:
 
 def test_c_rules_only_use_bare_call_matching() -> None:
     for rule in RULES:
-        if rule.language in {SourceLanguage.C, SourceLanguage.CPP}:
+        if rule.language is SourceLanguage.C:
             assert rule.effective_match_kind.value == "call", rule.rule_id
+        if rule.language is SourceLanguage.CPP:
+            assert rule.effective_match_kind.value in {"call", "type_reference"}, rule.rule_id
+
+
+def test_cpp_type_references_are_c1_configuration_clues() -> None:
+    """A declared type is not a call: it must stay a C1 configuration clue."""
+    for rule in RULES:
+        if rule.effective_match_kind.value != "type_reference":
+            continue
+        assert rule.language is SourceLanguage.CPP, rule.rule_id
+        assert rule.confidence_requirement is ConfidenceLevel.C1, rule.rule_id
+        assert EvidenceType.TYPE_REFERENCE in rule.evidence_requirements, rule.rule_id
 
 
 def test_rules_never_declare_a_pattern_or_regex() -> None:

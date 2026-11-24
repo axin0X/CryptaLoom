@@ -1,0 +1,372 @@
+rule_pack_id: crypto.api.cpp.cryptopp
+rule_pack_version: 1.0.0
+description: Crypto++ 8.x C++ API 识别，覆盖常用哈希/分组密码类型、RNG、RSA/ECDSA 密钥与 PBKDF2
+min_engine_version: 0.3.0
+
+# 符号依据 Crypto++ 8.x 头文件与 wiki。Crypto++ 的算法类多为模板/宏生成，
+# 用户代码普遍 `using namespace CryptoPP;` 后直接写 `SHA256`。
+# 检测器只在文件内恰好一个 using namespace 能解析到已登记符号时归因；
+# 本文件定义的局部同名类型会遮蔽导入名，不做猜测。
+rules:
+  - rule_id: crypto.api.cpp.cryptopp.sha256_type
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: cryptopp
+    symbols:
+      - CryptoPP::SHA256
+    match_kind: type_reference
+    semantic:
+      algorithm: sha256
+      usage: message_digest
+      operation: sha256_construction
+      operation_type: configuration
+    confidence_requirement: C1
+    evidence_requirements:
+      - TYPE_REFERENCE
+    limitations:
+      - 仅确认声明了 CryptoPP::SHA256 类型；未证明构造对象或对数据执行摘要。
+    references:
+      - identifier: Crypto++ SHA
+        title: Crypto++ Wiki - SHA
+        url: https://www.cryptopp.com/wiki/SHA
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/cryptopp_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/cryptopp_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/cryptopp_boundary.cpp
+
+  - rule_id: crypto.api.cpp.cryptopp.sha1_type
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: cryptopp
+    symbols:
+      - CryptoPP::SHA1
+    match_kind: type_reference
+    semantic:
+      algorithm: sha1
+      usage: message_digest
+      operation: sha1_construction
+      operation_type: configuration
+    confidence_requirement: C1
+    evidence_requirements:
+      - TYPE_REFERENCE
+    limitations:
+      - 仅确认声明了 CryptoPP::SHA1 类型；未证明构造对象或对数据执行摘要。
+    references:
+      - identifier: Crypto++ SHA
+        title: Crypto++ Wiki - SHA
+        url: https://www.cryptopp.com/wiki/SHA
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/cryptopp_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/cryptopp_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/cryptopp_boundary.cpp
+
+  - rule_id: crypto.api.cpp.cryptopp.sha512_type
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: cryptopp
+    symbols:
+      - CryptoPP::SHA512
+    match_kind: type_reference
+    semantic:
+      algorithm: sha512
+      usage: message_digest
+      operation: sha512_construction
+      operation_type: configuration
+    confidence_requirement: C1
+    evidence_requirements:
+      - TYPE_REFERENCE
+    limitations:
+      - 仅确认声明了 CryptoPP::SHA512 类型；未证明构造对象或对数据执行摘要。
+    references:
+      - identifier: Crypto++ SHA
+        title: Crypto++ Wiki - SHA
+        url: https://www.cryptopp.com/wiki/SHA
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/cryptopp_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/cryptopp_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/cryptopp_boundary.cpp
+
+  - rule_id: crypto.api.cpp.cryptopp.md5_type
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: cryptopp
+    symbols:
+      - CryptoPP::MD5
+    match_kind: type_reference
+    semantic:
+      algorithm: md5
+      usage: message_digest
+      operation: md5_construction
+      operation_type: configuration
+    confidence_requirement: C1
+    evidence_requirements:
+      - TYPE_REFERENCE
+    limitations:
+      - 仅确认声明了 CryptoPP::MD5 类型；未证明构造对象或执行摘要；MD5 本身不应再用于安全用途。
+    references:
+      - identifier: Crypto++ MD5
+        title: Crypto++ Wiki - MD5
+        url: https://www.cryptopp.com/wiki/MD5
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/cryptopp_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/cryptopp_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/cryptopp_boundary.cpp
+
+  - rule_id: crypto.api.cpp.cryptopp.aes_type
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: cryptopp
+    symbols:
+      - CryptoPP::AES
+    match_kind: type_reference
+    semantic:
+      algorithm: aes
+      usage: symmetric_encryption
+      operation: aes_construction
+      operation_type: configuration
+    confidence_requirement: C1
+    evidence_requirements:
+      - TYPE_REFERENCE
+    limitations:
+      - 仅确认声明了 CryptoPP::AES 类型；未证明构造对象、模式或执行加解密。
+    references:
+      - identifier: Crypto++ AES
+        title: Crypto++ Wiki - AES
+        url: https://www.cryptopp.com/wiki/AES
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/cryptopp_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/cryptopp_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/cryptopp_boundary.cpp
+
+  - rule_id: crypto.api.cpp.cryptopp.des_type
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: cryptopp
+    symbols:
+      - CryptoPP::DES
+    match_kind: type_reference
+    semantic:
+      algorithm: des
+      usage: symmetric_encryption
+      operation: des_construction
+      operation_type: configuration
+    confidence_requirement: C1
+    evidence_requirements:
+      - TYPE_REFERENCE
+    limitations:
+      - 仅确认声明了 CryptoPP::DES 类型；未证明构造对象或执行加解密；单 DES 已不安全。
+    references:
+      - identifier: Crypto++ DES
+        title: Crypto++ Wiki - DES
+        url: https://www.cryptopp.com/wiki/DES
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/cryptopp_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/cryptopp_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/cryptopp_boundary.cpp
+
+  - rule_id: crypto.api.cpp.cryptopp.triple_des_type
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: cryptopp
+    symbols:
+      - CryptoPP::TripleDES
+    match_kind: type_reference
+    semantic:
+      algorithm: 3des
+      usage: symmetric_encryption
+      operation: triple_des_construction
+      operation_type: configuration
+    confidence_requirement: C1
+    evidence_requirements:
+      - TYPE_REFERENCE
+    limitations:
+      - 仅确认声明了 CryptoPP::TripleDES 类型；未证明密钥选项（2-key/3-key）或执行加解密。
+    references:
+      - identifier: Crypto++ TripleDES
+        title: Crypto++ Wiki - TripleDES
+        url: https://www.cryptopp.com/wiki/TripleDES
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/cryptopp_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/cryptopp_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/cryptopp_boundary.cpp
+
+  - rule_id: crypto.api.cpp.cryptopp.sm4_type
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: cryptopp
+    symbols:
+      - CryptoPP::SM4
+    match_kind: type_reference
+    semantic:
+      algorithm: sm4
+      usage: symmetric_encryption
+      operation: sm4_construction
+      operation_type: configuration
+    confidence_requirement: C1
+    evidence_requirements:
+      - TYPE_REFERENCE
+    limitations:
+      - 仅确认声明了 CryptoPP::SM4 类型；未证明构造对象、模式或执行加解密。
+    references:
+      - identifier: Crypto++ SM4
+        title: Crypto++ Wiki - SM4
+        url: https://www.cryptopp.com/wiki/SM4
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/cryptopp_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/cryptopp_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/cryptopp_boundary.cpp
+
+  - rule_id: crypto.api.cpp.cryptopp.rng
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: cryptopp
+    symbols:
+      - CryptoPP::AutoSeededRandomPool
+    match_kind: type_reference
+    semantic:
+      algorithm: not_applicable
+      usage: random
+      operation: rng_construction
+      operation_type: configuration
+    confidence_requirement: C1
+    evidence_requirements:
+      - TYPE_REFERENCE
+    limitations:
+      - 仅确认声明了 AutoSeededRandomPool 类型；未证明构造对象、播种成功或用于密钥生成。
+    references:
+      - identifier: Crypto++ AutoSeededRandomPool
+        title: Crypto++ Wiki - AutoSeededRandomPool
+        url: https://www.cryptopp.com/wiki/AutoSeededRandomPool
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/cryptopp_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/cryptopp_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/cryptopp_boundary.cpp
+
+  - rule_id: crypto.api.cpp.cryptopp.rsa_key
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: cryptopp
+    symbols:
+      - CryptoPP::RSA::PrivateKey
+      - CryptoPP::RSA::PublicKey
+    match_kind: type_reference
+    semantic:
+      algorithm: rsa
+      usage: unknown
+      operation: rsa_key_construction
+      operation_type: configuration
+    confidence_requirement: C1
+    evidence_requirements:
+      - TYPE_REFERENCE
+    limitations:
+      - 仅确认声明了 RSA 私钥/公钥类型；未证明密钥生成、导入或用于签名/加密。
+      - 未判断密钥长度与填充方案。
+    references:
+      - identifier: Crypto++ RSA
+        title: Crypto++ Wiki - RSA
+        url: https://www.cryptopp.com/wiki/RSA
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/cryptopp_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/cryptopp_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/cryptopp_boundary.cpp
+
+  - rule_id: crypto.api.cpp.cryptopp.ecdsa_signer
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: cryptopp
+    symbols:
+      - CryptoPP::ECDSA
+    match_kind: type_reference
+    semantic:
+      algorithm: ec
+      usage: digital_signature
+      operation: ecdsa_construction
+      operation_type: configuration
+    confidence_requirement: C1
+    evidence_requirements:
+      - TYPE_REFERENCE
+    limitations:
+      - 仅确认声明了 CryptoPP::ECDSA 模板类型；曲线与摘要由模板参数决定，类型名本身不能证明。
+      - 未证明执行签名或私钥保护方式。
+    references:
+      - identifier: Crypto++ ECDSA
+        title: Crypto++ Wiki - ECDSA
+        url: https://www.cryptopp.com/wiki/Elliptic_Curve_Digital_Signature_Algorithm
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/cryptopp_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/cryptopp_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/cryptopp_boundary.cpp
+
+  - rule_id: crypto.api.cpp.cryptopp.pbkdf2_type
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: cryptopp
+    symbols:
+      - CryptoPP::PKCS5_PBKDF2_HMAC
+    match_kind: type_reference
+    semantic:
+      algorithm: pbkdf2
+      usage: kdf
+      operation: pbkdf2_construction
+      operation_type: configuration
+    confidence_requirement: C1
+    evidence_requirements:
+      - TYPE_REFERENCE
+    limitations:
+      - 仅确认声明了 PKCS5_PBKDF2_HMAC 模板类型；迭代次数、盐与摘要由调用参数决定，类型声明不能证明。
+    references:
+      - identifier: Crypto++ PBKDF2
+        title: Crypto++ Wiki - PKCS5_PBKDF2_HMAC
+        url: https://www.cryptopp.com/wiki/PKCS5_PBKDF2_HMAC
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/cryptopp_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/cryptopp_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/cryptopp_boundary.cpp

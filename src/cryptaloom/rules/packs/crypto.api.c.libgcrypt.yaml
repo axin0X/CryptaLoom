@@ -1,0 +1,201 @@
+rule_pack_id: crypto.api.c.libgcrypt
+rule_pack_version: 1.0.0
+description: libgcrypt API 识别，覆盖摘要、分组密码、公钥签名/验签、KDF 与随机数
+min_engine_version: 0.3.0
+rules:
+- rule_id: crypto.api.c.libgcrypt.md
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: libgcrypt
+  include_hints:
+  - gcrypt.h
+  symbols:
+  - gcry_md_open
+  - gcry_md_write
+  - gcry_md_read
+  - gcry_md_close
+  match_kind: call
+  semantic:
+    algorithm: unknown
+    usage: message_digest
+    operation: gcry_md
+    operation_type: hash
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 gcry_md_* 摘要接口；算法由 GCRY_MD_* 常量决定，符号本身不能证明具体摘要。
+  references:
+  - identifier: libgcrypt message digest
+    title: libgcrypt manual - Message Digests
+    url: https://gnupg.org/documentation/manuals/gcrypt/Message-Digests.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/libgcrypt_positive.c
+    negative:
+    - tests/fixtures/detection/c/libgcrypt_negative.c
+    boundary:
+    - tests/fixtures/detection/c/libgcrypt_boundary.c
+- rule_id: crypto.api.c.libgcrypt.cipher
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: libgcrypt
+  include_hints:
+  - gcrypt.h
+  symbols:
+  - gcry_cipher_open
+  - gcry_cipher_setkey
+  - gcry_cipher_encrypt
+  - gcry_cipher_decrypt
+  match_kind: call
+  semantic:
+    algorithm: unknown
+    usage: symmetric_encryption
+    operation: gcry_cipher
+    operation_type: encrypt
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 gcry_cipher_* 接口；算法与模式由 GCRY_CIPHER_* 常量决定，符号本身不能证明。
+  references:
+  - identifier: libgcrypt ciphers
+    title: libgcrypt manual - Ciphers
+    url: https://gnupg.org/documentation/manuals/gcrypt/Ciphers.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/libgcrypt_positive.c
+    negative:
+    - tests/fixtures/detection/c/libgcrypt_negative.c
+    boundary:
+    - tests/fixtures/detection/c/libgcrypt_boundary.c
+- rule_id: crypto.api.c.libgcrypt.pk_sign
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: libgcrypt
+  include_hints:
+  - gcrypt.h
+  symbols:
+  - gcry_pk_sign
+  - gcry_pk_sign_md
+  match_kind: call
+  semantic:
+    algorithm: unknown
+    usage: digital_signature
+    operation: gcry_pk_sign
+    operation_type: sign
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 libgcrypt 公钥签名接口；RSA/ECDSA/EdDSA 由 S-expression 密钥类型决定，符号不能证明。
+  references:
+  - identifier: libgcrypt public key
+    title: libgcrypt manual - Public Key Cryptography
+    url: https://gnupg.org/documentation/manuals/gcrypt/Public-Key-Cryptography.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/libgcrypt_positive.c
+    negative:
+    - tests/fixtures/detection/c/libgcrypt_negative.c
+    boundary:
+    - tests/fixtures/detection/c/libgcrypt_boundary.c
+- rule_id: crypto.api.c.libgcrypt.pk_verify
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: libgcrypt
+  include_hints:
+  - gcrypt.h
+  symbols:
+  - gcry_pk_verify
+  - gcry_pk_verify_md
+  match_kind: call
+  semantic:
+    algorithm: unknown
+    usage: signature_verification
+    operation: gcry_pk_verify
+    operation_type: verify
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 libgcrypt 公钥验签接口；未证明公钥信任来源或验签结果被正确处理。
+  references:
+  - identifier: libgcrypt public key
+    title: libgcrypt manual - Public Key Cryptography
+    url: https://gnupg.org/documentation/manuals/gcrypt/Public-Key-Cryptography.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/libgcrypt_positive.c
+    negative:
+    - tests/fixtures/detection/c/libgcrypt_negative.c
+    boundary:
+    - tests/fixtures/detection/c/libgcrypt_boundary.c
+- rule_id: crypto.api.c.libgcrypt.kdf
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: libgcrypt
+  include_hints:
+  - gcrypt.h
+  symbols:
+  - gcry_kdf_derive
+  match_kind: call
+  semantic:
+    algorithm: unknown
+    usage: kdf
+    operation: gcry_kdf_derive
+    operation_type: kdf
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 gcry_kdf_derive；KDF 类型（PBKDF2/scrypt 等）由 GCRY_KDF_* 常量决定，未读取参数时不推断。
+  references:
+  - identifier: libgcrypt KDF
+    title: libgcrypt manual - Key Derivation
+    url: https://gnupg.org/documentation/manuals/gcrypt/Key-Derivation.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/libgcrypt_positive.c
+    negative:
+    - tests/fixtures/detection/c/libgcrypt_negative.c
+    boundary:
+    - tests/fixtures/detection/c/libgcrypt_boundary.c
+- rule_id: crypto.api.c.libgcrypt.random
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: libgcrypt
+  include_hints:
+  - gcrypt.h
+  symbols:
+  - gcry_randomize
+  - gcry_create_nonce
+  match_kind: call
+  semantic:
+    algorithm: not_applicable
+    usage: random
+    operation: gcry_randomize
+    operation_type: random
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 libgcrypt 随机数接口；未证明返回值用于密钥或 nonce，也未判断熵源状态。
+  references:
+  - identifier: libgcrypt random
+    title: libgcrypt manual - Random Numbers
+    url: https://gnupg.org/documentation/manuals/gcrypt/Random-Numbers.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/libgcrypt_positive.c
+    negative:
+    - tests/fixtures/detection/c/libgcrypt_negative.c
+    boundary:
+    - tests/fixtures/detection/c/libgcrypt_boundary.c
+

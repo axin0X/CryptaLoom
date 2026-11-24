@@ -1,0 +1,286 @@
+rule_pack_id: crypto.api.c.nss
+rule_pack_version: 1.1.0
+description: NSS API 识别，覆盖摘要、对称上下文、签名/验签、密钥生成与公钥加解密
+min_engine_version: 0.3.0
+rules:
+- rule_id: crypto.api.c.nss.hash
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: nss
+  include_hints:
+  - pk11pub.h
+  - sechash.h
+  - nss.h
+  - blapit.h
+  symbols:
+  - HASH_Create
+  - HASH_Begin
+  - HASH_Update
+  - HASH_End
+  match_kind: call
+  semantic:
+    algorithm: unknown
+    usage: message_digest
+    operation: nss_hash
+    operation_type: hash
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 NSS HASH_* 接口；摘要算法由 HASH_Alg* 常量决定，符号不能证明。
+  references:
+  - identifier: NSS hash
+    title: NSS - HASH functions
+    url: https://firefox-source-docs.mozilla.org/security/nss/reference/nss_functions/hash.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/nss_positive.c
+    negative:
+    - tests/fixtures/detection/c/nss_negative.c
+    boundary:
+    - tests/fixtures/detection/c/nss_boundary.c
+- rule_id: crypto.api.c.nss.sign
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: nss
+  include_hints:
+  - pk11pub.h
+  - sechash.h
+  - nss.h
+  - blapit.h
+  symbols:
+  - PK11_Sign
+  - PK11_SignWithMechanism
+  match_kind: call
+  semantic:
+    algorithm: unknown
+    usage: digital_signature
+    operation: pk11_sign
+    operation_type: sign
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 NSS PK11 签名接口；RSA/ECDSA/DSA 由密钥与机制参数决定，符号不能证明。
+  references:
+  - identifier: NSS PK11
+    title: NSS - PK11 functions
+    url: https://firefox-source-docs.mozilla.org/security/nss/reference/nss_functions/pk11.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/nss_positive.c
+    negative:
+    - tests/fixtures/detection/c/nss_negative.c
+    boundary:
+    - tests/fixtures/detection/c/nss_boundary.c
+- rule_id: crypto.api.c.nss.verify
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: nss
+  include_hints:
+  - pk11pub.h
+  - sechash.h
+  - nss.h
+  - blapit.h
+  symbols:
+  - PK11_Verify
+  - PK11_VerifyWithMechanism
+  match_kind: call
+  semantic:
+    algorithm: unknown
+    usage: signature_verification
+    operation: pk11_verify
+    operation_type: verify
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 NSS PK11 验签接口；未证明公钥信任来源或返回值被检查。
+  references:
+  - identifier: NSS PK11
+    title: NSS - PK11 functions
+    url: https://firefox-source-docs.mozilla.org/security/nss/reference/nss_functions/pk11.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/nss_positive.c
+    negative:
+    - tests/fixtures/detection/c/nss_negative.c
+    boundary:
+    - tests/fixtures/detection/c/nss_boundary.c
+- rule_id: crypto.api.c.nss.symmetric
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: nss
+  include_hints:
+  - pk11pub.h
+  - sechash.h
+  - nss.h
+  - blapit.h
+  symbols:
+  - PK11_CreateContextBySymKey
+  - PK11_CipherOp
+  match_kind: call
+  semantic:
+    algorithm: unknown
+    usage: symmetric_encryption
+    operation: pk11_symmetric
+    operation_type: unknown
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 NSS 对称上下文/运算接口；算法、模式与方向由机制和上下文决定，符号不能证明。
+  references:
+  - identifier: NSS PK11
+    title: NSS - PK11 functions
+    url: https://firefox-source-docs.mozilla.org/security/nss/reference/nss_functions/pk11.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/nss_positive.c
+    negative:
+    - tests/fixtures/detection/c/nss_negative.c
+    boundary:
+    - tests/fixtures/detection/c/nss_boundary.c
+- rule_id: crypto.api.c.nss.digest_op
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: nss
+  include_hints:
+  - pk11pub.h
+  - sechash.h
+  - nss.h
+  - blapit.h
+  symbols:
+  - PK11_DigestOp
+  match_kind: call
+  semantic:
+    algorithm: unknown
+    usage: message_digest
+    operation: pk11_digest
+    operation_type: hash
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 NSS PK11 摘要更新接口；摘要算法由上下文/机制决定，符号不能证明。
+  references:
+  - identifier: NSS PK11
+    title: NSS - PK11 functions
+    url: https://firefox-source-docs.mozilla.org/security/nss/reference/nss_functions/pk11.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/nss_positive.c
+    negative:
+    - tests/fixtures/detection/c/nss_negative.c
+    boundary:
+    - tests/fixtures/detection/c/nss_boundary.c
+- rule_id: crypto.api.c.nss.keygen
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: nss
+  include_hints:
+  - pk11pub.h
+  - sechash.h
+  - nss.h
+  - blapit.h
+  symbols:
+  - PK11_GenerateKeyPair
+  - PK11_GenerateKeyPairWithFlags
+  match_kind: call
+  semantic:
+    algorithm: unknown
+    usage: unknown
+    operation: pk11_keygen
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 NSS 密钥对生成接口；算法与密钥长度由机制/参数决定，符号不能证明。
+  references:
+  - identifier: NSS PK11
+    title: NSS - PK11 functions
+    url: https://firefox-source-docs.mozilla.org/security/nss/reference/nss_functions/pk11.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/nss_positive.c
+    negative:
+    - tests/fixtures/detection/c/nss_negative.c
+    boundary:
+    - tests/fixtures/detection/c/nss_boundary.c
+- rule_id: crypto.api.c.nss.public_encrypt
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: nss
+  include_hints:
+  - pk11pub.h
+  - sechash.h
+  - nss.h
+  - blapit.h
+  symbols:
+  - PK11_PubEncrypt
+  match_kind: call
+  semantic:
+    algorithm: unknown
+    usage: public_key_encryption
+    operation: pk11_public_encrypt
+    operation_type: encrypt
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 NSS 公钥加密接口；算法与填充由机制参数决定，符号不能证明。
+  references:
+  - identifier: NSS PK11
+    title: NSS - PK11 functions
+    url: https://firefox-source-docs.mozilla.org/security/nss/reference/nss_functions/pk11.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/nss_positive.c
+    negative:
+    - tests/fixtures/detection/c/nss_negative.c
+    boundary:
+    - tests/fixtures/detection/c/nss_boundary.c
+- rule_id: crypto.api.c.nss.public_decrypt
+  rule_version: 1
+  rule_type: api_detection
+  language: c
+  library: nss
+  include_hints:
+  - pk11pub.h
+  - sechash.h
+  - nss.h
+  - blapit.h
+  symbols:
+  - PK11_PubDecrypt
+  match_kind: call
+  semantic:
+    algorithm: unknown
+    usage: public_key_decryption
+    operation: pk11_public_decrypt
+    operation_type: decrypt
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 NSS 私钥解密接口；算法与填充由机制参数决定，符号不能证明。
+  references:
+  - identifier: NSS PK11
+    title: NSS - PK11 functions
+    url: https://firefox-source-docs.mozilla.org/security/nss/reference/nss_functions/pk11.html
+  tests:
+    positive:
+    - tests/fixtures/detection/c/nss_positive.c
+    negative:
+    - tests/fixtures/detection/c/nss_negative.c
+    boundary:
+    - tests/fixtures/detection/c/nss_boundary.c
+
+

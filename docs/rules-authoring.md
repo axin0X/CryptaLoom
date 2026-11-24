@@ -2,11 +2,11 @@
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | v0.7 沿用已实现的加载器、注册表、Schema、Python/C/C++ 检测器、语义求值器、受限 C3 与库存图解析；规则为 11 包 / **264 条**（201 检测 / 50 算法 / 13 库，**380 个检测符号**）。2026-11-22 新增 Mbed TLS / libsodium / wolfSSL 三个独立 C 包；v1.1.4/v1.1.5 补 wolfSSL RNG、libsodium sealed box、stdlib `random.secrets`、cryptography EC keygen 与 secrets 库登记；v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则与 23 条算法登记 |
+| 状态 | v0.7 沿用已实现的加载器、注册表、Schema、Python/C/C++ 检测器、语义求值器、受限 C3 与库存图解析；规则为 28 包 / **369 条**（290 检测 / 51 算法 / 28 库，**517 个检测符号**）。2026-11-22 新增 Mbed TLS / libsodium / wolfSSL 三个独立 C 包；v1.1.4/v1.1.5 补 wolfSSL RNG、libsodium sealed box、stdlib `random.secrets`、cryptography EC keygen 与 secrets 库登记；v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则与 23 条算法登记；2026-11-24 新增 C++ 类型引用检测、Botan/Crypto++、C 的 Nettle/libgcrypt/BearSSL/NSS 与 9 个 Python 库包 |
 | Schema | [`rules/_schema/rule-pack.schema.json`](../rules/_schema/rule-pack.schema.json) |
 | 模板 | [`rules/_examples/template-rule-pack.yaml`](../rules/_examples/template-rule-pack.yaml)（`enabled: false`，不参与运行） |
 | Python 契约 | `cryptaloom.core.models.RuleDefinition` / `RulePack` / `SemanticEvidence` |
-| 内置包 | `src/cryptaloom/rules/packs/*.yaml`（11 包 / **264 条**规则，见 `docs/rules-coverage.md`） |
+| 内置包 | `src/cryptaloom/rules/packs/*.yaml`（28 包 / **369 条**规则，见 `docs/rules-coverage.md`） |
 | 相关测试 | `test_rule_schema.py`、`test_rule_loader.py`、`test_rule_registry.py`、`test_rule_coverage.py`、`test_semantic_rules.py`、`test_semantic_models.py`、`test_rule_plugins.py` |
 
 本文档是**规则从编写到发布的一站式契约**：一条内置规则要满足什么、一条外部规则包如何加载与失败、版本如何递增、评审与回滚怎么做。规则是真实执行的：写错符号就会漏报，写着宽泛匹配就会污染命中量；语义规则还必须说明用途依据和未知边界。每条要求都由代码或测试强制，不是建议。
@@ -114,13 +114,29 @@ v0.3 的 C3 规则把内部伪符号写成 `symbols`，并显式要求数据流�
 |---|---|---|
 | `qualified_call` | **仅 Python** | 用 import 表把 `import hashlib as h`、`from hmac import new as m`、函数内 import 都还原成限定名，再与 `symbols` 精确比较。无法还原的名字保持原样，**不假设**它属于某个库 |
 | `call` | **仅 C / C++** | 与 `call_expression` 的函数名精确比较（`identifier`、`field_expression`、C++ `qualified_identifier`）。不做宏展开、不做 `#include` 推理 |
+| `type_reference` | **仅 C++** | 从 `declaration` / `parameter_declaration` / `field_declaration` / `alias_declaration` 的类型文本提取具名类型，支持模板实参内层类型；命中固定为 `TYPE_REFERENCE` 证据、C1 候选，绝不升级为已执行调用 |
 
-两条硬约束（`RuleDefinition._check_match_kind` 强制）：
+三条硬约束（`RuleDefinition._check_match_kind` 强制）：
 
-- Python 规则**不得**用 `call`。裸名 `sign` 会在任何项目里匹配任何对象的同名方法，这正是 v0.2 禁止的「为扩大命中量而放宽匹配」。
-- C/C++ 规则**不得**用 `qualified_call`。这些 API 没有 Python 那种 import 绑定，`::` 限定由 C++ 查询单独处理。
+- Python 规则**不得**用 `call` / `type_reference`。裸名 `sign` 会在任何项目里匹配任何对象的同名方法，这正是 v0.2 禁止的「为扩大命中量而放宽匹配」。
+- C/C++ 规则**不得**用 `qualified_call`；`type_reference` 只允许 C++，C 规则不得使用。C++ 的 `::` 限定调用与类型名由独立查询解析，不做 `#include` 推理。
+
+`type_reference` 的置信度上限是 **C1（candidate）**：`Botan::AutoSeeded_RNG rng;` 只证明声明了该类型，不证明构造函数执行、参数安全或运行路径。规则必须写 `evidence_requirements: [TYPE_REFERENCE]`，不得声明 `AST_CALL`。
 
 `effective_match_kind` 会给出实际使用的比较方式（未显式声明时 Python 默认 `qualified_call`，C/C++ 默认 `call`），但 `api_detection` 规则必须显式写出来。
+
+### 2.4a `include_hints`：C/C++ 的通用符号作用域围栏
+
+C 的裸函数名没有命名空间。`sha256_init`、`curve25519_mul` 这类通用名字会被多个库（甚至被扫描项目自己的实现）复用，单靠符号名会造成跨库误报。`include_hints` 是可选字符串数组：
+
+```yaml
+  include_hints: [nettle/]
+```
+
+- 只有文件已记录的密码相关 `#include` 中至少一项包含任一 hint 时，该规则才保留命中；未声明则不受影响。
+- 它只是**作用域围栏**，不把 include 升级为「实现归属证明」；命中仍是静态证据，限制照常适用。
+- 适用于无唯一前缀的 C API（Nettle、libgcrypt、BearSSL、NSS）。有唯一符号前缀的库（OpenSSL `EVP_*`、GmSSL `sm*_`）不需要它。
+- Python 规则不得使用；C/C++ 规则应优先用真实安装头路径（如 `nettle/`、`gcrypt.h`、`bearssl`、`pk11pub.h`）。
 
 ### 2.5 `symbols` 的写法
 
@@ -128,6 +144,7 @@ v0.3 的 C3 规则把内部伪符号写成 `symbols`，并显式要求数据流�
 |---|---|---|
 | Python | **完整限定名**，从模块根开始，不含 `python.` 前缀 | `hashlib.md5`、`Crypto.Cipher.AES.new`、`cryptography.hazmat.primitives.asymmetric.padding.PSS` |
 | C/C++ | **裸函数名**，不含命名空间、不含括号 | `EVP_DigestSignInit`、`sm4_cbc_encrypt_blocks` |
+| C++ 类型引用 | **具名类型**，可含命名空间与模板实参内层类型；不含变量名 | `Botan::AutoSeeded_RNG`、`Botan::TLS::Client`、`CryptoPP::SHA256` |
 
 禁止：
 

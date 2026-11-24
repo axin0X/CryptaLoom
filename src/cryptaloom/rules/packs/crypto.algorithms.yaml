@@ -1,6 +1,6 @@
 rule_pack_id: crypto.algorithms
-rule_pack_version: 1.4.0
-description: 算法注册表（PROJECT_PLAN §7.5、§12 v0.2 第 1 条；v0.7 增补 SM9/ZUC；v1.2 质量加固增补 SHA-2/3 变体、SHAKE、scrypt、3DES、Camellia、Poly1305、Fernet、Ed448/X448、DSA/DH、ConcatKDF/KBKDF、HMAC-*；11-24 增补 Argon2/XSalsa20）
+rule_pack_version: 1.5.0
+description: 算法注册表（PROJECT_PLAN §7.5、§12 v0.2 第 1 条；v0.7 增补 SM9/ZUC；v1.2 质量加固增补 SHA-2/3 变体、SHAKE、scrypt、3DES、Camellia、Poly1305、Fernet、Ed448/X448、DSA/DH、ConcatKDF/KBKDF、HMAC-*；11-24 增补 Argon2/XSalsa20/bcrypt）
 min_engine_version: 0.3.0
 
 # 这里回答的是「这个算法是什么」，不是「它够不够安全」。
@@ -863,4 +863,20 @@ rules:
           title: The XSalsa20 stream cipher
           url: https://cr.yp.to/snuffle/xsalsa-20081128.pdf
       notes: NaCl 家族的 192-bit nonce 变体；PyNaCl SecretBox 使用 XSalsa20-Poly1305，注册表只登记算法身份。
+
+  - rule_id: crypto.algo.bcrypt
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: bcrypt
+      name: bcrypt
+      family: kdf
+      usages:
+        - kdf
+      references:
+        - identifier: Provos & Mazières 1999
+          title: A Future-Adaptable Password Scheme
+          url: https://www.usenix.org/legacy/events/usenix99/provos/provos_html/node1.html
+      notes: 基于 Blowfish 的口令哈希；成本因子与 72 字节输入截断不由算法身份单独判定。
 

@@ -22,7 +22,11 @@ from cryptaloom.core.models import RuleDefinition
 from cryptaloom.detection.c_detector import detect_c
 
 
-def _rule(symbols: tuple[str, ...], rule_id: str = "crypto.api.demo.check") -> RuleDefinition:
+def _rule(
+    symbols: tuple[str, ...],
+    rule_id: str = "crypto.api.demo.check",
+    include_hints: tuple[str, ...] = (),
+) -> RuleDefinition:
     return RuleDefinition.model_validate(
         {
             "rule_id": rule_id,
@@ -31,6 +35,7 @@ def _rule(symbols: tuple[str, ...], rule_id: str = "crypto.api.demo.check") -> R
             "language": SourceLanguage.C,
             "symbols": list(symbols),
             "match_kind": MatchKind.CALL,
+            "include_hints": list(include_hints),
             "evidence_requirements": ["AST_CALL"],
             "limitations": ["demo only"],
             "references": [{"identifier": "DEMO-1", "title": "demo"}],
@@ -44,13 +49,169 @@ def _detect(
     *symbols: str,
     language: SourceLanguage = SourceLanguage.C,
     header: bool = False,
+    include_hints: tuple[str, ...] = (),
 ):
     return detect_c(
         textwrap.dedent(source),
-        [_rule(tuple(symbols))],
+        [_rule(tuple(symbols), include_hints=include_hints)],
         language,
         header=header,
     )
+
+
+def _type_rule(symbols: tuple[str, ...], rule_id: str = "crypto.api.demo.type") -> RuleDefinition:
+    return RuleDefinition.model_validate(
+        {
+            "rule_id": rule_id,
+            "rule_version": 1,
+            "rule_type": "api_detection",
+            "language": SourceLanguage.CPP,
+            "symbols": list(symbols),
+            "match_kind": MatchKind.TYPE_REFERENCE,
+            "semantic": {"algorithm": "unknown", "usage": "unknown"},
+            "confidence_requirement": "C1",
+            "evidence_requirements": ["TYPE_REFERENCE"],
+            "limitations": ["type only"],
+            "references": [{"identifier": "DEMO-1", "title": "demo"}],
+            "tests": {"positive": ["p"], "negative": ["n"], "boundary": ["b"]},
+        }
+    )
+
+
+def _detect_type(source: str, *symbols: str):
+    return detect_c(
+        textwrap.dedent(source),
+        [_type_rule(tuple(symbols))],
+        SourceLanguage.CPP,
+    )
+
+
+class TestIncludeHintGate:
+    """Generic C names stay scoped to the library the file actually includes."""
+
+    def test_matching_include_keeps_the_hit(self) -> None:
+        result = _detect(
+            """
+            #include <nettle/sha2.h>
+            void f(void) { sha256_init(&ctx); }
+            """,
+            "sha256_init",
+            include_hints=("nettle/",),
+        )
+        assert [hit.symbol for hit in result.hits] == ["sha256_init"]
+
+    def test_foreign_or_missing_include_suppresses_the_hit(self) -> None:
+        no_include = _detect(
+            "void f(void) { sha256_init(&ctx); }\n",
+            "sha256_init",
+            include_hints=("nettle/",),
+        )
+        foreign_include = _detect(
+            """
+            #include <openssl/sha.h>
+            void f(void) { sha256_init(&ctx); }
+            """,
+            "sha256_init",
+            include_hints=("nettle/",),
+        )
+        assert no_include.hits == []
+        assert foreign_include.hits == []
+
+    def test_rule_without_a_gate_is_unaffected(self) -> None:
+        result = _detect(
+            """
+            #include <openssl/sha.h>
+            void f(void) { sha256_init(&ctx); }
+            """,
+            "sha256_init",
+        )
+        assert [hit.symbol for hit in result.hits] == ["sha256_init"]
+
+
+class TestTypeReferenceMatching:
+    """C++ type declarations are C1 configuration clues, not calls."""
+
+    def test_using_namespace_qualifies_a_declaration(self) -> None:
+        result = _detect_type(
+            """
+            using namespace Demo;
+            void f() { Cipher cipher; }
+            """,
+            "Demo::Cipher",
+        )
+        assert [(hit.symbol, hit.line_start) for hit in result.hits] == [("Demo::Cipher", 3)]
+        assert result.hits[0].type_reference is True
+
+    def test_enclosing_namespace_qualifies_a_declaration(self) -> None:
+        result = _detect_type(
+            """
+            namespace Demo {
+            void f() { Cipher cipher; }
+            }
+            """,
+            "Demo::Cipher",
+        )
+        assert [hit.symbol for hit in result.hits] == ["Demo::Cipher"]
+
+    def test_nested_namespace_falls_back_to_outer_scope(self) -> None:
+        result = _detect_type(
+            """
+            namespace Demo {
+            namespace Inner {
+            void f() { Cipher cipher; }
+            }
+            }
+            """,
+            "Demo::Cipher",
+        )
+        assert [hit.symbol for hit in result.hits] == ["Demo::Cipher"]
+
+    def test_qualified_declaration_matches_exactly(self) -> None:
+        result = _detect_type("void f() { Demo::Cipher cipher; }\n", "Demo::Cipher")
+        assert [hit.symbol for hit in result.hits] == ["Demo::Cipher"]
+
+    def test_template_argument_is_visible(self) -> None:
+        result = _detect_type(
+            "void f() { std::unique_ptr<Demo::Cipher> cipher; }\n",
+            "Demo::Cipher",
+        )
+        assert [hit.symbol for hit in result.hits] == ["Demo::Cipher"]
+
+    def test_local_class_shadows_the_imported_name(self) -> None:
+        result = _detect_type(
+            """
+            using namespace Demo;
+            class Cipher {};
+            void f() { Cipher cipher; }
+            """,
+            "Demo::Cipher",
+        )
+        assert result.hits == []
+
+    def test_ambiguous_using_namespaces_do_not_guess(self) -> None:
+        result = _detect_type(
+            """
+            using namespace Demo;
+            using namespace Other;
+            void f() { Cipher cipher; }
+            """,
+            "Demo::Cipher",
+            "Other::Cipher",
+        )
+        assert result.hits == []
+
+    def test_dead_branch_is_ignored(self) -> None:
+        result = _detect_type(
+            """
+            void f() {
+            #if 0
+                Demo::Cipher cipher;
+            #endif
+            }
+            """,
+            "Demo::Cipher",
+        )
+        assert result.hits == []
 
 
 class TestCallMatching:

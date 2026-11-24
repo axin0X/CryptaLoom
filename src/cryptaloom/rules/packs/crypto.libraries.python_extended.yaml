@@ -1,0 +1,152 @@
+rule_pack_id: crypto.libraries.python_extended
+rule_pack_version: 1.0.0
+description: 扩展 Python 密码库注册表：PyOpenSSL / PyJWT / passlib / argon2-cffi / bcrypt / python-jose / M2Crypto / ecdsa / rsa
+min_engine_version: 0.2.0
+rules:
+- rule_id: crypto.library.pyopenssl
+  rule_version: 1
+  rule_type: library
+  language: unknown
+  library_entry:
+    library_id: pyopenssl
+    name: pyOpenSSL 24.x
+    ecosystem: python_package
+    usages:
+    - digital_signature
+    - signature_verification
+    - symmetric_encryption
+    references:
+    - identifier: pyOpenSSL documentation
+      title: pyOpenSSL documentation
+      url: https://www.pyopenssl.org/
+    notes: 检测依据是 Python 包公开 API 的完整限定名；导入别名由检测器解析，未证明实际执行。
+- rule_id: crypto.library.pyjwt
+  rule_version: 1
+  rule_type: library
+  language: unknown
+  library_entry:
+    library_id: pyjwt
+    name: PyJWT 2.x
+    ecosystem: python_package
+    usages:
+    - digital_signature
+    - signature_verification
+    references:
+    - identifier: PyJWT documentation
+      title: PyJWT documentation
+      url: https://pyjwt.readthedocs.io/
+    notes: 检测依据是 Python 包公开 API 的完整限定名；导入别名由检测器解析，未证明实际执行。
+- rule_id: crypto.library.passlib
+  rule_version: 1
+  rule_type: library
+  language: unknown
+  library_entry:
+    library_id: passlib
+    name: passlib 1.7.x
+    ecosystem: python_package
+    usages:
+    - kdf
+    references:
+    - identifier: passlib documentation
+      title: passlib documentation
+      url: https://passlib.readthedocs.io/
+    notes: 检测依据是 Python 包公开 API 的完整限定名；导入别名由检测器解析，未证明实际执行。
+- rule_id: crypto.library.argon2_cffi
+  rule_version: 1
+  rule_type: library
+  language: unknown
+  library_entry:
+    library_id: argon2_cffi
+    name: argon2-cffi 23.x
+    ecosystem: python_package
+    usages:
+    - kdf
+    references:
+    - identifier: argon2-cffi documentation
+      title: argon2-cffi documentation
+      url: https://argon2-cffi.readthedocs.io/
+    notes: 检测依据是 Python 包公开 API 的完整限定名；导入别名由检测器解析，未证明实际执行。
+- rule_id: crypto.library.bcrypt
+  rule_version: 1
+  rule_type: library
+  language: unknown
+  library_entry:
+    library_id: bcrypt
+    name: bcrypt（Python 包）4.x
+    ecosystem: python_package
+    usages:
+    - kdf
+    references:
+    - identifier: bcrypt on PyPI
+      title: bcrypt on PyPI
+      url: https://pypi.org/project/bcrypt/
+    notes: 检测依据是 Python 包公开 API 的完整限定名；导入别名由检测器解析，未证明实际执行。
+- rule_id: crypto.library.python_jose
+  rule_version: 1
+  rule_type: library
+  language: unknown
+  library_entry:
+    library_id: python_jose
+    name: python-jose 3.x
+    ecosystem: python_package
+    usages:
+    - digital_signature
+    - signature_verification
+    references:
+    - identifier: python-jose documentation
+      title: python-jose documentation
+      url: https://python-jose.readthedocs.io/
+    notes: 检测依据是 Python 包公开 API 的完整限定名；导入别名由检测器解析，未证明实际执行。
+- rule_id: crypto.library.m2crypto
+  rule_version: 1
+  rule_type: library
+  language: unknown
+  library_entry:
+    library_id: m2crypto
+    name: M2Crypto 0.4x
+    ecosystem: python_package
+    usages:
+    - digital_signature
+    - signature_verification
+    - key_exchange
+    - message_digest
+    - certificate
+    references:
+    - identifier: M2Crypto documentation
+      title: M2Crypto documentation
+      url: https://m2crypto.readthedocs.io/
+    notes: 检测依据是 Python 包公开 API 的完整限定名；导入别名由检测器解析，未证明实际执行。
+- rule_id: crypto.library.ecdsa
+  rule_version: 1
+  rule_type: library
+  language: unknown
+  library_entry:
+    library_id: ecdsa
+    name: python-ecdsa 0.19.x
+    ecosystem: python_package
+    usages:
+    - digital_signature
+    - signature_verification
+    references:
+    - identifier: python-ecdsa documentation
+      title: python-ecdsa documentation
+      url: https://ecdsa.readthedocs.io/
+    notes: 检测依据是 Python 包公开 API 的完整限定名；导入别名由检测器解析，未证明实际执行。
+- rule_id: crypto.library.rsa
+  rule_version: 1
+  rule_type: library
+  language: unknown
+  library_entry:
+    library_id: rsa
+    name: Python rsa 4.x
+    ecosystem: python_package
+    usages:
+    - digital_signature
+    - signature_verification
+    - public_key_encryption
+    - public_key_decryption
+    references:
+    - identifier: Python rsa documentation
+      title: Python rsa documentation
+      url: https://stuvel.eu/python-rsa-doc/
+    notes: 检测依据是 Python 包公开 API 的完整限定名；导入别名由检测器解析，未证明实际执行。

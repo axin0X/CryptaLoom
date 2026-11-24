@@ -1,0 +1,151 @@
+rule_pack_id: crypto.api.python.m2crypto
+rule_pack_version: 1.0.0
+description: M2Crypto 识别，覆盖 RSA/EC/DH 密钥加载、摘要与 X.509 证书
+min_engine_version: 0.3.0
+rules:
+- rule_id: crypto.api.python.m2crypto.rsa
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: m2crypto
+  symbols:
+  - M2Crypto.RSA.load_key
+  - M2Crypto.RSA.load_pub_key
+  match_kind: qualified_call
+  semantic:
+    algorithm: rsa
+    usage: unknown
+    operation: m2crypto_rsa_key
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认加载 M2Crypto RSA 私钥/公钥；未证明密钥长度、用途或私钥保护方式。
+  references:
+  - identifier: M2Crypto RSA
+    title: M2Crypto - RSA
+    url: https://m2crypto.readthedocs.io/en/latest/rsa.html
+  tests:
+    positive:
+    - tests/fixtures/detection/python/m2crypto_positive.py
+    negative:
+    - tests/fixtures/detection/python/m2crypto_negative.py
+    boundary:
+    - tests/fixtures/detection/python/m2crypto_boundary.py
+- rule_id: crypto.api.python.m2crypto.ec
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: m2crypto
+  symbols:
+  - M2Crypto.EC.load_key
+  match_kind: qualified_call
+  semantic:
+    algorithm: ec
+    usage: unknown
+    operation: m2crypto_ec_key
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认加载 M2Crypto EC 密钥；曲线与用途未从调用参数判断。
+  references:
+  - identifier: M2Crypto EC
+    title: M2Crypto - EC
+    url: https://m2crypto.readthedocs.io/en/latest/ec.html
+  tests:
+    positive:
+    - tests/fixtures/detection/python/m2crypto_positive.py
+    negative:
+    - tests/fixtures/detection/python/m2crypto_negative.py
+    boundary:
+    - tests/fixtures/detection/python/m2crypto_boundary.py
+- rule_id: crypto.api.python.m2crypto.dh
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: m2crypto
+  symbols:
+  - M2Crypto.DH.load_params
+  match_kind: qualified_call
+  semantic:
+    algorithm: dh
+    usage: key_exchange
+    operation: m2crypto_dh_params
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认加载 M2Crypto DH 参数；未证明执行密钥交换或参数强度。
+  references:
+  - identifier: M2Crypto DH
+    title: M2Crypto - DH
+    url: https://m2crypto.readthedocs.io/en/latest/dh.html
+  tests:
+    positive:
+    - tests/fixtures/detection/python/m2crypto_positive.py
+    negative:
+    - tests/fixtures/detection/python/m2crypto_negative.py
+    boundary:
+    - tests/fixtures/detection/python/m2crypto_boundary.py
+- rule_id: crypto.api.python.m2crypto.digest
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: m2crypto
+  symbols:
+  - M2Crypto.EVP.MessageDigest
+  match_kind: qualified_call
+  semantic:
+    algorithm: unknown
+    usage: message_digest
+    operation: m2crypto_message_digest
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认构造 M2Crypto MessageDigest；摘要算法由参数决定，未读取时保持 unknown。
+  references:
+  - identifier: M2Crypto EVP
+    title: M2Crypto - EVP
+    url: https://m2crypto.readthedocs.io/en/latest/evp.html
+  tests:
+    positive:
+    - tests/fixtures/detection/python/m2crypto_positive.py
+    negative:
+    - tests/fixtures/detection/python/m2crypto_negative.py
+    boundary:
+    - tests/fixtures/detection/python/m2crypto_boundary.py
+- rule_id: crypto.api.python.m2crypto.x509
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: m2crypto
+  symbols:
+  - M2Crypto.X509.load_cert
+  match_kind: qualified_call
+  semantic:
+    algorithm: not_applicable
+    usage: certificate
+    operation: m2crypto_x509_load
+    operation_type: certificate
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认加载 X.509 证书；未证明证书链校验通过或主机名匹配。
+  references:
+  - identifier: M2Crypto X509
+    title: M2Crypto - X509
+    url: https://m2crypto.readthedocs.io/en/latest/x509.html
+  tests:
+    positive:
+    - tests/fixtures/detection/python/m2crypto_positive.py
+    negative:
+    - tests/fixtures/detection/python/m2crypto_negative.py
+    boundary:
+    - tests/fixtures/detection/python/m2crypto_boundary.py

@@ -12,7 +12,15 @@ import sys
 import urllib.parse
 from pathlib import Path
 
-SKIP_DIRS = {".git", "node_modules", ".venv", "build", "release-test", ".pytest_cache", "__pycache__"}
+SKIP_DIRS = {
+    ".git",
+    "node_modules",
+    ".venv",
+    "build",
+    "release-test",
+    ".pytest_cache",
+    "__pycache__",
+}
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 HEADING_RE = re.compile(r"^#{1,6}\s+(.*)$", re.M)
 
@@ -60,7 +68,11 @@ def main() -> int:
                 if anchor.lower() not in heading_cache[target]:
                     anchor_warn.append(f"{doc.relative_to(root)} -> {raw}")
 
-    print(f"docs={sum(1 for _ in iter_docs(root))} relative_links={checked} broken={len(broken)} anchor_warnings={len(anchor_warn)}")
+    doc_count = sum(1 for _ in iter_docs(root))
+    print(
+        f"docs={doc_count} relative_links={checked} "
+        f"broken={len(broken)} anchor_warnings={len(anchor_warn)}"
+    )
     for item in broken:
         print("BROKEN", item)
     for item in anchor_warn:

@@ -1,6 +1,6 @@
 rule_pack_id: crypto.libraries
-rule_pack_version: 1.4.0
-description: 密码库注册表与 API 家族版本适用范围（PROJECT_PLAN §12 v0.2/v0.7；2026-11-24 增补 PyNaCl）
+rule_pack_version: 1.5.0
+description: 密码库注册表与 API 家族版本适用范围（PROJECT_PLAN §12 v0.2/v0.7；2026-11-24 增补 PyNaCl/Botan/Crypto++）
 min_engine_version: 0.2.0
 
 # api_detection 规则的 `library` 字段必须能在此登记，否则
@@ -270,3 +270,45 @@ rules:
           url: https://pynacl.readthedocs.io/
       notes: 只识别 nacl.* 公开类的构造；底层 nacl.bindings 的 cffi 函数不展开，静态扫描不据此推断具体原语实现。
 
+  - rule_id: crypto.library.botan
+    rule_version: 1
+    rule_type: library
+    language: unknown
+    library_entry:
+      library_id: botan
+      name: Botan 3.x（C++）
+      ecosystem: system_library
+      usages:
+        - random
+        - protocol
+        - message_digest
+        - symmetric_encryption
+        - mac
+        - digital_signature
+        - signature_verification
+      references:
+        - identifier: Botan API
+          title: Botan API documentation
+          url: https://botanproject.org/api-docs/
+      notes: "只识别 Botan:: 限定名与 using namespace Botan 下的唯一解析；类型声明只作为 C1 配置线索。"
+
+  - rule_id: crypto.library.cryptopp
+    rule_version: 1
+    rule_type: library
+    language: unknown
+    library_entry:
+      library_id: cryptopp
+      name: Crypto++ 8.x（C++）
+      ecosystem: system_library
+      usages:
+        - random
+        - message_digest
+        - symmetric_encryption
+        - digital_signature
+        - signature_verification
+        - kdf
+      references:
+        - identifier: Crypto++ wiki
+          title: Crypto++ Wiki
+          url: https://www.cryptopp.com/wiki/
+      notes: Crypto++ 广泛使用 using namespace CryptoPP；只在唯一命名空间可解析时把裸类型名归因为 Crypto++。

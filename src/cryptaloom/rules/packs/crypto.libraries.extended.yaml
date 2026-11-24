@@ -1,0 +1,83 @@
+rule_pack_id: crypto.libraries.extended
+rule_pack_version: 1.0.0
+description: 扩展密码库注册表：Nettle / libgcrypt / BearSSL / NSS
+min_engine_version: 0.2.0
+rules:
+- rule_id: crypto.library.nettle
+  rule_version: 1
+  rule_type: library
+  language: unknown
+  library_entry:
+    library_id: nettle
+    name: Nettle 3.x（C）
+    ecosystem: system_library
+    usages:
+    - message_digest
+    - symmetric_encryption
+    - mac
+    - key_exchange
+    - aead
+    - digital_signature
+    references:
+    - identifier: Nettle manual
+      title: Nettle manual
+      url: https://www.lysator.liu.se/~nisse/nettle/nettle.html
+    notes: 检测依据是符号名；源码符号不能证明实际链接实现或版本。
+- rule_id: crypto.library.libgcrypt
+  rule_version: 1
+  rule_type: library
+  language: unknown
+  library_entry:
+    library_id: libgcrypt
+    name: libgcrypt 1.10.x（C）
+    ecosystem: system_library
+    usages:
+    - message_digest
+    - symmetric_encryption
+    - digital_signature
+    - signature_verification
+    - kdf
+    - random
+    references:
+    - identifier: libgcrypt manual
+      title: libgcrypt manual
+      url: https://gnupg.org/documentation/manuals/gcrypt/
+    notes: 检测依据是符号名；源码符号不能证明实际链接实现或版本。
+- rule_id: crypto.library.bearssl
+  rule_version: 1
+  rule_type: library
+  language: unknown
+  library_entry:
+    library_id: bearssl
+    name: BearSSL 0.6（C）
+    ecosystem: system_library
+    usages:
+    - message_digest
+    - symmetric_encryption
+    - digital_signature
+    - signature_verification
+    - protocol
+    references:
+    - identifier: BearSSL documentation
+      title: BearSSL documentation
+      url: https://bearssl.org/
+    notes: 检测依据是符号名；源码符号不能证明实际链接实现或版本。
+- rule_id: crypto.library.nss
+  rule_version: 1
+  rule_type: library
+  language: unknown
+  library_entry:
+    library_id: nss
+    name: NSS 3.x（C）
+    ecosystem: system_library
+    usages:
+    - message_digest
+    - symmetric_encryption
+    - digital_signature
+    - signature_verification
+    - certificate
+    references:
+    - identifier: NSS documentation
+      title: NSS documentation
+      url: https://firefox-source-docs.mozilla.org/security/nss/
+    notes: 检测依据是符号名；源码符号不能证明实际链接实现或版本。

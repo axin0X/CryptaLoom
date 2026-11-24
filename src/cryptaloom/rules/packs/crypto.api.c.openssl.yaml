@@ -1,5 +1,5 @@
 rule_pack_id: crypto.api.c.openssl
-rule_pack_version: 1.1.0
+rule_pack_version: 1.2.0
 description: OpenSSL / Tongsuo C API 识别与操作方向语义
 min_engine_version: 0.3.0
 
@@ -303,6 +303,9 @@ rules:
     rule_type: api_detection
     language: c
     library: openssl
+    include_hints:
+    - openssl/
+    - crypto/
     symbols:
       - HMAC_Init_ex
       - HMAC_Update

@@ -1,0 +1,93 @@
+rule_pack_id: crypto.api.python.argon2_cffi
+rule_pack_version: 1.1.0
+description: argon2-cffi 识别，覆盖 PasswordHasher 与低层 hash/verify 接口
+min_engine_version: 0.3.0
+rules:
+- rule_id: crypto.api.python.argon2_cffi.password_hasher
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: argon2_cffi
+  symbols:
+  - argon2.PasswordHasher
+  match_kind: qualified_call
+  semantic:
+    algorithm: argon2id
+    usage: kdf
+    operation: password_hasher_construction
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认构造 PasswordHasher；默认 type 为 Argon2id，显式 type/参数未读取，不能判断成本配置。
+  references:
+  - identifier: argon2-cffi
+    title: argon2-cffi - PasswordHasher
+    url: https://argon2-cffi.readthedocs.io/en/stable/api.html
+  tests:
+    positive:
+    - tests/fixtures/detection/python/argon2_cffi_positive.py
+    negative:
+    - tests/fixtures/detection/python/argon2_cffi_negative.py
+    boundary:
+    - tests/fixtures/detection/python/argon2_cffi_boundary.py
+- rule_id: crypto.api.python.argon2_cffi.hash_secret
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: argon2_cffi
+  symbols:
+  - argon2.low_level.hash_secret
+  match_kind: qualified_call
+  semantic:
+    algorithm: unknown
+    usage: kdf
+    operation: argon2_hash_secret
+    operation_type: kdf
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 argon2 low_level hash_secret；Argon2i/Argon2d/Argon2id 由 type 参数决定，未读取时保持 unknown。
+  references:
+  - identifier: argon2-cffi low level
+    title: argon2-cffi - low level
+    url: https://argon2-cffi.readthedocs.io/en/stable/api.html#low-level-api
+  tests:
+    positive:
+    - tests/fixtures/detection/python/argon2_cffi_positive.py
+    negative:
+    - tests/fixtures/detection/python/argon2_cffi_negative.py
+    boundary:
+    - tests/fixtures/detection/python/argon2_cffi_boundary.py
+- rule_id: crypto.api.python.argon2_cffi.verify_secret
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: argon2_cffi
+  symbols:
+  - argon2.low_level.verify_secret
+  match_kind: qualified_call
+  semantic:
+    algorithm: unknown
+    usage: kdf
+    operation: argon2_verify_secret
+    operation_type: verify
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认调用 argon2 low_level verify_secret；Argon2i/Argon2d/Argon2id 由 type 参数决定，未读取时保持 unknown。
+  references:
+  - identifier: argon2-cffi low level
+    title: argon2-cffi - low level
+    url: https://argon2-cffi.readthedocs.io/en/stable/api.html#low-level-api
+  tests:
+    positive:
+    - tests/fixtures/detection/python/argon2_cffi_positive.py
+    negative:
+    - tests/fixtures/detection/python/argon2_cffi_negative.py
+    boundary:
+    - tests/fixtures/detection/python/argon2_cffi_boundary.py
+

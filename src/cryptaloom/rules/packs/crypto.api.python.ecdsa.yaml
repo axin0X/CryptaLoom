@@ -1,0 +1,64 @@
+rule_pack_id: crypto.api.python.ecdsa
+rule_pack_version: 1.0.0
+description: ecdsa（Python 包）识别，覆盖签名密钥与验签密钥构造
+min_engine_version: 0.3.0
+rules:
+- rule_id: crypto.api.python.ecdsa.signing_key
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: ecdsa
+  symbols:
+  - ecdsa.SigningKey.generate
+  - ecdsa.SigningKey.from_pem
+  match_kind: qualified_call
+  semantic:
+    algorithm: ec
+    usage: digital_signature
+    operation: ecdsa_signing_key
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认生成/加载 ECDSA 签名密钥；曲线由 curve 参数决定，未读取时不能证明曲线强度。
+  references:
+  - identifier: python-ecdsa
+    title: python-ecdsa documentation
+    url: https://ecdsa.readthedocs.io/
+  tests:
+    positive:
+    - tests/fixtures/detection/python/ecdsa_positive.py
+    negative:
+    - tests/fixtures/detection/python/ecdsa_negative.py
+    boundary:
+    - tests/fixtures/detection/python/ecdsa_boundary.py
+- rule_id: crypto.api.python.ecdsa.verifying_key
+  rule_version: 1
+  rule_type: api_detection
+  language: python
+  library: ecdsa
+  symbols:
+  - ecdsa.VerifyingKey.from_public_key_recovery
+  match_kind: qualified_call
+  semantic:
+    algorithm: ec
+    usage: signature_verification
+    operation: ecdsa_verifying_key
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 仅确认构造 ECDSA 验签公钥；未证明随后验签或公钥信任来源。
+  references:
+  - identifier: python-ecdsa
+    title: python-ecdsa documentation
+    url: https://ecdsa.readthedocs.io/
+  tests:
+    positive:
+    - tests/fixtures/detection/python/ecdsa_positive.py
+    negative:
+    - tests/fixtures/detection/python/ecdsa_negative.py
+    boundary:
+    - tests/fixtures/detection/python/ecdsa_boundary.py
