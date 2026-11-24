@@ -6,7 +6,7 @@
 
 ## 1. 当前进度
 
-当前主线是 **v1.2.0 开发线**；最新已发布 Release 仍为 **v1.1.0**，`v1.2.0` 尚未发布，是否创建 tag/Release 由项目所有者明确指令决定。
+当前阶段是 **v1.2.0 开发线 + 2026-11-24 检测校准**，停在 **v1.4 之前**。最新已发布 Release 仍为 **v1.1.0**；`v1.2.0` 尚未发布，是否创建 tag/Release 由项目所有者明确指令决定。`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**：未实现、未提交、未触发任何 workflow；`v1.4`（Java/JCA/JCE）**尚未开始**。
 
 | 阶段 | 主题 | 状态 |
 |---|---|---|
@@ -21,11 +21,15 @@
 | v1.2.1–v1.2.4 | CycloneDX 1.7 CBOM 只读导出（CLI/API/Web + 离线 Schema 校验） | ✅ 开发线 |
 | v1.2 质量加固 | +87 条 Python 规则、绑定/宏/指针语义、真实项目复扫 | ✅ 2026-11-23 |
 | 桌面壳本地能力 | Electron 45 本地运行与本地打包恢复（托管发布暂停） | ✅ 2026-11-24 |
+| v1.2 后检测校准 | C++/Python 接收者与类型模型四项修正 | ✅ 2026-11-24（9 项目 1,183 → 1,207） |
+| v1.3 | GitHub Action 与 PR 工作流 | ⏸️ 跳过（CI 额度耗尽；v1.3.1–v1.3.4 未执行） |
+| v1.4 | Java/JCA/JCE 密码生态 | ⬜ 未开始（当前停在 v1.4 之前） |
 
 关键里程碑报告：
 
 - [v1.2 汇总](../reports/v1.2-summary.md)（运行时基线 + CBOM）
-- [v1.2 质量加固汇总](../reports/v1.2-quality-hardening-2026-11-23.md)（规则与语义前后对比，当前质量基线）
+- [v1.2 质量加固汇总](../reports/v1.2-quality-hardening-2026-11-23.md)（规则与语义前后对比，v1.2 质量基线）
+- [算法对照与接收者/类型校准](../reports/algorithm-benchmark-2026-11-24.md)（当前检测能力；第二轮 9 个项目 1,183 → 1,207）
 - [v1.1 汇总](../reports/v1.1-summary.md)、[v1.1.7 覆盖报告](../reports/v1.1.7-coverage-report.md)
 - [v1.0 验收报告](../reports/v1.0-acceptance-report.md)
 - 全部报告见 [reports 索引](../reports/README.md)
@@ -82,7 +86,7 @@ bash scripts/check.sh
 
 验证门禁（`scripts/check.ps1` / `check.sh`）：
 
-- Python：`ruff check`、`ruff format --check`、`mypy`（87 个源文件）、`pytest`（3828 passed / 2 skipped；覆盖率门槛 85，本轮未重跑覆盖率）；
+- Python：`ruff check`、`ruff format --check`、`mypy`（87 个源文件）、`pytest`（3836 passed / 2 skipped；覆盖率门槛 85，本轮未重跑覆盖率）；
 - Web：eslint、prettier、tsc、Vitest（32 用例）、`vite build`；
 - 分发：wheel/sdist 往返、CBOM Schema 随包断言、CLI 冒烟。
 
@@ -101,7 +105,7 @@ bash scripts/check.sh
   - heldout：confirmed 55/60 = 0.9167，candidate-inclusive 60/60 = 1.0，precision 1.0，missed 0；
   - 质量基线对比：dev 102/118 → 110/118，heldout 42/60 → 55/60。
 - **真实 Python 项目**（[python-oss 快照](../reports/pilots/python-oss-20261123/summary.json)）：jwcrypto 同 commit 45 → 101 条全 confirmed；PyJWT 28；python-ecdsa 32。
-- **算法对照消融**（[algorithm-benchmark-2026-11-24.md](../reports/algorithm-benchmark-2026-11-24.md)）：Botan 423 → 434 → 445 → 602；接收者绑定 +157（77 confirmed / 80 candidate），但 148/157 在测试、`src/lib/` 为 0；`auto` 直接构造 +11 C1（全在测试）；7 个 Python 项目 +13（6 条 Paramiko 源码、7 条 pyOpenSSL 测试，5/7 项目零变化）；Crypto++ 35 → 35（无语料形态，非引擎无效）；合成 benchmark 逐项不变。**机制可移植不等于覆盖通用。**
+- **算法对照消融**（[algorithm-benchmark-2026-11-24.md](../reports/algorithm-benchmark-2026-11-24.md)）：分阶段累计 Botan 423 → 608、Crypto++ 35 → 45、7 个 Python 项目 533 → 554；其中第二轮四项在 9 个项目上 **1,183 → 1,207（+24）**：confirmed **734 → 748（+14）**、candidate **449 → 459（+10）**，0 删除；21/24 在生产源码、3/24 在 pyOpenSSL 测试，5/9 项目零变化。**机制可移植不等于覆盖通用。**
 - **C/C++ 9 仓库矩阵**（[crypto-oss 快照](../reports/pilots/crypto-oss-20261123/summary.json)）：analyzed 9562 / parsed 7510（78.54%），findings 11691（confirmed 3755），宏/指针加固零 FP 增量。
 - **规则覆盖**：[rules-coverage.md](../rules-coverage.md)（28 包 / 373 条 / 294 语义检测 / 522 符号 / 51 算法登记 / 28 库登记）；夹具 112 个。
 - **性能**：[v1.0 性能基线](../reports/performance-baseline-v1.0.md)、[v1.1.6 性能治理](../reports/v1.1.6-scan-performance.md)。
@@ -110,7 +114,7 @@ bash scripts/check.sh
 
 - **Release 内容**：`cryptaloom-<version>` wheel、sdist、`install-scripts.zip`、`SHA256SUMS`；流程见 [发布流程](../release-process.md)。
 - **桌面壳**：Electron 45.4.1 薄壳可本地运行与本地打包（[ADR-0019](../adr/0019-desktop-shell-local-restored.md)）；托管 CI 与 Release 的桌面打包发布**仍暂停**，Release 不含桌面安装包，安装包 unsigned。
-- **不提交新 Release**：除非项目所有者明确指令；现有 v1.1.0 Release 保持不变。
+- **不提交新 Release**：除非项目所有者明确指令；现有 v1.1.0 Release 保持不变。`v1.3.1–v1.3.4` 已跳过，不创建 1.3.x tag；v1.4 未开始。
 
 ## 7. 开发文档索引
 

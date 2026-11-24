@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 适用版本 | v1.2.0 开发线（运行时基线升级；v1.1.0 为最新 Release；v1.1.7 为上一里程碑） |
+| 适用版本 | v1.2.0 开发线 + 2026-11-24 检测校准（v1.1.0 为最新 Release；v1.3.1–v1.3.4 因 CI 额度跳过；当前停在 v1.4 之前） |
 | Windows 基线 | Windows 11 x64 + PowerShell 7.6.4（Windows PowerShell 5.1 亦兼容） |
 | Linux 基线 | Ubuntu LTS x64 |
 | 相关脚本 | `scripts/bootstrap|dev|check|lint|test|clean.{ps1,sh}` |
@@ -208,7 +208,7 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 | Python | **3.14.10**（`.venv`，满足 `>=3.14`；3.15 未纳入支持矩阵） |
 | Node | **v26.13.1**（`.nvmrc` 为 26 LTS） |
 | npm | 11.20.0 |
-| 测试 | **3,828 passed / 2 skipped**；本轮未重跑覆盖率（v1.2.0 发布时为 1,989 passed / 86.48%，仅作历史基线） |
+| 测试 | **3,836 passed / 2 skipped**；本轮未重跑覆盖率（v1.2.0 发布时为 1,989 passed / 86.48%，仅作历史基线） |
 | Python 3.15 评估 | 3.15.2 隔离 venv 安装 `requirements-dev.txt` 失败：`tree-sitter==0.26.1` 无 cp315 wheel，回退源码编译需 MSVC；3.15 暂不纳入支持矩阵 |
 | 前端 | Vitest 27 passed；ESLint、Prettier、tsc、Vite 8.3.8 build 通过 |
 | 静态检查 | ruff check/format 通过；mypy 87 source files 通过 |
@@ -216,7 +216,7 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 | 规则 | 28 包 / 373 条（294 检测 + 51 算法 + 28 库）/ 522 个检测符号；112 个检测夹具 |
 | 性能 | 沿用 v1.1.6 基线：600 文件 auto 4.63 s / 91.8 MB，见 [`../reports/v1.1.6-scan-performance.md`](../reports/v1.1.6-scan-performance.md) |
 
-当前检测能力结果见 [`../reports/algorithm-benchmark-2026-11-24.md`](../reports/algorithm-benchmark-2026-11-24.md)；v1.2.0 发布时的历史汇总见 [`../reports/v1.1-summary.md`](../reports/v1.1-summary.md)。
+当前检测能力结果见 [`../reports/algorithm-benchmark-2026-11-24.md`](../reports/algorithm-benchmark-2026-11-24.md)；2026-11-24 第二轮四项校准在 9 个项目上为 1,183 → 1,207（confirmed +14、C1 +10、0 删除）。v1.3.1–v1.3.4 已因托管 CI 额度跳过，Java（v1.4）未开始。v1.2.0 发布时的历史汇总见 [`../reports/v1.1-summary.md`](../reports/v1.1-summary.md)。
 
 ### 9.2 v1.1.7（历史记录）
 

@@ -1,6 +1,6 @@
-# 兼容性与升级矩阵（v1.2.0 运行时基线）
+# 兼容性与升级矩阵（v1.2.0 运行时基线；v1.3 暂缓，当前停在 v1.4 之前）
 
-本页说明当前开发线 v1.2.0 明确支持、明确不支持，以及“外壳可用但引擎受限”的组合。没有在表中列出的组合不因“理论上可以”而被视为已验证。v1.2.0 只调整运行时与平台基线，未改变 DB schema、API 路径或报告契约；新增字段均为附加式。
+本页说明当前开发线 v1.2.0 明确支持、明确不支持，以及“外壳可用但引擎受限”的组合。没有在表中列出的组合不因“理论上可以”而被视为已验证。v1.2.0 只调整运行时与平台基线，未改变 DB schema、API 路径或报告契约；新增字段均为附加式。**v1.3.1–v1.3.4 因托管 CI 额度耗尽暂时跳过，未实现；v1.4（Java）尚未开始。**
 
 ## 1. 运行时支持
 
@@ -18,11 +18,11 @@
 
 ## 2. 版本兼容规则
 
-- **Python 包**：当前开发线 `__version__ = "1.2.0"`；最新已发布 Release 仍为 `v1.1.0`。`v1.2.0` 尚未发布，是否创建 tag/Release 由用户明确指令决定；现有 v1.1.0 Release 保持不变。
+- **Python 包**：当前开发线 `__version__ = "1.2.0"`；最新已发布 Release 仍为 `v1.1.0`。`v1.2.0` 尚未发布，是否创建 tag/Release 由用户明确指令决定；现有 v1.1.0 Release 保持不变。`v1.3.1–v1.3.4` 暂时跳过，不形成 1.3.x 版本线。
 - **Web 与 API**：Web 资源打包在同一个 wheel 内，必须与同版本 API 一起发布。不要把旧 `dist/` 复制到新 wheel。
 - **规则包**：`min_engine_version` 高于当前引擎时拒绝加载；外部规则包与内置包使用同一套 Pydantic 校验和质量门。
 - **SQLite**：v1.0 起使用 schema v8，v1.1.x/v1.2.0 未变更。启动时执行前向迁移；数据库 schema 高于当前构建时拒绝打开。降级需要先备份，不能把新库直接交给旧版本。
-- **GitHub Action**：`v1.1.0` tag 已发布（正式 Release），生产工作流固定到 `@v1.1.0` 或 commit SHA；`@main` 仅用于开发测试。仓库当前为 private：跨仓库 `uses:` 仅限同账号/同企业授权仓库，外部仓库在公开前不可引用（见 [GitHub Action 指南](user-guide/github-action.md)）。v1.2.0 发布后再提供对应 tag。
+- **GitHub Action**：`v1.1.0` tag 已发布（正式 Release），生产工作流固定到 `@v1.1.0` 或 commit SHA；`@main` 仅用于开发测试。仓库当前为 private：跨仓库 `uses:` 仅限同账号/同企业授权仓库，外部仓库在公开前不可引用（见 [GitHub Action 指南](user-guide/github-action.md)）。v1.2.0 发布后再提供对应 tag；v1.3 的 SARIF 自动上传、PR 基线比较与资产差异未实现。
 
 ## 3. 数据库升级与降级
 
@@ -59,6 +59,8 @@ cryptaloom data backup --output ./cryptaloom-before-upgrade.db
 | Linux/Windows 安装脚本往返 | `distribution` CI job | 由 CI 每次执行 |
 | Python 3.14 × Windows/Linux 全量测试 | `python` CI job | 由 CI 每次执行 |
 | Node 26 LTS 下的 Web/Playwright/Electron 语法检查 | `web` / `playwright` / `desktop` CI job | 由 CI 每次执行 |
+
+> **当前托管 CI 状态：** GitHub Actions 额度耗尽，表中“由 CI 每次执行”的检查当前**暂停**，不能当作已执行证据；v1.3.1–v1.3.4 也因此跳过。合并前以本地 `scripts/check.ps1` / `check.sh`、全量 pytest 与手工兼容验证为准。恢复 CI 需项目所有者明确指令。
 
 ## 5. 已知不兼容
 

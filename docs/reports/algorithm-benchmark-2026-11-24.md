@@ -1,7 +1,7 @@
 # 同类密码检测算法对照、真实语料消融与通用性复核（2026-11-24）
 
-> 复核范围：`fa61239`（上一轮：`auto` 指针/智能指针推断与 Python 接收者链）与 `dc86fc9`（本轮：C++ `auto` 直接构造/花括号推断与同词法作用域接收者绑定）。
-> 本地对照基线：`fa61239`；检测改动提交：`dc86fc9`。**只做本地提交，不 push、不建 tag/Release、不触发托管 workflow**。
+> 复核范围：`fa61239`（上一轮：`auto` 指针/智能指针推断与 Python 接收者链）与 `dc86fc9`（第一轮：C++ `auto` 直接构造/花括号推断与同词法作用域接收者绑定）；第二轮 `548d787` 基线 → `d7b7609`（C++ 词法命名空间）、`3173abd`（Python 多级 fluent 链）、`692f9d2`（C++ `using Ns::Type;`）、`c381086`（Python 显式参数注解），文档同步 `10dbf64`。
+> 本地对照基线：`fa61239`；第一轮检测改动提交：`dc86fc9`；第二轮基线：`548d787`。**只做本地提交，不 push、不建 tag/Release、不触发托管 workflow**。
 > 性质：静态检测能力评测。finding 是调用点或类型引用线索，不是漏洞、风险或合规结论。
 
 ## 1. 结论
@@ -10,9 +10,31 @@
 2. **Python 接收者链追踪：采纳，但增益集中在两个库。** 7 个真实 Python 项目 533 → **546** findings（confirmed 530 → **543**，candidate 3 → 3）。新增 **13 条全部人工核验为真**：Paramiko 6 条 AES 解密器 `update`/`finalize`（C3，均在 `paramiko/` 源码实现），pyOpenSSL 5 条 `X509.sign` 与 2 条 `CertificateBuilder.sign`（C2，均在 `tests/`）。删除 **0** 条，跨项目误报增量 **0** 条，增量精度 **13/13 = 100%**；但 7 个项目中 5 个零变化。
 3. **C++ `auto` 直接构造/花括号初始化：真实但边际。** 在上一轮 434 基础上，支持 `auto signer = Botan::PK_Signer(...)` 与 `auto signer = Botan::PK_Signer{...}`，Botan 434 → **445** findings（+11：7 `PK_Signer`、4 `PK_Verifier`），confirmed 114 不变，删除 **0**；**11 条全部位于 `src/tests/`**，仍为 C1/`TYPE_REFERENCE`。它扩大了类型线索召回，但没有增加 confirmed 证据。
 4. **C++ 同词法作用域接收者类型绑定：本轮主要增益，但分布高度集中。** 只对同一词法作用域内可证明为唯一 crypto 类型的变量合成 `Type::method`，支持参数、局部声明、`auto` 初始化器与 range-for；lambda 可读取外层捕获，lambda 内局部不泄漏，重载按函数定义节点区分。Botan 445 → **602** findings（+157：77 `sign_message`、78 `verify_message`、2 `randomize`；confirmed 114 → **191**，candidate 331 → 411），删除 **0**。157 条逐行对照源码均为真实方法调用；其中 77 条 confirmed、80 条 candidate 因常规解析失败后的恢复解析被降级，不冒充 confirmed。位置为 **`src/tests/` 148、`src/examples/` 6、`src/cli/` 3、`src/lib/` 0，共 19 个文件**。
-5. **真实有效，但不能外推为普遍能力。** 上述增益在本轮已测真实语料上可复现、0 删除；但 C++ 方法调用 148/157 落在 Botan 自身测试，直接构造 11/11 也全在测试，C++ 方法规则目前只有 Botan 包登记 3 条；Crypto++ 扫描 35 → 35，因为语料没有可推断的 `auto`/智能指针形态，属于“没有机会”，不是“引擎无效”。通用的是机制，不是当前规则覆盖和真实语料证据。详见 §5。
+5. **真实有效，但不能外推为普遍能力。** 上述增益在本轮已测真实语料上可复现、0 删除；但 C++ 方法调用 148/157 落在 Botan 自身测试，直接构造 11/11 也全在测试，C++ 方法规则目前只有 Botan 包登记 3 条；Crypto++ 在第一轮扫描 35 → 35，因为语料没有可推断的 `auto`/智能指针形态，属于“没有机会”，不是“引擎无效”；第二轮 `using Ns::Type;` 声明解析后为 35 → 45（+10 C1 类型引用）。通用的是机制，不是当前规则覆盖和真实语料证据。详见 §5 与 §1.1。
 6. **合成 benchmark 无回退。** development confirmed 110/118、candidate-inclusive 117/118、precision 1.0；heldout 55/60、60/60、precision 1.0；semantic 与 library attribution 均 1.0，与改动前逐项相同。该基准没有覆盖这些真实代码形态，因此本轮增益不体现在合成分数上，但不能据此声称合成召回提高。
-7. **未采纳项有明确理由。** C++ `using`/`typedef` 别名展开在真实语料中命中面过小（Botan 全库 4 个 `using X = Botan::...`，无一指向现有规则类型），不实现；完整 Java 切片/typestate 不跨语言照搬，只采纳“受限对象依赖链”原则。深度 include 闭包未做消融，保留为未验证假设，不宣称无效。
+7. **未采纳项有明确理由。** C++ `using X = ...` / `typedef` 别名展开在真实语料中命中面过小（Botan 全库 4 个 `using X = Botan::...`，无一指向现有规则类型），不实现；**`using Ns::Type;` 导入声明已单独采纳**（Crypto++ +10 C1）。Python `self.<attr>` 字段绑定在 7 个项目零增量，已回退；函数返回值注解/`cast`、`isinstance` 收窄在探针中未形成稳定真实增益，保留为未验证假设。完整 Java 切片/typestate 不跨语言照搬，只采纳“受限对象依赖链”原则；深度 include 闭包未做消融，不宣称无效。
+
+## 1.1 第二轮：接收者与类型模型校准（2026-11-24）
+
+在同一 9 个真实项目（Botan、Crypto++ + 7 个 Python 项目）上，以 `548d787` 为基线、四项分别复扫并按 SQLite 全量键对比，最终合并为 **1,183 → 1,207**：
+
+| 项目 | 前 | 后 | 总增量 | confirmed | candidate |
+|---|---:|---:|---:|---:|---:|
+| Botan | 602 | 608 | +6 | +6 | 0 |
+| Crypto++ | 35 | 45 | +10 | 0 | +10 |
+| PyJWT | 47 | 52 | +5 | +5 | 0 |
+| pyOpenSSL | 43 | 46 | +3 | +3 | 0 |
+| 其余 5 个项目 | 456 | 456 | 0 | 0 | 0 |
+| **合计** | **1,183** | **1,207** | **+24（+2.03%）** | **734 → 748（+14，+1.91%）** | **449 → 459（+10，+2.23%）** |
+
+四项各自贡献：
+
+1. **C++ 词法命名空间接收者**（`d7b7609`）：`_collect_receiver_types` 把当前节点所在 `namespace` 与 `using namespace` 一起参与解析；Botan +6 confirmed C2，全部在 `src/lib` 生产代码（`keypair/keypair.cpp` 62/67/74、`tls/tls_callbacks.cpp` 168/178、`x509/x509_obj.cpp` 160）；Crypto++ 0 增减。
+2. **Python 多级 fluent 接收者链**（`3173abd`）：对任意 `ast.Attribute` 调用先解析 `node.func.value` 再拼 `target.attr`；7 项目 546 → 549，pyOpenSSL +3 confirmed C2（`tests/test_ssl.py` 241/257/281），其余 6 项目零变化；曾同时实现的 `self.<attr>` 字段绑定零增量，已回退。
+3. **C++ `using Ns::Type;` 导入声明**（`692f9d2`）：短名映射到完全限定名，歧义不解析；Crypto++ 35 → 45，+10 C1 类型引用（`scrypt.cpp:92` 的 `PKCS5_PBKDF2_HMAC<SHA256>`、`donna_32/64.cpp` 的 `SHA512` 等），Botan 608 → 608；C1 不等于已执行操作。
+4. **Python 显式参数注解**（`c381086`）：`key: RSAPrivateKey`（含 `Optional[...]` 单目标）作为类型证据；`Union` 多目标、重赋值后失配保持静默；PyJWT +5 confirmed C2（`jwt/algorithms.py` 683/688/761/914/926），其余 6 项目零变化；注解只到 C2，不升 C3。
+
+质量口径：24 条新增全部人工核验为真实命中，**0 条新增误报、0 条旧命中删除**；**21/24 在生产源码，3/24 在 pyOpenSSL 测试**；confirmed 中 11/14 在生产源码。增幅集中：Crypto++ +28.6%、PyJWT +10.6%、pyOpenSSL +7.0%、Botan +1.0%；其余 5 个项目完全不变。因此这是“局部类型/接收者盲点”的真实增量，不是全局检出能力提升；C1 的 10 条不能计入 confirmed 操作覆盖。
 
 ## 2. 同类工具算法对照
 
@@ -249,9 +271,10 @@ Crypto++ 基线 `scn_46f38031e9004ab683be0e32` 与当前 `scn_441a1c8947f749269b
 
 - 定向测试：`tests/unit/test_c_detector.py`、`tests/unit/test_python_detector.py`、`tests/integration/test_rule_coverage.py`、`tests/integration/test_cli.py` 共 **1,937 passed**。
 - 新增 C++ 单测：`auto make_shared`、`auto new`、`auto` 直接构造、`auto` 花括号、任意工厂负例、类型化接收者命中、未知接收者不猜、range-for 接收者、lambda 捕获外层、lambda 局部遮蔽；Python 夹具增加多行 `Cipher(...).decryptor()` 与 builder fluent 链，边界夹具增加跨函数 builder 与 `FakeSigner::sign_message` 不命中。
-- 全量 `pytest` **3,828 passed / 2 skipped**；`ruff check`、`ruff format --check`、`mypy src`（87 files）、`scripts/check_docs_links.py --anchors`（83 docs / 322 relative links / 0 broken / 0 anchor warnings）均通过。规则注册表以 `cryptaloom rules list --json` 为准：**28 packs / 373 rules / 294 api_detection / 522 symbols**。
+- 全量 `pytest` **3,836 passed / 2 skipped**；`ruff check`、`ruff format --check`、`mypy src`（87 files）、`scripts/check_docs_links.py --anchors` 均通过。规则注册表以 `cryptaloom rules list --json` 为准：**28 packs / 373 rules / 294 api_detection / 522 symbols**。
 - 证据文件：
-  - `build/botan-findings-before-auto.json`、`build/crypto-oss-botan-auto-20261124.json`、`build/botan-auto-direct-20261124.json`、`build/botan-receiver-final2-20261124.json`
+  - 第一轮：`build/botan-findings-before-auto.json`、`build/crypto-oss-botan-auto-20261124.json`、`build/botan-auto-direct-20261124.json`、`build/botan-receiver-final2-20261124.json`
+  - 第二轮：`build/exp-namespace-before.json`、`build/exp-namespace-after.json`、`build/cpp-before-using.json`、`build/exp-using-after.json`、`build/python-self-after/`、`build/python-annotations-after/`
   - `build/cryptopp-after-receiver-20261124.json`（Crypto++ 35 → 35 对照）
   - `build/python-real-before.json`、`build/python-real-after.json`、`build/python-pyopenssl-after.json`
   - `build/bench-before.json`、`build/bench-after-receiver.json`、`build/bench-after-method-final.json`

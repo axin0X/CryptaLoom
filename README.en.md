@@ -6,11 +6,13 @@
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
-[![Status](https://img.shields.io/badge/status-v1.2.0%20dev-orange.svg)](CHANGELOG.md)
+[![Status](https://img.shields.io/badge/status-v1.2.0%20dev%20pre--v1.4-orange.svg)](CHANGELOG.md)
 
 **Language:** [中文](README.md) ｜ English
 
 CryptaLoom scans source code locally for cryptographic APIs and dependencies, builds an evidence-backed asset graph, runs **independent** PQC and Guomi assessments, produces dual-target migration plans, and records validation evidence under controlled conditions. Source never leaves the machine, scanning never executes the scanned project's code, and conclusions always separate "static hit" from "runtime proof".
+
+> **Current stage (2026-11-24):** the latest Release is still `v1.1.0`; `main` is the `v1.2.0` development line plus the 2026-11-24 detection calibration, unpublished. `v1.3.1–v1.3.4` are **temporarily skipped** because the hosted GitHub Actions quota is exhausted. The project stops **before `v1.4`**; Java/JCA/JCE support has not started. See the [development guide](docs/development/README.md).
 
 ---
 
@@ -101,7 +103,7 @@ steps:
       sarif_file: cryptaloom-artifacts/cryptaloom.sarif
 ```
 
-The Action uploads reports, not source code. SARIF results are `note` level and state their static-analysis boundary. The repository is private, so `uses: axin0X/CryptaLoom@…` works only in the same repository (`uses: ./`) or authorized same-account/enterprise repositories. See [the Action guide](docs/user-guide/github-action.md).
+The Action uploads reports, not source code. SARIF results are `note` level and state their static-analysis boundary. The repository is private, so `uses: axin0X/CryptaLoom@…` works only in the same repository (`uses: ./`) or authorized same-account/enterprise repositories. The v1.3 SARIF auto-upload, PR baseline comparison and asset diff are **not implemented**; only the existing composite Action is available. See [the Action guide](docs/user-guide/github-action.md).
 
 ---
 

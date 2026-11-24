@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | v0.7 沿用已实现的加载器、注册表、Schema、Python/C/C++ 检测器、语义求值器、受限 C3 与库存图解析；规则为 28 包 / **373 条**（294 检测 / 51 算法 / 28 库，**522 个检测符号**）。2026-11-22 新增 Mbed TLS / libsodium / wolfSSL 三个独立 C 包；v1.1.4/v1.1.5 补 wolfSSL RNG、libsodium sealed box、stdlib `random.secrets`、cryptography EC keygen 与 secrets 库登记；v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则与 23 条算法登记；2026-11-24 新增 C++ 类型引用检测、Botan/Crypto++、C 的 Nettle/libgcrypt/BearSSL/NSS 与 9 个 Python 库包，以及 CertificateBuilder.sign、接收者链与 Botan 类型化方法调用 |
+| 状态 | v0.7 沿用已实现的加载器、注册表、Schema、Python/C/C++ 检测器、语义求值器、受限 C3 与库存图解析；规则为 28 包 / **373 条**（294 检测 / 51 算法 / 28 库，**522 个检测符号**）。2026-11-22 新增 Mbed TLS / libsodium / wolfSSL 三个独立 C 包；v1.1.4/v1.1.5 补 wolfSSL RNG、libsodium sealed box、stdlib `random.secrets`、cryptography EC keygen 与 secrets 库登记；v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则与 23 条算法登记；2026-11-24 新增 C++ 类型引用检测、Botan/Crypto++、C 的 Nettle/libgcrypt/BearSSL/NSS 与 9 个 Python 库包，以及 CertificateBuilder.sign、接收者链、C++ 词法命名空间/`using Ns::Type;` 类型解析、Python 显式参数注解与 Botan 类型化方法调用 |
 | Schema | [`rules/_schema/rule-pack.schema.json`](../rules/_schema/rule-pack.schema.json) |
 | 模板 | [`rules/_examples/template-rule-pack.yaml`](../rules/_examples/template-rule-pack.yaml)（`enabled: false`，不参与运行） |
 | Python 契约 | `cryptaloom.core.models.RuleDefinition` / `RulePack` / `SemanticEvidence` |

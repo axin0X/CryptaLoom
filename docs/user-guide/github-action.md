@@ -1,5 +1,7 @@
 # GitHub Action
 
+> **当前状态（2026-11-24）：** `v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**。本文只描述现有 `v1.1.0` composite Action：安装当前仓库 Python 包、扫描并输出 JSON/HTML/SARIF artifact；**不声称**内置 SARIF 自动上传、PR 基线比较、密码资产差异或 v1.3 端到端示例已实现。恢复 v1.3 需项目所有者明确指令并先解决 Actions 额度。
+
 CryptaLoom 提供一个 composite Action：在 runner 上安装当前 Action 仓库的 Python 包、扫描目标仓库，并输出 SARIF 2.1.0、完整 JSON 和自包含 HTML 三份报告。**默认不上传被扫描源码，只上传报告 artifact。** Action 名称、描述、输入/输出名与 artifact 目录均使用 CryptaLoom 拼写。
 
 ## 1. 最小工作流

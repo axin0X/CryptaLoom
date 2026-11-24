@@ -1,5 +1,7 @@
 # CryptaLoom 文档索引
 
+> **当前阶段（2026-11-24）：** `v1.2.0` 开发线 + 检测校准，停在 **v1.4 之前**。最新 Release 为 `v1.1.0`，`v1.2.0` 未发布；`v1.3.1–v1.3.4` 因托管 CI 额度耗尽**暂时跳过**；Java/JCA/JCE（v1.4）未开始。开发进度以 [开发指南](development/README.md) 为单一事实源。
+
 文档按**读者意图**分层，不需要通读。先在下表找到你的场景，再点进去；每篇文档只回答一类问题，跨文档的事实以“单一事实源”为准（见 §8）。
 
 ## 1. 我想把工具用起来
@@ -61,8 +63,8 @@
 | [开发环境](development/environment.md) | Windows / Linux 工具链、路径、常见问题 |
 | [CONTRIBUTING](../CONTRIBUTING.md) | 分支、提交、评审、测试与安全要求 |
 | [SECURITY](../SECURITY.md) | 漏洞私下报告渠道与披露边界 |
-| [PROJECT_PLAN_V2](PROJECT_PLAN_V2.md) | 当前阶段任务书与验收口径 |
-| [发布流程](release-process.md) | 发布前闸门、版本与标签、产物、回滚（当前打包发布暂停） |
+| [PROJECT_PLAN_V2](PROJECT_PLAN_V2.md) | v1.2 收口后的任务书与验收口径；v1.3 暂缓、v1.4 未开始 |
+| [发布流程](release-process.md) | 发布前闸门、版本与标签、产物、回滚（v1.2.0 未发布，打包发布暂停） |
 
 ## 7. 历史与证据
 

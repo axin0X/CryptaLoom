@@ -1,4 +1,4 @@
-# 安装、升级与卸载（v1.1.0 Release；桌面壳已恢复本地运行与本地打包）
+# 安装、升级与卸载（v1.1.0 Release；v1.2.0 开发线未发布；桌面壳已恢复本地运行与本地打包）
 
 本页面向第一次使用 CryptaLoom 的外部用户。v1.1.0 Release 提供 wheel、Windows/Linux 安装脚本与 `SHA256SUMS`；也可用 `scripts/package.py` 本地构建。桌面壳的本地运行与本地打包已于 2026-11-24 恢复（[ADR-0019](../adr/0019-desktop-shell-local-restored.md)），但托管 CI 与 Release 的打包发布仍暂停，Release 不含桌面安装包。发布目录至少包含：
 
@@ -19,7 +19,7 @@ SHA256SUMS
 
 > **运行时基线（v1.2.0）。** 从源码安装/开发要求 **Python 3.14**（CI 覆盖 3.14；3.15 因 `tree-sitter` 尚无 cp315 wheel，暂不纳入支持矩阵）与 **Node.js 26 LTS**；不再支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1。下文 1.1.0 wheel 是已发布 Release 的产物，仍可在 Python 3.14 上安装；**v1.2.0 尚未发布，是否创建 tag/Release 由用户明确指令决定，现有 v1.1.0 Release 保持不变。**
 
-> **发行版本说明。** v1.1.1–v1.1.7 是开发里程碑，现已收口为 **v1.1.0 Release**；`__version__ = "1.1.0"`（Release 产物），当前 main 开发线为 `1.2.0`。Release 提供 `cryptaloom-1.1.0-*.whl` 与安装脚本。桌面壳已恢复本地运行与本地打包，但托管 CI 与 Release 的打包发布仍暂停，不提交新的 Release。
+> **发行版本说明。** v1.1.1–v1.1.7 是开发里程碑，现已收口为 **v1.1.0 Release**；`__version__ = "1.1.0"`（Release 产物），当前 main 开发线为 `1.2.0`。Release 提供 `cryptaloom-1.1.0-*.whl` 与安装脚本。桌面壳已恢复本地运行与本地打包，但托管 CI 与 Release 的打包发布仍暂停，不提交新的 Release。`v1.3.1–v1.3.4` 因 CI 额度耗尽暂时跳过，当前停在 v1.4 之前；安装方式不受影响。
 
 > **桌面壳已恢复本地能力（2026-11-24，ADR-0019）。** 桌面壳运行在受支持的 **Electron 45.4.1**（Chromium 156 / Node 24，上游支持至 2027-04-27）上；`npm run start --workspace cryptaloom-desktop` 可实机运行，`npm run dist:win|dist:linux` 可本地产出 NSIS/AppImage/deb。托管 `ci.yml` 仍只做语法检查，`release.yml` 的 desktop job 保持关闭，**不发布桌面包、不提交新 Release**。本地构建产物为 **unsigned**：Windows SmartScreen 可能提示未知发布者，校验和只证明完整性。下文 1.2 与 2.2 给出本地安装步骤；CLI 与本地 Web（`cryptaloom serve`）仍是主路径。
 

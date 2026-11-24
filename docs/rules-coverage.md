@@ -1,8 +1,8 @@
-# 检测规则覆盖清单（v0.3–v1.2 Release；v1.2 质量加固与 2026-11-24 扩展）
+# 检测规则覆盖清单（v0.3–v1.2.0 开发线；2026-11-24 扩展与校准）
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | v0.3–v0.7 的 115 条内置检测/登记规则，加上 2026-11-22 的 Mbed TLS / libsodium / wolfSSL 三个独立 C 规则包（+23 条），以及 v1.1.4/v1.1.5 的 4 条检测规则与 1 条库登记（143 条）；**v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则（cryptography +64、stdlib +4、pycryptodome +19）与 23 条算法登记**；**2026-11-24 真实密码库回灌新增 PyNaCl 5 条 Python 检测规则、libsodium 口令哈希拆分（+2 条）、3 条算法登记与 1 条库登记**；**2026-11-24 扩展新增 C++ 类型引用检测、Botan/Crypto++ 22 条、C 的 Nettle/libgcrypt/BearSSL/NSS 30 条、9 个 Python 库 37 条，加 4 条算法与 15 条库登记**；**2026-11-24 算法对照新增 1 条 CertificateBuilder.sign 规则；同日 C++ 接收者类型绑定新增 Botan 的 sign_message / verify_message / randomize 3 条方法规则，C++ 专属共 25 条、全部规则共 373 条（25 = 6 call + 19 type_reference）**；v0.6/v0.7 各自新增独立策略规则包，不混入检测注册表；v1.0 未新增内置规则，增加外部规则包运行时加载 |
+| 状态 | v0.3–v0.7 的 115 条内置检测/登记规则，加上 2026-11-22 的 Mbed TLS / libsodium / wolfSSL 三个独立 C 规则包（+23 条），以及 v1.1.4/v1.1.5 的 4 条检测规则与 1 条库登记（143 条）；**v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则（cryptography +64、stdlib +4、pycryptodome +19）与 23 条算法登记**；**2026-11-24 真实密码库回灌新增 PyNaCl 5 条 Python 检测规则、libsodium 口令哈希拆分（+2 条）、3 条算法登记与 1 条库登记**；**2026-11-24 扩展新增 C++ 类型引用检测、Botan/Crypto++ 22 条、C 的 Nettle/libgcrypt/BearSSL/NSS 30 条、9 个 Python 库 37 条，加 4 条算法与 15 条库登记**；**2026-11-24 算法对照新增 1 条 CertificateBuilder.sign 规则；同日 C++ 接收者类型绑定新增 Botan 的 sign_message / verify_message / randomize 3 条方法规则，C++ 专属共 25 条、全部规则共 373 条（25 = 6 call + 19 type_reference）；同日后续校准增加 C++ 词法命名空间与 `using Ns::Type;` 类型解析、Python 多级 fluent 链与显式参数注解，未新增规则或符号**；v0.6/v0.7 各自新增独立策略规则包，不混入检测注册表；v1.0 未新增内置规则，增加外部规则包运行时加载 |
 | 上游依据 | `docs/PROJECT_PLAN_V1.md` §12 v0.2–v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.4–v1.1.5 |
 | 代码映射 | `src/cryptaloom/rules/packs/*.yaml`、`policies/pqc/packs/*.yaml`、`policies/guomi/packs/*.yaml`、`detection/`、`semantic/evaluator.py`、`inventory/` |
 | 机器可读 | `cryptaloom rules list --json`、`GET /api/rules`（检测规则）；`cryptaloom assess pqc --json`（PQC 策略）、`cryptaloom assess guomi --json`（Guomi 策略） |
@@ -696,8 +696,8 @@ C++ 调用规则使用 `call`，类型声明规则使用 `type_reference`；类�
 | `tests/integration/test_semantic_rules.py` | 595 | 逐规则语义 verdict、负例零命中、边界可分析、RSA/ECDSA/SM2 互斥、modern AEAD/密钥、参数与 unknown、SQLite/API |
 | `tests/unit/test_v12_quality_hardening.py` | 65 | v1.2 质量加固：绑定失效/歧义/内联接收者、getattr 动态分发、描述符引用、宏展开/指针追踪契约、AEAD/KDF/Fernet 语义、CBOM 新族、扫描上限 |
 | `tests/unit/test_semantic_models.py` | 12 | C0/C2/C3/C4 证据匹配、三轴分离、unknown→needs_review、configuration / not_applicable |
-| `tests/unit/test_python_detector.py` | 40 | import 别名、遮蔽、`getattr`、降级、参数与局部绑定 |
-| `tests/unit/test_c_detector.py` | 81 | 裸调用、成员调用、C++ 限定名、参数节点、`#if 0`、条件编译放宽、include 线索与传递证据、函数式宏展开、类型引用与命名空间解析、`auto` 直接/花括号、类型化接收者、未知接收者、range-for、lambda 捕获/遮蔽 |
+| `tests/unit/test_python_detector.py` | 45 | import 别名、遮蔽、`getattr`、降级、参数与局部绑定、多级 fluent 链、显式参数注解与 `Optional`/`Union` 边界 |
+| `tests/unit/test_c_detector.py` | 84 | 裸调用、成员调用、C++ 限定名、参数节点、`#if 0`、条件编译放宽、include 线索与传递证据、函数式宏展开、类型引用与命名空间解析、`using Ns::Type;` 声明、`auto` 直接/花括号、类型化接收者、未知接收者、range-for、lambda 捕获/遮蔽 |
 | `tests/unit/test_rule_loader.py` | 36 | YAML/JSON 加载、结构校验、版本闸门 |
 | `tests/unit/test_rule_schema.py` | 24 | Schema 与 28 包一致、`operation_type` 词表 parity |
 | `tests/unit/test_rule_registry.py` | 15 | `rule_id` 唯一性、语言继承、引用解析 |
@@ -711,7 +711,7 @@ C++ 调用规则使用 `call`，类型声明规则使用 `type_reference`；类�
 
 ```text
 pytest -q
-  3828 passed, 2 skipped
+  3836 passed, 2 skipped
 ```
 
 > 历史证据：v1.1.7 收口（2026-11-22）为 1,991 passed / 2 skipped、覆盖率 86%；v1.2.0 运行时更新重跑为 1,989 passed / 2 skipped、覆盖率 86.48%，见 [`development/environment.md`](development/environment.md)。

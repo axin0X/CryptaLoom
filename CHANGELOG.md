@@ -4,6 +4,8 @@
 
 ## [Unreleased] - 2026-11-24
 
+> **阶段状态：** `v1.2.0` 开发线 + 检测校准，停在 **v1.4 之前**。最新 Release 为 `v1.1.0`，`v1.2.0` 未发布；`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**；v1.4 Java 未开始。本段只记录本地提交，未 push、未触发托管 workflow。
+
 ### Added（同类检测算法对照与真实语料消融）
 
 - **C++ `auto` 初始化器类型推断**（`detection/c_detector.py`）：`auto* p = new T(...)` 与 `auto x = std::make_shared<T>()` / `std::make_unique<T>()` 从初始化器提取类型，参与既有 `TYPE_REFERENCE`/C1 匹配；任意工厂模板实参、`static_cast`、`decltype(auto)` 不推断。Botan `048552f9` 423 → 434 findings（+11 真实类型引用：6 `AutoSeeded_RNG`、3 `PK_Signer`、1 `PK_Verifier`、1 `TLS::Client`），114 confirmed 不变，0 删除、0 错误归属。新增位置为 6 条 `src/examples/`、4 条 `src/lib/`、1 条 `src/tests/`，全部 C1/candidate。

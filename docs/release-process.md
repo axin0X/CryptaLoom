@@ -1,6 +1,6 @@
-# 发布流程（v1.0 基线；v1.1.0 已发布）
+# 发布流程（v1.1.0 已发布；v1.2.0 开发线未发布；v1.3 暂缓）
 
-> 当前状态：最新已发布 tag/Release 为 `v1.1.0`；`main` 开发线 `__version__ = "1.2.0"` 尚未发布。本流程已于 2026-11-22 对 v1.1.0 执行；下面的 `<version>` 为占位符，供后续版本复用。**没有用户明确指令，不得为 v1.2.0 创建 tag、运行 Release workflow 或修改现有 v1.1.0 Release。**
+> 当前状态：最新已发布 tag/Release 为 `v1.1.0`；`main` 开发线 `__version__ = "1.2.0"` 尚未发布。`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**，当前停在 v1.4 之前；不形成 1.3.x 版本线。本流程已于 2026-11-22 对 v1.1.0 执行；下面的 `<version>` 为占位符，供后续版本复用。**没有用户明确指令，不得为 v1.2.0 创建 tag、运行 Release workflow 或修改现有 v1.1.0 Release；也不得恢复或触发已暂停的 CI。**
 
 ## 1. 发布前闸门
 
@@ -11,7 +11,7 @@
 - [ ] Python 全量测试、Ruff（lint + format）、mypy、覆盖率闸门（≥85%）通过；
 - [ ] Web lint/format/typecheck/Vitest/build 通过；
 - [ ] Playwright 双平台通过；
-- [ ] `distribution` 与 `desktop` CI job 通过（`desktop` 当前仅做语法/运行时解析检查）；
+- [ ] `distribution` 与 `desktop` CI job 通过（`desktop` 当前仅做语法/运行时解析检查）；**当前托管 CI 因额度耗尽暂停，此项不能执行，以本地门禁替代并明确记录“未由 CI 验证”**；
 - [ ] 检测 benchmark 在 development 与 heldout 上复跑，结果归档到 `docs/reports/benchmarks/`；
 - [ ] 真实 OSS 试点报告已更新；
 - [ ] 安全边界、兼容矩阵、安装文档与实际产物一致；
@@ -28,7 +28,7 @@ git tag -a v<version> -m "CryptaLoom v<version>"
 git push origin v<version>
 ```
 
-tag 必须严格等于 `v` + `__version__`。`release.yml` 会在发布前校验，不一致直接失败。当前 `__version__` 为 `1.2.0`；最新已发布 tag 为 `v1.1.0`。**v1.2.0 尚未发布；没有用户明确指令，不得创建 tag、运行 Release workflow 或修改现有 v1.1.0 Release。**
+tag 必须严格等于 `v` + `__version__`。`release.yml` 会在发布前校验，不一致直接失败。当前 `__version__` 为 `1.2.0`；最新已发布 tag 为 `v1.1.0`。**v1.2.0 尚未发布；没有用户明确指令，不得创建 tag、运行 Release workflow 或修改现有 v1.1.0 Release。`v1.3.1–v1.3.4` 暂缓，不因跳过 v1.3 而创建 1.3.x tag。**
 
 ## 3. 构建产物
 

@@ -7,11 +7,13 @@ Cryptographic Discovery, Assessment & Migration Platform
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
-[![Status](https://img.shields.io/badge/status-v1.2.0%20dev-orange.svg)](CHANGELOG.md)
+[![Status](https://img.shields.io/badge/status-v1.2.0%20dev%20pre--v1.4-orange.svg)](CHANGELOG.md)
 
 **语言 / Language：** 中文 ｜ [English](README.en.md)
 
 CryptaLoom 在本地扫描源码中的密码 API 与依赖，建立带证据的密码资产图，执行**相互独立**的 PQC 与 Guomi 评估，生成双目标迁移计划，并在受控条件下记录迁移验证证据。源码只留在本机，扫描不执行被扫描项目的代码，结论始终区分"静态命中"与"运行时证明"。
+
+> **当前阶段（2026-11-24）：** 最新 Release 仍为 `v1.1.0`；`main` 是 `v1.2.0` 开发线 + 2026-11-24 检测校准，尚未发布。`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**，当前停在 **`v1.4` 之前**；Java/JCA/JCE 支持尚未开始。详见 [开发指南](docs/development/README.md)。
 
 ---
 
@@ -113,7 +115,7 @@ steps:
       sarif_file: cryptaloom-artifacts/cryptaloom.sarif
 ```
 
-Action 默认只上传三份报告，不上传源码；SARIF 结果为 `note` 并明确静态识别边界。仓库当前为 private，`uses: axin0X/CryptaLoom@…` 仅限同仓库（`uses: ./`）或获授权的同账号/同企业仓库。详见 [GitHub Action 指南](docs/user-guide/github-action.md)。
+Action 默认只上传三份报告，不上传源码；SARIF 结果为 `note` 并明确静态识别边界。仓库当前为 private，`uses: axin0X/CryptaLoom@…` 仅限同仓库（`uses: ./`）或获授权的同账号/同企业仓库。v1.3 的 SARIF 自动上传、PR 基线比较与资产差异**尚未实现**，当前只保留现有 composite Action 能力；详见 [GitHub Action 指南](docs/user-guide/github-action.md)。
 
 ---
 
