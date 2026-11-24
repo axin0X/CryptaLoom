@@ -65,7 +65,7 @@
 
 ### 需要后续处理
 
-- [x] 更新 `docs/compatibility.md`、`docs/user-guide/install.md`、`docs/security-boundaries.md`、`docs/architecture/distribution.md`
+- [x] 更新 `docs/compatibility.md`、`docs/user-guide/install.md`、`docs/security-boundaries.md`、`docs/release-process.md`
 - [x] CI 校验 Electron 版本固定为 22.3.27，并构建 Windows/Linux 包
 - [x] Windows 安装/启动/卸载实测；Linux 构建与安装脚本纳入 CI
 - [ ] 评估 Win10+ 独立使用新版 Electron 的构建通道（不在 v1.0 承诺）
@@ -80,7 +80,7 @@
 
 ## 参考
 
-- `docs/PROJECT_PLAN_V1.md` 第 912–933 行（v1.0，Electron 要求在第 918 行）
-- `docs/architecture/distribution.md`
+- `docs/archive/PROJECT_PLAN_V1.md` 第 912–933 行（v1.0，Electron 要求在第 918 行）
+- `docs/release-process.md`
 - `docs/security-boundaries.md`
 - `apps/desktop/package.json`、`apps/desktop/main.js`

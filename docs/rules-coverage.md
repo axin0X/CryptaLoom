@@ -3,7 +3,7 @@
 | 项目 | 内容 |
 |---|---|
 | 状态 | v0.3–v0.7 的 115 条内置检测/登记规则，加上 2026-11-22 的 Mbed TLS / libsodium / wolfSSL 三个独立 C 规则包（+23 条），以及 v1.1.4/v1.1.5 的 4 条检测规则与 1 条库登记（143 条）；**v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则（cryptography +64、stdlib +4、pycryptodome +19）与 23 条算法登记**；**2026-11-24 真实密码库回灌新增 PyNaCl 5 条 Python 检测规则、libsodium 口令哈希拆分（+2 条）、3 条算法登记与 1 条库登记**；**2026-11-24 扩展新增 C++ 类型引用检测、Botan/Crypto++ 22 条、C 的 Nettle/libgcrypt/BearSSL/NSS 30 条、9 个 Python 库 37 条，加 4 条算法与 15 条库登记**；**2026-11-24 算法对照新增 1 条 CertificateBuilder.sign 规则；同日 C++ 接收者类型绑定新增 Botan 的 sign_message / verify_message / randomize 3 条方法规则，C++ 专属共 25 条、全部规则共 373 条（25 = 6 call + 19 type_reference）；同日后续校准增加 C++ 词法命名空间与 `using Ns::Type;` 类型解析、Python 多级 fluent 链与显式参数注解，未新增规则或符号**；v0.6/v0.7 各自新增独立策略规则包，不混入检测注册表；v1.0 未新增内置规则，增加外部规则包运行时加载 |
-| 上游依据 | `docs/PROJECT_PLAN_V1.md` §12 v0.2–v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.4–v1.1.5 |
+| 上游依据 | `docs/archive/PROJECT_PLAN_V1.md` §12 v0.2–v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.4–v1.1.5 |
 | 代码映射 | `src/cryptaloom/rules/packs/*.yaml`、`policies/pqc/packs/*.yaml`、`policies/guomi/packs/*.yaml`、`detection/`、`semantic/evaluator.py`、`inventory/` |
 | 机器可读 | `cryptaloom rules list --json`、`GET /api/rules`（检测规则）；`cryptaloom assess pqc --json`（PQC 策略）、`cryptaloom assess guomi --json`（Guomi 策略） |
 | 语义说明 | [`detection-boundaries.md`](./detection-boundaries.md)（§11 与附录 A）、[`pqc-assessment.md`](./pqc-assessment.md)、[`guomi-assessment.md`](./guomi-assessment.md) |

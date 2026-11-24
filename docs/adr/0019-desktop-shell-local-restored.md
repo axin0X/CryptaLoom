@@ -6,7 +6,7 @@
 | 日期 | 2026-11-24 |
 | 决策者 | 项目所有者（用户） |
 | 相关阶段 | v1.2.0（桌面壳本地能力恢复） |
-| 影响范围 | `apps/desktop/*`、`docs/architecture/distribution.md`、`docs/compatibility.md`、`docs/security-boundaries.md`、`docs/user-guide/install.md`、`docs/release-process.md`、`README.md`、`README.en.md`、`CONTRIBUTING.md`、`CHANGELOG.md` |
+| 影响范围 | `apps/desktop/*`、`docs/release-process.md`、`docs/compatibility.md`、`docs/security-boundaries.md`、`docs/user-guide/install.md`、`README.md`、`README.en.md`、`CONTRIBUTING.md`、`CHANGELOG.md` |
 
 ## 背景
 

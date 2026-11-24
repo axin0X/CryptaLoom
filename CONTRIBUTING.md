@@ -11,26 +11,26 @@
 ## 1. 开始之前
 
 1. 阅读 [`docs/development/README.md`](docs/development/README.md)（当前进度、运行时基线、验证门禁与质量证据）；
-2. 阅读 [`docs/PROJECT_PLAN_V1.md`](docs/PROJECT_PLAN_V1.md)（长期基准）与 [`docs/PROJECT_PLAN_V2.md`](docs/PROJECT_PLAN_V2.md)（当前阶段）；
+2. 阅读 [`docs/archive/PROJECT_PLAN_V1.md`](docs/archive/PROJECT_PLAN_V1.md)（历史基准）与 [`docs/PROJECT_PLAN_V2.md`](docs/PROJECT_PLAN_V2.md)（当前阶段）；
 3. 阅读 [`docs/README.md`](docs/README.md)（按角色选文档入口）与 [`docs/detection-boundaries.md`](docs/detection-boundaries.md)（可以说什麼）；
 4. 按 [`docs/development/environment.md`](docs/development/environment.md) 搭建环境；
 5. 查看 [`docs/adr/`](docs/adr/) 了解已定的技术决策，避免重复讨论。
 
 ## 2. 环境与命令
 
+完整工具链、脚本开关、执行策略与故障排查见 [`docs/development/environment.md`](docs/development/environment.md)。最短路径：
+
 ```powershell
-# Windows PowerShell
 .\scripts\bootstrap.ps1
 .\scripts\check.ps1
 ```
 
 ```bash
-# Linux / macOS
 bash scripts/bootstrap.sh
 bash scripts/check.sh
 ```
 
-提交前必须全绿：ruff（lint + format）、mypy strict、pytest（覆盖率 ≥85%）、ESLint、Prettier、tsc、Vitest、Vite build。
+提交前必须全绿：ruff（lint + format）、mypy strict、pytest（覆盖率 ≥85%）、ESLint、Prettier、tsc、Vitest、Vite build。具体命令与逐项说明只在环境文档维护。
 
 ## 3. 开发规则（强制）
 
@@ -56,11 +56,7 @@ bash scripts/check.sh
 
 ### 3.4 跨平台
 
-- 路径用 `pathlib`，禁止硬编码分隔符或盘符；
-- 外部命令用参数数组、`shell=False`，禁止字符串拼接；
-- 文本 I/O 显式 `encoding="utf-8"`，写入用 `newline="\n"`；
-- 不得引入对 WSL / Docker / Git Bash / 管理员权限的硬依赖；
-- 新增行为必须考虑 Windows 与 Linux，且由 CI 双平台验证。
+跨平台编码约定以 [`docs/development/environment.md`](docs/development/environment.md#7-跨平台约定开发时需遵守) §7 为准。PR 中至少确认：路径用 `pathlib`；外部命令用参数数组、`shell=False`；文本 I/O 显式 `encoding="utf-8"`、写入 `newline="\n"`；不新增 WSL/Docker/Git Bash/管理员权限硬依赖；新增行为同时考虑 Windows 与 Linux。
 
 ### 3.5 安全与隐私
 
@@ -83,14 +79,14 @@ bash scripts/check.sh
 
 ### 3.7 分发与桌面
 
-- 桌面壳的**本地运行与本地打包已恢复**（[ADR-0019](docs/adr/0019-desktop-shell-local-restored.md)）：可用 `npm run start --workspace cryptaloom-desktop` 运行，用 `npm run dist:win|dist:linux --workspace cryptaloom-desktop` 本地产出 NSIS/AppImage/deb；产物写入 `release-desktop/`（gitignore），不得提交入库；
-- **托管打包发布维持暂停**：`ci.yml` 的 `desktop` job 只做源码语法检查与 `electron --version` 解析，`release.yml` 的 `desktop` job 保持 `if: false` 与 `(PAUSED)`，`publish.needs` 只含 `python-dist`；不要恢复托管构建或提交新 Release，除非用户明确指令并解决 CI 额度；
-- Electron 运行时为受支持的 **45.4.1**（Chromium 156 / Node 24）；升级 major 时必须先更新兼容矩阵与 ADR，并做本地实机启动验证；
-- 安装包为 **unsigned**：不得在文档、Release notes 或 UI 中暗示已签名或已通过发布者身份校验；`SHA256SUMS` 只能描述完整性；
-- 桌面壳不得内置或下载 Python 运行时；CLI 发现顺序为 `CRYPTALOOM_BIN` → 平台 venv → PATH，找不到时显示明确错误页；
-- NSIS 安装目录与 CLI 安装目录必须保持分离，避免升级互相覆盖；
-- 安装脚本与卸载脚本必须支持隔离 HOME/`LOCALAPPDATA` 的 CI 往返；`purge` 只能删除校验过的安装根，默认保留数据；
-- 新的发布产物必须进入 `release.yml` 并用 `scripts/checksums.py` 生成 `SHA256SUMS`。
+发布闸门、产物清单与桌面壳边界以 [`docs/release-process.md`](docs/release-process.md) 为准。贡献者必须遵守：
+
+- 桌面壳本地运行/本地打包已恢复，但产物写入 `release-desktop/`（gitignore），不得提交入库；
+- **托管打包发布维持暂停**：不要恢复 `release.yml` 的 desktop job、不要依赖它发布，也不要提交新 Release，除非用户明确指令并解决 CI 额度；
+- Electron 固定 **45.4.1**；升级 major 必须先更新兼容矩阵/ADR 并做本地实机启动验证；
+- 安装包 **unsigned**，`SHA256SUMS` 只描述完整性，不得暗示已签名；
+- 桌面壳不得内置或下载 Python 运行时；CLI 发现顺序为 `CRYPTALOOM_BIN` → 平台 venv → PATH；
+- 安装/卸载脚本必须支持隔离 HOME/`LOCALAPPDATA` 的往返，`purge` 只能删除校验过的安装根；新发布产物必须进入 `release.yml` 并由 `scripts/checksums.py` 生成校验和。
 
 ## 4. 提交流程
 

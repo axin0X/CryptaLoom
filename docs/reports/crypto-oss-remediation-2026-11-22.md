@@ -1,13 +1,19 @@
 # P0/P1 修复复扫：库归属证据门、条件编译恢复与独立库规则包
 
+> 本文合并原「一页汇总」报告，作为本轮 P0/P1 修复的唯一入口；修复前的 69.4% 基线见
+> [`crypto-oss-matrix-2026-11-22.md`](crypto-oss-matrix-2026-11-22.md)。证据快照：[`pilots/crypto-oss-20261122/summary.json`](pilots/crypto-oss-20261122/summary.json)。
+
 日期：2026-11-22
 测试对象：CryptaLoom `1.0.0` 工作区；9 个真实密码/TLS 仓库，固定 commit。
-矩阵：`build/crypto-oss-matrix-v7.json`；证据快照：[`pilots/crypto-oss-20261122/summary.json`](pilots/crypto-oss-20261122/summary.json)。
+矩阵：`build/crypto-oss-matrix-v7.json`。
 
-> 本文是本轮 P0/P1 修复后的权威数据。旧报告
-> [`crypto-oss-matrix-2026-11-22.md`](crypto-oss-matrix-2026-11-22.md) 的 69.4% 数据是修复前基线，
-> 保留用于对照；一页汇总见
-> [`crypto-oss-summary-2026-11-22.md`](crypto-oss-summary-2026-11-22.md)。
+## 0. 一页结论
+
+P0 库归属已从“裸符号/头文件前缀猜测”收紧为**同库正向证据门**：没有本库公开头文件、本库源码树或有效传递 include 证据的 C/C++ 命中一律 candidate/C1。P1 解析率从 **69.4% 提升到 78.54%**（独立探针 68.9% → **78.19%**），并补齐 Mbed TLS、libsodium、wolfSSL 三个独立 C 规则包。修复后 9,562 个分析文件、10,695 条线索，confirmed 3,413、candidate 7,282；新增 confirmed 580 条全部来自三个新包。
+
+**可以声明：** 9 个真实密码/TLS 仓库上，解析率 78.54%，独立探针 78.19%；条件编译恢复解析贡献 1,388 个文件；五个已登记 C 库的 confirmed 都要求同库正向头文件或源码树证据。
+
+**不可以声明：** 库归属已做到声明级 provenance；真实 C/C++ 项目普遍可用（`.c` 仍有 27.8% 失败）；confirmed 就是漏洞；10,695 条就是全部密码使用；基础密码库矩阵完成了 PQC/国密迁移验收。它只是解析器/归属对抗语料，下一步必须测密码学应用项目。
 
 ## 1. 结果摘要
 

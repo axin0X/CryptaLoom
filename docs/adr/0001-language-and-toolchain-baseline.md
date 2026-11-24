@@ -66,5 +66,5 @@
 
 ## 参考
 
-- `docs/PROJECT_PLAN_V1.md` §3.1、§6.1、§10
+- `docs/archive/PROJECT_PLAN_V1.md` §3.1、§6.1、§10
 - [`../development/environment.md`](../development/environment.md)

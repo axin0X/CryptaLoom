@@ -1,5 +1,7 @@
 # 开发环境指南（Windows / Linux）
 
+> 本文只负责“怎么把本机环境搭起来、怎么排错、本机实测是什么”；正式支持/不支持组合与升级规则以 [兼容矩阵](../compatibility.md) 为准，当前进度与质量证据以 [开发指南](README.md) 为准。表内版本是本项目实测记录，不另立支持口径。
+
 | 项目 | 内容 |
 |---|---|
 | 适用版本 | v1.2.0 开发线 + 2026-11-24 检测校准（v1.1.0 为最新 Release；v1.3.1–v1.3.4 因 CI 额度跳过；当前停在 v1.4 之前） |
@@ -213,10 +215,10 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 | 前端 | Vitest 27 passed；ESLint、Prettier、tsc、Vite 8.3.8 build 通过 |
 | 静态检查 | ruff check/format 通过；mypy 87 source files 通过 |
 | Electron | 45.4.1；`main.js`/`preload.js` 语法检查与 `electron --version` 通过（未做安装/启动矩阵） |
-| 规则 | 28 包 / 373 条（294 检测 + 51 算法 + 28 库）/ 522 个检测符号；112 个检测夹具 |
+| 规则 | 规则数量、包版本与夹具状态以 [`../rules-coverage.md`](../rules-coverage.md) 为准 |
 | 性能 | 沿用 v1.1.6 基线：600 文件 auto 4.63 s / 91.8 MB，见 [`../reports/v1.1.6-scan-performance.md`](../reports/v1.1.6-scan-performance.md) |
 
-当前检测能力结果见 [`../reports/algorithm-benchmark-2026-11-24.md`](../reports/algorithm-benchmark-2026-11-24.md)；2026-11-24 第二轮四项校准在 9 个项目上为 1,183 → 1,207（confirmed +14、C1 +10、0 删除）。v1.3.1–v1.3.4 已因托管 CI 额度跳过，Java（v1.4）未开始。v1.2.0 发布时的历史汇总见 [`../reports/v1.1-summary.md`](../reports/v1.1-summary.md)。
+当前检测能力、规则计数与发布状态不在本文复制：检测结果见 [`../reports/algorithm-benchmark-2026-11-24.md`](../reports/algorithm-benchmark-2026-11-24.md)，规则见 [`../rules-coverage.md`](../rules-coverage.md)，阶段与发布见 [`README.md`](README.md)。
 
 ### 9.2 v1.1.7（历史记录）
 

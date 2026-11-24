@@ -49,4 +49,4 @@
 
 ## 参考
 
-链接到 `PROJECT_PLAN_V1.md` 章节、外部文档或讨论记录。
+链接到 `docs/PROJECT_PLAN_V2.md` 章节、外部文档或讨论记录。

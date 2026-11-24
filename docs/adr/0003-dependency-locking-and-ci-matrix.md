@@ -110,6 +110,6 @@ src/cryptaloom/api/app.py:170: error: Untyped decorator makes function
 
 ## 参考
 
-- `docs/PROJECT_PLAN_V1.md` §10.3、§10.4、§11.3
+- `docs/archive/PROJECT_PLAN_V1.md` §10.3、§10.4、§11.3
 - [`../../requirements-dev.txt`](../../requirements-dev.txt)
 - [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)

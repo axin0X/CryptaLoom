@@ -76,7 +76,6 @@ v0.9 之前，Web UI 需要用户自行 `npm run build`；wheel 只含 Python �
 
 ## 参考
 
-- `docs/architecture/distribution.md`
-- `docs/user-guide/install.md`
 - `docs/release-process.md`
-- `docs/PROJECT_PLAN_V1.md` 第 912–933 行
+- `docs/user-guide/install.md`
+- `docs/archive/PROJECT_PLAN_V1.md` 第 912–933 行

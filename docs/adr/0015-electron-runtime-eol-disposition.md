@@ -10,7 +10,7 @@
 | 日期 | 2026-11-22 |
 | 决策者 | 项目所有者（用户） |
 | 相关阶段 | v1.1.1（审计提出并已实施即时处置）/ v1.1.2 及之后（中期方向） |
-| 影响范围 | `apps/desktop/*`、`.github/workflows/ci.yml`（desktop job）、`.github/workflows/release.yml`（desktop/publish job）、`docs/architecture/distribution.md`、`docs/compatibility.md`、`docs/security-boundaries.md`、`docs/user-guide/install.md`、`docs/release-process.md`、`CONTRIBUTING.md`、`CHANGELOG.md`、安装/升级路径 |
+| 影响范围 | `apps/desktop/*`、`.github/workflows/ci.yml`（desktop job）、`.github/workflows/release.yml`（desktop/publish job）、`docs/release-process.md`、`docs/compatibility.md`、`docs/security-boundaries.md`、`docs/user-guide/install.md`、`CONTRIBUTING.md`、`CHANGELOG.md`、安装/升级路径 |
 
 ## 背景
 
@@ -81,7 +81,7 @@ v1.1.1 审计（`docs/reports/v1.1.1-baseline-audit.md` §10）独立确认：
 - [x] 用户批准即时处置（暂停发布 + 取消版本硬断言）→ 2026-11-22
 - [x] `release.yml`：`desktop` job 关闭并改名 `(PAUSED)`；`publish.needs` 去掉 `desktop`
 - [x] `ci.yml`：删除 Electron 版本硬断言与安装包构建/断言/上传，保留语法与运行时检查
-- [x] 文档同步：`docs/release-process.md`、`docs/security-boundaries.md` §6、`docs/compatibility.md`、`docs/architecture/distribution.md`、`docs/user-guide/install.md`、`CONTRIBUTING.md`、`CHANGELOG.md`
+- [x] 文档同步：`docs/release-process.md`、`docs/security-boundaries.md` §6、`docs/compatibility.md`、`docs/user-guide/install.md`、`CONTRIBUTING.md`、`CHANGELOG.md`
 - [ ] 中期方向决策（A 升级 / C 移除），建议在 v1.2 前
 - [ ] 若选 A：新增“Electron 升级”ADR，列出目标 major、双平台安装/升级/卸载验证矩阵、签名方案（或明确继续 unsigned 并接受 SmartScreen 警告）
 - [ ] 为将来重新启用的桌面产物补 `SHA256SUMS`（当前 `release-desktop/` 无校验清单）

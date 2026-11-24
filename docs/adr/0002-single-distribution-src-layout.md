@@ -81,5 +81,5 @@ src/cryptaloom/
 
 ## 参考
 
-- `docs/PROJECT_PLAN_V1.md` §6.2、§6.3
+- `docs/archive/PROJECT_PLAN_V1.md` §6.2、§6.3
 - [`../architecture/overview.md`](../architecture/overview.md) §4

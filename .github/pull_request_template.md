@@ -4,7 +4,7 @@
 
 ## What changed
 
-<!-- One paragraph. Link the stage section of docs/PROJECT_PLAN_V1.md if relevant. -->
+<!-- One paragraph. Link the stage section of docs/PROJECT_PLAN_V2.md if relevant. -->
 
 ## Evidence and tests
 

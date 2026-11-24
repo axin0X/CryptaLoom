@@ -1,5 +1,7 @@
 # CryptaLoom 项目规划与 Agent 分阶段开发执行规范
 
+> **归档说明（2026-11-24）：** 本文件是 P0–v1.0 的历史任务书，已被 [`../PROJECT_PLAN_V2.md`](../PROJECT_PLAN_V2.md) 取代。当前进度、运行时基线、质量证据与发布状态见 [`../development/README.md`](../development/README.md)；本文件保留原文，用于追溯早期架构与验收决策，不再更新。
+
 **文档版本：** 1.2  
 **规划日期：** 2026-11-20  
 **更新说明：** 明确 Windows 原生 AI Agent 开发环境、PowerShell 工作流及 Windows-first / Linux-verified 跨平台要求；2026-11-21 登记 v0.7 交付状态。  
@@ -10,7 +12,7 @@
 
 ---
 
-> **当前状态（2026-11-24）：** 本文件保留 P0—v1.0 的历史规划，不作为当前开发进度。v1.1/v1.2 已完成，`v1.3.1–v1.3.4` 因托管 CI 额度耗尽暂时跳过，当前停在 **v1.4 之前**（Java 未开始）。当前阶段与验收口径以 [`PROJECT_PLAN_V2.md`](PROJECT_PLAN_V2.md) 和 [`development/README.md`](development/README.md) 为准。
+> **当前状态（2026-11-24）：** 本文件保留 P0—v1.0 的历史规划，不作为当前开发进度。v1.1/v1.2 已完成，`v1.3.1–v1.3.4` 因托管 CI 额度耗尽暂时跳过，当前停在 **v1.4 之前**（Java 未开始）。当前阶段与验收口径以 [`../PROJECT_PLAN_V2.md`](../PROJECT_PLAN_V2.md) 和 [`../development/README.md`](../development/README.md) 为准。
 
 ## 文档修订记录
 
@@ -842,7 +844,7 @@ CryptaLoom 本身会读取用户源代码和项目文件，因此必须将被扫
 
 ### v0.7：Guomi 国密适配评估引擎
 
-**交付状态（2026-11-21）：已完成。** 独立 `policies/guomi` 规则包（8 个算法/协议族、23 条规则）、SM2 证书 DER/PEM 解析与名称链、TLCP 静态配置检查、显式工具探测、`GuomiService`、`POST /api/projects/{id}/assessments/guomi`、`assess guomi`、JSON/HTML 报告与 `#/guomi` 页面均已落地；固定 `compliance_claimed=false`，网络探测未实现且仅 `--probe-tools` 执行本机版本查询。验收记录见 [`reports/v1.0-acceptance-report.md`](./reports/v1.0-acceptance-report.md)。
+**交付状态（2026-11-21）：已完成。** 独立 `policies/guomi` 规则包（8 个算法/协议族、23 条规则）、SM2 证书 DER/PEM 解析与名称链、TLCP 静态配置检查、显式工具探测、`GuomiService`、`POST /api/projects/{id}/assessments/guomi`、`assess guomi`、JSON/HTML 报告与 `#/guomi` 页面均已落地；固定 `compliance_claimed=false`，网络探测未实现且仅 `--probe-tools` 执行本机版本查询。验收记录见 [`reports/v1.0-acceptance-report.md`](../reports/v1.0-acceptance-report.md)。
 
 **目标：** 增加独立国密策略体系，与 PQC 共用资产模型但不共用错误的迁移结论。
 
@@ -866,7 +868,7 @@ CryptaLoom 本身会读取用户源代码和项目文件，因此必须将被扫
 
 ### v0.8：双目标迁移决策与计划编排
 
-**交付状态（2026-11-21）：已完成。** 独立 `migration` 编排层、`pqc+guomi` profile、7 维比较、共享前置/冲突、3 条混合方案规则包、迁移任务 DAG、SQLite v7 计划与人工决定、JSON/HTML 路线报告、`#/migration` 页面均已落地；全量验证见 [`reports/v1.0-acceptance-report.md`](./reports/v1.0-acceptance-report.md)。未进入 v0.9。
+**交付状态（2026-11-21）：已完成。** 独立 `migration` 编排层、`pqc+guomi` profile、7 维比较、共享前置/冲突、3 条混合方案规则包、迁移任务 DAG、SQLite v7 计划与人工决定、JSON/HTML 路线报告、`#/migration` 页面均已落地；全量验证见 [`reports/v1.0-acceptance-report.md`](../reports/v1.0-acceptance-report.md)。未进入 v0.9。
 
 **目标：** 在同一资产上联合分析 PQC 与 Guomi 两个目标，并给出可解释的计划。
 

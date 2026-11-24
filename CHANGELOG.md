@@ -198,7 +198,7 @@ v1.0「稳定版与可分发」：**在 v0.9 验证闭环之上完成打包、pe
 - **日志脱敏**：验证命令 adapter 对 argv、stdout、stderr 的临时目录和 secret 替换为 `<temp>`/`<redacted>` 后再截断；测试覆盖 stdout/stderr 双泄漏。
 - **性能基准** `scripts/benchmark_scan.py`：600 文件、1,200 调用、进程树峰值采样；`docs/reports/performance-baseline-v1.0.md` 与 JSON。
 - **真实 OSS 试点**：`latchset/jwcrypto 1.6.1`（commit `f957dd83…`）扫描 18/12 文件、45 findings，PQC 8/12/25、Guomi 31/12/2，证据在 `docs/reports/pilots/jwcrypto-1.0.0/`，分析见 `docs/reports/jwcrypto-pilot.md`。
-- **发布与文档**：`docs/compatibility.md`、`user-guide/install.md`、`user-guide/github-action.md`、`architecture/distribution.md`、`plugin-development.md`、`rules-update-process.md`、`security-boundaries.md`、`release-process.md`、`reports/v1.0-acceptance-report.md`；`scripts/checksums.py`；CI/release 的 Electron 与安装脚本往返 job。
+- **发布与文档**：`docs/compatibility.md`、`user-guide/install.md`、`user-guide/github-action.md`、`release-process.md`、`plugin-development.md`、`rules-update-process.md`、`security-boundaries.md`、`reports/v1.0-acceptance-report.md`；`scripts/checksums.py`；CI/release 的 Electron 与安装脚本往返 job。
 
 ### Changed
 

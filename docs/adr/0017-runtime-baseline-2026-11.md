@@ -8,7 +8,7 @@
 | 日期 | 2026-11-22 |
 | 决策者 | 项目所有者（用户） |
 | 相关阶段 | v1.2.0（运行时基线升级） |
-| 影响范围 | `pyproject.toml`、`.nvmrc`、`package.json`、`apps/desktop/package.json`、`.github/workflows/ci.yml`、`.github/workflows/release.yml`、`action.yml`、`scripts/bootstrap.*`、`docs/compatibility.md`、`docs/user-guide/install.md`、`docs/development/environment.md`、`docs/security-boundaries.md`、`docs/architecture/distribution.md`、README |
+| 影响范围 | `pyproject.toml`、`.nvmrc`、`package.json`、`apps/desktop/package.json`、`.github/workflows/ci.yml`、`.github/workflows/release.yml`、`action.yml`、`scripts/bootstrap.*`、`docs/compatibility.md`、`docs/user-guide/install.md`、`docs/development/environment.md`、`docs/security-boundaries.md`、`docs/release-process.md`、README |
 
 ## 背景
 

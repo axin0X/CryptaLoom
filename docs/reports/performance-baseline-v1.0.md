@@ -1,7 +1,7 @@
 # CryptaLoom v1.0 性能基线
 
 日期：2026-11-22
-范围：`docs/PROJECT_PLAN_V1.md` §13.3。建立真实基准，不承诺生产 SLO。
+范围：`docs/archive/PROJECT_PLAN_V1.md` §13.3。建立真实基准，不承诺生产 SLO。
 采集脚本：`scripts/benchmark_scan.py`（标准库生成项目、真实 CLI 扫描、进程树峰值采样、JSON 报告）。
 原始数据：[`performance-baseline-v1.0-workers1.json`](performance-baseline-v1.0-workers1.json) 与 [`performance-baseline-v1.0.json`](performance-baseline-v1.0.json)。
 

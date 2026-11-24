@@ -31,7 +31,6 @@
 |---|---|
 | [架构总览](architecture/overview.md) | 分层、模块边界、数据流、目录结构 |
 | [数据模型](architecture/data-model.md) | SQLite v8 表、Finding/Asset/Graph 不变量、状态机 |
-| [发布形态与桌面壳](architecture/distribution.md) | wheel / 安装脚本 / Electron 三种交付物与边界 |
 | [CBOM 字段映射](architecture/cbom-mapping.md) | CycloneDX 1.7 / ECMA-424 第 2 版的只读映射 |
 | [ADR 索引](adr/README.md) | 19 条不可轻易回退的技术决策（语言基线、SQLite、匹配契约、桌面壳等） |
 
@@ -60,11 +59,11 @@
 | 文档 | 回答什么 |
 |---|---|
 | [开发指南](development/README.md) | 当前进度、运行时基线、仓库结构、本地门禁、质量证据、发布状态 |
-| [开发环境](development/environment.md) | Windows / Linux 工具链、路径、常见问题 |
+| [开发环境](development/environment.md) | Windows / Linux 工具链、脚本、路径、常见问题 |
+| [发布、交付与桌面壳](release-process.md) | 发布闸门、版本与标签、wheel/安装脚本/Electron 产物、回滚（v1.2.0 未发布，打包发布暂停） |
 | [CONTRIBUTING](../CONTRIBUTING.md) | 分支、提交、评审、测试与安全要求 |
 | [SECURITY](../SECURITY.md) | 漏洞私下报告渠道与披露边界 |
 | [PROJECT_PLAN_V2](PROJECT_PLAN_V2.md) | v1.2 收口后的任务书与验收口径；v1.3 暂缓、v1.4 未开始 |
-| [发布流程](release-process.md) | 发布前闸门、版本与标签、产物、回滚（v1.2.0 未发布，打包发布暂停） |
 
 ## 7. 历史与证据
 
@@ -72,7 +71,7 @@
 |---|---|
 | [报告索引](reports/README.md) | 按“当前基线 / 里程碑 / 试点矩阵 / 性能”分组，标明每份报告的时点与性质 |
 | [CHANGELOG](../CHANGELOG.md) | 面向用户的版本变更记录 |
-| [PROJECT_PLAN_V1](PROJECT_PLAN_V1.md) | P0–v1.0 的长期规划与分阶段执行规范，作为历史基准保留 |
+| [归档：PROJECT_PLAN_V1](archive/PROJECT_PLAN_V1.md) | P0–v1.0 的长期规划与分阶段执行规范，作为历史基准保留 |
 | [归档：PRD（2026-11）](archive/PRD-2026-11.md) | 已被 PROJECT_PLAN_V1/V2 取代的产品需求 |
 | [归档：依赖分析（v0.5）](archive/dependency-analysis-v0.5.md) | 图契约已并入 data-model 与 architecture/overview |
 
@@ -89,6 +88,14 @@
 | 当前发布状态与桌面壳口径 | [release-process.md](release-process.md) + [ADR-0019](adr/0019-desktop-shell-local-restored.md) |
 | 开发进度与质量证据 | [development/README.md](development/README.md) |
 | 历史报告的性质与时点 | [reports/README.md](reports/README.md) |
+
+**2026-11-24 合并/归档记录**（旧链接请按下表跳转）：
+
+| 原文档 | 现位置 | 处理 |
+|---|---|---|
+| `architecture/distribution.md` | [release-process.md](release-process.md) | 交付形态、安装脚本与 Electron 壳并入发布文档，避免“发布流程”和“分发架构”各维护一份 |
+| `reports/crypto-oss-summary-2026-11-22.md` | [crypto-oss-remediation-2026-11-22.md](reports/crypto-oss-remediation-2026-11-22.md) §0 | 一页汇总并入修复复扫报告；修复前 69.4% 基线仍留在 [matrix 报告](reports/crypto-oss-matrix-2026-11-22.md) |
+| `PROJECT_PLAN_V1.md`（docs 根） | [archive/PROJECT_PLAN_V1.md](archive/PROJECT_PLAN_V1.md) | 历史任务书移入归档，当前计划只读 PROJECT_PLAN_V2 |
 
 **准入规则**：
 

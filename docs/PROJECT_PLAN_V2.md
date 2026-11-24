@@ -983,7 +983,7 @@ Agent 不需要设置复杂审批状态。完成汇报后停止，由用户决�
 
 # 第七部分：首次交给 Agent 的指令
 
-将本文件保存为仓库中的 `docs/PROJECT_PLAN_V2.md`。`docs/PROJECT_PLAN_V1.md` 保留为历史资料，不要覆盖删除。
+将本文件保存为仓库中的 `docs/PROJECT_PLAN_V2.md`。`docs/archive/PROJECT_PLAN_V1.md` 保留为历史资料，不要覆盖删除。
 
 **首次只执行 v1.1.1。** 直接复制以下内容发送给 Agent：
 

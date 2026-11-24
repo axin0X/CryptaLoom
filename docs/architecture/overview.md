@@ -2,8 +2,8 @@
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | v1.0 架构基线 + v1.1.0 Release（v1.1.7 里程碑）+ v1.2.0 开发线 + 2026-11-24 检测校准，当前停在 v1.4 之前（CLI/API/UI/存储/遍历/规则/检测/语义/图/去重资产/PQC 与 Guomi 独立评估/证书/TLCP 静态证据/双目标比较/迁移计划与人工决定/验证任务与证据闭环/JSON-HTML-SARIF/外部规则包/备份恢复/分发包已落地；Electron 桌面壳源码保留，本地运行与本地打包自 2026-11-24 恢复（ADR-0019，unsigned），托管打包发布仍暂停；v1.1 增加人工标注 benchmark、auto 按字节选 worker 与批处理、四格式统一覆盖统计，v1.2 质量加固与 2026-11-24 真实库扩展后规则 28 包 / 373 条 / 522 符号；v1.3.1–v1.3.4 因 CI 额度跳过，v1.4 Java 未开始；自动迁移执行不在范围） |
-| 上游依据 | `docs/PROJECT_PLAN_V1.md` §6、§10、§11、§12 v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.1–v1.1.7、v1.2.1–v1.2.4；v1.3 暂缓、v1.4 未开始 |
+| 状态 | v1.2.0 开发线 + 2026-11-24 检测校准，停在 v1.4 之前。CLI/API/UI/存储/遍历/规则/检测/语义/图/去重资产/PQC 与 Guomi 独立评估/迁移计划/验证闭环/JSON-HTML-SARIF/CBOM/外部规则包/备份恢复/分发包已落地；Electron 本地运行与本地打包已恢复（ADR-0019，unsigned），托管发布仍暂停；v1.3 暂缓，v1.4 Java 未开始。详细进度见 [开发指南](../development/README.md)，发布与桌面边界见 [发布、交付与桌面壳](../release-process.md)。 |
+| 上游依据 | `docs/archive/PROJECT_PLAN_V1.md` §6、§10、§11、§12 v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.1–v1.1.7、v1.2.1–v1.2.4；v1.3 暂缓、v1.4 未开始 |
 | 实现映射 | `src/cryptaloom/*`、`apps/web/*`、`apps/desktop/main.js`、`packaging/*`、`action.yml` |
 | 相关文档 | [`data-model.md`](./data-model.md)、[`../detection-boundaries.md`](../detection-boundaries.md)、[`../development/README.md`](../development/README.md)、[`../adr/`](../adr/) |
 

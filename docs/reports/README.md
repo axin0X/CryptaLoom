@@ -37,9 +37,8 @@
 | 报告 | 时点 | 说明 |
 |---|---|---|
 | [`real-library-rule-feedback-2026-11-24.md`](real-library-rule-feedback-2026-11-24.md) | 2026-11-24 | **当前真实库反馈**：pyOpenSSL/paramiko/PyNaCl 扫描；libsodium 口令哈希拆分与 alg 常量提取、PyNaCl 5 条规则；benchmark 与全量测试回归 |
-| [`crypto-oss-matrix-2026-11-22.md`](crypto-oss-matrix-2026-11-22.md) | 2026-11-22 | 修复前 9 仓库矩阵基线：69.4% 扫描 / 68.9% 探针、6,315 findings |
-| [`crypto-oss-remediation-2026-11-22.md`](crypto-oss-remediation-2026-11-22.md) | 2026-11-22 | 修复复扫：库归属证据门、条件编译恢复、三个独立 C 规则包；78.54% 扫描、3,413 confirmed |
-| [`crypto-oss-summary-2026-11-22.md`](crypto-oss-summary-2026-11-22.md) | 2026-11-22 | 上述修复的一页汇总、总表、剩余边界与能/不能声明 |
+| [`crypto-oss-matrix-2026-11-22.md`](crypto-oss-matrix-2026-11-22.md) | 2026-11-22 | 修复前 9 仓库矩阵基线：69.4% 扫描 / 68.9% 探针、6,315 findings；保留用于对照 |
+| [`crypto-oss-remediation-2026-11-22.md`](crypto-oss-remediation-2026-11-22.md) | 2026-11-22 | **修复复扫（含原一页汇总）**：库归属证据门、条件编译恢复、三个独立 C 规则包；78.54% 扫描、3,413 confirmed，含能/不能声明边界 |
 | [`large-multilang-cpp-pilot.md`](large-multilang-cpp-pilot.md) | 2026-11-22 | 合成 1,100 文件多语言项目 + Poco 1.15.4 压力测试与解析修复 |
 | [`cpp-oss-regression-baseline.md`](cpp-oss-regression-baseline.md) | 2026-11-23 | 托管 C++ 回归基线：Poco 1.15.4 首次回归 run 实测数字 |
 | [`jwcrypto-pilot.md`](jwcrypto-pilot.md) | 2026-11-22 | latchset/jwcrypto 1.6.1 真实 OSS 扫描、PQC/Guomi 分布与证据 |
@@ -57,3 +56,4 @@
 1. 新增报告同时更新本索引，并在开头写清时点、HEAD、范围与“历史/当前”性质。
 2. 历史报告保留原文与原始数字，不回填最新计数；当前数字只写在 rules-coverage 与 development/README。
 3. 同一事件只保留一份报告；后续修复写成新报告并链接前一版，不覆盖旧文件。
+4. 2026-11-24：原 `crypto-oss-summary-2026-11-22.md` 已并入 [`crypto-oss-remediation-2026-11-22.md`](crypto-oss-remediation-2026-11-22.md) §0；`crypto-oss-matrix-2026-11-22.md` 保留为修复前基线。

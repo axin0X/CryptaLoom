@@ -6,7 +6,7 @@
 |---|---|
 | 状态 | v0.4 已实现清单解析、图节点/边、增量更新、CLI/API 查询；v0.5 增加 `asset` 节点与图页面 |
 | 代码 | `src/cryptaloom/inventory/`、`storage/repositories.py`、`services/inventory.py`、`apps/web/src/pages/Graph.tsx` |
-| 上游依据 | `docs/PROJECT_PLAN_V1.md` §12 v0.4、v0.5 与 §9.4 |
+| 上游依据 | `docs/archive/PROJECT_PLAN_V1.md` §12 v0.4、v0.5 与 §9.4 |
 | 配套文档 | `docs/architecture/data-model.md`、`docs/adr/0008-crypto-asset-graph.md`、`docs/detection-boundaries.md` |
 
 本文件回答三个问题：**图里有什么**、**每条边证明什么**、**哪些格式还不支持**。

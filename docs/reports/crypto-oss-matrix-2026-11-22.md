@@ -2,8 +2,7 @@
 
 > **基线报告，已被同日晚些时候的 P0/P1 修复复扫取代。** 本文第 1–4 节保留修复前
 > 69.4% 数据用于对照；修复后 78.54% 的权威结果、证据门与剩余边界见
-> [`crypto-oss-remediation-2026-11-22.md`](crypto-oss-remediation-2026-11-22.md)
-> 与 [`crypto-oss-summary-2026-11-22.md`](crypto-oss-summary-2026-11-22.md)。
+> [`crypto-oss-remediation-2026-11-22.md`](crypto-oss-remediation-2026-11-22.md)。
 > 新证据快照为 `pilots/crypto-oss-20261122/summary.json`（v7）。
 
 日期：2026-11-22

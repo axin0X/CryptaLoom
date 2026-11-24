@@ -3,7 +3,7 @@
 | 项目 | 内容 |
 |---|---|
 | 状态 | P0 冻结；§1–§9 自 v0.1 起生效，§10 自 v0.2 起生效，§11 自 v0.3 起由语义层与测试强制，§12 自 v0.4 起由图校验/测试强制，§13 自 v0.5 起由资产/报告测试强制，§14 自 v0.7 起由 Guomi 评估测试强制；附录 A 汇总 v0.3–v0.5 语义契约（原独立语义文档已并入） |
-| 上游依据 | `docs/PROJECT_PLAN_V1.md` §5、§9、§11、§12 v0.3–v0.5、§A.2 |
+| 上游依据 | `docs/archive/PROJECT_PLAN_V1.md` §5、§9、§11、§12 v0.3–v0.5、§A.2 |
 | 代码映射 | `core/enums.py`（`ConfidenceLevel`、`FindingStatus`、`ReviewStatus`、`EvidenceType`、`UsageType`、`OperationType`、`ArgumentKind`、`GraphNodeKind`、`GraphRelation`）、`core/models.py` 校验器、`detection/engine.py` 置信度策略、`detection/{python,c}_detector.py`、`semantic/evaluator.py`、`inventory/`、`services/reports.py` |
 | 配套文档 | `rules-coverage.md`（规则清单与夹具矩阵）、`rules-authoring.md`（规则写作契约）、`architecture/overview.md`（图与分层）、`reports/v1.0-acceptance-report.md`（资产/报告验收） |
 
