@@ -217,6 +217,27 @@ class TestTypeReferenceMatching:
         assert "Demo::Signer::sign_message" in symbols
         assert symbols.count("Demo::Signer::sign_message") == 1
 
+    def test_enclosing_namespace_qualifies_local_receiver_type(self) -> None:
+        type_rule = _type_rule(("Demo::Signer",))
+        call_rule = _rule(("Demo::Signer::sign_message",), rule_id="crypto.api.demo.signer")
+        result = detect_c(
+            textwrap.dedent(
+                """
+                namespace Demo {
+                void f(unsigned char* data, unsigned int len) {
+                    Signer signer;
+                    signer.sign_message(data, len);
+                }
+                }
+                """
+            ),
+            [type_rule, call_rule],
+            SourceLanguage.CPP,
+        )
+        symbols = [hit.symbol for hit in result.hits]
+        assert "Demo::Signer::sign_message" in symbols
+        assert symbols.count("Demo::Signer::sign_message") == 1
+
     def test_member_call_on_unknown_receiver_does_not_invent_type(self) -> None:
         type_rule = _type_rule(("Demo::Signer",))
         call_rule = _rule(("Demo::Signer::sign_message",), rule_id="crypto.api.demo.signer")

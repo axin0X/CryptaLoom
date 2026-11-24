@@ -1123,10 +1123,16 @@ def _collect_receiver_types(
                 type_names = list(_type_names(type_node))
                 if node.type == "declaration":
                     type_names.extend(_auto_initializer_type_names(node))
+                local_namespaces = _enclosing_namespaces(node)
                 proven = {
                     resolved
                     for name in type_names
-                    if (resolved := _resolve_using(name, namespaces, by_type, shadowed)) in by_type
+                    if (
+                        resolved := _resolve_using(
+                            name, (*local_namespaces, *namespaces), by_type, shadowed
+                        )
+                    )
+                    in by_type
                 }
                 if scopes and variable:
                     line = node.start_point[0] + 1
