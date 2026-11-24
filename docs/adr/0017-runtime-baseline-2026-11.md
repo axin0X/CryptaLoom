@@ -1,5 +1,7 @@
 # ADR-0017：2026-11 运行时基线（Python 3.14 / Node 26 / Electron 45）
 
+> **2026-11-24 更新：** 本 ADR 中“桌面打包继续暂停（unsigned 理由）”的结论由 [ADR-0019](0019-desktop-shell-local-restored.md) **部分调整**：桌面壳恢复本地运行与本地打包；托管 CI/Release 的打包发布继续暂停。Electron 45.4.1 基线不变，unsigned 风险维持显式披露。
+
 | 项目 | 内容 |
 |---|---|
 | 状态 | Accepted |

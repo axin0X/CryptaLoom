@@ -19,9 +19,10 @@
 | [0012](./0012-validation-evidence-boundary.md) | 验证结果与迁移证据分层 | Accepted | 任务从计划派生；执行态与证据态分离；工具/环境/用例范围显式；握手仅 partial |
 | [0013](./0013-electron-desktop-shell.md) | Electron 22 薄壳替代 Tauri | Superseded in part by ADR-0015/0017 | 不内置 Python；查找已装 CLI；沙箱/隔离/导航锁；v1.2.0 已升级到 Electron 45.4.1 |
 | [0014](./0014-distribution-and-embedded-ui.md) | wheel 内嵌 Web 与 per-user 安装 | Accepted | 先构建 Web 再打 wheel；CLI 与桌面安装目录分离；卸载默认保留数据；unsigned + SHA256 |
-| [0015](./0015-electron-runtime-eol-disposition.md) | Electron 运行时 EOL 的处置 | Accepted（已升级 45.4.1；打包仍暂停） | 已实施：升级到受支持 Electron 45.4.1、暂停新桌面包发布、取消 CI 版本硬断言、CLI/本地 Web 继续维护 |
+| [0015](./0015-electron-runtime-eol-disposition.md) | Electron 运行时 EOL 的处置 | Accepted（部分被 ADR-0019 调整） | 已实施：升级到受支持 Electron 45.4.1、暂停新桌面包发布、取消 CI 版本硬断言；2026-11-24 由 ADR-0019 恢复本地运行/打包，托管发布仍暂停 |
 | [0016](./0016-v1-release-provenance.md) | v1.0 发布溯源 | Proposed | 当前无 tag/无 Release/Release workflow 未运行；二选一：补建发布点（显式标注“重建”）或声明为未发布内部基线 |
-| [0017](./0017-runtime-baseline-2026-11.md) | 2026-11 运行时基线 | Accepted | Python 3.14、Node 26 LTS、Electron 45.4.1；移除 Windows 7/8/8.1 与老 glibc；桌面打包继续暂停 |
+| [0017](./0017-runtime-baseline-2026-11.md) | 2026-11 运行时基线 | Accepted | Python 3.14、Node 26 LTS、Electron 45.4.1；移除 Windows 7/8/8.1 与老 glibc；托管桌面发布暂停，本地运行/打包由 ADR-0019 恢复 |
+| [0019](./0019-desktop-shell-local-restored.md) | 恢复 Electron 桌面壳本地运行与本地打包 | Accepted | 本地可运行、可打包演示；托管 CI/Release 打包发布维持暂停，不提交新 Release；安装包 unsigned |
 
 ## 何时需要新 ADR
 

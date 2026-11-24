@@ -1,6 +1,6 @@
-# 发布形态与桌面壳架构（v1.0 基线；v1.1.0 Release，桌面壳暂停）
+# 发布形态与桌面壳架构（v1.0 基线；v1.1.0 Release；桌面壳 2026-11-24 恢复发布）
 
-> 当前发行版本为 `1.1.0`；tag/Release `v1.1.0` 已发布，wheel 为 `cryptaloom-1.1.0`。桌面壳打包自 v1.1.1 起暂停，Release 不含桌面安装包。
+> 当前发行版本为 `1.1.0`；tag/Release `v1.1.0` 已发布，wheel 为 `cryptaloom-1.1.0`。桌面壳的本地运行与本地打包已于 2026-11-24 恢复（[ADR-0019](../adr/0019-desktop-shell-local-restored.md)），但托管 CI 与 Release 的打包发布仍暂停：Release 仍不含桌面安装包，也不提交新 Release。
 
 ## 1. 三种交付物
 
@@ -10,7 +10,7 @@
 | Electron 安装包 | 仅桌面外壳和 Chromium 运行时 | 希望双击启动本地 UI 的用户 |
 | 源码仓库 | 全部实现、测试、构建脚本 | 贡献者与需要审计的用户 |
 
-wheel 是能力主体。Electron 包不是第二套后端，它只负责窗口、进程生命周期和本地 URL 加载。v1.1.0 Release 还附带源码包 `cryptaloom-1.1.0.tar.gz`（sdist）与安装脚本压缩包 `cryptaloom-1.1.0-install-scripts.zip`；后者保留 `install/windows`、`install/linux` 目录结构。
+wheel 是能力主体。Electron 包不是第二套后端，它只负责窗口、进程生命周期和本地 URL 加载。v1.1.0 Release 还附带源码包 `cryptaloom-1.1.0.tar.gz`（sdist）与安装脚本压缩包 `cryptaloom-1.1.0-install-scripts.zip`；后者保留 `install/windows`、`install/linux` 目录结构。桌面安装包不随 Release 发布，但开发者可在本地构建（`npm run dist:win|dist:linux --workspace cryptaloom-desktop`）。
 
 ## 2. wheel 资产路径
 
@@ -54,7 +54,7 @@ wheel 不包含开发依赖、测试 fixture 或本地数据库。
 - **导航锁定**：只允许回环 origin 与本地状态页；外部 `https` 链接交给系统浏览器，不在窗口内导航。
 - **CSP**：本地 HTTP 响应注入 `default-src 'self'`、`object-src 'none'`、`frame-ancestors 'none'`。
 - **进程所有权**：只终止自己 spawn 的子进程树；复用已有服务时退出不杀它。
-- **平台基线**：Electron 45.4.1（Chromium 156 / Node 24）只支持 Windows 10/11 x64 与 Ubuntu 22.04+/Debian 12+ 一类现代 glibc 发行版；Windows 7/8/8.1 与更老的 Linux 已移出支持范围。**桌面壳打包与发布仍暂停**（[ADR-0015](../adr/0015-electron-runtime-eol-disposition.md)），原因是安装包未签名，而不是运行时 EOL；CLI 与本地 Web 继续维护。
+- **平台基线**：Electron 45.4.1（Chromium 156 / Node 24）只支持 Windows 10/11 x64 与 Ubuntu 22.04+/Debian 12+ 一类现代 glibc 发行版；Windows 7/8/8.1 与更老的 Linux 已移出支持范围。**桌面壳本地运行与本地打包已恢复**（[ADR-0019](../adr/0019-desktop-shell-local-restored.md)）：`npm run start` 可实机运行，`npm run dist:win|dist:linux` 可本地产出安装包；托管 `ci.yml` 只做语法检查，`release.yml` 的 desktop job 保持关闭，不发布桌面包。安装包 unsigned，SmartScreen 可能提示未知发布者；CLI 与本地 Web 继续维护。
 
 若 UI 资源缺失（例如安装了不含 Web 的旧 wheel），外壳显示明确错误页，而不是空窗口。若找不到 CLI，外壳提示安装命令与 `CRYPTALOOM_BIN`。
 
@@ -87,4 +87,4 @@ python scripts/package.py --output-dir release
 npm run dist:linux --workspace cryptaloom-desktop
 ```
 
-Electron 构建必须在目标操作系统上执行；Windows 不能产出可用的 Linux AppImage/deb，反之亦然。CI 用 Windows/Linux 矩阵分别构建。
+Electron 构建必须在目标操作系统上执行；Windows 不能产出可用的 Linux AppImage/deb，反之亦然。产物写入仓库根下的 `release-desktop/`（已被 gitignore）：Windows 为 `CryptaLoom-<version>-win-x64.exe`（NSIS），Linux 为 `CryptaLoom-<version>-linux-<arch>.AppImage` 与 `.deb`。按 ADR-0019，这些产物**仅供本地自用与演示**，不进入 Release，也不由托管 CI 构建；若将来恢复发布，再并入 `release-assets/` 与 `SHA256SUMS`。

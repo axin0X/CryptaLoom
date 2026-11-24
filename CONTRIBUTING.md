@@ -4,7 +4,7 @@
 
 > **命名约定：** 仓库名、Python 包名、CLI、数据库与数据目录、`CRYPTALOOM_*` 环境变量统一使用 CryptaLoom；提交时请保持这些标识一致。
 
-> 当前主线完成 **v1.1.7 里程碑**（v1.1.1–v1.1.7：benchmark、C/语义质量、自动并行性能、统一覆盖报告）。发行版本为 `1.1.0`，tag/Release `v1.1.0` 已发布；Electron 桌面包仍暂停，不进入本次 Release。工具能登记项目、执行真实静态扫描、建立资产图、运行独立的 PQC/Guomi 评估、生成双目标迁移计划、在受控条件下记录验证证据，并支持 wheel/安装脚本/GitHub Action/SARIF、外部规则包和数据库备份恢复。**静态资产不等于运行时执行，PQC/Guomi 候选不等于替换指令，单次验证不等于系统安全，计划接受不等于迁移完成，Guomi 候选不等于合规认证。** 请不要提交「看起来能检测」但实际没有证据链的实现，也不要在任何输出中暗示已迁移、已通过合规认证或传统算法当前已被攻破。
+> 当前主线完成 **v1.2.0 开发线**（运行时基线 3.14/26/45.4.1、CBOM 标准化输出、v1.2 质量加固）。发行版本为 `1.1.0`，tag/Release `v1.1.0` 已发布；Electron 桌面壳的本地运行与本地打包已于 2026-11-24 恢复（[ADR-0019](docs/adr/0019-desktop-shell-local-restored.md)），但托管 CI 与 Release 的打包发布仍暂停，不提交新的 Release。工具能登记项目、执行真实静态扫描、建立资产图、运行独立的 PQC/Guomi 评估、生成双目标迁移计划、在受控条件下记录验证证据，并支持 wheel/安装脚本/GitHub Action/SARIF、外部规则包和数据库备份恢复。**静态资产不等于运行时执行，PQC/Guomi 候选不等于替换指令，单次验证不等于系统安全，计划接受不等于迁移完成，Guomi 候选不等于合规认证。** 请不要提交「看起来能检测」但实际没有证据链的实现，也不要在任何输出中暗示已迁移、已通过合规认证或传统算法当前已被攻破。
 
 ---
 
@@ -82,8 +82,10 @@ bash scripts/check.sh
 
 ### 3.7 分发与桌面
 
-- 桌面壳打包**当前暂停**（[ADR-0015](docs/adr/0015-electron-runtime-eol-disposition.md) / [ADR-0017](docs/adr/0017-runtime-baseline-2026-11.md)）：不要新增 `release-desktop/` 产物，也不要在 `release.yml` 重新启用 `desktop` job；暂停原因是安装包未签名，而不再是运行时 EOL；
-- Electron 运行时已从 22.3.27 升级到受支持的 **45.4.1**（Chromium 156 / Node 24）；升级 major 时必须先更新兼容矩阵与 ADR，并实测目标平台的安装/升级/卸载；本地自测可用 `npm run dist:win|dist:linux --workspace cryptaloom-desktop`，但产物不得作为发布物；
+- 桌面壳的**本地运行与本地打包已恢复**（[ADR-0019](docs/adr/0019-desktop-shell-local-restored.md)）：可用 `npm run start --workspace cryptaloom-desktop` 运行，用 `npm run dist:win|dist:linux --workspace cryptaloom-desktop` 本地产出 NSIS/AppImage/deb；产物写入 `release-desktop/`（gitignore），不得提交入库；
+- **托管打包发布维持暂停**：`ci.yml` 的 `desktop` job 只做源码语法检查与 `electron --version` 解析，`release.yml` 的 `desktop` job 保持 `if: false` 与 `(PAUSED)`，`publish.needs` 只含 `python-dist`；不要恢复托管构建或提交新 Release，除非用户明确指令并解决 CI 额度；
+- Electron 运行时为受支持的 **45.4.1**（Chromium 156 / Node 24）；升级 major 时必须先更新兼容矩阵与 ADR，并做本地实机启动验证；
+- 安装包为 **unsigned**：不得在文档、Release notes 或 UI 中暗示已签名或已通过发布者身份校验；`SHA256SUMS` 只能描述完整性；
 - 桌面壳不得内置或下载 Python 运行时；CLI 发现顺序为 `CRYPTALOOM_BIN` → 平台 venv → PATH，找不到时显示明确错误页；
 - NSIS 安装目录与 CLI 安装目录必须保持分离，避免升级互相覆盖；
 - 安装脚本与卸载脚本必须支持隔离 HOME/`LOCALAPPDATA` 的 CI 往返；`purge` 只能删除校验过的安装根，默认保留数据；

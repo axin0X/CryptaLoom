@@ -35,20 +35,20 @@ tag 必须严格等于 `v` + `__version__`。`release.yml` 会在发布前校验
 | Job | 产出 |
 |---|---|
 | `python-dist` | wheel、sdist、Windows/Linux 安装脚本、`SHA256SUMS` |
-| `desktop` Windows | **已暂停（ADR-0015/0017）**：历史 1.0.0 为 `CryptaLoom-<version>-win-x64.exe`（NSIS，Electron 22）；当前 Electron 45.4.1 可本地构建，但不再发布 |
-| `desktop` Linux | **已暂停（ADR-0015/0017）**：历史 1.0.0 为 AppImage、deb（Electron 22）；当前 Electron 45.4.1 可本地构建，但不再发布 |
+| `desktop` Windows | **不发布（ADR-0019）**：历史 1.0.0 为 `CryptaLoom-<version>-win-x64.exe`（NSIS，Electron 22）；当前 Electron 45.4.1 可由开发者本地构建，仅供自用/演示 |
+| `desktop` Linux | **不发布（ADR-0019）**：历史 1.0.0 为 AppImage、deb（Electron 22）；当前 Electron 45.4.1 可由开发者本地构建，仅供自用/演示 |
 | `publish` | GitHub Release、release notes、wheel/sdist/安装脚本 zip 与顶层 `SHA256SUMS`（安装脚本保留 `install/...` 目录结构） |
 
-桌面壳打包在 v1.1.1 起**暂停**并在 v1.2.0 维持：`release.yml` 的 `desktop` job 保留但以 `if: ${{ false }}` 关闭，`publish` 也不再依赖它。暂停原因现为**安装包未签名**（运行时已升级到受支持的 Electron 45.4.1，不再是 EOL 问题）；重新启用需先完成签名/校验和策略，并更新 ADR-0015/0017。`ci.yml` 的 `desktop` job 只做源码语法检查与运行时解析检查，**不再锁定 Electron 版本**、不再构建安装包。
+桌面壳的托管打包发布自 v1.1.1 起**暂停**，v1.2.0 维持（[ADR-0019](../adr/0019-desktop-shell-local-restored.md)）：`release.yml` 的 `desktop` job 以 `if: ${{ false }}` 关闭，`publish` 也不依赖它；`ci.yml` 的 `desktop` job 只做源码语法检查与运行时解析检查，不构建安装包。本地开发可用 `npm run start --workspace cryptaloom-desktop` 运行、`npm run dist:win|dist:linux` 打包，但产物**不进入 Release**。恢复托管发布需用户明确指令、解决 CI 额度并完成签名/校验和策略。
 
 wheel 必须包含 `cryptaloom/web/index.html` 和 assets；CI 在打包后解压 wheel 校验，否则发布失败。
 
 ## 4. 发布后验证
 
-1. 从 Release 重新下载 wheel 和安装脚本（桌面安装包暂停，无新包）；
+1. 从 Release 重新下载 wheel 和安装脚本（桌面安装包不随 Release 发布）；
 2. 在干净的 Windows 用户目录执行安装、`doctor`、扫描 fixture、导出 JSON/HTML/SARIF；
 3. 在干净 Linux HOME 执行安装脚本、`cryptaloom --version`、卸载；
-4. 启动桌面壳，确认能连接本地服务、关闭后后端退出（**桌面壳暂停期间跳过此项**）；
+4. 用本地 `npm run start --workspace cryptaloom-desktop`（或本地构建的安装包）验证桌面壳能连接本地服务、关闭后后端退出；这不作为发布产物验收；
 5. 核对 `SHA256SUMS`；
 6. 用 `uses: axin0X/CryptaLoom@v<version>` 在一个测试仓库运行 Action；发布前只能用 `@main` 做测试，不能当作稳定引用。
 

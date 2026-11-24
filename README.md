@@ -18,9 +18,9 @@ Cryptographic Discovery, Assessment & Migration Platform
 
 ## 当前状态：v1.2.0 开发线（运行时基线升级 + CBOM 标准化输出；v1.1.0 为最新 Release）
 
-v1.0 收口了安装/卸载、Electron 桌面壳、GitHub Action、SARIF、规则插件入口、数据库备份恢复、跨版本兼容、性能基线、真实开源试点和发布流程。v1.1.1–v1.1.7 在保持数据与契约兼容的前提下，补上了可重复的人工标注 benchmark、C/C++ 规则缺口、语义/库归属修正、自动并行性能治理和四格式统一的扫描覆盖统计（见 [v1.1 汇总](docs/reports/v1.1-summary.md)）。v1.2.0 把运行时基线抬到 **Python 3.14、Node.js 26 LTS、Electron 45.4.1**，不再支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1；v1.2.1–v1.2.4 新增 CycloneDX 1.7 CBOM 只读导出（CLI/API/Web 同一 adapter，随包官方 Schema 离线校验，见 [v1.2 汇总](docs/reports/v1.2-summary.md)）。v1.2 质量加固（2026-11-23）在既有 Python/C/C++ 能力内新增 87 条检测规则与绑定失效/内联接收者/宏展开/指针追踪语义，标注语料 heldout candidate-inclusive 召回达 100%、精度保持 1.0，jwcrypto 真实扫描命中 45→101（见 [质量加固汇总](docs/reports/v1.2-quality-hardening-2026-11-23.md)）。它仍是**静态分析 + 受控验证**工具，不是风险、合规或全系统安全认证产品。
+v1.0 收口了安装/卸载、Electron 桌面壳、GitHub Action、SARIF、规则插件入口、数据库备份恢复、跨版本兼容、性能基线、真实开源试点和发布流程。v1.1.1–v1.1.7 在保持数据与契约兼容的前提下，补上了可重复的人工标注 benchmark、C/C++ 规则缺口、语义/库归属修正、自动并行性能治理和四格式统一的扫描覆盖统计（见 [v1.1 汇总](docs/reports/v1.1-summary.md)）。v1.2.0 把运行时基线抬到 **Python 3.14、Node.js 26 LTS、Electron 45.4.1**，不再支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1；v1.2.1–v1.2.4 新增 CycloneDX 1.7 CBOM 只读导出（CLI/API/Web 同一 adapter，随包官方 Schema 离线校验，见 [v1.2 汇总](docs/reports/v1.2-summary.md)）。v1.2 质量加固（2026-11-23）在既有 Python/C/C++ 能力内新增 87 条检测规则与绑定失效/内联接收者/宏展开/指针追踪语义，标注语料 heldout candidate-inclusive 召回达 100%、精度保持 1.0，jwcrypto 真实扫描命中 45→101（见 [质量加固汇总](docs/reports/v1.2-quality-hardening-2026-11-23.md)）。2026-11-24 按用户指示恢复 Electron 桌面壳的本地运行与本地打包（[ADR-0019](docs/adr/0019-desktop-shell-local-restored.md)）；托管 CI 与 Release 的打包发布仍暂停，不提交新 Release，安装包仍为 unsigned。它仍是**静态分析 + 受控验证**工具，不是风险、合规或全系统安全认证产品。
 
-**发行版本说明**：`__version__ = "1.2.0"`（`cryptaloom --version`）是当前 main 的开发版本；最新已发布 Release 仍为 `v1.1.0`，内含 `cryptaloom-1.1.0` wheel、sdist、Windows/Linux 安装脚本压缩包与 `SHA256SUMS`。Electron 桌面壳依赖已升级到受支持的 45.4.1，但打包与发布仍暂停，Release 不含桌面安装包。**v1.2.0 尚未发布；是否创建 tag/Release 由用户明确指令决定，现有 v1.1.0 Release 保持不变。**
+**发行版本说明**：`__version__ = "1.2.0"`（`cryptaloom --version`）是当前 main 的开发版本；最新已发布 Release 仍为 `v1.1.0`，内含 `cryptaloom-1.1.0` wheel、sdist、Windows/Linux 安装脚本压缩包与 `SHA256SUMS`。Electron 桌面壳运行在受支持的 **45.4.1** 上，本地运行与本地打包已于 2026-11-24 恢复（ADR-0019），但托管 CI 与 Release 的桌面打包发布继续暂停，Release 不含桌面安装包；本地构建产物 unsigned，仅供自用与演示。**v1.2.0 尚未发布；不提交新的 Release，现有 v1.1.0 Release 保持不变。**
 
 ### 运行时基线（v1.2.0）
 
@@ -28,7 +28,7 @@ v1.0 收口了安装/卸载、Electron 桌面壳、GitHub Action、SARIF、规�
 |---|---|---|
 | Python | **3.14**（CI 覆盖 3.14） | `requires-python = ">=3.14"`；3.11–3.13 不再支持；3.15 因 `tree-sitter` 尚无 cp315 wheel，暂不纳入支持矩阵 |
 | Node.js | **26 LTS**（26.13.1，`.nvmrc` = 26） | 仅构建源码/Web 时需要；安装 wheel 的用户不需要 Node |
-| Electron | **45.4.1**（Chromium 156 / Node 24） | 可选桌面壳；上游支持至 2027-04-27；桌面包仍暂停发布 |
+| Electron | **45.4.1**（Chromium 156 / Node 24） | 可选桌面壳；上游支持至 2027-04-27；构建与发布已恢复（ADR-0019），安装包 unsigned |
 | 操作系统 | Windows 10/11 x64；Linux x86-64（Ubuntu 22.04+ / Debian 12+） | Windows 7/8/8.1 与老 glibc 发行版不再支持 |
 
 ### 已交付
@@ -39,9 +39,9 @@ v1.0 收口了安装/卸载、Electron 桌面壳、GitHub Action、SARIF、规�
 - **CBOM 标准化输出（v1.2）**：CycloneDX 1.7（ECMA-424 第 2 版）只读导出，CLI `report --format cbom` / API / Web 同一 adapter；随包官方 Schema（tag 1.7.2）离线校验；证据四维与限制保留在 `cryptaloom:` properties；[使用指南](docs/user-guide/cbom.md) / [字段映射](docs/architecture/cbom-mapping.md)
 - **PQC 与 Guomi**：两套独立规则包和策略引擎，不共享 verdict；7 维双目标比较、任务 DAG、不可变计划、人工决定
 - **迁移验证**：四类功能模板、OpenSSL/GmSSL/Tongsuo/liboqs 探测与适配、六态执行/证据分离、迁移前后扫描差异、argv/日志脱敏
-- **v1.0/v1.1/v1.2 分发**：含 Web 资源的 wheel、sdist、Windows/Linux per-user 安装与卸载、Electron 45.4.1 桌面壳（打包暂停）、GitHub composite Action、SARIF 2.1.0、release 工作流（v1.1.0 首次执行）与 SHA256 清单
+- **v1.0/v1.1/v1.2 分发**：含 Web 资源的 wheel、sdist、Windows/Linux per-user 安装与卸载、Electron 45.4.1 桌面壳（NSIS/AppImage/deb，unsigned）、GitHub composite Action、SARIF 2.1.0、release 工作流（v1.1.0 首次执行）与 SHA256 清单
 - **稳定性**：SQLite schema v8 前向迁移、`data backup/restore`（完整性与 schema 校验）、外部规则包运行时加载、v7→v8/API 兼容测试
-- **证据**：600 文件性能基线、`latchset/jwcrypto 1.6.1` 真实 OSS 试点、Windows CLI 安装实测；Electron 45 桌面壳仅做语法与 `electron --version` 检查（桌面包仍暂停）
+- **证据**：600 文件性能基线、`latchset/jwcrypto 1.6.1` 真实 OSS 试点、Windows CLI 安装实测；Electron 45 桌面壳本地构建与实机启动（后端自启、健康检查、退出清理）
 
 ### 明确不做
 
@@ -75,11 +75,18 @@ export PATH="$HOME/.local/bin:$PATH"
 cryptaloom doctor
 ```
 
-### Electron 桌面壳（可选，已暂停发布）
+### Electron 桌面壳（可选，已恢复本地运行）
 
-如果你保留了 1.0.0 安装包（本地构建或历史产物），Windows 运行 `CryptaLoom-1.0.0-win-x64.exe`；Linux 使用 AppImage 或 deb；v1.1.0 Release 不含桌面安装包。桌面壳要求先安装 CLI，并只连接本机 `127.0.0.1:8765`。安装包为 unsigned，其安全边界见 [security-boundaries.md](docs/security-boundaries.md)。
+桌面端是薄壳：先安装 CLI，然后由桌面端启动 `cryptaloom serve`、等待健康检查、加载本机 `127.0.0.1:8765` 的 Web UI；关闭窗口时只终止自己启动的进程。源码运行：
 
-> **桌面包仍暂停发布（ADR-0015）。** 运行时已从 EOL 的 Electron 22.3.27 升级到受支持的 **Electron 45.4.1**（Chromium 156 / Node 24，上游支持至 2027-04-27），因此不再有“EOL 运行时”问题；但 Windows 安装包仍未签名，且 v1.2.0 不在本次变更中恢复桌面发布。上面的 1.0.0 安装包是历史产物（未随 v1.1.0 Release 发布，也不在版本控制内），如你本地保留仍可安装，但不再更新；日常使用请优先 CLI 与 `cryptaloom serve`。需要桌面壳时可按 [CONTRIBUTING](CONTRIBUTING.md) 从源码构建 Electron 45 包。
+```powershell
+npm ci
+npm run start --workspace cryptaloom-desktop
+```
+
+需要安装包时可在本机自行构建：`npm run dist:win --workspace cryptaloom-desktop`（Linux 用 `dist:linux`），产物写入 `release-desktop/`。按 [ADR-0019](docs/adr/0019-desktop-shell-local-restored.md)，这些产物仅供本地自用与演示；托管 CI 与 Release 的打包发布仍暂停，Release 不含桌面安装包。
+
+> **安装包为 unsigned。** Windows SmartScreen 可能提示“未知发布者”；`SHA256SUMS` 只证明文件完整性，不证明发布者身份。企业环境可能需要自行签名后再分发，具体边界见 [security-boundaries.md](docs/security-boundaries.md)。
 
 ---
 

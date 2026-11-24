@@ -1,6 +1,6 @@
-# 安装、升级与卸载（v1.1.0 Release）
+# 安装、升级与卸载（v1.1.0 Release；桌面壳已恢复本地运行与本地打包）
 
-本页面向第一次使用 CryptaLoom 的外部用户。v1.1.0 Release 提供 wheel、Windows/Linux 安装脚本与 `SHA256SUMS`；也可用 `scripts/package.py` 本地构建。桌面壳打包已暂停，Release 不含桌面安装包。发布目录至少包含：
+本页面向第一次使用 CryptaLoom 的外部用户。v1.1.0 Release 提供 wheel、Windows/Linux 安装脚本与 `SHA256SUMS`；也可用 `scripts/package.py` 本地构建。桌面壳的本地运行与本地打包已于 2026-11-24 恢复（[ADR-0019](../adr/0019-desktop-shell-local-restored.md)），但托管 CI 与 Release 的打包发布仍暂停，Release 不含桌面安装包。发布目录至少包含：
 
 ```text
 cryptaloom-1.1.0-py3-none-any.whl
@@ -11,7 +11,7 @@ SHA256SUMS
 
 `install-scripts.zip` 解压后包含 `install/windows/{install.ps1,uninstall.ps1}` 与 `install/linux/{install.sh,uninstall.sh}`，下文命令按该目录结构执行。
 
-以下 1.0.0 桌面文件仅在你本地保留历史包时存在，**不属于 v1.1.0 Release**：`CryptaLoom-1.0.0-win-x64.exe`、`CryptaLoom-1.0.0-linux-x86_64.AppImage`、`CryptaLoom-1.0.0-linux-amd64.deb`。
+本机自行构建的桌面文件命名为 `CryptaLoom-1.2.0-win-x64.exe`、`CryptaLoom-1.2.0-linux-x86_64.AppImage`、`CryptaLoom-1.2.0-linux-amd64.deb`（`npm run dist:win|dist:linux --workspace cryptaloom-desktop`），仅供本地自用与演示，不进入 Release。1.0.0 桌面文件（`CryptaLoom-1.0.0-*`）只是本地保留的历史产物，不属于任何 Release。
 
 > **命名与安装标识。** 命令为 `cryptaloom`；wheel 文件名为 `cryptaloom-*.whl`，Python 包与 `python -m cryptaloom`、数据库文件 `cryptaloom.sqlite3`、默认数据目录（Windows `%LOCALAPPDATA%\CryptaLoom`、Linux `~/.local/share/cryptaloom`）、安装目录（`%LOCALAPPDATA%\Programs\CryptaLoom`、`~/.local/opt/cryptaloom`）与 `CRYPTALOOM_*` 环境变量统一使用 CryptaLoom。
 
@@ -19,9 +19,9 @@ SHA256SUMS
 
 > **运行时基线（v1.2.0）。** 从源码安装/开发要求 **Python 3.14**（CI 覆盖 3.14；3.15 因 `tree-sitter` 尚无 cp315 wheel，暂不纳入支持矩阵）与 **Node.js 26 LTS**；不再支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1。下文 1.1.0 wheel 是已发布 Release 的产物，仍可在 Python 3.14 上安装；**v1.2.0 尚未发布，是否创建 tag/Release 由用户明确指令决定，现有 v1.1.0 Release 保持不变。**
 
-> **发行版本说明。** v1.1.1–v1.1.7 是开发里程碑，现已收口为 **v1.1.0 Release**；`__version__ = "1.1.0"`（Release 产物），当前 main 开发线为 `1.2.0`。Release 提供 `cryptaloom-1.1.0-*.whl` 与安装脚本。桌面壳仍暂停，1.0.0 桌面包仅指本地保留的历史产物。
+> **发行版本说明。** v1.1.1–v1.1.7 是开发里程碑，现已收口为 **v1.1.0 Release**；`__version__ = "1.1.0"`（Release 产物），当前 main 开发线为 `1.2.0`。Release 提供 `cryptaloom-1.1.0-*.whl` 与安装脚本。桌面壳已恢复本地运行与本地打包，但托管 CI 与 Release 的打包发布仍暂停，不提交新的 Release。
 
-> **桌面壳已暂停发布（v1.1.1 决定，v1.2.0 维持）。** 桌面壳依赖已从 EOL 的 Electron 22.3.27 升级到受支持的 **Electron 45.4.1**（Chromium 156 / Node 24，上游支持至 2027-04-27），因此不再有 EOL 运行时问题；但 Windows 安装包仍未签名，v1.2.0 不恢复桌面发布。下文 1.2 与 2.2 仅用于说明**已存在的 1.0.0 安装包**如何安装与卸载。CLI 与本地 Web（`cryptaloom serve`）继续正常维护，请优先使用它们；桌面壳的后续方向见 [ADR-0015](../adr/0015-electron-runtime-eol-disposition.md)。
+> **桌面壳已恢复本地能力（2026-11-24，ADR-0019）。** 桌面壳运行在受支持的 **Electron 45.4.1**（Chromium 156 / Node 24，上游支持至 2027-04-27）上；`npm run start --workspace cryptaloom-desktop` 可实机运行，`npm run dist:win|dist:linux` 可本地产出 NSIS/AppImage/deb。托管 `ci.yml` 仍只做语法检查，`release.yml` 的 desktop job 保持关闭，**不发布桌面包、不提交新 Release**。本地构建产物为 **unsigned**：Windows SmartScreen 可能提示未知发布者，校验和只证明完整性。下文 1.2 与 2.2 给出本地安装步骤；CLI 与本地 Web（`cryptaloom serve`）仍是主路径。
 
 ## 1. Windows（正式支持）
 
@@ -53,7 +53,7 @@ cryptaloom doctor
 ### 1.2 安装 Electron 桌面壳（可选）
 
 ```powershell
-Start-Process .\CryptaLoom-1.0.0-win-x64.exe
+Start-Process .\CryptaLoom-1.2.0-win-x64.exe
 ```
 
 这是 per-user 的 NSIS 安装程序，默认安装到 `%LOCALAPPDATA%\Programs\CryptaLoom Desktop`。静默安装可加 `/S`。安装完成后从开始菜单或桌面快捷方式启动 “CryptaLoom Desktop”。安装目录、快捷方式与 `appId` 均使用 CryptaLoom 标识。
@@ -73,7 +73,7 @@ $env:CRYPTALOOM_BIN = "D:\tools\cryptaloom\bin\cryptaloom.cmd"
 
 或者把 CLI 的 `bin` 目录加入用户 `PATH`。桌面壳不会上传源码，也不会打开非回环网络页面。
 
-> **Windows 7/8/8.1 已移出支持范围。** 当前基线要求 Windows 10/11 x64；Python 3.14 与 Electron 45 均不在这三个系统上提供运行时。下面提到的 1.0.0 安装包（Electron 22）只是历史产物，不再更新，也不构成当前产品兼容承诺。
+> **Windows 7/8/8.1 已移出支持范围。** 当前基线要求 Windows 10/11 x64；Python 3.14 与 Electron 45 均不在这三个系统上提供运行时。1.0.0 安装包（Electron 22）只是历史产物，不再更新；需要当前版本时请本地构建 1.2.0 包（`npm run dist:win --workspace cryptaloom-desktop`）。
 
 ### 1.3 卸载
 
@@ -142,7 +142,7 @@ cryptaloom-desktop
 
 桌面壳仍要求 `cryptaloom` 在 `PATH` 中，或通过 `CRYPTALOOM_BIN` 指定。不要在 `root` 下运行 Electron；Chromium sandbox 会拒绝启动。
 
-> **老 Linux 已移出支持范围。** 当前基线为 Ubuntu 22.04+ / Debian 12+；Python 3.14 与 Electron 45 不再面向更老的 glibc 发行版。下面 1.0.0 的 Electron 22 包只是历史产物，不再更新，也不构成当前兼容承诺。
+> **老 Linux 已移出支持范围。** 当前基线为 Ubuntu 22.04+ / Debian 12+；Python 3.14 与 Electron 45 不再面向更老的 glibc 发行版。1.0.0 的 Electron 22 包只是历史产物，不再更新；需要当前版本时请本地构建 AppImage/deb（`npm run dist:linux --workspace cryptaloom-desktop`）。
 
 ### 2.3 卸载
 

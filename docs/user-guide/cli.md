@@ -8,7 +8,7 @@ python -m cryptaloom --version
 ```
 
 > **v1.0 能做什么**：在 v0.9 能力之上增加 SARIF 2.1.0 报告、数据库备份/恢复、外部规则包运行时加载、
-> 含 Web 资源的 wheel、Windows/Linux per-user 安装脚本与 Electron 45 桌面壳（打包暂停）。
+> 含 Web 资源的 wheel、Windows/Linux per-user 安装脚本与 Electron 45 桌面壳（2026-11-24 起恢复本地运行与本地打包；托管打包发布仍暂停）。
 > **v1.0 不能做什么**：给风险分或合规结论、判断运行时行为、跨函数追踪完整调用链、展开任意 C 宏、
 > 执行 `setup.py` / `conanfile.py`、自动选择 PQC/Guomi 参数集、自动改码或改配置、自动启用混合方案、
 > 验证证书签名/信任/吊销/主机名、未授权探测网络端点、把单次测试通过当作全系统安全结论。

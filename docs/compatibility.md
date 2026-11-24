@@ -9,9 +9,9 @@
 | Python CLI/API | **CPython 3.14**，x86-64 | `requires-python = ">=3.14"`；CI 在 Ubuntu/Windows 上覆盖 3.14。3.15 暂未纳入支持矩阵（`tree-sitter` 尚无 cp315 wheel，源码安装需 C/C++ 工具链） |
 | Web UI | 由 `cryptaloom serve` 提供的同源页面 | 不需要单独 Node 运行时；浏览器只访问 `127.0.0.1` |
 | 源码构建工具链 | **Node.js 26 LTS**、npm 11 | `.nvmrc` = 26；仅 `npm ci` / Vite / Vitest / Playwright / Electron 构建需要 |
-| Windows | **Windows 10/11 x64** | CLI 已实测 per-user 安装、扫描、备份恢复；Electron 45 桌面壳当前只做语法与运行时解析检查（打包暂停，未做安装/启动/卸载矩阵） |
-| Linux | **Ubuntu 22.04+ / Debian 12+ x86-64** | Linux 安装脚本由 CI 验证；Electron 45 包未构建/未实机启动，打包暂停 |
-| Electron 桌面壳 | **45.4.1**（Chromium 156 / Node 24） | 可选前端；上游支持至 2027-04-27。打包与发布仍暂停（ADR-0015/0017），源码可本地构建，未做双平台安装矩阵 |
+| Windows | **Windows 10/11 x64** | CLI 已实测 per-user 安装、扫描、备份恢复；Electron 45 桌面壳本地构建与实机启动已验证，托管打包仍暂停 |
+| Linux | **Ubuntu 22.04+ / Debian 12+ x86-64** | Linux 安装脚本由 CI 验证；Electron 45 的 AppImage/deb 可本地构建，托管构建暂停 |
+| Electron 桌面壳 | **45.4.1**（Chromium 156 / Node 24） | 可选前端；上游支持至 2027-04-27。本地运行与本地打包已于 2026-11-24 恢复（ADR-0019）；托管 CI/Release 打包发布仍暂停，安装包 unsigned，双平台安装矩阵未做 |
 | macOS | 非正式目标 | 未纳入 CI，不承诺安装包 |
 
 **不要把“外壳可启动”理解为“完整产品已兼容”。** 桌面壳必须找到已安装的 CLI 才能扫描；找不到时窗口会显示明确错误和安装说明。
