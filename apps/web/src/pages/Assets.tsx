@@ -127,14 +127,15 @@ export function Assets() {
   return (
     <div className="page page--wide">
       <header className="page__header">
-        <div>
+        <div className="page__heading">
+          <span className="page__eyebrow">ASSET INVENTORY</span>
           <h1 className="page__title">密码资产</h1>
           <p className="page__subtitle">
             默认展示最新检测扫描中仍存在的资产；历史资产保留证据和复核决定，不混入当前统计。 PQC 与
             Guomi 使用独立规则包分别评估，候选不是自动替换指令。
           </p>
         </div>
-        <div className="button-row">
+        <div className="page__actions button-row">
           {latestScan ? (
             <>
               <a className="button" href={`/api/scans/${latestScan.scan_id}/report?format=json`}>
@@ -414,12 +415,9 @@ export function Assets() {
                   <th scope="col">算法 / 用途</th>
                   <th scope="col">文件 / 模块</th>
                   <th scope="col">密码库</th>
-                  <th scope="col">检测证据</th>
-                  <th scope="col">置信度</th>
-                  <th scope="col">发现状态</th>
                   <th scope="col">PQC</th>
                   <th scope="col">Guomi</th>
-                  <th scope="col">复核状态</th>
+                  <th scope="col">发现 / 复核</th>
                   <th scope="col">操作</th>
                 </tr>
               </thead>
@@ -506,9 +504,6 @@ function AssetRow({
         {asset.source_locations.length > 1 ? `（另 ${asset.source_locations.length - 1} 处）` : ''}
       </td>
       <td>{asset.library_id ?? '未解析'}</td>
-      <td>{asset.finding_count} 条静态证据</td>
-      <td>{asset.confidence_level}</td>
-      <td>{asset.finding_status}</td>
       <td>
         {pqc ? (
           <>
@@ -533,7 +528,10 @@ function AssetRow({
         )}
       </td>
       <td>
-        {asset.review_status}
+        <span className="cell__strong">{asset.finding_status}</span>
+        <div className="muted">
+          {asset.review_status} · {asset.confidence_level} · {asset.finding_count} 条证据
+        </div>
         {!asset.is_current ? <div className="cell__warn">历史资产</div> : null}
       </td>
       <td>

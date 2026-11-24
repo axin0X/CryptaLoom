@@ -55,6 +55,7 @@ v1.2「运行时基线升级 + CBOM 标准化输出」：**Python 最低版本�
 
 ### Changed（桌面壳本地能力恢复，2026-11-24）
 
+- **桌面端工作台 UI 重构（2026-11-24）**：Web UI 从横向导航改为左侧分组侧边栏 + 顶部上下文栏，增加显式浅色/深色主题与桌面端视觉体系；统一卡片、表单、表格、状态和焦点样式；总览增加“添加项目/查看扫描”主操作与首次使用引导，项目页改为双列表单和项目面板，设置页增加主题选择与数据目录复制，资产表合并发现/复核状态并固定操作列；Electron 壳启用 `autoHideMenuBar`、应用名与 Windows AppUserModelID、最小菜单，并更新启动/错误页与过期 `1.0.0 wheel` 文案。Web 单测 32 项、Playwright E2E 8 项、`typecheck`/`lint`/`build` 通过；未触发托管 CI。
 - **Electron 桌面壳恢复本地运行与本地打包**（[ADR-0019](docs/adr/0019-desktop-shell-local-restored.md)）：`npm run start --workspace cryptaloom-desktop` 可实机启动（查找已装 CLI → `cryptaloom serve` → 健康检查 → 同源加载 Web UI → 退出清理自启进程）；`npm run dist:win|dist:linux --workspace cryptaloom-desktop` 可在本机产出 NSIS/AppImage/deb，写入 `release-desktop/`（gitignore，仅自用/演示）。
 - **托管 CI 与 Release 的打包发布继续暂停**：`ci.yml` 的 `desktop` job 仍只做 `main.js`/`preload.js` 语法检查与 `electron --version` 解析；`release.yml` 的 `desktop` job 保持 `if: false` 与 `(PAUSED)`，`publish.needs` 仍只含 `python-dist`；不提交新的 Release。暂停约束为 CI 额度与安装包 unsigned。
 - 文档同步：README/README.en、CONTRIBUTING、兼容矩阵、架构总览/分发、安装页、发布流程、安全边界、CLI 指南与 ADR-0013/0015/0017 注记统一到“本地可用、托管发布仍暂停、unsigned 显式披露”的口径。

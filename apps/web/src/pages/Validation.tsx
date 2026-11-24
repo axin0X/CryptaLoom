@@ -423,16 +423,26 @@ export function Validation() {
 
   return (
     <div className="page">
+      <header className="page__header">
+        <div className="page__heading">
+          <span className="page__eyebrow">VALIDATION EVIDENCE</span>
+          <h1 className="page__title">迁移验证</h1>
+          <p className="page__subtitle">
+            功能测试、外部工具能力与迁移前后扫描差异组成的证据闭环；每次运行都保留环境与命令记录。
+          </p>
+        </div>
+        <span className="badge badge--queued">证据驱动</span>
+      </header>
+
       <section className="panel">
         <div className="panel__header">
           <div>
-            <h1 className="panel__title">迁移验证闭环</h1>
+            <h2 className="panel__title">迁移验证闭环</h2>
             <p className="panel__note">
               功能测试 + 外部工具能力 +
               前后扫描差异；每次运行保存环境、命令、退出码、日志摘要与测试范围。
             </p>
           </div>
-          <span className="badge badge--queued">证据驱动</span>
         </div>
         <p className="notice notice--warning">
           验证只覆盖记录的工具版本、环境和明确列出的用例，不构成全系统安全或合规结论。

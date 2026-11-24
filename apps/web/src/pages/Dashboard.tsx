@@ -53,7 +53,11 @@ function Distribution({
   );
 }
 
-export function Dashboard() {
+export function Dashboard({
+  onNavigate,
+}: {
+  readonly onNavigate?: (page: 'projects' | 'scans' | 'assets') => void;
+}) {
   const { data, error, loading, reload } = useAsync(api.summary);
   const inventory = data?.asset_inventory ?? EMPTY_INVENTORY;
   const latest = data?.scans.recent?.[0];
@@ -67,38 +71,82 @@ export function Dashboard() {
   return (
     <div className="page">
       <header className="page__header">
-        <div>
+        <div className="page__heading">
+          <span className="page__eyebrow">WORKSPACE OVERVIEW</span>
           <h1 className="page__title">总览</h1>
           <p className="page__subtitle">
             指标为全部项目汇总；资产统计来自 SQLite，而不是命中条数或示例数据。
           </p>
         </div>
-        <button type="button" className="button" onClick={reload} disabled={loading}>
-          刷新
-        </button>
+        <div className="page__actions">
+          <button type="button" className="button" onClick={() => onNavigate?.('scans')}>
+            查看扫描
+          </button>
+          <button
+            type="button"
+            className="button button--primary"
+            onClick={() => onNavigate?.('projects')}
+          >
+            添加项目
+          </button>
+          <button
+            type="button"
+            className="button button--ghost"
+            onClick={reload}
+            disabled={loading}
+          >
+            刷新
+          </button>
+        </div>
       </header>
 
       {loading && !data ? <LoadingBlock /> : null}
       {error ? <ErrorBlock message={error} onRetry={reload} /> : null}
       {data ? (
         <>
+          {data.projects.total === 0 ? (
+            <section className="onboarding">
+              <div className="onboarding__text">
+                <span className="page__eyebrow">开始使用</span>
+                <h2>把第一个代码库交给 CryptaLoom</h2>
+                <p>
+                  登记本机项目目录后即可运行只读扫描，得到密码资产、证据与迁移候选。
+                  扫描不会执行源码，也不会把文件上传到外部服务。
+                </p>
+              </div>
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={() => onNavigate?.('projects')}
+              >
+                添加第一个项目
+              </button>
+            </section>
+          ) : null}
+
           <div className="stats-row">
-            <div className="stat">
+            <div className="stat stat--accent">
               <span className="stat__label">扫描项目</span>
               <strong>{data.projects.total}</strong>
+              <span className="stat__note">已登记的本机代码目录</span>
             </div>
-            <div className="stat">
+            <div className="stat stat--primary">
               <span className="stat__label">当前资产（最新检测扫描）</span>
               <strong>{inventory.current_total}</strong>
               <span className="stat__note">
                 历史资产 {inventory.stale_total}；全部记录 {inventory.historical_total}
               </span>
             </div>
-            <div className="stat">
+            <div className={inventory.needs_review > 0 ? 'stat stat--attention' : 'stat'}>
               <span className="stat__label">待复核（needs_review）</span>
               <strong>{inventory.needs_review}</strong>
+              <span className="stat__note">
+                {inventory.needs_review > 0
+                  ? '建议先处理复核，再生成迁移计划'
+                  : '当前没有待复核资产'}
+              </span>
             </div>
-            <div className="stat">
+            <div className="stat stat--compact">
               <span className="stat__label">最近扫描</span>
               <strong>{latest ? <StatusBadge status={latest.status} /> : '无'}</strong>
               {latest ? (
@@ -108,17 +156,22 @@ export function Dashboard() {
                   </span>
                   <span className="stat__note mono">{latest.scan_id.slice(0, 18)}</span>
                 </>
-              ) : null}
+              ) : (
+                <span className="stat__note">尚未运行扫描</span>
+              )}
             </div>
           </div>
 
           <section className="notice notice--info">
-            <h2 className="notice__title">统计范围与边界</h2>
+            <div className="notice__heading">
+              <h2 className="notice__title">统计范围与边界</h2>
+              <span className="notice__tag">只读工程摘要</span>
+            </div>
             <p>
               覆盖 {data.projects.total} 个项目，累计 {data.coverage.files_scanned} 个文件、{' '}
               {data.coverage.bytes_scanned} 字节；这些是累计扫描工作量，不是去重项目文件数。 当前有{' '}
-              {inventory.unreviewed} 个未复核资产；PQC 迁移评估可在“PQC 评估”页运行，迁移计划仍属
-              v0.8。
+              {inventory.unreviewed} 个未复核资产；PQC 迁移评估可在“PQC 评估”页运行，国密评估可在
+              “国密评估”页运行；迁移计划与验证已可用。
             </p>
             <p>{detectionMessage}</p>
           </section>
@@ -133,7 +186,15 @@ export function Dashboard() {
           </div>
 
           <section className="panel">
-            <h2 className="panel__title">检测与扫描记录</h2>
+            <div className="panel__heading">
+              <div>
+                <h2 className="panel__title">检测与扫描记录</h2>
+                <p className="panel__subtitle">检测命中与去重资产分开展示。</p>
+              </div>
+              <button type="button" className="text-button" onClick={() => onNavigate?.('scans')}>
+                查看扫描记录 →
+              </button>
+            </div>
             {detection ? (
               <p>
                 原始命中 {detection.measured.total} 条，其中 confirmed{' '}

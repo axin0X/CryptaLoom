@@ -48,16 +48,24 @@ export function ScanHistory() {
   return (
     <div className="page">
       <header className="page__header">
-        <div>
+        <div className="page__heading">
+          <span className="page__eyebrow">SCAN HISTORY</span>
           <h1 className="page__title">扫描记录</h1>
           <p className="page__subtitle">
             每次扫描的实际覆盖范围、跳过原因与错误都会记录在这里。进行中的任务每 {POLL_MS / 1000}{' '}
             秒自动刷新。
           </p>
         </div>
-        <button type="button" className="button" onClick={reload} disabled={loading}>
-          刷新
-        </button>
+        <div className="page__actions">
+          <button
+            type="button"
+            className="button button--ghost"
+            onClick={reload}
+            disabled={loading}
+          >
+            刷新
+          </button>
+        </div>
       </header>
 
       {loading && !scans ? <LoadingBlock /> : null}

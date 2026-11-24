@@ -120,13 +120,14 @@ export function Pqc() {
   return (
     <div className="page page--wide">
       <header className="page__header">
-        <div>
+        <div className="page__heading">
+          <span className="page__eyebrow">POST-QUANTUM ASSESSMENT</span>
           <h1 className="page__title">PQC 迁移评估</h1>
           <p className="page__subtitle">
             按资产用途和可选部署上下文评估后量子迁移。候选算法不是替换指令，评估也不代表迁移已开始或完成。
           </p>
         </div>
-        <span className="badge badge--queued">Guomi 在 v0.7 独立评估</span>
+        <span className="badge badge--queued">Guomi 独立评估</span>
       </header>
 
       <form

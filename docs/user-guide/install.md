@@ -182,5 +182,5 @@ CLI 安装脚本会复用已有 venv 并升级 wheel；用户数据不变。数�
 - `python3 -m venv` 失败：安装 `python3-venv`（Debian/Ubuntu）。
 - 公司网络阻断 PyPI：配置可信镜像后重试；不要从不明来源下载 wheel。
 - 端口 8765 被占用：设置 `CRYPTALOOM_PORT` 后同时启动 `cryptaloom serve --port <port>` 和桌面壳；或先关闭占用进程。
-- 桌面壳提示 “Web UI 资源缺失”：安装的是不含 Web 资源的旧包，重新安装含 Web 资源的 1.1.0 wheel（本地构建或保留的历史产物）。
+- 桌面壳提示 “Web UI 资源缺失”：安装的是不含 Web 资源的旧包，重新安装与当前版本匹配、包含 Web 资源的完整包（当前开发线为 v1.2.0；本地构建亦可）。
 - 安装包校验：`SHA256SUMS` 由发布工作流生成，可用系统自带 `sha256sum`/`Get-FileHash` 核对。

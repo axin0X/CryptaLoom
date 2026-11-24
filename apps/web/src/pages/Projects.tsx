@@ -72,57 +72,89 @@ export function Projects({ onScanStarted }: { readonly onScanStarted?: () => voi
   return (
     <div className="page">
       <header className="page__header">
-        <div>
+        <div className="page__heading">
+          <span className="page__eyebrow">PROJECT REGISTRY</span>
           <h1 className="page__title">项目</h1>
           <p className="page__subtitle">
             登记被扫描的代码目录。扫描只读取其中的文件，不会执行代码，也不会写入任何文件。
           </p>
         </div>
-        <button type="button" className="button" onClick={reload} disabled={loading}>
-          刷新
-        </button>
+        <div className="page__actions">
+          <button
+            type="button"
+            className="button button--ghost"
+            onClick={reload}
+            disabled={loading}
+          >
+            刷新
+          </button>
+        </div>
       </header>
 
       <form
-        className="panel form"
+        className="panel form project-form"
         onSubmit={(event) => {
           void submit(event);
         }}
       >
-        <h2 className="panel__title">添加项目</h2>
-        <div className="form__row">
-          <label className="form__label" htmlFor="root-path">
-            项目目录（绝对路径）
-          </label>
-          <input
-            id="root-path"
-            className="input"
-            value={rootPath}
-            onChange={(event) => setRootPath(event.target.value)}
-            placeholder="C:\work\my-service 或 /home/me/my-service"
-            autoComplete="off"
-          />
+        <div className="panel__heading">
+          <div>
+            <h2 className="panel__title">添加项目</h2>
+            <p className="panel__subtitle">
+              填写本机已有目录的绝对路径。一个目录只登记一次；扫描范围由真实文件生成。
+            </p>
+          </div>
+          <span className="panel__tag">只读扫描</span>
         </div>
-        <div className="form__row">
-          <label className="form__label" htmlFor="project-name">
-            显示名称（可选）
-          </label>
-          <input
-            id="project-name"
-            className="input"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="默认使用目录名"
-            autoComplete="off"
-          />
+        <div className="form__grid">
+          <div className="form__row">
+            <label className="form__label" htmlFor="root-path">
+              项目目录（绝对路径）
+            </label>
+            <input
+              id="root-path"
+              className="input"
+              value={rootPath}
+              onChange={(event) => setRootPath(event.target.value)}
+              placeholder="C:\work\my-service 或 /home/me/my-service"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-describedby="root-path-hint"
+            />
+            <span className="form__hint" id="root-path-hint">
+              目录必须已存在；扫描不会执行源码，也不会写入文件。
+            </span>
+          </div>
+          <div className="form__row">
+            <label className="form__label" htmlFor="project-name">
+              显示名称（可选）
+            </label>
+            <input
+              id="project-name"
+              className="input"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="默认使用目录名"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <span className="form__hint">仅影响界面显示，不改变扫描结果。</span>
+          </div>
         </div>
-        <button type="submit" className="button button--primary" disabled={busy}>
-          {busy ? '处理中…' : '添加项目'}
-        </button>
+        <div className="form__actions">
+          <span className="form__note">添加后可立即在“扫描记录”查看进度。</span>
+          <button type="submit" className="button button--primary" disabled={busy}>
+            {busy ? '处理中…' : '添加项目'}
+          </button>
+        </div>
       </form>
 
       {message ? (
-        <p className={message.kind === 'ok' ? 'flash flash--ok' : 'flash flash--error'}>
+        <p
+          className={message.kind === 'ok' ? 'flash flash--ok' : 'flash flash--error'}
+          role={message.kind === 'error' ? 'alert' : 'status'}
+        >
           {message.text}
         </p>
       ) : null}
@@ -132,54 +164,68 @@ export function Projects({ onScanStarted }: { readonly onScanStarted?: () => voi
 
       {projects && projects.length === 0 ? (
         <EmptyBlock>
-          还没有项目。填写上面的目录路径并添加，系统会读取该目录的真实文件来生成扫描范围。
+          <strong className="state__title">还没有项目</strong>
+          <p>填写上面的目录路径并添加，系统会读取该目录的真实文件来生成扫描范围。</p>
         </EmptyBlock>
       ) : null}
 
       {projects && projects.length > 0 ? (
-        <table className="table">
-          <thead>
-            <tr>
-              <th scope="col">名称</th>
-              <th scope="col">路径</th>
-              <th scope="col">添加时间</th>
-              <th scope="col">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {projects.map((project) => (
-              <tr key={project.project_id}>
-                <td>
-                  <span className="cell__strong">{project.name}</span>
-                  {project.is_fixture ? (
-                    <span className="badge badge--fixture">FIXTURE</span>
-                  ) : null}
-                  <span className="mono cell__sub">{project.project_id}</span>
-                </td>
-                <td className="mono cell__path">{project.root_path}</td>
-                <td>{formatTime(project.created_at)}</td>
-                <td className="cell__actions">
-                  <button
-                    type="button"
-                    className="button button--small"
-                    onClick={() => void startScan(project)}
-                    disabled={busy}
-                  >
-                    扫描
-                  </button>
-                  <button
-                    type="button"
-                    className="button button--small button--danger"
-                    onClick={() => void remove(project)}
-                    disabled={busy}
-                  >
-                    删除
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <section className="panel panel--flush">
+          <div className="table-toolbar">
+            <div>
+              <h2 className="panel__title">已登记项目</h2>
+              <p className="panel__subtitle">{projects.length} 个本机代码目录</p>
+            </div>
+            <span className="table-toolbar__hint">扫描为只读操作</span>
+          </div>
+          <div className="table-scroll">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th scope="col">名称</th>
+                  <th scope="col">路径</th>
+                  <th scope="col">添加时间</th>
+                  <th scope="col">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                {projects.map((project) => (
+                  <tr key={project.project_id}>
+                    <td>
+                      <span className="cell__strong">{project.name}</span>
+                      {project.is_fixture ? (
+                        <span className="badge badge--fixture">FIXTURE</span>
+                      ) : null}
+                      <span className="mono cell__sub">{project.project_id}</span>
+                    </td>
+                    <td className="mono cell__path" title={project.root_path}>
+                      {project.root_path}
+                    </td>
+                    <td>{formatTime(project.created_at)}</td>
+                    <td className="cell__actions">
+                      <button
+                        type="button"
+                        className="button button--small button--primary-soft"
+                        onClick={() => void startScan(project)}
+                        disabled={busy}
+                      >
+                        扫描
+                      </button>
+                      <button
+                        type="button"
+                        className="button button--small button--danger-ghost"
+                        onClick={() => void remove(project)}
+                        disabled={busy}
+                      >
+                        删除
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       ) : null}
     </div>
   );

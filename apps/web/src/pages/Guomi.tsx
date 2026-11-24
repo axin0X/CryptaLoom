@@ -108,14 +108,15 @@ export function Guomi() {
   return (
     <div className="page page--wide">
       <header className="page__header">
-        <div>
+        <div className="page__heading">
+          <span className="page__eyebrow">GUOMI READINESS</span>
           <h1 className="page__title">国密适配评估</h1>
           <p className="page__subtitle">
             独立 Guomi profile：基于同一资产模型给出 SM2/SM3/SM4/SM9/ZUC/TLCP 工程候选，不混用 PQC
             结论，不认证合规，也不代表已完成替换。
           </p>
         </div>
-        <span className="badge badge--queued">v0.7 · 静态工程证据</span>
+        <span className="badge badge--queued">静态工程证据</span>
       </header>
 
       <form

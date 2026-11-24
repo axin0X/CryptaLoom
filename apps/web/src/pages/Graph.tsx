@@ -53,15 +53,23 @@ export function Graph() {
   return (
     <div className="page page--wide">
       <header className="page__header">
-        <div>
+        <div className="page__heading">
+          <span className="page__eyebrow">DEPENDENCY GRAPH</span>
           <h1 className="page__title">依赖关系图</h1>
           <p className="page__subtitle">
             点击节点展开局部邻域；节点详情中可直接打开对应资产证据抽屉。协议过滤已提供，但运行时协议节点尚未采集。
           </p>
         </div>
-        <button type="button" className="button" onClick={reload} disabled={loading}>
-          刷新
-        </button>
+        <div className="page__actions">
+          <button
+            type="button"
+            className="button button--ghost"
+            onClick={reload}
+            disabled={loading}
+          >
+            刷新
+          </button>
+        </div>
       </header>
 
       <div className="filter-bar">

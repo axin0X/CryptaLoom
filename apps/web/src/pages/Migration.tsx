@@ -578,14 +578,15 @@ export function Migration() {
   return (
     <div className="page page--wide">
       <header className="page__header">
-        <div>
+        <div className="page__heading">
+          <span className="page__eyebrow">DUAL-TARGET MIGRATION PLAN</span>
           <h1 className="page__title">双目标迁移计划</h1>
           <p className="page__subtitle">
             同一资产并列保留 PQC 与 Guomi 两套独立结论；比较层只生成差异、共同前置、冲突与评审任务，
             不合并 verdict，不自动改码、改配置或启用混合方案。
           </p>
         </div>
-        <span className="badge badge--queued">v0.8 · 编排与人工决策</span>
+        <span className="badge badge--queued">编排与人工决策</span>
       </header>
 
       <form

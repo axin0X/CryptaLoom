@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * CryptaLoom Electron shell (v1.0).
+ * CryptaLoom Electron shell.
  *
  * The desktop window is a thin, same-origin front end for the local CLI:
  * it starts `cryptaloom serve`, waits for `/api/health`, then loads the
@@ -11,7 +11,7 @@
  * security maintenance.
  */
 
-const { app, BrowserWindow, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, session, shell } = require('electron');
 const { execFileSync, spawn } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
@@ -29,6 +29,9 @@ let backend = null;
 let backendOwned = false;
 let mainWindow = null;
 let quitting = false;
+
+app.setName('CryptaLoom');
+if (process.platform === 'win32') app.setAppUserModelId('com.cryptaloom.desktop');
 
 function log(...values) {
   if (DEBUG) console.log('[desktop]', ...values);
@@ -175,7 +178,7 @@ function escapeHtml(value) {
 
 function statusPage(title, detail, loading = false) {
   const body = loading
-    ? '<div class="spinner" aria-hidden="true"></div>'
+    ? `<div class="loader"><div class="spinner" aria-hidden="true"></div><p>正在连接 127.0.0.1 的本地服务…</p></div>`
     : `<p class="detail">${escapeHtml(detail)}</p>
        <p class="hint">安装说明与故障排查见 <code>docs/user-guide/install.md</code>。此窗口只连接 127.0.0.1，不会上传源码。</p>`;
   const html = `<!doctype html>
@@ -183,17 +186,53 @@ function statusPage(title, detail, loading = false) {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:;">
 <title>${escapeHtml(title)}</title>
 <style>
-  :root { color-scheme: light dark; font-family: "Segoe UI", system-ui, sans-serif; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #101820; color: #e8eef4; }
-  main { width: min(680px, calc(100vw - 48px)); padding: 32px; border: 1px solid #34495e; border-radius: 12px; background: #172433; }
-  h1 { font-size: 24px; margin: 0 0 16px; }
-  .detail { line-height: 1.7; color: #c6d4e1; white-space: pre-wrap; }
-  .hint { margin-top: 24px; font-size: 13px; color: #8fa6bb; line-height: 1.7; }
-  code { background: #0d151d; padding: 2px 5px; border-radius: 4px; }
-  .spinner { width: 34px; height: 34px; margin: 18px auto; border: 3px solid #34495e; border-top-color: #5dade2; border-radius: 50%; animation: spin 1s linear infinite; }
+  :root { color-scheme: dark; font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    background: radial-gradient(720px 420px at 12% 0%, #15333a 0%, transparent 62%), #081217;
+    color: #e8f0f4; padding: 24px;
+  }
+  main {
+    width: min(720px, calc(100vw - 40px)); padding: 30px 32px 26px;
+    border: 1px solid #2a414b; border-radius: 18px;
+    background: linear-gradient(180deg, #12212a, #0e1a21);
+    box-shadow: 0 24px 70px rgb(0 0 0 / 45%);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+  .mark {
+    width: 42px; height: 42px; display: grid; place-items: center;
+    border-radius: 12px; border: 1px solid rgb(255 255 255 / 20%);
+    background: linear-gradient(140deg, #71ead7, #0e6b63);
+    color: #04211e; font-size: 12px; font-weight: 800; letter-spacing: .04em;
+  }
+  .brand strong { display: block; font-size: 16px; letter-spacing: .01em; }
+  .brand span { display: block; margin-top: 2px; font-size: 11px; color: #8ba4ae; letter-spacing: .04em; }
+  .eyebrow { margin: 0 0 8px; color: #5be0cd; font-size: 10px; font-weight: 700; letter-spacing: .14em; }
+  h1 { font-size: 25px; line-height: 1.3; margin: 0 0 14px; letter-spacing: -.02em; }
+  .detail { margin: 0; line-height: 1.7; color: #c3d2da; font-size: 14px; white-space: pre-wrap; }
+  .hint {
+    margin: 22px 0 0; padding-top: 18px; border-top: 1px solid #263b45;
+    color: #8ca3ad; font-size: 12px; line-height: 1.7;
+  }
+  code { background: #071014; border: 1px solid #233942; padding: 1px 5px; border-radius: 4px; color: #b8eee6; }
+  .loader { display: flex; align-items: center; gap: 14px; padding: 6px 0 2px; color: #a8bcc4; }
+  .loader p { margin: 0; font-size: 13px; }
+  .spinner {
+    width: 26px; height: 26px; flex: 0 0 auto; border: 2px solid #2b4651;
+    border-top-color: #5be0cd; border-radius: 50%; animation: spin .9s linear infinite;
+  }
+  .foot { margin-top: 22px; color: #6f8791; font-size: 11px; letter-spacing: .02em; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 </style></head>
-<body><main><h1>${escapeHtml(title)}</h1>${body}</main></body></html>`;
+<body><main>
+  <div class="brand"><span class="mark" aria-hidden="true">CL</span><div><strong>CryptaLoom</strong><span>后量子密码资产工作台</span></div></div>
+  <p class="eyebrow">LOCAL DESKTOP</p>
+  <h1>${escapeHtml(title)}</h1>
+  ${body}
+  <p class="foot">127.0.0.1 · 本地模式 · 不上传源码</p>
+</main></body></html>`;
   return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
 }
 
@@ -209,15 +248,46 @@ function installCsp() {
   });
 }
 
+function installMenu() {
+  const isMac = process.platform === 'darwin';
+  const template = [];
+  if (isMac) template.push({ role: 'appMenu' });
+  template.push({
+    label: '文件',
+    submenu: [{ role: 'close' }, ...(isMac ? [] : [{ type: 'separator' }, { role: 'quit' }])],
+  });
+  template.push({
+    label: '视图',
+    submenu: [
+      { role: 'reload' },
+      { role: 'toggleDevTools' },
+      { type: 'separator' },
+      { role: 'resetZoom' },
+      { role: 'zoomIn' },
+      { role: 'zoomOut' },
+      { type: 'separator' },
+      { role: 'togglefullscreen' },
+    ],
+  });
+  template.push({
+    label: '窗口',
+    submenu: isMac
+      ? [{ role: 'minimize' }, { role: 'zoom' }, { role: 'front' }]
+      : [{ role: 'minimize' }, { role: 'close' }],
+  });
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
 function createWindow(initialUrl) {
   mainWindow = new BrowserWindow({
-    width: 1280,
-    height: 820,
+    width: 1320,
+    height: 880,
     minWidth: 960,
     minHeight: 640,
     show: false,
-    backgroundColor: '#101820',
-    title: 'CryptaLoom',
+    autoHideMenuBar: true,
+    backgroundColor: '#0b141a',
+    title: 'CryptaLoom — 后量子密码资产工作台',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -250,7 +320,7 @@ async function showApp() {
   await mainWindow.loadURL(
     statusPage(
       'Web UI 资源缺失',
-      `本地 API 已在 ${BASE_URL} 运行，但没有返回打包的 Web UI。请安装发布页提供的 1.0.0 wheel（其中包含 Web 资源），而不是仅包含 API 的旧包。`,
+      `本地 API 已在 ${BASE_URL} 运行，但没有返回打包的 Web UI。请安装与桌面壳版本匹配、包含 Web 资源的完整包（当前开发线为 v1.2.0），而不是仅包含 API 的旧包。`,
     ),
   );
 }
@@ -304,6 +374,7 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(() => {
+    installMenu();
     if (!process.env.CRYPTALOOM_DESKTOP_URL) installCsp();
     void boot();
     app.on('activate', () => {

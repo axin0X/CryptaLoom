@@ -2,7 +2,7 @@
   "name": "@cryptaloom/web",
   "version": "1.2.0",
   "private": true,
-  "description": "CryptaLoom local Web UI (v1.0).",
+  "description": "CryptaLoom local Web UI for the desktop workbench.",
   "type": "module",
   "scripts": {
     "dev": "vite",
