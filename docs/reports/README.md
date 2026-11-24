@@ -9,6 +9,7 @@
 | 报告 | 时点 | 说明 |
 |---|---|---|
 | [`v1.2-quality-hardening-2026-11-23.md`](v1.2-quality-hardening-2026-11-23.md) | 2026-11-23 | **当前检测质量基线**：+87 规则、绑定失效/内联接收者/宏展开/指针追踪、扫描上限 20000；benchmark 前后对比、jwcrypto/PyJWT/python-ecdsa 与 9 仓库 C/C++ 矩阵实测 |
+| [`algorithm-benchmark-2026-11-24.md`](algorithm-benchmark-2026-11-24.md) | 2026-11-24 | **本轮算法对照与消融**：CryptoGuard/CogniCrypt/CryptoPyt/CBOMkit 机制对照；C++ `auto` 类型推断 +11 条 Botan 真实类型引用，Python 接收者链 +13 条真实调用，合成 benchmark 无回退；未采纳项与边界 |
 | [`v1.2-summary.md`](v1.2-summary.md) | 2026-11-23 | **当前 CBOM 基线**：v1.2.1–v1.2.4 汇总（CycloneDX 1.7 只读导出、适配器、CLI/API 离线校验、Web 面板与互操作） |
 
 规则计数、包版本与夹具状态不在这两份报告里维护，以 [`../rules-coverage.md`](../rules-coverage.md) 为准。

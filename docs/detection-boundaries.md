@@ -162,7 +162,7 @@ CryptaLoom 是辅助发现、分析与验证的工程工具。它：
 | 宏别名（剩余） | 对象式 `#define SIGN sm2_sign`、字符串化/拼接宏体、多层展开、跨文件宏 | v1.2 已展开同文件函数式单层宏（宏体为单个已知符号调用、无 `#`/`##`）；其余仍不可证明 | `c/openssl_macro_negative.c`、`c/gmssl_boundary.c` |
 | 函数指针（剩余） | 参数指针、文件作用域未赋值指针、重赋值后的间接调用 | v1.2 已追踪同函数内由已知符号赋值的局部指针（命中保留书写被调名，目标写入 provenance）；其余静默 | `c/openssl_macro_boundary.c` |
 | 同名但不同函数 | `sm2_sign_local(...)` 不匹配 `sm2_sign` | 符号级精确匹配（这是特性，不是缺陷） | 同上 |
-| 接收者方法（剩余） | `private_key.sign(...)` 接收者无法证明时 | 接收者类型未知；若按裸名 `sign` 建规则会在任何项目里匹配所有对象。v1.2 起可证明绑定/内联构造接收者以伪符号命中（C3） | `python/cryptography_boundary.py`、`python/cryptography_v13_boundary.py` |
+| 接收者方法（剩余） | `private_key.sign(...)` 接收者无法证明时 | 接收者类型未知；若按裸名 `sign` 建规则会在任何项目里匹配所有对象。v1.2 起可证明绑定/内联构造接收者以伪符号命中（C3）；2026-11-24 增加显式工厂与 self-returning fluent 方法的多行接收者链，跨函数参数、重赋值/遮蔽与未知接收者仍静默 | `python/cryptography_boundary.py`、`python/cryptography_v13_boundary.py` |
 | 未导入的名字 | `padding.PSS()` 在 `padding` 未导入时 | 不假设未绑定的名字属于某个库 | `python/cryptography_boundary.py`、`test_python_detector.py::test_unimported_name_is_not_assumed_to_be_a_library` |
 | 动态取属性（降级而非静默） | `getattr(hashlib, name)(...)` | v1.2 起以 `crypto.hashlib.dynamic` 伪符号记录为 C1 候选，`algorithm=unknown`、`needs_review`；不猜测具体摘要 | `python/stdlib_v12_boundary.py`、`test_v12_quality_hardening.py::TestEngineSemantics::test_dynamic_dispatch_is_candidate_c1` |
 | 语法错误的文件 | 只能给出 C0/`SOURCE_TEXT` 候选，且命中可能不全 | `ast` 无法解析，降级为标识符记号 | `python/stdlib_syntax_error.py` |

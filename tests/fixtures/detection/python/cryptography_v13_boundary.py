@@ -46,6 +46,11 @@ def descriptor_reference(key: bytes, message: bytes) -> bytes:
     return hmac.new(key, message, hashlib.sha256)
 
 
+def builder_from_parameter(builder, key, when) -> None:
+    # A builder passed across a function boundary is not a proven receiver.
+    builder.sign(key, hashes.SHA256())
+
+
 def ed25519_across_scopes(data: bytes) -> None:
     signer = ed25519.Ed25519PrivateKey.generate()
     signer.sign(data)

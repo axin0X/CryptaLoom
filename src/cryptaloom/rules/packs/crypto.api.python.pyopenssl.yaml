@@ -1,5 +1,5 @@
 rule_pack_id: crypto.api.python.pyopenssl
-rule_pack_version: 1.1.0
+rule_pack_version: 1.2.0
 description: pyOpenSSL 识别，覆盖签名/验签、对称加解密与 PKey 构造
 min_engine_version: 0.3.0
 rules:
@@ -10,6 +10,7 @@ rules:
   library: pyopenssl
   symbols:
   - OpenSSL.crypto.sign
+  - crypto.pyopenssl.x509.sign
   match_kind: qualified_call
   semantic:
     algorithm: unknown
@@ -20,7 +21,7 @@ rules:
   evidence_requirements:
   - AST_CALL
   limitations:
-  - 仅确认调用 pyOpenSSL sign；摘要算法由参数决定，符号本身不能证明 RSA/ECDSA 或填充方案。
+  - 仅确认调用 pyOpenSSL sign（含 X509.sign 方法收到可证明的 X509 接收者）；摘要算法由参数决定，符号本身不能证明 RSA/ECDSA 或填充方案。
   references:
   - identifier: pyOpenSSL crypto
     title: pyOpenSSL - crypto module

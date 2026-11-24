@@ -897,6 +897,57 @@ def _include_hints_allow(rule: RuleDefinition, includes: Sequence[str]) -> bool:
     return any(hint.lower() in included.lower() for hint in hints for included in includes)
 
 
+def _auto_initializer_type_names(node: Node) -> Iterator[str]:
+    """Types made explicit by an ``auto`` initializer, not by the declaration.
+
+    ``auto rng = std::make_shared<Botan::AutoSeeded_RNG>()`` and
+    ``auto* server = new Botan::TLS::Server(...)`` are type references even
+    though the declaration itself only says ``auto``. The extraction is
+    deliberately narrow to two allocation forms whose return type is the
+    written template argument / ``new`` type: an arbitrary factory call is
+    never assumed to return its template argument.
+    """
+    if node.type != "declaration":
+        return
+    type_node = node.child_by_field_name("type")
+    if type_node is None or "auto" not in _text(type_node):
+        return
+    declarator = node.child_by_field_name("declarator")
+    if declarator is None:
+        return
+    value = declarator.child_by_field_name("value")
+    if value is None:
+        return
+    if value.type == "new_expression":
+        allocated = value.child_by_field_name("type")
+        if allocated is not None:
+            yield from _type_names(allocated)
+        return
+    if value.type != "call_expression":
+        return
+    function = value.child_by_field_name("function")
+    if function is None or function.type != "qualified_identifier":
+        return
+    scope = function.child_by_field_name("scope")
+    if scope is None or _text(scope).strip() != "std":
+        return
+    template = function.child_by_field_name("name")
+    if template is None or template.type != "template_function":
+        return
+    name = template.child_by_field_name("name")
+    if name is None or _text(name).strip() not in {"make_shared", "make_unique"}:
+        return
+    arguments = template.child_by_field_name("arguments")
+    if arguments is None:
+        return
+    first = next(
+        (child for child in arguments.children if child.type == "type_descriptor"),
+        None,
+    )
+    if first is not None:
+        yield from _type_names(first)
+
+
 def _collect_type_hits(
     tree: Node,
     lines: Sequence[str],
@@ -928,7 +979,7 @@ def _collect_type_hits(
                 line_end = node.end_point.row + 1
                 if not any(line in disabled for line in range(line_start, line_end + 1)):
                     local_namespaces = _enclosing_namespaces(node)
-                    for name in _type_names(type_node):
+                    for name in (*_type_names(type_node), *_auto_initializer_type_names(node)):
                         symbol = _resolve_using(
                             name,
                             (*local_namespaces, *namespaces),

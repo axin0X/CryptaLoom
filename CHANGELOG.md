@@ -2,6 +2,25 @@
 
 本文件记录所有值得注意的变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased] - 2026-11-24
+
+### Added（同类检测算法对照与真实语料消融）
+
+- **C++ `auto` 初始化器类型推断**（`detection/c_detector.py`）：`auto* p = new T(...)` 与 `auto x = std::make_shared<T>()` / `std::make_unique<T>()` 从初始化器提取类型，参与既有 `TYPE_REFERENCE`/C1 匹配；任意工厂模板实参、`static_cast`、`decltype(auto)` 不推断。Botan `048552f9` 423 → 434 findings（+11 真实类型引用：6 `AutoSeeded_RNG`、3 `PK_Signer`、1 `PK_Verifier`、1 `TLS::Client`），114 confirmed 不变，0 删除、0 错误归属。
+- **Python 接收者链追踪**（`detection/python_detector.py`）：`_resolve_expr_target` 按显式工厂与 self-returning fluent 方法解析接收者，支持多行 `Cipher(...).decryptor()` 与 `CertificateBuilder().subject_name(...).sign(...)`；深度上限 12，未知接收者保持 unknown。7 个真实项目 533 → 546 findings（confirmed 530 → 543，candidate 3 → 3）：Paramiko +6（AES 解密 C3），pyOpenSSL +7（5 `X509.sign` + 2 `CertificateBuilder.sign`，C2）；0 删除，增量 13/13 人工核验为真。
+- **规则与包版本**：`crypto.api.python.cryptography` 1.4.0 新增 `certificate_builder_sign`（`crypto.x509.certificate_builder.sign`，C2/`AST_CALL`）；`crypto.api.python.pyopenssl` 1.2.0 为 `pyopenssl.sign` 增加 `crypto.pyopenssl.x509.sign`。注册表 **28 包 / 370 条 / 291 `api_detection` / 519 符号**。
+- **夹具与报告**：新增 `auto make_shared` / `auto new` / 任意工厂负例测试；Python 正例增加多行 `Cipher(...).decryptor()` 与 builder fluent 链，边界增加跨函数 builder 不命中。报告 [`docs/reports/algorithm-benchmark-2026-11-24.md`](docs/reports/algorithm-benchmark-2026-11-24.md)。
+
+### Evaluated（未采纳）
+
+- C++ `using`/`typedef` 别名展开：Botan 全库仅 4 个 `using X = Botan::...`，无一指向现有规则类型，真实增益预期极低，不实现。
+- 完整 Java 切片/typestate 不跨语言移植；只采纳“受限对象依赖链”和“接收者/数据依赖可证明”原则。
+- 深度 local include 闭包：现有单跳闭包之外未做同语料消融，保留为未验证假设，不宣称无效。
+
+### Verification
+
+- 定向测试 1,873 passed；全量 `pytest` 3,794 passed / 2 skipped；合成 benchmark development 110/118 confirmed、117/118 candidate-inclusive、precision 1.0，heldout 55/60、60/60、precision 1.0，与改动前逐项相同。
+
 ## [1.2.0] - 2026-11-22
 
 v1.2「运行时基线升级 + CBOM 标准化输出」：**Python 最低版本提升到 3.14、Node.js 提升到 26 LTS、Electron 提升到受支持的 45.4.1，并移除 Windows 7/8/8.1 与老 glibc 发行版支持；新增 CycloneDX 1.7 CBOM 只读导出（CLI/API/Web），随包官方 Schema 离线校验。** 运行时基线是破坏性变更：仍在使用 Python 3.11–3.13、Node 22 或 Windows 7/8/8.1 的用户应继续固定 `v1.1.0` Release。桌面安装包按用户决定继续暂停发布（原因从 Electron EOL 变为安装包未签名；2026-11-24 恢复本地运行与本地打包，托管发布仍暂停）。

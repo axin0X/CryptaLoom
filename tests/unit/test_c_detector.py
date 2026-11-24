@@ -153,6 +153,40 @@ class TestTypeReferenceMatching:
         )
         assert [hit.symbol for hit in result.hits] == ["Demo::Cipher"]
 
+    def test_auto_make_shared_infers_inner_type(self) -> None:
+        result = _detect_type(
+            """
+            void f() {
+            auto rng = std::make_shared<Demo::RNG>();
+            auto client = std::make_unique<Demo::Client>();
+            }
+            """,
+            "Demo::RNG",
+        )
+        assert [hit.symbol for hit in result.hits] == ["Demo::RNG"]
+
+    def test_auto_new_infers_allocated_type(self) -> None:
+        result = _detect_type(
+            """
+            void f() {
+            auto* server = new Demo::Server();
+            }
+            """,
+            "Demo::Server",
+        )
+        assert [hit.symbol for hit in result.hits] == ["Demo::Server"]
+
+    def test_arbitrary_factory_does_not_imply_template_type(self) -> None:
+        result = _detect_type(
+            """
+            void f() {
+            auto value = make<Demo::RNG>();
+            }
+            """,
+            "Demo::RNG",
+        )
+        assert result.hits == []
+
     def test_nested_namespace_falls_back_to_outer_scope(self) -> None:
         result = _detect_type(
             """

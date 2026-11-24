@@ -103,6 +103,10 @@ _FACTORY_TARGETS: dict[str, str] = {
     # PyCryptodome cipher objects.
     "Crypto.Cipher.AES.new": "crypto.pcd.aes.cipher",
     "Crypto.Cipher.ChaCha20_Poly1305.new": "crypto.pcd.chacha20poly1305.aead",
+    # Certificate builders: fluent methods return the same builder, so a
+    # receiver binding survives the chain; sign is the operation.
+    "cryptography.x509.CertificateBuilder": "crypto.x509.certificate_builder",
+    "OpenSSL.crypto.X509": "crypto.pyopenssl.x509",
 }
 
 #: Method calls on a proven binding that produce another proven object. The
@@ -116,6 +120,17 @@ _METHOD_TARGETS: dict[tuple[str, str], str] = {
     ("crypto.x25519.private_key", "public_key"): "crypto.x25519.public_key",
     ("crypto.ed448.private_key", "public_key"): "crypto.ed448.public_key",
     ("crypto.x448.private_key", "public_key"): "crypto.x448.public_key",
+    # CertificateBuilder methods return ``self``; keeping the target alive
+    # across the fluent chain is what makes a later ``.sign`` provable.
+    ("crypto.x509.certificate_builder", "subject_name"): "crypto.x509.certificate_builder",
+    ("crypto.x509.certificate_builder", "issuer_name"): "crypto.x509.certificate_builder",
+    ("crypto.x509.certificate_builder", "public_key"): "crypto.x509.certificate_builder",
+    ("crypto.x509.certificate_builder", "serial_number"): "crypto.x509.certificate_builder",
+    ("crypto.x509.certificate_builder", "not_valid_before"): "crypto.x509.certificate_builder",
+    ("crypto.x509.certificate_builder", "not_valid_after"): "crypto.x509.certificate_builder",
+    ("crypto.x509.certificate_builder", "add_extension"): "crypto.x509.certificate_builder",
+    ("crypto.x509.certificate_builder", "sign"): "crypto.x509.certificate_builder.sign",
+    ("crypto.pyopenssl.x509", "sign"): "crypto.pyopenssl.x509.sign",
 }
 
 #: Namespaces whose members may be passed as digest descriptors (for example
@@ -754,6 +769,43 @@ def _call_arguments(
     return tuple(args)
 
 
+def _resolve_expr_target(
+    node: ast.expr,
+    table: _ImportTable,
+    bindings: _BindingTable,
+    shadows: frozenset[str],
+    line: int,
+    depth: int = 0,
+) -> tuple[str | None, tuple[CallArgument, ...]]:
+    """Resolve a receiver expression to a proven crypto object target.
+
+    This follows the object dependency chain used by CryptoPyt/CogniCrypt:
+    ``x509.CertificateBuilder()`` establishes the object, fluent methods return
+    the same object, and ``builder.sign`` is only a signing call because the
+    receiver is that builder. The walk is bounded and only follows factory and
+    method targets declared in the two maps above; arbitrary calls stay
+    unknown instead of being guessed from a variable or method name.
+    """
+    if depth >= 12:
+        return None, ()
+    if isinstance(node, ast.Name):
+        resolved = bindings.resolve(node.id, line, shadows)
+        return resolved, bindings.context(node.id, line, shadows)
+    if isinstance(node, ast.Call):
+        qualified = _qualify(node.func, table, bindings, shadows, line)
+        factory = _FACTORY_TARGETS.get(qualified or "")
+        if factory is not None:
+            return factory, _call_arguments(node, table, bindings, shadows)
+        if isinstance(node.func, ast.Attribute):
+            receiver_target, context = _resolve_expr_target(
+                node.func.value, table, bindings, shadows, line, depth + 1
+            )
+            mapped = _METHOD_TARGETS.get((receiver_target or "", node.func.attr))
+            if mapped is not None:
+                return mapped, context
+    return None, ()
+
+
 def _collect_bindings(tree: ast.AST, table: _ImportTable, shadows: _ShadowModel) -> _BindingTable:
     """Track only assignments whose source is statically provable."""
     bindings = _BindingTable()
@@ -772,43 +824,36 @@ def _collect_bindings(tree: ast.AST, table: _ImportTable, shadows: _ShadowModel)
         context: tuple[CallArgument, ...] = ()
         if isinstance(call, ast.Call):
             qualified = _qualify(call.func, table, bindings, local_shadows, line)
-            if qualified is not None:
-                if qualified in _FACTORY_TARGETS:
-                    target = _FACTORY_TARGETS[qualified]
-                    context = _call_arguments(call, table, bindings, local_shadows)
-                elif isinstance(call.func, ast.Attribute):
-                    method = call.func.attr
-                    receiver_node = call.func.value
-                    if isinstance(receiver_node, ast.Name):
-                        receiver = bindings.resolve(receiver_node.id, line, local_shadows)
-                        mapped = _METHOD_TARGETS.get((receiver or "", method))
-                        if mapped is not None:
-                            target = mapped
-                            context = bindings.context(receiver_node.id, line, local_shadows)
-                    elif isinstance(receiver_node, ast.Call):
-                        # ``enc = Cipher(...).encryptor()``: the receiver is a
-                        # factory call written inline; its arguments are the
-                        # proven context.
-                        inner_qual = _qualify(
-                            receiver_node.func, table, bindings, local_shadows, receiver_node.lineno
-                        )
-                        inner_target = _FACTORY_TARGETS.get(inner_qual or "")
-                        mapped = _METHOD_TARGETS.get((inner_target or "", method))
-                        if mapped is not None:
-                            target = mapped
-                            context = _call_arguments(receiver_node, table, bindings, local_shadows)
-                elif qualified == "getattr" and len(call.args) >= 2:
-                    # ``factory = getattr(hashlib, name)``: only the hashlib
-                    # module is recognised. A literal name resolves to that
-                    # constructor; a dynamic name stays a candidate-level
-                    # dispatch clue, never a guess.
-                    module = _qualify(call.args[0], table, bindings, local_shadows, line)
-                    if module == "hashlib":
-                        ok, value = _literal_value(call.args[1])
-                        if ok and isinstance(value, str) and value.isidentifier():
-                            target = f"hashlib.{value}"
-                        else:
-                            target = "crypto.hashlib.dynamic"
+            if qualified is not None and qualified in _FACTORY_TARGETS:
+                target = _FACTORY_TARGETS[qualified]
+                context = _call_arguments(call, table, bindings, local_shadows)
+            elif qualified == "getattr" and len(call.args) >= 2:
+                # ``factory = getattr(hashlib, name)``: only the hashlib
+                # module is recognised. A literal name resolves to that
+                # constructor; a dynamic name stays a candidate-level
+                # dispatch clue, never a guess.
+                module = _qualify(call.args[0], table, bindings, local_shadows, line)
+                if module == "hashlib":
+                    ok, value = _literal_value(call.args[1])
+                    if ok and isinstance(value, str) and value.isidentifier():
+                        target = f"hashlib.{value}"
+                    else:
+                        target = "crypto.hashlib.dynamic"
+            elif isinstance(call.func, ast.Attribute):
+                # ``enc = Cipher(...).encryptor()`` and fluent builders:
+                # follow the receiver chain instead of only inspecting one
+                # inline factory call. Unknown receivers remain unbound.
+                receiver_target, receiver_context = _resolve_expr_target(
+                    call.func.value,
+                    table,
+                    bindings,
+                    local_shadows,
+                    line,
+                )
+                mapped = _METHOD_TARGETS.get((receiver_target or "", call.func.attr))
+                if mapped is not None:
+                    target = mapped
+                    context = receiver_context
         names: list[str] = []
         if isinstance(node, ast.Assign):
             names = [item.id for item in node.targets if isinstance(item, ast.Name)]

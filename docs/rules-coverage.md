@@ -2,21 +2,21 @@
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | v0.3–v0.7 的 115 条内置检测/登记规则，加上 2026-11-22 的 Mbed TLS / libsodium / wolfSSL 三个独立 C 规则包（+23 条），以及 v1.1.4/v1.1.5 的 4 条检测规则与 1 条库登记（143 条）；**v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则（cryptography +64、stdlib +4、pycryptodome +19）与 23 条算法登记**；**2026-11-24 真实密码库回灌新增 PyNaCl 5 条 Python 检测规则、libsodium 口令哈希拆分（+2 条）、3 条算法登记与 1 条库登记**；**2026-11-24 扩展新增 C++ 类型引用检测、Botan/Crypto++ 22 条、C 的 Nettle/libgcrypt/BearSSL/NSS 30 条、9 个 Python 库 37 条，加 4 条算法与 15 条库登记，共 369 条**；v0.6/v0.7 各自新增独立策略规则包，不混入检测注册表；v1.0 未新增内置规则，增加外部规则包运行时加载 |
+| 状态 | v0.3–v0.7 的 115 条内置检测/登记规则，加上 2026-11-22 的 Mbed TLS / libsodium / wolfSSL 三个独立 C 规则包（+23 条），以及 v1.1.4/v1.1.5 的 4 条检测规则与 1 条库登记（143 条）；**v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则（cryptography +64、stdlib +4、pycryptodome +19）与 23 条算法登记**；**2026-11-24 真实密码库回灌新增 PyNaCl 5 条 Python 检测规则、libsodium 口令哈希拆分（+2 条）、3 条算法登记与 1 条库登记**；**2026-11-24 扩展新增 C++ 类型引用检测、Botan/Crypto++ 22 条、C 的 Nettle/libgcrypt/BearSSL/NSS 30 条、9 个 Python 库 37 条，加 4 条算法与 15 条库登记**；**2026-11-24 算法对照新增 1 条 CertificateBuilder.sign 规则，共 370 条**；v0.6/v0.7 各自新增独立策略规则包，不混入检测注册表；v1.0 未新增内置规则，增加外部规则包运行时加载 |
 | 上游依据 | `docs/PROJECT_PLAN_V1.md` §12 v0.2–v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.4–v1.1.5 |
 | 代码映射 | `src/cryptaloom/rules/packs/*.yaml`、`policies/pqc/packs/*.yaml`、`policies/guomi/packs/*.yaml`、`detection/`、`semantic/evaluator.py`、`inventory/` |
 | 机器可读 | `cryptaloom rules list --json`、`GET /api/rules`（检测规则）；`cryptaloom assess pqc --json`（PQC 策略）、`cryptaloom assess guomi --json`（Guomi 策略） |
 | 语义说明 | [`detection-boundaries.md`](./detection-boundaries.md)（§11 与附录 A）、[`pqc-assessment.md`](./pqc-assessment.md)、[`guomi-assessment.md`](./guomi-assessment.md) |
 
-这份文档回答：**检测规则到底能识别什么、语义依据是什么、验证在哪里**。PQC 算法登记和迁移规则、Guomi 国密适配规则是两套独立策略包，分别见 [`pqc-assessment.md`](./pqc-assessment.md) 与 [`guomi-assessment.md`](./guomi-assessment.md)，不计入下表的 369 条检测/登记规则。v1.0 的外部规则包（`CRYPTALOOM_RULE_PACKS` / `CRYPTALOOM_RULE_PACKS`）不计入内置计数，通过 `rules list` 查看实际加载的包与规则；其字段和验收要求见 [`rules-authoring.md`](./rules-authoring.md#6-外部规则包插件)。本文档不回答「系统是否安全」「是否满足国密要求」——那些不是本工具的结论（见 `docs/detection-boundaries.md` §8）。
+这份文档回答：**检测规则到底能识别什么、语义依据是什么、验证在哪里**。PQC 算法登记和迁移规则、Guomi 国密适配规则是两套独立策略包，分别见 [`pqc-assessment.md`](./pqc-assessment.md) 与 [`guomi-assessment.md`](./guomi-assessment.md)，不计入下表的 370 条检测/登记规则。v1.0 的外部规则包（`CRYPTALOOM_RULE_PACKS` / `CRYPTALOOM_RULE_PACKS`）不计入内置计数，通过 `rules list` 查看实际加载的包与规则；其字段和验收要求见 [`rules-authoring.md`](./rules-authoring.md#6-外部规则包插件)。本文档不回答「系统是否安全」「是否满足国密要求」——那些不是本工具的结论（见 `docs/detection-boundaries.md` §8）。
 
 ## 1. 总览
 
 | 指标 | 数值 |
 |---|---|
 | 规则包 | 28（检测包 24：Python 9、C 9、C++ 2；注册表包 4） |
-| 规则总数 | **369**（全部 `enabled: true`）：**290** `api_detection` + 51 `algorithm_registry` + **28** `library` |
-| 受检符号 | **517**（只属于检测规则；注册表规则不参与匹配） |
+| 规则总数 | **370**（全部 `enabled: true`）：**291** `api_detection` + 51 `algorithm_registry` + **28** `library` |
+| 受检符号 | **519**（只属于检测规则；注册表规则不参与匹配） |
 | 分析语言 | Python、C、C++（C++ 继承 C 规则集） |
 | 每条规则的信噪比背书 | 1 组正例 + 1 组负例 + 1 组边界夹具（Schema 强制，缺失即加载失败） |
 | 最高静态置信度 | C2：精确调用点；C3：规则要求 `DATA_FLOW` 且检测器证明局部绑定；C++ 类型引用固定 C1；C4 静态不产出 |
@@ -24,10 +24,10 @@
 | 规则包 | 语言 | 规则数 | 符号数 | 包版本 | 覆盖库 |
 |---|---|---|---|---|---|
 | `crypto.api.python.stdlib` | python | 17 | 23 | 1.2.0 | `hashlib`、`hmac`、`os`、`secrets`、`ssl` |
-| `crypto.api.python.cryptography` | python | 86 | 105 | 1.3.0 | `cryptography`（pyca/hazmat）+ RSA/ECDSA/ECDH/AEAD/KDF/Cipher/Fernet 局部绑定伪符号 |
+| `crypto.api.python.cryptography` | python | 87 | 106 | 1.4.0 | `cryptography`（pyca/hazmat）+ RSA/ECDSA/ECDH/AEAD/KDF/Cipher/Fernet/CertificateBuilder 局部绑定伪符号 |
 | `crypto.api.python.pycryptodome` | python | 25 | 25 | 1.1.0 | `Crypto.*`（PyCryptodome）+ AES/ChaCha20-Poly1305 局部绑定伪符号 |
 | `crypto.api.python.pynacl` | python | 5 | 9 | 1.0.0 | PyNaCl（`nacl.secret` / `nacl.signing` / `nacl.public` 公开类构造） |
-| `crypto.api.python.pyopenssl` | python | 5 | 5 | 1.1.0 | pyOpenSSL（X509、PKey、签名/验签、对称加解密） |
+| `crypto.api.python.pyopenssl` | python | 5 | 6 | 1.2.0 | pyOpenSSL（X509、PKey、签名/验签、对称加解密） |
 | `crypto.api.python.pyjwt` | python | 2 | 2 | 1.0.0 | PyJWT（`encode`/`decode` 与 `algorithm(s)` 参数） |
 | `crypto.api.python.passlib` | python | 8 | 8 | 1.1.0 | passlib（bcrypt/Argon2/PBKDF2/scrypt 的 hash 与 verify） |
 | `crypto.api.python.argon2_cffi` | python | 3 | 3 | 1.1.0 | argon2-cffi（`PasswordHasher`、`hash_secret`、`verify_secret`） |
@@ -52,7 +52,7 @@
 | `crypto.libraries.extended` | 语言无关 | 4 | — | 1.0.0 | 库事实登记扩展（Nettle、libgcrypt、BearSSL、NSS） |
 | `crypto.libraries.python_extended` | 语言无关 | 9 | — | 1.0.0 | 库事实登记扩展（PyOpenSSL、PyJWT、passlib、argon2-cffi、bcrypt、python-jose、M2Crypto、ecdsa、rsa） |
 
-包版本按内容变化独立递增：v1.2 质量加固后 stdlib 为 `1.2.0`、cryptography 为 `1.3.0`、pycryptodome 为 `1.1.0`；2026-11-24 新增 `crypto.api.python.pynacl` `1.0.0`，libsodium `1.2.0`；随后扩展新增 15 个检测包（均为 `1.0.0`），`crypto.algorithms` 与 `crypto.libraries` 升至 `1.5.0`，`crypto.libraries.extended` / `crypto.libraries.python_extended` 为 `1.0.0`；未改内容的其它 C 包保持原版本。扫描记录把包版本写入 `scans.rule_pack_versions`，因此「这条 finding 是哪套规则、哪个版本产生的」可回溯。
+包版本按内容变化独立递增：v1.2 质量加固后 stdlib 为 `1.2.0`、cryptography 为 `1.3.0`、pycryptodome 为 `1.1.0`；2026-11-24 新增 `crypto.api.python.pynacl` `1.0.0`，libsodium `1.2.0`；随后扩展新增 15 个检测包（均为 `1.0.0`），`crypto.algorithms` 与 `crypto.libraries` 升至 `1.5.0`，`crypto.libraries.extended` / `crypto.libraries.python_extended` 为 `1.0.0`；算法对照后 cryptography 升至 `1.4.0`、pyopenssl 升至 `1.2.0`；未改内容的其它 C 包保持原版本。扫描记录把包版本写入 `scans.rule_pack_versions`，因此「这条 finding 是哪套规则、哪个版本产生的」可回溯。
 
 注册表回答「算法/库是什么」，检测规则回答「代码里出现了哪个符号、在做什么」。后者的 `semantic.algorithm`（非 `unknown`）与 `library` 必须能在注册表中解析，否则 `RuleRegistry.unresolved_references()` 报错。注册表规则声明 `symbols` 会被加载器拒绝。
 
@@ -62,9 +62,9 @@
 
 | 语言 | `match_kind` | 匹配对象 | 说明 |
 |---|---|---|---|
-| Python | `qualified_call` | AST `Call` 节点的**解析后限定名** | import 别名、函数内 import；未还原的名字保持原样。v0.3 另在同一作用域追踪已知 key factory 绑定，发出内部伪符号；v1.2 扩展绑定失效语义（重赋值/遮蔽即失效）、内联构造接收者（`AESGCM(key).encrypt(...)`）、`getattr` 动态分发（C1 候选）与算法/模式描述符引用 |
+| Python | `qualified_call` | AST `Call` 节点的**解析后限定名** | import 别名、函数内 import；未还原的名字保持原样。v0.3 另在同一作用域追踪已知 key factory 绑定，发出内部伪符号；v1.2 扩展绑定失效语义（重赋值/遮蔽即失效）、内联构造接收者（`AESGCM(key).encrypt(...)`）、`getattr` 动态分发（C1 候选）与算法/模式描述符引用；2026-11-24 增加受限接收者链：显式登记的工厂与 self-returning fluent 方法可跨多行解析，未知接收者仍保持 unknown，深度上限 12 |
 | C / C++ | `call` | `call_expression` 的**函数名** | 支持 `identifier`、`field_expression`、C++ `qualified_identifier`；裸名精确匹配，不推断头文件。v1.2 另对同文件函数式宏做单层可证明展开、对局部可证明函数指针间接调用追踪（命中保留书写被调名，解析目标写入 provenance） |
-| C++ | `type_reference` | `declaration` / `parameter_declaration` / `field_declaration` / `alias_declaration` 的类型文本 | 提取具名类型（含模板实参内层类型、唯一 `using namespace` 与词法命名空间解析）；命中固定 `TYPE_REFERENCE` 证据、C1 候选，不证明构造执行或参数安全 |
+| C++ | `type_reference` | `declaration` / `parameter_declaration` / `field_declaration` / `alias_declaration` 的类型文本 | 提取具名类型（含模板实参内层类型、唯一 `using namespace` 与词法命名空间解析）；2026-11-24 对 `auto` 声明从 `new` / `std::make_shared` / `std::make_unique` 初始化器提取类型，任意工厂模板实参不推断；命中固定 `TYPE_REFERENCE` 证据、C1 候选，不证明构造执行或参数安全 |
 
 不可协商的约束：
 
@@ -111,7 +111,7 @@
 
 \* `crypto.hashlib.dynamic` 是 `getattr(hashlib, name)(...)` 动态分发的内部伪符号：算法名不可静态证明，固定 `algorithm=unknown`、C1 候选、`needs_review`，不猜测具体摘要。
 
-### 3.2 `crypto.api.python.cryptography`（86 条 / 105 符号）
+### 3.2 `crypto.api.python.cryptography`（87 条 / 106 符号）
 
 | 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
 |---|---|---|---|---|---|
@@ -211,6 +211,14 @@ v1.2 质量加固新增 64 条（哈希族补全、AEAD 全家族构造+方法�
 
 现代 AEAD/密钥规则只证明“构造了该方案/该密钥对象”，不把 `AESGCM(key)` 记成 encrypt、不把 `Ed25519PrivateKey.generate()` 记成 sign；方向与执行由后续 `encrypt`/`decrypt`/`sign`/`verify` 调用证明。`algorithm_descriptor`/`mode_descriptor` 是引用型命中：证明代码引用了该算法/模式描述符，`usage=unknown`，不推断操作方向。
 
+2026-11-24 接收者链追踪补充 1 条（包 `1.4.0`）：
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.python.cryptography.certificate_builder_sign` | `crypto.x509.certificate_builder.sign`* | unknown | digital_signature | certificate_builder_sign | C2 |
+
+\* 接收者须由 `CertificateBuilder()` 构造或 `subject_name`/`issuer_name`/`public_key`/`serial_number`/`not_valid_*`/`add_extension` 链式返回同一对象证明；跨函数参数与重赋值保持 unknown。规则只证明 `sign` 被调用，不证明密钥类型、摘要或填充安全。
+
 ### 3.3 `crypto.api.python.pycryptodome`（25 条 / 25 符号）
 
 | 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
@@ -262,15 +270,17 @@ v1.2 质量加固新增 19 条（哈希族补全、ChaCha20/DES3 构造、AES �
 
 ### 3.5 2026-11-24 新增 Python 库包（37 条）
 
-#### `crypto.api.python.pyopenssl`（5 条 / 5 符号）
+#### `crypto.api.python.pyopenssl`（5 条 / 6 符号）
 
 | 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
 |---|---|---|---|---|---|
-| `crypto.api.python.pyopenssl.sign` | `OpenSSL.crypto.sign` | unknown | digital_signature | sign | C2 |
+| `crypto.api.python.pyopenssl.sign` | `OpenSSL.crypto.sign`、`crypto.pyopenssl.x509.sign`* | unknown | digital_signature | sign | C2 |
 | `crypto.api.python.pyopenssl.verify` | `OpenSSL.crypto.verify` | unknown | signature_verification | verify | C2 |
 | `crypto.api.python.pyopenssl.encrypt` | `OpenSSL.crypto.encrypt` | unknown | symmetric_encryption | encrypt | C2 |
 | `crypto.api.python.pyopenssl.decrypt` | `OpenSSL.crypto.decrypt` | unknown | symmetric_decryption | decrypt | C2 |
 | `crypto.api.python.pyopenssl.pkey` | `OpenSSL.crypto.PKey` | unknown | unknown | configuration | C2 |
+
+\* `crypto.pyopenssl.x509.sign`：`crypto.X509()` 构造或同一作用域绑定的 `X509` 接收者调用 `.sign(...)` 时发出，复用 `OpenSSL.crypto.sign` 的 C2/`AST_CALL` 口径；接收者不可证明时不命中。
 
 #### `crypto.api.python.pyjwt` (2 条 / 2 符号)
 
@@ -566,7 +576,7 @@ C++ 调用规则使用 `call`，类型声明规则使用 `type_reference`；类�
 | `python/cryptography_modern_positive.py` | 正例：AESGCM/ChaCha20/Ed25519/X25519/SHA-384 | 7 | 5 |
 | `python/cryptography_modern_negative.py` | 负例：只导入/字符串/同名本地函数 | 0 | — |
 | `python/cryptography_modern_boundary.py` | 边界：别名、参数遮蔽、`getattr`、嵌套摘要 | 2 | 2 |
-| `python/cryptography_v13_positive.py` | 正例：v1.2 新增 64 条全家族 | 112 | 71 |
+| `python/cryptography_v13_positive.py` | 正例：v1.2 新增 64 条全家族 + 接收者链 | 121 | 72 |
 | `python/cryptography_v13_negative.py` | 负例 | 0 | — |
 | `python/cryptography_v13_boundary.py` | 边界：绑定失效/歧义/内联/描述符 | 9 | 8 |
 | `python/pycryptodome_positive.py` | 正例 | 5 | 5 |
@@ -578,7 +588,7 @@ C++ 调用规则使用 `call`，类型声明规则使用 `type_reference`；类�
 | `python/pycryptodome_v12_positive.py` | 正例：哈希族/ChaCha20/DES3/生命周期 | 21 | 21 |
 | `python/pycryptodome_v12_negative.py` | 负例 | 0 | — |
 | `python/pycryptodome_v12_boundary.py` | 边界：绑定失效/未知接收者 | 4 | 2 |
-| `python/pyopenssl_positive.py` | 正例 | 5 | — |
+| `python/pyopenssl_positive.py` | 正例 | 6 | 5 |
 | `python/pyopenssl_negative.py` | 负例 | 0 | — |
 | `python/pyopenssl_boundary.py` | 边界 | 2 | — |
 | `python/pyjwt_positive.py` | 正例 | 2 | — |
@@ -698,7 +708,7 @@ C++ 调用规则使用 `call`，类型声明规则使用 `type_reference`；类�
 
 ```text
 pytest -q
-  3782 passed, 2 skipped
+  3794 passed, 2 skipped
 ```
 
 > 历史证据：v1.1.7 收口（2026-11-22）为 1,991 passed / 2 skipped、覆盖率 86%；v1.2.0 运行时更新重跑为 1,989 passed / 2 skipped、覆盖率 86.48%，见 [`development/environment.md`](development/environment.md#91-v1202026-11-22)。
