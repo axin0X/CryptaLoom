@@ -977,18 +977,22 @@ def detect_python(text: str, rules: Sequence[RuleDefinition]) -> FileResult:
         receiver = None
         context: tuple[CallArgument, ...] = ()
         if matched is None and isinstance(node.func, ast.Attribute):
-            # ``HKDF(...).derive(...)`` / ``AESGCM(key).encrypt(...)``: the
-            # receiver is an inline factory call, so its identity and arguments
-            # are statically provable without any variable binding.
-            inner = node.func.value
-            if isinstance(inner, ast.Call):
-                inner_qual = _qualify(inner.func, table, bindings, shadows, inner.lineno)
-                inner_target = _FACTORY_TARGETS.get(inner_qual or "")
-                pseudo = f"{inner_target}.{node.func.attr}" if inner_target else None
-                matched = by_symbol.get(pseudo) if pseudo is not None else None
-                if matched is not None:
-                    qualified = pseudo
-                    context = _call_arguments(inner, table, bindings, shadows)
+            # ``HKDF(...).derive(...)`` / ``AESGCM(key).encrypt(...)`` and
+            # multi-stage fluent builders: resolve the receiver expression
+            # first, then look up the operation symbol. Unknown receivers stay
+            # unknown instead of being guessed from a method name.
+            inner_target, inner_context = _resolve_expr_target(
+                node.func.value,
+                table,
+                bindings,
+                shadows,
+                node.lineno,
+            )
+            pseudo = f"{inner_target}.{node.func.attr}" if inner_target else None
+            matched = by_symbol.get(pseudo) if pseudo is not None else None
+            if matched is not None:
+                qualified = pseudo
+                context = inner_context
         if matched is None or qualified is None:
             continue
         line_start = node.lineno

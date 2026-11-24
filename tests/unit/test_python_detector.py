@@ -214,6 +214,22 @@ class TestReceiverInference:
         # The inner call is a real call site; the outer attribute chain is not.
         assert len(result.hits) == 1
 
+    def test_multistage_fluent_builder_receiver(self) -> None:
+        source = textwrap.dedent(
+            """
+            from cryptography import x509
+
+            cert = (
+                x509.CertificateBuilder()
+                .subject_name(None)
+                .issuer_name(None)
+                .sign(None, None)
+            )
+            """
+        )
+        result = _detect(source, "crypto.x509.certificate_builder.sign")
+        assert [hit.symbol for hit in result.hits] == ["crypto.x509.certificate_builder.sign"]
+
 
 class TestDegradedFallback:
     def test_python2_source_falls_back_to_tokens(self) -> None:
