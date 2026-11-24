@@ -10,18 +10,24 @@
 - **Python 接收者链追踪**（`detection/python_detector.py`）：`_resolve_expr_target` 按显式工厂与 self-returning fluent 方法解析接收者，支持多行 `Cipher(...).decryptor()` 与 `CertificateBuilder().subject_name(...).sign(...)`；深度上限 12，未知接收者保持 unknown。7 个真实项目 533 → 546 findings（confirmed 530 → 543，candidate 3 → 3）：Paramiko +6（AES 解密 C3，均在 `paramiko/` 源码实现），pyOpenSSL +7（5 `X509.sign` + 2 `CertificateBuilder.sign`，C2，均在 `tests/`）；0 删除，增量 13/13 人工核验为真；其余 5/7 项目零变化。
 - **C++ `auto` 直接构造与花括号初始化推断**（`detection/c_detector.py`）：除 `new` / `make_shared` / `make_unique` 外，支持 `auto signer = Botan::PK_Signer(...)` 与 `auto signer = Botan::PK_Signer{...}`；类型名仍经规则符号表过滤，`std::string` 等普通类型不命中。Botan `048552f9` 434 → 445 findings（+11 真实类型引用：7 `PK_Signer`、4 `PK_Verifier`），confirmed 114 不变，0 删除；**11 条全部位于 `src/tests/`**，仍为 C1/`TYPE_REFERENCE`。
 - **C++ 同词法作用域接收者类型绑定**（`detection/c_detector.py`）：`_collect_receiver_types` 只把同一词法作用域内可证明的唯一 crypto 类型绑定到变量，支持参数、局部声明、`auto` 初始化器、range-for；lambda 可读取外层捕获，lambda 内局部不泄漏，重载按函数定义节点区分。`PK_Signer* signer; signer->sign_message(...)` 先尝试 `Botan::PK_Signer::sign_message`，未知/冲突接收者只保留裸方法名、不命中。Botan `048552f9` 445 → 602 findings（+157：77 `sign_message`、78 `verify_message`、2 `randomize`；confirmed 114 → 191，candidate 331 → 411），0 删除。新增 157 条中 77 confirmed、80 candidate；80 条 candidate 全部来自常规解析失败后的恢复解析。位置为 `src/tests/` 148、`src/examples/` 6、`src/cli/` 3、`src/lib/` 0，共 19 个文件；**当前仅 Botan 包登记这 3 条方法规则，不能外推为 C++ 方法调用普遍覆盖。**
+- **C++ 词法命名空间接收者解析**（`detection/c_detector.py`）：`_collect_receiver_types` 把当前节点所在的 `namespace Botan { ... }` 与 `using namespace` 一起作为候选命名空间，未限定局部类型 `PK_Signer signer;` 可绑定到 `Botan::PK_Signer`，仍遵守“唯一候选才解析”。Botan 602 → 608（+6 confirmed C2，全部在 `src/lib` 生产代码：`keypair/keypair.cpp` 62/67/74、`tls/tls_callbacks.cpp` 168/178、`x509/x509_obj.cpp` 160），Crypto++ 35 → 35，0 删除；全量 3829 passed / 2 skipped。
+- **Python 多级 fluent 接收者链**（`detection/python_detector.py`）：对 `node.func` 为 `ast.Attribute` 的调用统一先解析 `node.func.value`，再拼 `target.attr` 查规则；未知接收者仍为 unknown。曾同时实现的 `self.<attr>` 字段绑定在 7 个真实项目零增量，已回退。7 项目合计 546 → 549：pyOpenSSL +3 C2 `certificate_builder_sign`（`tests/test_ssl.py` 241/257/281），其余 6 项目零变化，0 删除；全量 3830 passed / 2 skipped。
+- **C++ `using Ns::Type;` 导入声明解析**（`detection/c_detector.py`）：把单类型 using 声明映射为完全限定名，用于类型引用、接收者类型和调用符号解析；同一短名指向两个不同目标时保持未解析。Botan 608 → 608，Crypto++ 35 → 45（+10 C1 candidate，全部为生产源码类型引用：`scrypt.cpp:92` 的 `PKCS5_PBKDF2_HMAC<SHA256>`、`donna_32/64.cpp` 的 `SHA512` 等），0 删除；全量 3832 passed / 2 skipped。
+- **Python 显式参数注解绑定**（`detection/python_detector.py`）：函数参数注解（含 `Optional[...]` 单一目标）可证明接收者类型，参数无注解时仍占位以阻止外层同名绑定泄漏；`Union` 多目标、重赋值后失配仍保守静默。7 项目 549 → 554：PyJWT +5 confirmed C2（`jwt/algorithms.py` 683/688/761/914/926，RSA/ECDSA 签名验签，均为生产代码），其余 6 项目零变化，0 删除；全量 3836 passed / 2 skipped。
+- **夹具与验证口径**：新增 `test_enclosing_namespace_qualifies_local_receiver_type`、`test_multistage_fluent_builder_receiver`、`test_using_declaration_qualifies_type_reference_and_receiver`、`test_ambiguous_using_declarations_stay_unresolved`、参数注解正/负/失效用例；每项均以真实语料全量 SQLite 对比，增量逐条人工核验，局部语料结论不外推为普遍能力。
 - **规则与包版本**：`crypto.api.python.cryptography` 1.4.0 新增 `certificate_builder_sign`（`crypto.x509.certificate_builder.sign`，C2/`AST_CALL`）；`crypto.api.python.pyopenssl` 1.2.0 为 `pyopenssl.sign` 增加 `crypto.pyopenssl.x509.sign`；`crypto.api.cpp.botan` 1.1.0 新增 `pk_signer_sign`（`Botan::PK_Signer::sign_message`）、`pk_verifier_verify`（`Botan::PK_Verifier::verify_message`）、`rng_randomize`（`Botan::AutoSeeded_RNG::randomize`）三条 C2/`AST_CALL` 方法规则。注册表 **28 包 / 373 条 / 294 `api_detection` / 522 符号**。
 - **夹具与报告**：新增 `auto make_shared` / `auto new` / `auto` 直接构造 / `auto` 花括号 / 任意工厂负例测试，以及类型化接收者、未知接收者、range-for、lambda 捕获/遮蔽、`FakeSigner::sign_message` 负例；Python 正例增加多行 `Cipher(...).decryptor()` 与 builder fluent 链，边界增加跨函数 builder 不命中。报告 [`docs/reports/algorithm-benchmark-2026-11-24.md`](docs/reports/algorithm-benchmark-2026-11-24.md) 增加“有效性与通用性复核”章节。
 
 ### Evaluated（未采纳）
 
-- C++ `using`/`typedef` 别名展开：Botan 全库仅 4 个 `using X = Botan::...`，无一指向现有规则类型，真实增益预期极低，不实现。
+- C++ `using`/`typedef` 别名展开：Botan 全库仅 4 个 `using X = Botan::...`，无一指向现有规则类型；Crypto++ 的 `typedef` 多为策略模板包装，真实增益预期极低，不实现。本轮采纳的是 `using Ns::Type;` 导入声明，不是别名定义。
 - 完整 Java 切片/typestate 不跨语言移植；只采纳“受限对象依赖链”和“接收者/数据依赖可证明”原则。
 - 深度 local include 闭包：现有单跳闭包之外未做同语料消融，保留为未验证假设，不宣称无效。
 
 ### Verification
 
 - 定向测试 **1,937 passed**；全量 `pytest` **3,828 passed / 2 skipped**；合成 benchmark development 110/118 confirmed、117/118 candidate-inclusive、precision 1.0，heldout 55/60、60/60、precision 1.0，与改动前逐项相同。通用性证据仍有限：C++ 方法新增 148/157 在 Botan 测试、`src/lib/` 为 0；Python 13 条中 7 条在 pyOpenSSL 测试、5/7 项目零变化。
+- 本轮四项逐项全量回归：**3,829 / 3,830 / 3,832 / 3,836 passed，2 skipped**（每项完成后各跑一次），定向 `test_c_detector.py` / `test_python_detector.py` 与 `ruff`、`ruff format --check` 均通过；四项均在多个真实密码项目复扫并以 SQLite 全量键对比确认 0 删除后才本地提交，未 push、未触发托管 CI。
 
 ## [1.2.0] - 2026-11-22
 

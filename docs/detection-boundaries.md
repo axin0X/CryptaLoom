@@ -162,8 +162,8 @@ CryptaLoom 是辅助发现、分析与验证的工程工具。它：
 | 宏别名（剩余） | 对象式 `#define SIGN sm2_sign`、字符串化/拼接宏体、多层展开、跨文件宏 | v1.2 已展开同文件函数式单层宏（宏体为单个已知符号调用、无 `#`/`##`）；其余仍不可证明 | `c/openssl_macro_negative.c`、`c/gmssl_boundary.c` |
 | 函数指针（剩余） | 参数指针、文件作用域未赋值指针、重赋值后的间接调用 | v1.2 已追踪同函数内由已知符号赋值的局部指针（命中保留书写被调名，目标写入 provenance）；其余静默 | `c/openssl_macro_boundary.c` |
 | 同名但不同函数 | `sm2_sign_local(...)` 不匹配 `sm2_sign` | 符号级精确匹配（这是特性，不是缺陷） | 同上 |
-| 接收者方法（剩余） | `private_key.sign(...)` 接收者无法证明时 | 接收者类型未知；若按裸名 `sign` 建规则会在任何项目里匹配所有对象。v1.2 起可证明绑定/内联构造接收者以伪符号命中（C3）；2026-11-24 增加显式工厂与 self-returning fluent 方法的多行接收者链，跨函数参数、重赋值/遮蔽与未知接收者仍静默 | `python/cryptography_boundary.py`、`python/cryptography_v13_boundary.py` |
-| C++ 方法接收者（剩余） | `auto [s,v] = ...; s.sign_message(...)`、`this->signer.sign_message(...)`、类字段/跨函数接收者，以及未登记 `Type::method` 的库 | 只绑定同一词法作用域内简单标识符、唯一可证明的 crypto 类型；结构化绑定、字段、`this->`、跨函数和未知参数不绑定。当前仅 Botan 包登记 3 条方法伪符号规则，其他 C++ 库没有 | `cpp/botan_positive.cpp`、`cpp/botan_boundary.cpp`、`test_c_detector.py` |
+| 接收者方法（剩余） | `private_key.sign(...)` 接收者无法证明时 | 接收者类型未知；若按裸名 `sign` 建规则会在任何项目里匹配所有对象。v1.2 起可证明绑定/内联构造接收者以伪符号命中（C3）；2026-11-24 增加多级 fluent 接收者链与**显式参数类型注解**（`key: RSAPrivateKey`，含 `Optional[...]` 单目标），未注解函数参数、类字段、跨函数返回值、重赋值/遮蔽与未知接收者仍静默；注解/链式证明只给 C2，不升 C3 | `python/cryptography_boundary.py`、`python/cryptography_v13_boundary.py` |
+| C++ 方法接收者（剩余） | `auto [s,v] = ...; s.sign_message(...)`、`this->signer.sign_message(...)`、类字段/跨函数接收者，以及未登记 `Type::method` 的库 | 只绑定同一词法作用域内简单标识符、唯一可证明的 crypto 类型；候选命名空间包括 `using namespace` 与当前节点所在 `namespace`，单类型 `using Ns::Type;` 映射为完全限定名（目标须在规则索引、歧义不解析）；结构化绑定、字段、`this->`、跨函数、未知参数及 `using X = ...` / `typedef` 别名仍不绑定。当前仅 Botan 包登记 3 条方法伪符号规则，其他 C++ 库没有 | `cpp/botan_positive.cpp`、`cpp/botan_boundary.cpp`、`test_c_detector.py` |
 | 未导入的名字 | `padding.PSS()` 在 `padding` 未导入时 | 不假设未绑定的名字属于某个库 | `python/cryptography_boundary.py`、`test_python_detector.py::test_unimported_name_is_not_assumed_to_be_a_library` |
 | 动态取属性（降级而非静默） | `getattr(hashlib, name)(...)` | v1.2 起以 `crypto.hashlib.dynamic` 伪符号记录为 C1 候选，`algorithm=unknown`、`needs_review`；不猜测具体摘要 | `python/stdlib_v12_boundary.py`、`test_v12_quality_hardening.py::TestEngineSemantics::test_dynamic_dispatch_is_candidate_c1` |
 | 语法错误的文件 | 只能给出 C0/`SOURCE_TEXT` 候选，且命中可能不全 | `ast` 无法解析，降级为标识符记号 | `python/stdlib_syntax_error.py` |
@@ -172,7 +172,7 @@ CryptaLoom 是辅助发现、分析与验证的工程工具。它：
 | 调用链上游 | 项目自己的 `sign_buffer()` 包装了 `EVP_DigestSign`，只报内部调用点 | 无调用图 | `c/openssl_keyexchange_boundary.c` |
 | 头文件来源 | 仍不解析声明体与链接目标，不能证明 `EVP_*` 最终链接到哪个实现 | 2026-11-22 起所有已登记 C/C++ 库要求正向头文件或源码树证据；`semantic_basis` 记录 `attribution:<library>:public_header` / `project_internal_header` / `symbol_only`，只有前两者可 confirmed | `test_detection_engine.py::TestLibraryAttribution`；裸符号与外部密码库头文件均降级 candidate/C1 |
 
-2026-11-24 的 C++ 方法绑定只在本词法作用域、简单标识符接收者、唯一 crypto 类型且规则显式登记 `Type::method` 时生效。Botan 实测新增 157 条中 148 条在 `src/tests/`、6 条在 `src/examples/`、3 条在 `src/cli/`，`src/lib/` 为 0；这是“真实 API 调用可被识别”的证据，不是“独立消费者项目或所有 C++ 库的方法调用已覆盖”的证据。80 条 candidate 来自常规解析失败后的恢复解析，统一为 C1，不能计入 confirmed 精度。
+2026-11-24 的 C++ 方法绑定只在本词法作用域、简单标识符接收者、唯一 crypto 类型且规则显式登记 `Type::method` 时生效。Botan 实测新增 157 条中 148 条在 `src/tests/`、6 条在 `src/examples/`、3 条在 `src/cli/`，`src/lib/` 为 0；这是“真实 API 调用可被识别”的证据，不是“独立消费者项目或所有 C++ 库的方法调用已覆盖”的证据。80 条 candidate 来自常规解析失败后的恢复解析，统一为 C1，不能计入 confirmed 精度。同轮后续修正中，词法命名空间解析使 Botan `src/lib` 再 +6 confirmed C2，单类型 `using Ns::Type;` 使 Crypto++ 生产源码 +10 C1 candidate；两项都是局部类型证据，仍不外推为 C++ 全库覆盖。
 
 ### 10.2 误报（报告了但不应报告）
 
@@ -253,14 +253,15 @@ CryptaLoom 是辅助发现、分析与验证的工程工具。它：
 | 规则封顶 C3 且局部绑定被证明 | `confirmed_static` | C3 | `AST_CALL` + `DATA_FLOW` |
 | 规则封顶 C3 但绑定不足 | `confirmed_static` | C2 | `AST_CALL` |
 
-C3 的准入条件（缺一不可）：规则声明 `confidence_requirement: C3` 且包含 `DATA_FLOW`；文件解析成功；接收者在同一作用域内由已知工厂赋值（RSA/EC/AEAD/Cipher/KDF/Fernet/Ed25519/X25519/Ed448/X448 等），或由该私钥 `.public_key()` 派生，或为内联构造（`AESGCM(key).encrypt(...)`）；绑定无歧义且在使用行仍有效（v1.2 失效语义）。未经证明时降为 C2，不升档、不猜测。引擎 `_MAX_STATIC_CONFIDENCE_RANK = 3`，**静态扫描不产生 C4**。
+C3 的准入条件（缺一不可）：规则声明 `confidence_requirement: C3` 且包含 `DATA_FLOW`；文件解析成功；接收者在同一作用域内由已知工厂赋值（RSA/EC/AEAD/Cipher/KDF/Fernet/Ed25519/X25519/Ed448/X448 等），或由该私钥 `.public_key()` 派生，或为内联构造（`AESGCM(key).encrypt(...)`）；绑定无歧义且在使用行仍有效（v1.2 失效语义）。显式参数注解只证明接收者“是什么类型”，不是工厂赋值，不能单独把规则升到 C3；未经证明时降为 C2，不升档、不猜测。引擎 `_MAX_STATIC_CONFIDENCE_RANK = 3`，**静态扫描不产生 C4**。
 
 ### 11.2 C3 仍不覆盖的接收者
 
 | 写法 | 结果 | 原因 |
 |---|---|---|
 | `key = make_key(); key.sign(...)` | 不触发 RSA/ECDSA 伪符号 | 不跨函数追踪返回值 |
-| `def f(key): key.sign(...)` | 不触发 | 函数参数不是已证明绑定 |
+| `def f(key): key.sign(...)` | 不触发 | 无注解的函数参数不是已证明绑定 |
+| `def f(key: RSAPrivateKey): key.sign(...)` | 触发 RSA 签名（C2，不升 C3） | 显式参数注解证明类型，但不是工厂数据流 |
 | `self.key.sign(...)` | 不触发 | 不建模对象字段 |
 | `getattr(obj, "sign")(...)` | 不触发（hashlib 动态分发除外，见下） | 不是静态调用表达式；`getattr(hashlib, name)(...)` 以 C1 候选记录 |
 | `p = rsa_private; p = ec_private; p.sign(...)` | 方法伪符号静默（构造调用仍命中） | 同一变量被赋值为不同工厂目标，绑定歧义（v1.2 起保守静默，不再降 C2 命中） |
@@ -268,7 +269,7 @@ C3 的准入条件（缺一不可）：规则声明 `confidence_requirement: C3`
 
 这些是有意的漏报；用裸 `sign` 规则覆盖它们会制造大量误报，违反 ADR-0006。
 
-C++ 的局部接收者绑定是 **C2/C1** 证据，不是 C3 `DATA_FLOW`：它只证明调用表达式与接收者类型，不追踪运行时对象来源。因此 `Botan::PK_Signer::sign_message` 的 confirmed 仍是 C2；80 条恢复解析候选保持 C1。
+C++ 的局部接收者绑定是 **C2/C1** 证据，不是 C3 `DATA_FLOW`：它只证明调用表达式与接收者类型，不追踪运行时对象来源。因此 `Botan::PK_Signer::sign_message` 的 confirmed 仍是 C2；80 条恢复解析候选保持 C1。单类型 `using` 声明只补全类型名，不改变证据等级；Python 显式参数注解同理，只升到 C2。
 
 ### 11.3 语义侧的误报与漏报
 
@@ -484,7 +485,7 @@ Python 检测器在同一作用域内追踪两类绑定：
 | `crypto.ec.public_key.verify` | ECDSA 验签 |
 | `crypto.ec.private_key.exchange` / `crypto.ec.public_key.exchange` | ECDH 密钥交换 |
 
-伪符号只在检测器内部使用，不是用户可写的正则，也不匹配裸 `sign()`。接收者来自函数参数、全局变量、`getattr`、跨函数返回值，或同一变量被重新赋值为不同目标时，绑定视为不可用，最多给出 C2 或不命中。
+伪符号只在检测器内部使用，不是用户可写的正则，也不匹配裸 `sign()`。接收者来自未注解函数参数、全局变量、`getattr`、跨函数返回值，或同一变量被重新赋值为不同目标时，绑定视为不可用，最多给出 C2 或不命中；显式参数类型注解可把未注解参数的“不可用”变为 C2 类型证据，但不建立 C3 数据流。
 
 #### A.3.1 Python 遮蔽模型
 
@@ -494,7 +495,7 @@ Python 检测器在同一作用域内追踪两类绑定：
 - 函数参数、局部赋值、`AugAssign`/`AnnAssign`、嵌套 `def`/`class` 名；
 - lambda 参数、comprehension 目标名、海象运算符目标。
 
-`_qualify` 在遮蔽名上直接返回 `None`；绑定表按行、按函数作用域解析，A 函数的工厂绑定不会污染 B 函数的同名参数。模块级重绑定对函数内的调用也生效（函数可能在重绑定之后才执行），这是保守取舍：宁可少报，也不把本地同名对象当成库调用。模型不做控制流、类型推断或 `global`/`nonlocal` 语义，相关漏报在 `detection-boundaries.md` 登记。
+`_qualify` 在遮蔽名上直接返回 `None`；绑定表按行、按函数作用域解析，A 函数的工厂绑定不会污染 B 函数的同名参数。参数若带显式类型注解，注解作为该参数的“类型证据”占用同名绑定；未注解参数仍以空绑定占位，阻止外层同名绑定泄漏。模块级重绑定对函数内的调用也生效（函数可能在重绑定之后才执行），这是保守取舍：宁可少报，也不把本地同名对象当成库调用。模型不做控制流推断；类型只读取显式参数注解与已知工厂，不做一般类型推断或 `global`/`nonlocal` 语义，相关漏报在 `detection-boundaries.md` 登记。
 
 详见 [ADR-0007](./adr/0007-semantic-evidence-and-c3.md)。
 
@@ -581,7 +582,7 @@ SQLite 迁移 v3 为 `findings` 增加：
 
 ### A.8 本版仍有的边界
 
-- 跨函数封装链、全局变量、函数参数接收者、类实例字段和返回值传播均不追踪；
+- 跨函数封装链、全局变量、未注解的函数参数、类实例字段和返回值传播均不追踪；显式参数注解只证明接收者类型，不建立 C3 数据流；
 - C/C++ 只对常量 `#if 0` / `#if 1` 求值；v1.2 起同文件函数式单层宏可证明展开、局部可证明函数指针可追踪（命中带 provenance），对象式别名/复杂宏/未赋值指针仍漏报；未知条件保持活跃可能带来额外命中；`#include` 只作为线索记录，不做链接期来源判断；
 - Python 遮蔽模型按 AST 作用域与行号近似，不做控制流、类型推断或 `global`/`nonlocal` 语义；被遮蔽的名字一律不解析（保守漏报）；
 - 语义层本身不解析依赖清单、配置文件和证书内容；依赖图、资产去重、PQC/国密评估与迁移规划由 v0.4–v0.9 的独立层实现（见 `architecture/data-model.md`、`pqc-assessment.md`、`guomi-assessment.md`、`migration-planning.md`、`validation.md`）；
