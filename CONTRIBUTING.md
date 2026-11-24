@@ -78,7 +78,7 @@ bash scripts/check.sh
 - 规则来源必须可核查；不能核实时不得声明为权威标准；
 - 规则版本变更递增 `rule_version` 并说明原因；规则包变更同步 `pack_version`/`min_engine_version`；
 - 外部规则包通过 `CRYPTALOOM_RULE_PACKS` 加载，必须复用现有 Pydantic/质量门/重复 ID 校验，不得另开绕过路径；
-- 新增或修改规则 pack 后运行 `pytest tests/unit/test_rule_plugins.py tests/unit/test_rule_quality.py`，并在 PR 中给出命中/未命中样例；
+- 新增或修改规则 pack 后运行 `pytest tests/unit/test_rule_plugins.py tests/integration/test_rule_coverage.py`，并在 PR 中给出命中/未命中样例；
 - 规则包发布前按 [`docs/rules-authoring.md`](docs/rules-authoring.md#5-版本与评审流程) 的质量门与回滚步骤执行。
 
 ### 3.7 分发与桌面

@@ -60,6 +60,7 @@
 | [开发指南](development/README.md) | 当前进度、运行时基线、仓库结构、本地门禁、质量证据、发布状态 |
 | [开发环境](development/environment.md) | Windows / Linux 工具链、路径、常见问题 |
 | [CONTRIBUTING](../CONTRIBUTING.md) | 分支、提交、评审、测试与安全要求 |
+| [SECURITY](../SECURITY.md) | 漏洞私下报告渠道与披露边界 |
 | [PROJECT_PLAN_V2](PROJECT_PLAN_V2.md) | 当前阶段任务书与验收口径 |
 | [发布流程](release-process.md) | 发布前闸门、版本与标签、产物、回滚（当前打包发布暂停） |
 
@@ -68,6 +69,7 @@
 | 文档 | 说明 |
 |---|---|
 | [报告索引](reports/README.md) | 按“当前基线 / 里程碑 / 试点矩阵 / 性能”分组，标明每份报告的时点与性质 |
+| [CHANGELOG](../CHANGELOG.md) | 面向用户的版本变更记录 |
 | [PROJECT_PLAN_V1](PROJECT_PLAN_V1.md) | P0–v1.0 的长期规划与分阶段执行规范，作为历史基准保留 |
 | [归档：PRD（2026-11）](archive/PRD-2026-11.md) | 已被 PROJECT_PLAN_V1/V2 取代的产品需求 |
 | [归档：依赖分析（v0.5）](archive/dependency-analysis-v0.5.md) | 图契约已并入 data-model 与 architecture/overview |
@@ -91,4 +93,4 @@
 1. 新内容先判断能否作为现有文档的一节；只有回答“一整类新问题”时才新建文件，并同时在本索引登记。
 2. 一份文档只承担一个职责；跨职责的内容用链接指向单一事实源，不复制数字。
 3. 被取代的文档移入 `archive/` 并在顶部写归档说明，不静默删除；历史报告保留原文，只更新索引。
-4. 提交前校验相对链接与锚点：`python scripts/check_docs_links.py`（若脚本不可用，按 `](path)` 逐个 resolve）。
+4. 提交前在仓库根运行 `python scripts/check_docs_links.py --anchors`，校验相对链接与锚点。

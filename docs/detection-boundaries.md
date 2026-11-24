@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | P0 冻结；§1–§9 自 v0.1 起生效，§10 自 v0.2 起生效，§11 自 v0.3 起由语义层与测试强制，§12 自 v0.4 起由图校验/测试强制，§13 自 v0.5 起由资产/报告测试强制 |
+| 状态 | P0 冻结；§1–§9 自 v0.1 起生效，§10 自 v0.2 起生效，§11 自 v0.3 起由语义层与测试强制，§12 自 v0.4 起由图校验/测试强制，§13 自 v0.5 起由资产/报告测试强制，§14 自 v0.7 起由 Guomi 评估测试强制；附录 A 汇总 v0.3–v0.5 语义契约（原独立语义文档已并入） |
 | 上游依据 | `docs/PROJECT_PLAN_V1.md` §5、§9、§11、§12 v0.3–v0.5、§A.2 |
 | 代码映射 | `core/enums.py`（`ConfidenceLevel`、`FindingStatus`、`ReviewStatus`、`EvidenceType`、`UsageType`、`OperationType`、`ArgumentKind`、`GraphNodeKind`、`GraphRelation`）、`core/models.py` 校验器、`detection/engine.py` 置信度策略、`detection/{python,c}_detector.py`、`semantic/evaluator.py`、`inventory/`、`services/reports.py` |
 | 配套文档 | `rules-coverage.md`（规则清单与夹具矩阵）、`rules-authoring.md`（规则写作契约）、`architecture/overview.md`（图与分层）、`reports/v1.0-acceptance-report.md`（资产/报告验收） |
@@ -557,11 +557,28 @@ SQLite 迁移 v3 为 `findings` 增加：
 
 `GET /api/scans/{scan_id}/findings` 返回完整语义字段；counts 额外给出 `by_operation` 与 `by_usage`。`GET /api/rules` 返回规则的 `operation_type` 与 `api_role`。Web UI 扫描详情新增「密码语义命中」表格，展示算法、用途、操作、参数、证据、状态、依据与限制。
 
-### A.7 本版仍有的边界
+`semantic_basis` 记录判定依据，例如「规则 X 将精确符号 Y 定义为 algorithm/usage/operation」「接收者由已知 RSA 工厂绑定，方法参数确定 padding=pss」；UI 的语义命中表会展示这些信息。
+
+### A.7 验收映射
+
+| 任务书要求 | 落点 |
+|---|---|
+| 统一用途枚举 | `UsageType` + `OperationType`；`test_semantic_models.py` |
+| 用途语义、参数、方向 | `semantic/evaluator.py`；`test_semantic_rules.py` 逐规则断言 |
+| RSA / ECDSA / SM2 不混淆 | 附录 A.5 的互斥矩阵与 6 个专项测试 |
+| 有限导入/变量/封装追踪 | `detection/python_detector.py` 的 `_BindingTable` 与伪符号（附录 A.3） |
+| C0–C4 + 三轴分离 | `core/enums.py`、`core/models.py`、模型测试；§11.1 组合表 |
+| `unknown`/`needs_review`、不臆测 | §11.4 与 `test_unknown_semantics_force_review_without_downgrading_the_call` |
+| UI 展示算法、用途、参数、证据、限制 | `apps/web/src/pages/ScanHistory.tsx`、前端测试 |
+| 明示静态分析不能证明运行时 | 固定 `STATIC_RUNTIME_LIMITATION`，写入每条 finding |
+
+完整测试与命令输出见 [`reports/v1.0-acceptance-report.md`](./reports/v1.0-acceptance-report.md)。
+
+### A.8 本版仍有的边界
 
 - 跨函数封装链、全局变量、函数参数接收者、类实例字段和返回值传播均不追踪；
 - C/C++ 只对常量 `#if 0` / `#if 1` 求值；v1.2 起同文件函数式单层宏可证明展开、局部可证明函数指针可追踪（命中带 provenance），对象式别名/复杂宏/未赋值指针仍漏报；未知条件保持活跃可能带来额外命中；`#include` 只作为线索记录，不做链接期来源判断；
 - Python 遮蔽模型按 AST 作用域与行号近似，不做控制流、类型推断或 `global`/`nonlocal` 语义；被遮蔽的名字一律不解析（保守漏报）；
-- 不解析依赖清单、配置文件和证书内容；没有依赖图、资产去重、PQC/国密评估或迁移规划；
+- 语义层本身不解析依赖清单、配置文件和证书内容；依赖图、资产去重、PQC/国密评估与迁移规划由 v0.4–v0.9 的独立层实现（见 `architecture/data-model.md`、`pqc-assessment.md`、`guomi-assessment.md`、`migration-planning.md`、`validation.md`）；
 - 没有运行时追踪，因此没有 C4；
-- 参数提取只覆盖上表列出的调用形态；其他写法返回 `unknown`，不扩展宽泛规则来「提高覆盖率」。
+- 参数提取只覆盖附录 A.4 列出的调用形态；其他写法返回 `unknown`，不扩展宽泛规则来「提高覆盖率」。
