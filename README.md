@@ -132,6 +132,7 @@ CryptaLoom 也**不会**：因为发现某算法就宣称系统可被利用；�
 
 | 文档 | 用途 |
 |---|---|
+| **[文档索引](docs/README.md)** | **按“使用 / 边界 / 实现 / 规则 / 评估 / 开发 / 历史”七类场景找全部文档** |
 | [安装/升级/卸载](docs/user-guide/install.md) | Windows/Linux CLI 与桌面壳安装、升级、卸载 |
 | [CLI 指南](docs/user-guide/cli.md) | 全部命令、退出码、示例 |
 | [Web UI 指南](docs/user-guide/web-ui.md) | 10 个页面、数字含义、隐私边界 |
@@ -147,6 +148,6 @@ CryptaLoom 也**不会**：因为发现某算法就宣称系统可被利用；�
 
 ## 贡献与许可证
 
-先读 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [开发指南](docs/development/README.md)；规则变更遵循 [规则更新流程](docs/rules-update-process.md)。安全漏洞按 [SECURITY.md](SECURITY.md) 私下报告。
+先读 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [开发指南](docs/development/README.md)；规则变更遵循 [规则开发指南](docs/rules-authoring.md)。安全漏洞按 [SECURITY.md](SECURITY.md) 私下报告。
 
 [Apache-2.0](LICENSE) © 2026 The CryptaLoom Authors.

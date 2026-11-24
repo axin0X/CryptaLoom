@@ -1,4 +1,4 @@
-# 发布形态与桌面壳架构（v1.0 基线；v1.1.0 Release；桌面壳 2026-11-24 恢复发布）
+# 发布形态与桌面壳架构（v1.0 基线；v1.1.0 Release；桌面壳 2026-11-24 恢复本地运行与打包）
 
 > 当前发行版本为 `1.1.0`；tag/Release `v1.1.0` 已发布，wheel 为 `cryptaloom-1.1.0`。桌面壳的本地运行与本地打包已于 2026-11-24 恢复（[ADR-0019](../adr/0019-desktop-shell-local-restored.md)），但托管 CI 与 Release 的打包发布仍暂停：Release 仍不含桌面安装包，也不提交新 Release。
 

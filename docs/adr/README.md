@@ -22,6 +22,7 @@
 | [0015](./0015-electron-runtime-eol-disposition.md) | Electron 运行时 EOL 的处置 | Accepted（部分被 ADR-0019 调整） | 已实施：升级到受支持 Electron 45.4.1、暂停新桌面包发布、取消 CI 版本硬断言；2026-11-24 由 ADR-0019 恢复本地运行/打包，托管发布仍暂停 |
 | [0016](./0016-v1-release-provenance.md) | v1.0 发布溯源 | Proposed | 当前无 tag/无 Release/Release workflow 未运行；二选一：补建发布点（显式标注“重建”）或声明为未发布内部基线 |
 | [0017](./0017-runtime-baseline-2026-11.md) | 2026-11 运行时基线 | Accepted | Python 3.14、Node 26 LTS、Electron 45.4.1；移除 Windows 7/8/8.1 与老 glibc；托管桌面发布暂停，本地运行/打包由 ADR-0019 恢复 |
+| [0018](./0018-cbom-spec-version-and-mapping.md) | CBOM 目标规范版本与只读映射 | Accepted | 内部 JSON 仍是唯一事实源；CBOM 固定 CycloneDX 1.7 / ECMA-424 第 2 版，只读派生、不写回、不推断 |
 | [0019](./0019-desktop-shell-local-restored.md) | 恢复 Electron 桌面壳本地运行与本地打包 | Accepted | 本地可运行、可打包演示；托管 CI/Release 打包发布维持暂停，不提交新 Release；安装包 unsigned |
 
 ## 何时需要新 ADR

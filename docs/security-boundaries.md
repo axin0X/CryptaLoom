@@ -80,7 +80,7 @@ CryptaLoom 是静态密码资产发现与迁移辅助工具，不是渗透测试
 必须披露：
 
 - Electron 运行时为 **45.4.1**（Chromium 156 / Node 24），上游安全维护至 **2027-04-27**；仓库在 `apps/desktop/package.json` 中固定该版本，升级 major 需重新验证桌面壳；
-- **桌面壳本地能力已恢复、托管打包发布仍暂停**（[ADR-0019](../adr/0019-desktop-shell-local-restored.md)，2026-11-24）：`npm run start --workspace cryptaloom-desktop` 可运行；`npm run dist:win|dist:linux` 可本地产出安装包，但产物仅供自用/演示，不进入 Release。`release.yml` 的 `desktop` job 仍以 `if: false` 关闭，`ci.yml` 的 `desktop` job 只做源码语法检查与 `electron --version` 解析；不提交新 Release。托管发布暂停的约束是 CI 额度与安装包未签名，本地构建同样必须披露 unsigned；
+- **桌面壳本地能力已恢复、托管打包发布仍暂停**（[ADR-0019](adr/0019-desktop-shell-local-restored.md)，2026-11-24）：`npm run start --workspace cryptaloom-desktop` 可运行；`npm run dist:win|dist:linux` 可本地产出安装包，但产物仅供自用/演示，不进入 Release。`release.yml` 的 `desktop` job 仍以 `if: false` 关闭，`ci.yml` 的 `desktop` job 只做源码语法检查与 `electron --version` 解析；不提交新 Release。托管发布暂停的约束是 CI 额度与安装包未签名，本地构建同样必须披露 unsigned；
 - `npm audit` 全量审计仍可能报告 Electron/构建链的中高危公告；升级到 45.4.1 已消除 Electron 22 的 EOL 公告，但不能保证审计为零；
 - Chromium 的已知漏洞由上游补丁覆盖；用户应保持在 45.x 安全更新线上，或在 2027-04-27 前完成下一次 major 升级/移除决策；
 - 官方 CLI 要求 Python 3.14，仅支持 Windows 10/11 x64 与 Ubuntu 22.04+/Debian 12+；Windows 7/8/8.1 与老 glibc 发行版不在支持范围；

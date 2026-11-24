@@ -595,7 +595,7 @@ export CRYPTALOOM_RULE_PACKS="/opt/rules/team-pack:/opt/rules/vendor-pack"
 cryptaloom rules list
 ```
 
-外部包与内置包使用同一 Pydantic 模型、质量门和重复 ID 校验：目录不存在、包为空、`rule_pack_id` 重复、`rule_id` 重复、`min_engine_version` 高于当前引擎都会让启动失败并返回配置错误，而不是静默跳过。加载顺序不影响命中优先级；规则包身份与版本会进入报告和 SARIF。字段、示例与安全边界见 [`docs/plugin-development.md`](../plugin-development.md)。
+外部包与内置包使用同一 Pydantic 模型、质量门和重复 ID 校验：目录不存在、包为空、`rule_pack_id` 重复、`rule_id` 重复、`min_engine_version` 高于当前引擎都会让启动失败并返回配置错误，而不是静默跳过。加载顺序不影响命中优先级；规则包身份与版本会进入报告和 SARIF。字段、示例与安全边界见 [`docs/rules-authoring.md`](../rules-authoring.md#6-外部规则包插件)。
 
 ---
 

@@ -1,4 +1,6 @@
-# 依赖分析与 Crypto Asset Graph（v0.4–v0.5；v1.1.7 未变）
+# 依赖分析与 Crypto Asset Graph（v0.4–v0.5，已归档）
+
+> **归档说明**：图节点/关系契约已并入 `docs/architecture/data-model.md` 与 `docs/architecture/overview.md`；本文件保留 v0.4–v0.5 的首批清单覆盖、库归属映射与查询入口细节，作为历史实现记录。当前实现以 data-model 为准。
 
 | 项目 | 内容 |
 |---|---|

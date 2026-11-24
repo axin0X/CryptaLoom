@@ -120,6 +120,7 @@ CryptaLoom will also not claim a system is exploitable merely because an algorit
 
 | Document | Purpose |
 |---|---|
+| **[Documentation index](docs/README.md)** | **All docs by role: usage / boundaries / implementation / rules / assessment / development / history** |
 | [Installation](docs/user-guide/install.md) | Windows/Linux CLI and desktop install, upgrade, removal |
 | [CLI guide](docs/user-guide/cli.md) | Commands, exit codes, examples |
 | [Web UI guide](docs/user-guide/web-ui.md) | Ten pages, number semantics, privacy |
@@ -135,6 +136,6 @@ CryptaLoom will also not claim a system is exploitable merely because an algorit
 
 ## Contributing and license
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [development guide](docs/development/README.md); rule changes follow the [rule update process](docs/rules-update-process.md). Report vulnerabilities privately per [SECURITY.md](SECURITY.md).
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [development guide](docs/development/README.md); rule changes follow the [rule development guide](docs/rules-authoring.md). Report vulnerabilities privately per [SECURITY.md](SECURITY.md).
 
 [Apache-2.0](LICENSE) © 2026 The CryptaLoom Authors.

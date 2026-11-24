@@ -1,15 +1,15 @@
-# 规则包编写指南（v0.2–v0.7 基线；v1.1.7 仍适用）
+# 规则开发指南（编写 / 外部包 / 版本与发布）
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | v0.7 沿用已实现的加载器、注册表、Schema、Python/C/C++ 检测器、语义求值器、受限 C3 与库存图解析；规则为 10 包 / **253 条**（194 检测 / 47 算法 / 12 库，**365 个检测符号**），v0.7 新增 GmSSL SM4 AEAD、SM9、ZUC、X.509 检测规则并扩充 SM4 模式符号；2026-11-22 新增 Mbed TLS / libsodium / wolfSSL 三个独立 C 包，v1.1.4/v1.1.5 又补 wolfSSL RNG、libsodium sealed box、stdlib `random.secrets`、cryptography EC keygen 与 secrets 库登记；v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则与 23 条算法登记 |
+| 状态 | v0.7 沿用已实现的加载器、注册表、Schema、Python/C/C++ 检测器、语义求值器、受限 C3 与库存图解析；规则为 10 包 / **253 条**（194 检测 / 47 算法 / 12 库，**365 个检测符号**）。2026-11-22 新增 Mbed TLS / libsodium / wolfSSL 三个独立 C 包；v1.1.4/v1.1.5 补 wolfSSL RNG、libsodium sealed box、stdlib `random.secrets`、cryptography EC keygen 与 secrets 库登记；v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则与 23 条算法登记 |
 | Schema | [`rules/_schema/rule-pack.schema.json`](../rules/_schema/rule-pack.schema.json) |
 | 模板 | [`rules/_examples/template-rule-pack.yaml`](../rules/_examples/template-rule-pack.yaml)（`enabled: false`，不参与运行） |
 | Python 契约 | `cryptaloom.core.models.RuleDefinition` / `RulePack` / `SemanticEvidence` |
-| 内置包 | `src/cryptaloom/rules/packs/*.yaml`（10 包 / **253 条**规则 = 194 检测 / 47 算法 / 12 库，**365 个检测符号**，见 `docs/rules-coverage.md`） |
-| 相关测试 | `test_rule_schema.py`、`test_rule_loader.py`、`test_rule_registry.py`、`test_rule_coverage.py`、`test_semantic_rules.py`、`test_semantic_models.py` |
+| 内置包 | `src/cryptaloom/rules/packs/*.yaml`（10 包 / **253 条**规则，见 `docs/rules-coverage.md`） |
+| 相关测试 | `test_rule_schema.py`、`test_rule_loader.py`、`test_rule_registry.py`、`test_rule_coverage.py`、`test_semantic_rules.py`、`test_semantic_models.py`、`test_rule_plugins.py` |
 
-本文档描述**一条规则要进仓库必须满足什么**。规则是真实执行的：写错符号就会漏报，写着宽泛匹配就会污染命中量；语义规则还必须说明用途依据和未知边界。每条要求都由代码或测试强制，不是建议。
+本文档是**规则从编写到发布的一站式契约**：一条内置规则要满足什么、一条外部规则包如何加载与失败、版本如何递增、评审与回滚怎么做。规则是真实执行的：写错符号就会漏报，写着宽泛匹配就会污染命中量；语义规则还必须说明用途依据和未知边界。每条要求都由代码或测试强制，不是建议。
 
 ---
 
@@ -71,7 +71,7 @@ v0.3 的 C3 规则把内部伪符号写成 `symbols`，并显式要求数据流�
   evidence_requirements: [AST_CALL, DATA_FLOW]
 ```
 
-规则作者**不能**通过声明 `sign` 来覆盖未知接收者；伪符号由检测器在证明绑定后发出。绑定条件与边界见 `docs/semantics.md` §4 与 ADR-0007。
+规则作者**不能**通过声明 `sign` 来覆盖未知接收者；伪符号由检测器在证明绑定后发出。绑定条件与边界见 [`detection-boundaries.md`](./detection-boundaries.md) 的语义附录与 ADR-0007。
 
 ## 2. 字段规则
 
@@ -220,14 +220,53 @@ must reference a boundary fixture: a rule that cannot name its edge case has not
 
 ## 5. 版本与评审流程
 
-1. **新增规则**：新 `rule_id`，`rule_version: 1`；
-2. **修改符号/语义/`match_kind`**：`rule_version + 1`，并在提交说明中写理由；
-3. **仅修正文案/笔误**：可不递增，但需在提交说明中标注；
-4. **停用规则**：`enabled: false` 并保留历史，不删除（审计需要）；
-5. **新增/升级规则包**：递增 `rule_pack_version`；扫描记录会写入该版本号，历史 finding 因此可回溯；
-6. **提升 `min_engine_version`**：加载器会拒绝在更低版本引擎上加载该包，避免"规则已更新、代码没更新"的静默不一致。
+### 5.1 版本层级
 
-评审必须检查：
+| 层级 | 字段 | 何时递增 |
+|---|---|---|
+| 引擎 | `cryptaloom.__version__` | 规则加载器/匹配语义/报告契约变更，或常规版本发布 |
+| 规则包 | `rule_pack_version` | 包内新增、删除、重命名规则，或质量门/依赖变化 |
+| 单条规则 | `rule_version` | 该规则的符号、语义、证据要求或限制变化 |
+| 数据库 | schema version | 持久化表/列/索引变化；v1.0 固定 v8 |
+
+三者独立：修改一条规则通常递增 `rule_version` 和 `rule_pack_version`，不必然升级数据库。
+
+### 5.2 变更分类
+
+- **新增**：使用新 `rule_id`，`rule_version: 1`，同时递增 `rule_pack_version` 并补齐三类夹具。
+- **修正（patch）**：错别字、引用 URL 更新、限制说明澄清，且**不改变匹配结果**。`rule_version` 可不变，`rule_pack_version` 递增 patch。
+- **行为变更（minor）**：符号、语言、匹配方式、用途/操作、参数提取或证据要求变化。必须递增 `rule_version`，`rule_pack_version` 递增 minor，并增加/更新正例、负例、边界例。
+- **停用**：`enabled: false` 并保留历史，不删除（审计需要）。
+- **删除或替换（major）**：删除规则、改变 `rule_id`、合并规则或改变包 ID。必须：
+  - 在 `CHANGELOG` 和规则包说明中列出旧→新映射；
+  - 至少保留一个版本的弃用说明；
+  - 不得静默删除后让历史扫描结果失去追溯；
+  - 若数据库/报告字段依赖规则 ID，先评估兼容性。
+
+### 5.3 提交清单
+
+- [ ] 规则 YAML/JSON 和 `rule_version` 变更；
+- [ ] 正例、负例、边界 fixture；
+- [ ] 规则来源（标准/官方文档/源码位置）和核验日期；
+- [ ] `limitations` 明确写出不能证明什么；
+- [ ] 运行 `pytest tests/unit/test_rule_loader.py` 和相关检测测试；
+- [ ] 更新 `docs/rules-coverage.md`（规则数量、符号数、包版本）；
+- [ ] 更新 `CHANGELOG.md`；
+- [ ] 若影响 PQC/Guomi 策略，更新对应策略文档和覆盖矩阵。
+
+### 5.4 质量门
+
+内置与外部包共用：
+
+- `api_detection` 必须有至少一个符号、正例、负例、边界例、证据要求和限制；
+- `algorithm_registry` 不能带匹配符号；
+- `library` 不能带匹配符号；
+- `protocol`/`policy` 规则在当前引擎不支持，加载即失败；
+- Python 规则禁止裸 `call`；
+- 包内 `rule_id` 唯一，全局 `rule_id` 唯一；
+- `min_engine_version` 不得高于当前引擎。
+
+### 5.5 评审必须检查
 
 - [ ] 正例、负例、边界三类夹具齐备，且正例覆盖每个符号；
 - [ ] `confidence_requirement` 与 `evidence_requirements` 匹配（`SOURCE_TEXT` 不能支撑 C2；C3 必须有数据流证据且检测器能证明）；
@@ -239,7 +278,112 @@ must reference a boundary fixture: a rule that cannot name its edge case has not
 - [ ] `references` 可核查（标准编号 / 官方文档版本 / 上游头文件路径）；
 - [ ] 未把单条规则宣传为「完整覆盖」或「准确率 N%」。
 
-## 6. 命名词表
+### 5.6 发布与回滚
+
+1. 规则变更随下一个版本发布，不从主分支直接覆盖用户安装；
+2. 发布说明列出包版本、规则版本和迁移影响；
+3. 用户可用 `cryptaloom rules list --verbose` 核对实际加载版本；
+4. 回滚时恢复上一版本 wheel/规则包，不修改历史扫描记录；
+5. 若规则变更导致误报，优先修正规则并增加负例，不要删除用户已经产生的报告。
+
+## 6. 外部规则包（插件）
+
+CryptaLoom 的“插件”是**数据型规则包**，不是可执行 Python 插件。外部包不能注册新代码、不能执行命令、不能修改服务层；它只能声明额外的检测规则，并与内置规则一起通过 Pydantic 模型、质量门和重复 ID 校验。
+
+### 6.1 加载方式
+
+```powershell
+$env:CRYPTALOOM_RULE_PACKS = "D:\rules\team-pack;D:\rules\vendor-pack"
+cryptaloom rules list --verbose
+```
+
+```bash
+export CRYPTALOOM_RULE_PACKS="$HOME/rules/team-pack:$HOME/rules/vendor-pack"
+cryptaloom rules list --verbose
+```
+
+变量值是操作系统路径分隔符分隔的目录列表（Windows `;`，Linux `:`）。每个目录下的所有 `.yaml`、`.yml`、`.json` 文件都会被当作独立 pack 加载。
+
+加载顺序：内置包先加载，外部包按文件名排序后追加。CLI、API、`rules list`、`doctor` 和扫描使用同一个 `build_runtime_registry()`。
+
+### 6.2 失败语义
+
+以下任一情况会**启动失败**，不会部分应用：
+
+- 目录不存在或为空；
+- YAML/JSON 语法错误或不符合规则包 Schema；
+- `min_engine_version` 高于当前 `cryptaloom --version`；
+- 外部包与内置包 `rule_pack_id` 相同；
+- 两个包声明同一 `rule_id`；
+- `api_detection` 规则缺符号、正例、负例、边界例、证据要求、限制或引用；
+- `algorithm_registry`/`library` 规则缺对应 payload，或把符号塞进登记规则。
+
+CLI 会以 `error: ...` 和配置错误退出码退出；`serve` 会在绑定端口前失败。这样可以避免“部分规则生效”导致不可复现的扫描结果。
+
+### 6.3 最小外部包
+
+```yaml
+rule_pack_id: example.python.sha256
+rule_pack_version: 1.0.0
+description: Example external pack
+min_engine_version: 1.0.0
+
+rules:
+  - rule_id: example.python.sha256.constructor
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: hashlib
+    symbols:
+      - hashlib.sha256
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha256
+      usage: message_digest
+      operation: hash_construction
+      operation_type: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - A call to hashlib.sha256 does not prove the digest protects a security decision.
+    references:
+      - identifier: Python docs
+        title: hashlib
+        url: https://docs.python.org/3/library/hashlib.html
+    tests:
+      positive:
+        - fixtures/positive.py
+      negative:
+        - fixtures/negative.py
+      boundary:
+        - fixtures/boundary.py
+```
+
+`tests` 中的路径是相对于 pack 作者的测试仓库；运行时模型只要求声明非空，不会执行或读取这些文件。发布外部包前，作者必须自己运行正例、负例和边界测试。
+
+### 6.4 标识符与版本
+
+- `rule_pack_id` 只能是小写字母开头的 `a-z0-9._-` 组合；
+- `rule_pack_version` 必须是 `X.Y.Z`；
+- `rule_id` 必须全局唯一，建议 `<vendor>.<language>.<algorithm>.<api>`；
+- `rule_version` 是整数，规则语义或匹配范围变化时递增；
+- `min_engine_version` 只能声明**实际依赖**的最低引擎版本，不要一律写 `99.0.0` 来“锁死”。
+
+### 6.5 外部包自身规则
+
+- 匹配契约与字段要求同第 2 节：Python 只允许 `qualified_call`，C/C++ 用 `call`，符号必须精确，语义诚实写 `unknown`，每条规则写明不能证明什么；
+- 外部包作者独立维护版本；CryptaLoom 只负责加载和校验。不要在核心仓库中加入未经用户明确启用的外部目录；CI 不自动拉取网络规则包；
+- 开发与验证流程：在独立目录创建 pack 与三类 fixture → `rules list --verbose` 确认加载 → 在测试项目扫描核对位置/参数/证据/限制 → 运行自己的 fixture 测试或内置质量测试 → 在 PR/发布说明记录 pack id、版本、变更、来源与验证日期 → 发布保留旧包、按版本升级，不覆盖已发布版本。
+
+### 6.6 安全边界
+
+- 外部包是数据，不是代码；如果某个需求必须写 Python 逻辑，应该走核心仓库的代码评审和 ADR，而不是插件。
+- 不提供远程下载、插件市场或自动更新；用户必须显式设置目录。
+- 规则包中的 URL、标题和描述会进入报告，不能包含密钥、客户名或未公开漏洞细节。
+- 外部包的发现仍然是静态识别，不产生风险评分、合规结论或运行时证明。
+
+## 7. 命名词表
 
 | 维度 | 取值来源 |
 |---|---|
@@ -253,7 +397,7 @@ must reference a boundary fixture: a rule that cannot name its edge case has not
 
 `tests/unit/test_rule_schema.py::TestVocabularyParity` 保证 JSON Schema 与 Python 枚举完全一致：改一处必须改另一处，否则 CI 失败。
 
-## 7. 扩展路线
+## 8. 扩展路线
 
 | 能力 | 状态 |
 |---|---|
@@ -262,12 +406,12 @@ must reference a boundary fixture: a rule that cannot name its edge case has not
 | 规则 ↔ 夹具矩阵自动验证 | ✅ v0.2 |
 | 语义规则（用途/参数提取、C0–C3 证据与状态） | ✅ v0.3 |
 | 清单解析与图边（`DEPENDENCY_MANIFEST` 证据，由 inventory 产生，不写进规则包） | ✅ v0.4 |
-| 跨扫描去重资产、报告与八页 UI | ✅ v0.5 资产/报告；v0.6 增加 PQC 评估页；v0.7 增加 Guomi 评估页与证书/TLCP/工具证据，由 `inventory.assets` / `services.reports` / `policies.pqc` / `policies.guomi` 实现；检测包随 v0.7 扩充 |
+| 跨扫描去重资产、报告与八页 UI | ✅ v0.5 资产/报告；v0.6 增加 PQC 评估页；v0.7 增加 Guomi 评估页与证书/TLCP/工具证据 |
 | 配置与依赖清单检测规则（`CONFIGURATION` / 清单符号匹配） | 后续阶段 |
 | 策略规则包（PQC / Guomi） | v0.6 / v0.7 |
 | 规则包签名与来源校验 | v1.0 议题 |
 
-## 8. 常见失败与含义
+## 9. 常见失败与含义
 
 | 报错关键字 | 含义 | 处理 |
 |---|---|---|

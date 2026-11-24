@@ -115,12 +115,12 @@ bash scripts/check.sh
 
 | 文档 | 用途 |
 |---|---|
+| [文档总索引](../README.md) | 全部文档的角色入口与单一事实源 |
 | [开发环境](environment.md) | 工具链、路径、常见问题 |
 | [架构总览](../architecture/overview.md) / [发布形态](../architecture/distribution.md) | 分层、模块边界、分发链路 |
 | [ADR](../adr/README.md) | 不可轻易回退的技术决策 |
-| [规则开发](../rules-authoring.md) / [规则更新流程](../rules-update-process.md) | 规则 Schema、质量门、版本与回滚 |
-| [插件开发](../plugin-development.md) | 外部规则包、`CRYPTALOOM_RULE_PACKS` |
-| [检测边界](../detection-boundaries.md) / [语义](../semantics.md) | C0–C4、误报漏报、证据强度 |
+| [规则开发指南](../rules-authoring.md) | 规则 Schema、质量门、版本与回滚、外部规则包 |
+| [检测边界与语义](../detection-boundaries.md) | C0–C4、误报漏报、证据强度、语义词表与参数目录 |
 | [PQC](../pqc-assessment.md) / [Guomi](../guomi-assessment.md) / [迁移计划](../migration-planning.md) / [验证](../validation.md) | 各引擎契约与限制 |
 | [安全边界](../security-boundaries.md) | 能做什么、不能做什么、Electron 安全默认值 |
 | [CONTRIBUTING](../../CONTRIBUTING.md) | 分支、提交、评审与测试要求 |

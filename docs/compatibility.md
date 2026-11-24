@@ -43,7 +43,7 @@ cryptaloom data backup --output ./cryptaloom-before-upgrade.db
 3. 用升级前的备份执行 `cryptaloom data restore <backup> --yes`；
 4. 再启动旧版本。
 
-`restore` 会验证 SQLite 完整性、拒绝非 CryptaLoom 数据库、拒绝比当前构建更新的 schema，并在替换前自动创建 `pre-restore-<timestamp>.db`。详见 [CLI 指南](user-guide/cli.md#数据备份恢复与删除)。
+`restore` 会验证 SQLite 完整性、拒绝非 CryptaLoom 数据库、拒绝比当前构建更新的 schema，并在替换前自动创建 `pre-restore-<timestamp>.db`。详见 [CLI 指南](user-guide/cli.md) 的 `data` 一节。
 
 ## 4. 兼容性自动化证据
 

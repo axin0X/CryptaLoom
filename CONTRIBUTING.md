@@ -12,7 +12,7 @@
 
 1. 阅读 [`docs/development/README.md`](docs/development/README.md)（当前进度、运行时基线、验证门禁与质量证据）；
 2. 阅读 [`docs/PROJECT_PLAN_V1.md`](docs/PROJECT_PLAN_V1.md)（长期基准）与 [`docs/PROJECT_PLAN_V2.md`](docs/PROJECT_PLAN_V2.md)（当前阶段）；
-3. 阅读 [`docs/PRD.md`](docs/PRD.md)（当前阶段范围）与 [`docs/detection-boundaries.md`](docs/detection-boundaries.md)（可以说什麼）；
+3. 阅读 [`docs/README.md`](docs/README.md)（按角色选文档入口）与 [`docs/detection-boundaries.md`](docs/detection-boundaries.md)（可以说什麼）；
 4. 按 [`docs/development/environment.md`](docs/development/environment.md) 搭建环境；
 5. 查看 [`docs/adr/`](docs/adr/) 了解已定的技术决策，避免重复讨论。
 
@@ -73,13 +73,13 @@ bash scripts/check.sh
 
 ### 3.6 规则包与插件
 
-- 内置规则改动按 [`docs/rules-update-process.md`](docs/rules-update-process.md) 的四层版本（引擎/规则包/单规则/数据库）分类；
+- 内置规则改动按 [`docs/rules-authoring.md`](docs/rules-authoring.md#5-版本与评审流程) 的四层版本（引擎/规则包/单规则/数据库）分类；
 - 每条规则必须有正例、负例，必要时边界例；`api_detection` 缺 `symbols`/正例/负例/证据要求时构造失败；
 - 规则来源必须可核查；不能核实时不得声明为权威标准；
 - 规则版本变更递增 `rule_version` 并说明原因；规则包变更同步 `pack_version`/`min_engine_version`；
 - 外部规则包通过 `CRYPTALOOM_RULE_PACKS` 加载，必须复用现有 Pydantic/质量门/重复 ID 校验，不得另开绕过路径；
 - 新增或修改规则 pack 后运行 `pytest tests/unit/test_rule_plugins.py tests/unit/test_rule_quality.py`，并在 PR 中给出命中/未命中样例；
-- 规则包发布前按 [`docs/rules-update-process.md`](docs/rules-update-process.md) 的质量门与回滚步骤执行。
+- 规则包发布前按 [`docs/rules-authoring.md`](docs/rules-authoring.md#5-版本与评审流程) 的质量门与回滚步骤执行。
 
 ### 3.7 分发与桌面
 

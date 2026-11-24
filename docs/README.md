@@ -1,0 +1,94 @@
+# CryptaLoom 文档索引
+
+文档按**读者意图**分层，不需要通读。先在下表找到你的场景，再点进去；每篇文档只回答一类问题，跨文档的事实以“单一事实源”为准（见 §8）。
+
+## 1. 我想把工具用起来
+
+| 文档 | 回答什么 |
+|---|---|
+| [安装、升级与卸载](user-guide/install.md) | wheel / 安装脚本 / 桌面端，平台与前置条件 |
+| [CLI 使用指南](user-guide/cli.md) | `scan`、`assess`、`report`、`rules`、`serve` 全命令与示例 |
+| [网页界面](user-guide/web-ui.md) | 十个页面的用途、筛选与导出 |
+| [CBOM 导出](user-guide/cbom.md) | CycloneDX 1.7 字段、只读映射与校验 |
+| [GitHub Action](user-guide/github-action.md) | 在 CI 中调用、SARIF 上传与权限 |
+| [根 README](../README.md) | 项目定位、功能一览、两分钟快速体验 |
+
+## 2. 我想知道它能说什么、不能说什么
+
+| 文档 | 回答什么 |
+|---|---|
+| [检测边界与结论规范](detection-boundaries.md) | **结论宪法**：C0–C4、证据类型、禁止推理、用语规范、覆盖披露；附录 A 为语义词表、参数目录与互斥矩阵 |
+| [安全、隐私与能力边界](security-boundaries.md) | 数据留在本机、不联网、不执行目标代码、Electron 安全默认值 |
+| [兼容性与升级矩阵](compatibility.md) | Python / Node / 浏览器 / 数据库 schema / 升级路径 |
+
+先读 detection-boundaries 的 §1–§9；实现细节和已知误报漏报在 §10–§14 与附录 A。
+
+## 3. 我想理解实现
+
+| 文档 | 回答什么 |
+|---|---|
+| [架构总览](architecture/overview.md) | 分层、模块边界、数据流、目录结构 |
+| [数据模型](architecture/data-model.md) | SQLite v8 表、Finding/Asset/Graph 不变量、状态机 |
+| [发布形态与桌面壳](architecture/distribution.md) | wheel / 安装脚本 / Electron 三种交付物与边界 |
+| [CBOM 字段映射](architecture/cbom-mapping.md) | CycloneDX 1.7 / ECMA-424 第 2 版的只读映射 |
+| [ADR 索引](adr/README.md) | 19 条不可轻易回退的技术决策（语言基线、SQLite、匹配契约、桌面壳等） |
+
+## 4. 我想改规则
+
+| 文档 | 回答什么 |
+|---|---|
+| [规则开发指南](rules-authoring.md) | 规则结构、字段与质量门、夹具要求、本地校验、版本与发布、外部规则包（插件） |
+| [规则覆盖清单](rules-coverage.md) | 253 条规则的包归属、符号数、夹具矩阵与逐条状态 |
+
+规则计数与包版本**只以 rules-coverage 为准**；新增或修改规则走 rules-authoring §5 的提交清单。
+
+## 5. 我想做评估与迁移
+
+| 文档 | 回答什么 |
+|---|---|
+| [PQC 迁移评估](pqc-assessment.md) | 用途驱动的 PQC 候选、优先级与只读策略边界 |
+| [Guomi 国密适配评估](guomi-assessment.md) | SM2/SM3/SM4/SM9、证书与 TLCP 静态检查、`compliance_claimed=false` |
+| [双目标迁移计划](migration-planning.md) | 目标比较、混合方案、任务 DAG 与人工决定 |
+| [迁移验证闭环](validation.md) | 验证任务派生、外部工具探测、六态与证据规则 |
+
+顺序是 assess → plan → validate；四篇各自是独立引擎契约，不互相替代。
+
+## 6. 我想参与开发
+
+| 文档 | 回答什么 |
+|---|---|
+| [开发指南](development/README.md) | 当前进度、运行时基线、仓库结构、本地门禁、质量证据、发布状态 |
+| [开发环境](development/environment.md) | Windows / Linux 工具链、路径、常见问题 |
+| [CONTRIBUTING](../CONTRIBUTING.md) | 分支、提交、评审、测试与安全要求 |
+| [PROJECT_PLAN_V2](PROJECT_PLAN_V2.md) | 当前阶段任务书与验收口径 |
+| [发布流程](release-process.md) | 发布前闸门、版本与标签、产物、回滚（当前打包发布暂停） |
+
+## 7. 历史与证据
+
+| 文档 | 说明 |
+|---|---|
+| [报告索引](reports/README.md) | 按“当前基线 / 里程碑 / 试点矩阵 / 性能”分组，标明每份报告的时点与性质 |
+| [PROJECT_PLAN_V1](PROJECT_PLAN_V1.md) | P0–v1.0 的长期规划与分阶段执行规范，作为历史基准保留 |
+| [归档：PRD（2026-11）](archive/PRD-2026-11.md) | 已被 PROJECT_PLAN_V1/V2 取代的产品需求 |
+| [归档：依赖分析（v0.5）](archive/dependency-analysis-v0.5.md) | 图契约已并入 data-model 与 architecture/overview |
+
+历史报告与归档文档**不再更新**；新增结论写进当前文档或新报告，并在 reports/README 登记。
+
+## 8. 文档维护规则
+
+**单一事实源**：
+
+| 事实 | 唯一来源 |
+|---|---|
+| 规则数量、包版本、符号数 | [rules-coverage.md](rules-coverage.md) |
+| 运行时与平台基线 | [compatibility.md](compatibility.md) |
+| 当前发布状态与桌面壳口径 | [release-process.md](release-process.md) + [ADR-0019](adr/0019-desktop-shell-local-restored.md) |
+| 开发进度与质量证据 | [development/README.md](development/README.md) |
+| 历史报告的性质与时点 | [reports/README.md](reports/README.md) |
+
+**准入规则**：
+
+1. 新内容先判断能否作为现有文档的一节；只有回答“一整类新问题”时才新建文件，并同时在本索引登记。
+2. 一份文档只承担一个职责；跨职责的内容用链接指向单一事实源，不复制数字。
+3. 被取代的文档移入 `archive/` 并在顶部写归档说明，不静默删除；历史报告保留原文，只更新索引。
+4. 提交前校验相对链接与锚点：`python scripts/check_docs_links.py`（若脚本不可用，按 `](path)` 逐个 resolve）。

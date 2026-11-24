@@ -156,7 +156,7 @@ v1.1.7 起 `summary` 新增 `files_unsupported`（识别为 source 但语言不�
 | `degraded` | 是否为降级命中（仅记号匹配） |
 | `limitations` | 该条命中不能证明什么；含固定「静态分析无法证明运行时执行」 |
 
-**不变量（模型强制）**：`degraded=True` 只允许 `SOURCE_TEXT` + `candidate` + `C0` 这一种组合；`evidence_type` 必须包含在 `evidence_types` 中；`unknown_fields` 非空时 `review_status` 必须为 `needs_review`。想让降级命中"更强"，只能让文件真正解析成功。语义字段定义见 `docs/semantics.md`。
+**不变量（模型强制）**：`degraded=True` 只允许 `SOURCE_TEXT` + `candidate` + `C0` 这一种组合；`evidence_type` 必须包含在 `evidence_types` 中；`unknown_fields` 非空时 `review_status` 必须为 `needs_review`。想让降级命中"更强"，只能让文件真正解析成功。语义字段定义见 `docs/detection-boundaries.md` 附录 A。
 
 ### 3.5.2 `GraphNode` / `GraphEdge`（v0.4 落库，v0.5 增加 `asset`）
 
