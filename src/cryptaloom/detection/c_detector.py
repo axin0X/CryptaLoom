@@ -856,6 +856,9 @@ def _type_names(node: Node) -> Iterator[str]:
 
 
 _USING_NAMESPACE_RE = re.compile(r"\busing\s+namespace\s+([A-Za-z_][A-Za-z0-9_:]*)\s*;")
+_USING_DECLARATION_RE = re.compile(
+    r"\busing\s+((?:[A-Za-z_][A-Za-z0-9_]*::)+[A-Za-z_][A-Za-z0-9_]*)\s*;"
+)
 
 
 def _resolve_using(
@@ -863,10 +866,12 @@ def _resolve_using(
     namespaces: Sequence[str],
     by_symbol: dict[str, RuleDefinition],
     shadowed_types: set[str] | None = None,
+    using_declarations: dict[str, str] | None = None,
 ) -> str:
     """Qualify a name with the one imported namespace that declares a rule.
 
-    ``using namespace CryptoPP; SHA256 h;`` resolves to ``CryptoPP::SHA256``.
+    ``using namespace CryptoPP; SHA256 h;`` resolves to ``CryptoPP::SHA256``;
+    ``using CryptoPP::SHA512; SHA512 h;`` resolves to ``CryptoPP::SHA512``.
     With zero or several candidate namespaces the written name is returned
     unchanged: ambiguity is a miss, never a guess. A type declared in this file
     shadows the imported name and is never qualified.
@@ -876,6 +881,10 @@ def _resolve_using(
     head = name.split("::", 1)[0]
     if shadowed_types is not None and head in shadowed_types:
         return name
+    if using_declarations is not None:
+        direct = using_declarations.get(name)
+        if direct is not None and direct in by_symbol:
+            return direct
     candidates = [
         f"{namespace}::{name}" for namespace in namespaces if f"{namespace}::{name}" in by_symbol
     ]
@@ -913,6 +922,29 @@ def _using_namespaces(tree: Node) -> tuple[str, ...]:
                 seen.append(match.group(1))
         stack.extend(node.children)
     return tuple(seen)
+
+
+def _using_declarations(tree: Node) -> dict[str, str]:
+    """Map ``using Ns::Type;`` aliases that point at a registered rule.
+
+    A short name imported from two different qualified names stays unresolved.
+    Function/object ``using`` declarations are harmless because the resolved
+    target is only used when it is a registered type/call symbol.
+    """
+    seen: dict[str, set[str]] = {}
+    stack = [tree]
+    while stack:
+        node = stack.pop()
+        if node.type == "using_declaration":
+            text = _text(node)
+            if "using namespace" not in text:
+                match = _USING_DECLARATION_RE.search(text)
+                if match is not None:
+                    qualified = match.group(1)
+                    alias = qualified.rsplit("::", 1)[-1]
+                    seen.setdefault(alias, set()).add(qualified)
+        stack.extend(node.children)
+    return {alias: next(iter(targets)) for alias, targets in seen.items() if len(targets) == 1}
 
 
 def _enclosing_namespaces(node: Node) -> tuple[str, ...]:
@@ -1040,6 +1072,7 @@ def _collect_type_hits(
     namespaces it stays a miss rather than a guess.
     """
     namespaces = _using_namespaces(tree)
+    using_declarations = _using_declarations(tree)
     shadowed = _declared_type_names(tree)
     hits: list[Hit] = []
     seen: set[tuple[int, str]] = set()
@@ -1060,6 +1093,7 @@ def _collect_type_hits(
                             (*local_namespaces, *namespaces),
                             by_type,
                             shadowed,
+                            using_declarations,
                         )
                         rule = by_type.get(symbol)
                         if rule is None:
@@ -1090,6 +1124,7 @@ def _collect_receiver_types(
     namespaces: Sequence[str],
     by_type: dict[str, RuleDefinition],
     shadowed: set[str],
+    using_declarations: dict[str, str] | None = None,
 ) -> dict[tuple[str, str], tuple[str, int]]:
     """Map ``(lexical scope, local variable)`` to a proven crypto type and line.
 
@@ -1129,7 +1164,11 @@ def _collect_receiver_types(
                     for name in type_names
                     if (
                         resolved := _resolve_using(
-                            name, (*local_namespaces, *namespaces), by_type, shadowed
+                            name,
+                            (*local_namespaces, *namespaces),
+                            by_type,
+                            shadowed,
+                            using_declarations,
                         )
                     )
                     in by_type
@@ -1401,9 +1440,10 @@ def detect_c(
     macros = _collect_call_macros(lines, disabled, set(by_symbol))
     pointers = _collect_pointer_assignments(tree, by_symbol)
     namespaces = _using_namespaces(tree)
+    using_declarations = _using_declarations(tree)
     shadowed = _declared_type_names(tree)
     receiver_types = (
-        _collect_receiver_types(tree, namespaces, by_type, shadowed)
+        _collect_receiver_types(tree, namespaces, by_type, shadowed, using_declarations)
         if parse_language is SourceLanguage.CPP and by_type
         else {}
     )
@@ -1419,7 +1459,9 @@ def detect_c(
         name = names[-1]
         rule = None
         for written_name in names:
-            resolved_name = _resolve_using(written_name, namespaces, by_symbol, shadowed)
+            resolved_name = _resolve_using(
+                written_name, namespaces, by_symbol, shadowed, using_declarations
+            )
             candidate = by_symbol.get(resolved_name)
             if candidate is not None:
                 name = resolved_name

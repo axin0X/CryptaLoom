@@ -238,6 +238,50 @@ class TestTypeReferenceMatching:
         assert "Demo::Signer::sign_message" in symbols
         assert symbols.count("Demo::Signer::sign_message") == 1
 
+    def test_using_declaration_qualifies_type_reference_and_receiver(self) -> None:
+        type_rule = _type_rule(("Demo::Signer",))
+        call_rule = _rule(("Demo::Signer::sign_message",), rule_id="crypto.api.demo.signer")
+        result = detect_c(
+            textwrap.dedent(
+                """
+                using Demo::Signer;
+
+                void f(unsigned char* data, unsigned int len) {
+                    Signer signer;
+                    signer.sign_message(data, len);
+                }
+                """
+            ),
+            [type_rule, call_rule],
+            SourceLanguage.CPP,
+        )
+        symbols = [hit.symbol for hit in result.hits]
+        assert "Demo::Signer" in symbols
+        assert "Demo::Signer::sign_message" in symbols
+
+    def test_ambiguous_using_declarations_stay_unresolved(self) -> None:
+        type_rule = _type_rule(("A::Signer", "B::Signer"))
+        call_rule = _rule(
+            ("A::Signer::sign_message", "B::Signer::sign_message"),
+            rule_id="crypto.api.demo.signer",
+        )
+        result = detect_c(
+            textwrap.dedent(
+                """
+                using A::Signer;
+                using B::Signer;
+
+                void f(unsigned char* data, unsigned int len) {
+                    Signer signer;
+                    signer.sign_message(data, len);
+                }
+                """
+            ),
+            [type_rule, call_rule],
+            SourceLanguage.CPP,
+        )
+        assert result.hits == []
+
     def test_member_call_on_unknown_receiver_does_not_invent_type(self) -> None:
         type_rule = _type_rule(("Demo::Signer",))
         call_rule = _rule(("Demo::Signer::sign_message",), rule_id="crypto.api.demo.signer")
