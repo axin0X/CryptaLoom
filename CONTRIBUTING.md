@@ -10,10 +10,11 @@
 
 ## 1. 开始之前
 
-1. 阅读 [`docs/PROJECT_PLAN_V1.md`](docs/PROJECT_PLAN_V1.md)（唯一基准）；
-2. 阅读 [`docs/PRD.md`](docs/PRD.md)（当前阶段范围）与 [`docs/detection-boundaries.md`](docs/detection-boundaries.md)（可以说什麼）；
-3. 按 [`docs/development/environment.md`](docs/development/environment.md) 搭建环境；
-4. 查看 [`docs/adr/`](docs/adr/) 了解已定的技术决策，避免重复讨论。
+1. 阅读 [`docs/development/README.md`](docs/development/README.md)（当前进度、运行时基线、验证门禁与质量证据）；
+2. 阅读 [`docs/PROJECT_PLAN_V1.md`](docs/PROJECT_PLAN_V1.md)（长期基准）与 [`docs/PROJECT_PLAN_V2.md`](docs/PROJECT_PLAN_V2.md)（当前阶段）；
+3. 阅读 [`docs/PRD.md`](docs/PRD.md)（当前阶段范围）与 [`docs/detection-boundaries.md`](docs/detection-boundaries.md)（可以说什麼）；
+4. 按 [`docs/development/environment.md`](docs/development/environment.md) 搭建环境；
+5. 查看 [`docs/adr/`](docs/adr/) 了解已定的技术决策，避免重复讨论。
 
 ## 2. 环境与命令
 

@@ -5,7 +5,7 @@
 | 状态 | v1.0 架构基线 + v1.1.0 Release（v1.1.7 里程碑）（CLI/API/UI/存储/遍历/规则/检测/语义/图/去重资产/PQC 与 Guomi 独立评估/证书/TLCP 静态证据/双目标比较/迁移计划与人工决定/验证任务与证据闭环/JSON-HTML-SARIF/外部规则包/备份恢复/分发包已落地；Electron 桌面壳源码保留，本地运行与本地打包自 2026-11-24 恢复（ADR-0019，unsigned），托管打包发布仍暂停；v1.1 增加人工标注 benchmark、auto 按字节选 worker 与批处理、四格式统一覆盖统计，v1.2 质量加固后规则 10 包 / 253 条 / 365 符号；自动迁移执行不在范围） |
 | 上游依据 | `docs/PROJECT_PLAN_V1.md` §6、§10、§11、§12 v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.1–v1.1.7 |
 | 实现映射 | `src/cryptaloom/*`、`apps/web/*`、`apps/desktop/main.js`、`packaging/*`、`action.yml` |
-| 相关文档 | [`data-model.md`](./data-model.md)、[`../detection-boundaries.md`](../detection-boundaries.md)、[`../adr/`](../adr/) |
+| 相关文档 | [`data-model.md`](./data-model.md)、[`../detection-boundaries.md`](../detection-boundaries.md)、[`../development/README.md`](../development/README.md)、[`../adr/`](../adr/) |
 
 ---
 
