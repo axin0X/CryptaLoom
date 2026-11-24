@@ -583,7 +583,7 @@ crypto.api.c.gmssl.sm2_sign
 | `--json` | 机读输出：包、规则、规则类型、符号、`match_kind`、语义、置信度上限、`limitations`、三类夹具路径，以及算法/库登记项 |
 | `--verbose` | 打印检测规则的符号与夹具，并打印算法/库登记项的内容 |
 
-`algorithm_registry` 与 `library` 规则记录事实、不参与匹配，因此没有 `symbols` 和夹具；把符号写进它们会在加载时被拒绝。规则覆盖清单（**370 条规则 / 519 个检测符号**的完整表格）见 [`docs/rules-coverage.md`](../rules-coverage.md)。
+`algorithm_registry` 与 `library` 规则记录事实、不参与匹配，因此没有 `symbols` 和夹具；把符号写进它们会在加载时被拒绝。规则覆盖清单（**373 条规则 / 522 个检测符号**的完整表格）见 [`docs/rules-coverage.md`](../rules-coverage.md)。
 
 ### 外部规则包
 

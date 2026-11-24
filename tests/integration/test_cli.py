@@ -500,8 +500,8 @@ class TestRulesCommand:
 
         assert code == EXIT_OK
         assert "rule packs: 28" in out
-        assert "rules: 370 (enabled 370)" in out
-        assert "api_detection 291   algorithms 51   libraries 28" in out
+        assert "rules: 373 (enabled 373)" in out
+        assert "api_detection 294   algorithms 51   libraries 28" in out
         assert "crypto.api.c.gmssl" in out
         assert "crypto.api.c.mbedtls" in out
         assert "crypto.api.c.libsodium" in out

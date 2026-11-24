@@ -639,13 +639,21 @@ def _type_symbol_index(rules: Iterable[RuleDefinition]) -> dict[str, RuleDefinit
     return by_symbol
 
 
-def _function_names(node: Node) -> tuple[str, ...]:
+def _function_names(
+    node: Node, receiver_types: dict[tuple[str, str], tuple[str, int]] | None = None
+) -> tuple[str, ...]:
     """Call names as written: the full qualified spelling first, then the short.
 
     ``Botan::HashFunction::create_or_throw`` must match the Botan rule by its
     full spelling, while ``demo::Demo_SignInit`` must still match the bare C++
     rule ``Demo_SignInit``. Returning both, most-specific first, preserves both
     contracts without widening a rule.
+
+    For a member call on a local variable whose type is proven in the same
+    lexical scope (``Botan::PK_Signer signer; signer.sign_message(...)``), the
+    synthetic ``Botan::PK_Signer::sign_message`` is tried before the bare
+    field. Without a proven receiver type, the bare field is all that is
+    returned, so an arbitrary ``obj.sign_message()`` cannot match.
     """
     function = node.child_by_field_name("function")
     if function is None:
@@ -653,6 +661,18 @@ def _function_names(node: Node) -> tuple[str, ...]:
     if function.type == "field_expression":
         field = function.child_by_field_name("field")
         text = _text(field).strip() if field is not None else ""
+        if text and receiver_types:
+            receiver = function.child_by_field_name("argument")
+            receiver_text = _text(receiver).strip() if receiver is not None else ""
+            line = node.start_point[0] + 1
+            for scope in reversed(_receiver_scope_chain(node)):
+                binding = receiver_types.get((scope, receiver_text))
+                if binding is None or binding[1] > line:
+                    continue
+                type_name = binding[0]
+                if not type_name:
+                    return (text,)
+                return (f"{type_name}::{text}", text)
         return (text,) if text else ()
     if function.type == "qualified_identifier":
         full = " ".join(_text(function).split())
@@ -683,6 +703,12 @@ def _declarator_name(node: Node | None) -> str | None:
         found = _declarator_name(child)
         if found:
             return found
+    # ``reference_declarator`` / ``pointer_declarator`` may expose the inner
+    # declarator as an unnamed child in tree-sitter-cpp.
+    for child in node.named_children:
+        found = _declarator_name(child)
+        if found:
+            return found
     return None
 
 
@@ -696,6 +722,28 @@ def _enclosing_function_name(node: Node) -> str | None:
                 return name
         ancestor = ancestor.parent
     return None
+
+
+def _receiver_scope_chain(node: Node) -> tuple[str, ...]:
+    """Lexical scopes from outermost to innermost for receiver binding.
+
+    The chain lets a lambda resolve variables captured from its enclosing
+    function while keeping lambda-local declarations from leaking out. It also
+    separates same-named overloads by their ``function_definition`` node.
+    """
+    scopes: list[str] = []
+    ancestor = node.parent
+    while ancestor is not None:
+        if ancestor.type in {
+            "function_definition",
+            "lambda_expression",
+            "compound_statement",
+            "for_statement",
+            "for_range_loop",
+        }:
+            scopes.append(f"{ancestor.type}@{ancestor.start_byte}")
+        ancestor = ancestor.parent
+    return tuple(reversed(scopes))
 
 
 def _number_value(text: str) -> int | float | None:
@@ -900,12 +948,14 @@ def _include_hints_allow(rule: RuleDefinition, includes: Sequence[str]) -> bool:
 def _auto_initializer_type_names(node: Node) -> Iterator[str]:
     """Types made explicit by an ``auto`` initializer, not by the declaration.
 
-    ``auto rng = std::make_shared<Botan::AutoSeeded_RNG>()`` and
+    ``auto rng = std::make_shared<Botan::AutoSeeded_RNG>()``,
+    ``auto signer = Botan::PK_Signer(...)`` and
     ``auto* server = new Botan::TLS::Server(...)`` are type references even
     though the declaration itself only says ``auto``. The extraction is
-    deliberately narrow to two allocation forms whose return type is the
-    written template argument / ``new`` type: an arbitrary factory call is
-    never assumed to return its template argument.
+    deliberately narrow: allocation forms whose return type is the written
+    template argument / ``new`` type, plus a direct constructor call whose
+    function name is the written type. An arbitrary factory call is never
+    assumed to return its template argument.
     """
     if node.type != "declaration":
         return
@@ -923,29 +973,54 @@ def _auto_initializer_type_names(node: Node) -> Iterator[str]:
         if allocated is not None:
             yield from _type_names(allocated)
         return
+    if value.type == "compound_literal_expression":
+        # ``Botan::PK_Signer{...}`` parses as a compound literal with the
+        # written type as its first child, not as a call expression.
+        type_node = next(
+            (
+                child
+                for child in value.children
+                if child.type in {"type_identifier", "qualified_identifier", "template_type"}
+            ),
+            None,
+        )
+        if type_node is not None:
+            yield from _type_names(type_node)
+        return
     if value.type != "call_expression":
         return
     function = value.child_by_field_name("function")
-    if function is None or function.type != "qualified_identifier":
+    if function is None:
         return
-    scope = function.child_by_field_name("scope")
-    if scope is None or _text(scope).strip() != "std":
+    if function.type == "qualified_identifier":
+        scope = function.child_by_field_name("scope")
+        template = function.child_by_field_name("name")
+        if (
+            scope is not None
+            and _text(scope).strip() == "std"
+            and template is not None
+            and template.type == "template_function"
+        ):
+            name = template.child_by_field_name("name")
+            if name is None or _text(name).strip() not in {"make_shared", "make_unique"}:
+                return
+            arguments = template.child_by_field_name("arguments")
+            if arguments is None:
+                return
+            first = next(
+                (child for child in arguments.children if child.type == "type_descriptor"),
+                None,
+            )
+            if first is not None:
+                yield from _type_names(first)
+            return
+    if function.type not in {"identifier", "qualified_identifier"}:
         return
-    template = function.child_by_field_name("name")
-    if template is None or template.type != "template_function":
+    # A direct construction names the type itself. A template function is a
+    # factory, so its template argument is not assumed to be the return type.
+    if any(child.type == "template_function" for child in function.children):
         return
-    name = template.child_by_field_name("name")
-    if name is None or _text(name).strip() not in {"make_shared", "make_unique"}:
-        return
-    arguments = template.child_by_field_name("arguments")
-    if arguments is None:
-        return
-    first = next(
-        (child for child in arguments.children if child.type == "type_descriptor"),
-        None,
-    )
-    if first is not None:
-        yield from _type_names(first)
+    yield from _type_names(function)
 
 
 def _collect_type_hits(
@@ -1008,6 +1083,68 @@ def _collect_type_hits(
                         )
         stack.extend(node.children)
     return hits
+
+
+def _collect_receiver_types(
+    tree: Node,
+    namespaces: Sequence[str],
+    by_type: dict[str, RuleDefinition],
+    shadowed: set[str],
+) -> dict[tuple[str, str], tuple[str, int]]:
+    """Map ``(lexical scope, local variable)`` to a proven crypto type and line.
+
+    A declaration only counts for calls at or after its line in the same scope
+    or an inner scope. Unknown local declarations are stored as an empty
+    sentinel, so they shadow an outer receiver instead of reusing its type.
+    Conflicting crypto types for the same variable in the same scope are also
+    sentinels, which stop the lookup instead of guessing. Global declarations,
+    fields and declarations in prototypes stay unresolved.
+    """
+    receiver_types: dict[tuple[str, str], tuple[str, int]] = {}
+
+    def record(key: tuple[str, str], type_name: str, line: int) -> None:
+        existing = receiver_types.get(key)
+        if existing is None:
+            receiver_types[key] = (type_name, line)
+        elif existing[0] == type_name:
+            receiver_types[key] = (type_name, max(existing[1], line))
+        else:
+            receiver_types[key] = ("", min(existing[1], line))
+
+    def visit(node: Node) -> None:
+        if node.type in {"declaration", "parameter_declaration", "for_range_loop"}:
+            type_node = node.child_by_field_name("type")
+            declarator = node.child_by_field_name("declarator")
+            if type_node is not None and declarator is not None:
+                scopes = _receiver_scope_chain(node)
+                if node.type == "for_range_loop":
+                    scopes += (f"for_range_loop@{node.start_byte}",)
+                variable = _declarator_name(declarator)
+                type_names = list(_type_names(type_node))
+                if node.type == "declaration":
+                    type_names.extend(_auto_initializer_type_names(node))
+                proven = {
+                    resolved
+                    for name in type_names
+                    if (resolved := _resolve_using(name, namespaces, by_type, shadowed)) in by_type
+                }
+                if scopes and variable:
+                    line = node.start_point[0] + 1
+                    key = (scopes[-1], variable)
+                    if len(proven) == 1:
+                        record(key, next(iter(proven)), line)
+                    elif proven:
+                        receiver_types[key] = ("", line)
+                    else:
+                        # A local declaration of a non-crypto/unknown type still
+                        # shadows an outer receiver of the same name; block the
+                        # fallback instead of reusing the outer type.
+                        receiver_types.setdefault(key, ("", line))
+        for child in node.children:
+            visit(child)
+
+    visit(tree)
+    return receiver_types
 
 
 # -- v1.2 quality hardening: provable macro expansion & function pointers ----
@@ -1259,11 +1396,16 @@ def detect_c(
     pointers = _collect_pointer_assignments(tree, by_symbol)
     namespaces = _using_namespaces(tree)
     shadowed = _declared_type_names(tree)
+    receiver_types = (
+        _collect_receiver_types(tree, namespaces, by_type, shadowed)
+        if parse_language is SourceLanguage.CPP and by_type
+        else {}
+    )
     hits: list[Hit] = []
     seen: set[tuple[int, str]] = set()
 
     for node in _walk_calls(tree):
-        names = _function_names(node)
+        names = _function_names(node, receiver_types)
         if not names:
             continue
         # The short spelling is the fallback for macro/pointer tracking; the

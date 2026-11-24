@@ -213,7 +213,7 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 | 前端 | Vitest 27 passed；ESLint、Prettier、tsc、Vite 8.3.8 build 通过 |
 | 静态检查 | ruff check/format 通过（232 files）；mypy 82 source files 通过 |
 | Electron | 45.4.1；`main.js`/`preload.js` 语法检查与 `electron --version` 通过（未做安装/启动矩阵） |
-| 规则 | 28 包 / 370 条（291 检测 + 51 算法 + 28 库）/ 519 个检测符号；112 个检测夹具 |
+| 规则 | 28 包 / 373 条（294 检测 + 51 算法 + 28 库）/ 522 个检测符号；112 个检测夹具 |
 | 性能 | 沿用 v1.1.6 基线：600 文件 auto 4.63 s / 91.8 MB，见 [`../reports/v1.1.6-scan-performance.md`](../reports/v1.1.6-scan-performance.md) |
 
 实际执行结果见 [`../reports/v1.1-summary.md`](../reports/v1.1-summary.md)。

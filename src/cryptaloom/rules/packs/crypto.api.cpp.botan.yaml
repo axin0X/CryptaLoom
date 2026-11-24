@@ -1,5 +1,5 @@
 rule_pack_id: crypto.api.cpp.botan
-rule_pack_version: 1.0.0
+rule_pack_version: 1.1.0
 description: Botan C++ API 识别，覆盖 RNG/TLS 上下文、PK 签名器、哈希/分组/MAC 工厂与常用类型
 min_engine_version: 0.3.0
 
@@ -123,6 +123,101 @@ rules:
       - identifier: Botan PK_Verifier
         title: Botan API - PK_Verifier
         url: https://botanproject.org/api-docs/classbotan_1_1_p_k___verifier.html
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/botan_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/botan_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/botan_boundary.cpp
+
+  - rule_id: crypto.api.cpp.botan.pk_signer_sign
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: botan
+    symbols:
+      - Botan::PK_Signer::sign_message
+    match_kind: call
+    semantic:
+      algorithm: unknown
+      usage: digital_signature
+      operation: pk_signer_sign
+      operation_type: sign
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认对同一函数内可证明为 Botan::PK_Signer 的接收者调用 sign_message；算法与填充由密钥和构造参数决定，符号不能证明。
+      - 接收者类型来自同函数声明或已证明的 auto 初始化器；跨函数、字段、未知接收者不命中。
+      - 未证明私钥来源、保护方式或签名结果被使用。
+    references:
+      - identifier: Botan PK_Signer
+        title: Botan API - PK_Signer
+        url: https://botanproject.org/api-docs/classbotan_1_1_p_k___signer.html
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/botan_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/botan_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/botan_boundary.cpp
+
+  - rule_id: crypto.api.cpp.botan.pk_verifier_verify
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: botan
+    symbols:
+      - Botan::PK_Verifier::verify_message
+    match_kind: call
+    semantic:
+      algorithm: unknown
+      usage: signature_verification
+      operation: pk_verifier_verify
+      operation_type: verify
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认对同一函数内可证明为 Botan::PK_Verifier 的接收者调用 verify_message；算法与填充由公钥和构造参数决定，符号不能证明。
+      - 接收者类型来自同函数声明或已证明的 auto 初始化器；跨函数、字段、未知接收者不命中。
+      - 未证明公钥信任来源、证书链或验签结果被使用。
+    references:
+      - identifier: Botan PK_Verifier
+        title: Botan API - PK_Verifier
+        url: https://botanproject.org/api-docs/classbotan_1_1_p_k___verifier.html
+    tests:
+      positive:
+        - tests/fixtures/detection/cpp/botan_positive.cpp
+      negative:
+        - tests/fixtures/detection/cpp/botan_negative.cpp
+      boundary:
+        - tests/fixtures/detection/cpp/botan_boundary.cpp
+
+  - rule_id: crypto.api.cpp.botan.rng_randomize
+    rule_version: 1
+    rule_type: api_detection
+    language: cpp
+    library: botan
+    symbols:
+      - Botan::AutoSeeded_RNG::randomize
+    match_kind: call
+    semantic:
+      algorithm: not_applicable
+      usage: random
+      operation: rng_randomize
+      operation_type: random
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认对同一函数内可证明为 Botan::AutoSeeded_RNG 的接收者调用 randomize；未证明输出用于密钥、nonce 或 IV。
+      - 接收者类型来自同函数声明或已证明的 auto 初始化器；跨函数、字段、未知接收者不命中。
+    references:
+      - identifier: Botan AutoSeeded_RNG
+        title: Botan API - AutoSeeded_RNG
+        url: https://botanproject.org/api-docs/classbotan_1_1_auto_seeded_rng.html
     tests:
       positive:
         - tests/fixtures/detection/cpp/botan_positive.cpp

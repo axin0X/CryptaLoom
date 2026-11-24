@@ -2,20 +2,20 @@
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | v0.3–v0.7 的 115 条内置检测/登记规则，加上 2026-11-22 的 Mbed TLS / libsodium / wolfSSL 三个独立 C 规则包（+23 条），以及 v1.1.4/v1.1.5 的 4 条检测规则与 1 条库登记（143 条）；**v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则（cryptography +64、stdlib +4、pycryptodome +19）与 23 条算法登记**；**2026-11-24 真实密码库回灌新增 PyNaCl 5 条 Python 检测规则、libsodium 口令哈希拆分（+2 条）、3 条算法登记与 1 条库登记**；**2026-11-24 扩展新增 C++ 类型引用检测、Botan/Crypto++ 22 条、C 的 Nettle/libgcrypt/BearSSL/NSS 30 条、9 个 Python 库 37 条，加 4 条算法与 15 条库登记**；**2026-11-24 算法对照新增 1 条 CertificateBuilder.sign 规则，共 370 条**；v0.6/v0.7 各自新增独立策略规则包，不混入检测注册表；v1.0 未新增内置规则，增加外部规则包运行时加载 |
+| 状态 | v0.3–v0.7 的 115 条内置检测/登记规则，加上 2026-11-22 的 Mbed TLS / libsodium / wolfSSL 三个独立 C 规则包（+23 条），以及 v1.1.4/v1.1.5 的 4 条检测规则与 1 条库登记（143 条）；**v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则（cryptography +64、stdlib +4、pycryptodome +19）与 23 条算法登记**；**2026-11-24 真实密码库回灌新增 PyNaCl 5 条 Python 检测规则、libsodium 口令哈希拆分（+2 条）、3 条算法登记与 1 条库登记**；**2026-11-24 扩展新增 C++ 类型引用检测、Botan/Crypto++ 22 条、C 的 Nettle/libgcrypt/BearSSL/NSS 30 条、9 个 Python 库 37 条，加 4 条算法与 15 条库登记**；**2026-11-24 算法对照新增 1 条 CertificateBuilder.sign 规则；同日 C++ 接收者类型绑定新增 Botan 的 sign_message / verify_message / randomize 3 条方法规则，共 373 条**；v0.6/v0.7 各自新增独立策略规则包，不混入检测注册表；v1.0 未新增内置规则，增加外部规则包运行时加载 |
 | 上游依据 | `docs/PROJECT_PLAN_V1.md` §12 v0.2–v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.4–v1.1.5 |
 | 代码映射 | `src/cryptaloom/rules/packs/*.yaml`、`policies/pqc/packs/*.yaml`、`policies/guomi/packs/*.yaml`、`detection/`、`semantic/evaluator.py`、`inventory/` |
 | 机器可读 | `cryptaloom rules list --json`、`GET /api/rules`（检测规则）；`cryptaloom assess pqc --json`（PQC 策略）、`cryptaloom assess guomi --json`（Guomi 策略） |
 | 语义说明 | [`detection-boundaries.md`](./detection-boundaries.md)（§11 与附录 A）、[`pqc-assessment.md`](./pqc-assessment.md)、[`guomi-assessment.md`](./guomi-assessment.md) |
 
-这份文档回答：**检测规则到底能识别什么、语义依据是什么、验证在哪里**。PQC 算法登记和迁移规则、Guomi 国密适配规则是两套独立策略包，分别见 [`pqc-assessment.md`](./pqc-assessment.md) 与 [`guomi-assessment.md`](./guomi-assessment.md)，不计入下表的 370 条检测/登记规则。v1.0 的外部规则包（`CRYPTALOOM_RULE_PACKS` / `CRYPTALOOM_RULE_PACKS`）不计入内置计数，通过 `rules list` 查看实际加载的包与规则；其字段和验收要求见 [`rules-authoring.md`](./rules-authoring.md#6-外部规则包插件)。本文档不回答「系统是否安全」「是否满足国密要求」——那些不是本工具的结论（见 `docs/detection-boundaries.md` §8）。
+这份文档回答：**检测规则到底能识别什么、语义依据是什么、验证在哪里**。PQC 算法登记和迁移规则、Guomi 国密适配规则是两套独立策略包，分别见 [`pqc-assessment.md`](./pqc-assessment.md) 与 [`guomi-assessment.md`](./guomi-assessment.md)，不计入下表的 373 条检测/登记规则。v1.0 的外部规则包（`CRYPTALOOM_RULE_PACKS` / `CRYPTALOOM_RULE_PACKS`）不计入内置计数，通过 `rules list` 查看实际加载的包与规则；其字段和验收要求见 [`rules-authoring.md`](./rules-authoring.md#6-外部规则包插件)。本文档不回答「系统是否安全」「是否满足国密要求」——那些不是本工具的结论（见 `docs/detection-boundaries.md` §8）。
 
 ## 1. 总览
 
 | 指标 | 数值 |
 |---|---|
 | 规则包 | 28（检测包 24：Python 9、C 9、C++ 2；注册表包 4） |
-| 规则总数 | **370**（全部 `enabled: true`）：**291** `api_detection` + 51 `algorithm_registry` + **28** `library` |
+| 规则总数 | **373**（全部 `enabled: true`）：**294** `api_detection` + 51 `algorithm_registry` + **28** `library` |
 | 受检符号 | **519**（只属于检测规则；注册表规则不参与匹配） |
 | 分析语言 | Python、C、C++（C++ 继承 C 规则集） |
 | 每条规则的信噪比背书 | 1 组正例 + 1 组负例 + 1 组边界夹具（Schema 强制，缺失即加载失败） |
@@ -45,7 +45,7 @@
 | `crypto.api.c.libgcrypt` | c | 6 | 15 | 1.0.0 | libgcrypt（摘要、MAC、对称加解密、公钥） |
 | `crypto.api.c.bearssl` | c | 7 | 14 | 1.1.0 | BearSSL（哈希、AES-CBC 加/解密、ECDSA 签名/验签、RSA、TLS） |
 | `crypto.api.c.nss` | c | 8 | 15 | 1.1.0 | NSS（PK11 摘要、对称上下文、签名/验签、密钥生成、公钥加/解密） |
-| `crypto.api.cpp.botan` | cpp | 10 | 15 | 1.0.0 | Botan（RNG、哈希/分组密码/MAC 工厂、PK 签名验签、TLS） |
+| `crypto.api.cpp.botan` | cpp | 13 | 18 | 1.1.0 | Botan（RNG、哈希/分组密码/MAC 工厂、PK 签名验签、TLS、接收者类型化方法调用） |
 | `crypto.api.cpp.cryptopp` | cpp | 12 | 13 | 1.0.0 | Crypto++（哈希/对称/MAC 类型、RSA/ECDSA、AES-GCM） |
 | `crypto.algorithms` | 语言无关 | 51 | — | 1.5.0 | 算法事实登记（不产生 finding；v0.7 增补 SM9/ZUC；v1.2 增补 SHA-224/SHAKE/scrypt/3DES/Camellia/ARIA/DES/Poly1305/Ed448/X448/DSA/DH/KBKDF/HMAC 族等 23 项；2026-11-24 增补 Argon2id/Argon2i/XSalsa20/bcrypt） |
 | `crypto.libraries` | 语言无关 | 15 | — | 1.5.0 | 库事实登记（v0.7 版本范围；2026-11-22 增补 mbedtls/libsodium/wolfssl/secrets；2026-11-24 增补 pynacl/botan/cryptopp） |
@@ -519,7 +519,7 @@ EVP 签名/验签的摘要参数可提取为 `digest`，但签名算法仍是 `u
 
 C++ 调用规则使用 `call`，类型声明规则使用 `type_reference`；类型命中固定 C1，不证明构造执行。
 
-#### `crypto.api.cpp.botan` (10 条 / 15 符号)
+#### `crypto.api.cpp.botan` (13 条 / 18 符号)
 
 | 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
 |---|---|---|---|---|---|
@@ -533,6 +533,9 @@ C++ 调用规则使用 `call`，类型声明规则使用 `type_reference`；类�
 | `crypto.api.cpp.botan.sha256_type` | `Botan::SHA_256` | sha256 | message_digest | configuration | C1 |
 | `crypto.api.cpp.botan.aes_type` | `Botan::AES_128`、`Botan::AES_256` | aes | symmetric_encryption | configuration | C1 |
 | `crypto.api.cpp.botan.sm4_type` | `Botan::SM4` | sm4 | symmetric_encryption | configuration | C1 |
+| `crypto.api.cpp.botan.pk_signer_sign` | `Botan::PK_Signer::sign_message` | unknown | digital_signature | sign | C2 |
+| `crypto.api.cpp.botan.pk_verifier_verify` | `Botan::PK_Verifier::verify_message` | unknown | signature_verification | verify | C2 |
+| `crypto.api.cpp.botan.rng_randomize` | `Botan::AutoSeeded_RNG::randomize` | not_applicable | random | random | C2 |
 
 #### `crypto.api.cpp.cryptopp` (12 条 / 13 符号)
 

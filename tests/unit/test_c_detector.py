@@ -176,6 +176,118 @@ class TestTypeReferenceMatching:
         )
         assert [hit.symbol for hit in result.hits] == ["Demo::Server"]
 
+    def test_auto_direct_constructor_infers_type(self) -> None:
+        result = _detect_type(
+            """
+            void f() {
+            auto server = Demo::Server();
+            const auto client = Demo::Client{};
+            }
+            """,
+            "Demo::Server",
+        )
+        assert [hit.symbol for hit in result.hits] == ["Demo::Server"]
+
+    def test_auto_braced_constructor_infers_type(self) -> None:
+        result = _detect_type(
+            """
+            void f() {
+            auto client = Demo::Client{};
+            }
+            """,
+            "Demo::Client",
+        )
+        assert [hit.symbol for hit in result.hits] == ["Demo::Client"]
+
+    def test_member_call_on_typed_receiver_uses_type_symbol(self) -> None:
+        type_rule = _type_rule(("Demo::Signer",))
+        call_rule = _rule(("Demo::Signer::sign_message",), rule_id="crypto.api.demo.signer")
+        result = detect_c(
+            textwrap.dedent(
+                """
+                void f(Demo::Signer* signer, unsigned char* data, unsigned int len) {
+                    signer->sign_message(data, len);
+                }
+                """
+            ),
+            [type_rule, call_rule],
+            SourceLanguage.CPP,
+        )
+        symbols = [hit.symbol for hit in result.hits]
+        assert "Demo::Signer::sign_message" in symbols
+        assert symbols.count("Demo::Signer::sign_message") == 1
+
+    def test_member_call_on_unknown_receiver_does_not_invent_type(self) -> None:
+        type_rule = _type_rule(("Demo::Signer",))
+        call_rule = _rule(("Demo::Signer::sign_message",), rule_id="crypto.api.demo.signer")
+        result = detect_c(
+            textwrap.dedent(
+                """
+                void f(Other* other, unsigned char* data, unsigned int len) {
+                    other->sign_message(data, len);
+                }
+                """
+            ),
+            [type_rule, call_rule],
+            SourceLanguage.CPP,
+        )
+        assert result.hits == []
+
+    def test_member_call_on_range_for_receiver_uses_type_symbol(self) -> None:
+        type_rule = _type_rule(("Demo::Signer",))
+        call_rule = _rule(("Demo::Signer::sign_message",), rule_id="crypto.api.demo.signer")
+        result = detect_c(
+            textwrap.dedent(
+                """
+                void f(std::vector<std::unique_ptr<Demo::Signer>>& signers,
+                       unsigned char* data, unsigned int len) {
+                    for(std::unique_ptr<Demo::Signer>& signer : signers) {
+                        signer->sign_message(data, len);
+                    }
+                }
+                """
+            ),
+            [type_rule, call_rule],
+            SourceLanguage.CPP,
+        )
+        symbols = [hit.symbol for hit in result.hits]
+        assert "Demo::Signer::sign_message" in symbols
+        assert symbols.count("Demo::Signer::sign_message") == 1
+
+    def test_lambda_capture_reads_outer_receiver_type(self) -> None:
+        type_rule = _type_rule(("Demo::Signer",))
+        call_rule = _rule(("Demo::Signer::sign_message",), rule_id="crypto.api.demo.signer")
+        result = detect_c(
+            textwrap.dedent(
+                """
+                void f(Demo::Signer* signer, unsigned char* data, unsigned int len) {
+                    auto cb = [&]() { signer->sign_message(data, len); };
+                }
+                """
+            ),
+            [type_rule, call_rule],
+            SourceLanguage.CPP,
+        )
+        symbols = [hit.symbol for hit in result.hits]
+        assert "Demo::Signer::sign_message" in symbols
+
+    def test_lambda_local_shadow_does_not_reuse_outer_receiver(self) -> None:
+        type_rule = _type_rule(("Demo::Signer",))
+        call_rule = _rule(("Demo::Signer::sign_message",), rule_id="crypto.api.demo.signer")
+        result = detect_c(
+            textwrap.dedent(
+                """
+                void f(Demo::Signer* signer, unsigned char* data, unsigned int len) {
+                    auto cb = [&](Other* signer) { signer->sign_message(data, len); };
+                }
+                """
+            ),
+            [type_rule, call_rule],
+            SourceLanguage.CPP,
+        )
+        symbols = [hit.symbol for hit in result.hits]
+        assert "Demo::Signer::sign_message" not in symbols
+
     def test_arbitrary_factory_does_not_imply_template_type(self) -> None:
         result = _detect_type(
             """

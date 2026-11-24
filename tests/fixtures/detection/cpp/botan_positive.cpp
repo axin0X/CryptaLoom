@@ -23,3 +23,10 @@ void botan_demo() {
     AES_256 aes256;
     SM4 sm4;
 }
+
+void botan_method_demo(PK_Signer* signer, PK_Verifier* verifier, AutoSeeded_RNG* rng,
+                       unsigned char* data, unsigned int len) {
+    signer->sign_message(data, len);
+    verifier->verify_message(data, len);
+    rng->randomize(data, len);
+}
