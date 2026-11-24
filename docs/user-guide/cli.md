@@ -522,60 +522,43 @@ JSON/HTML 报告包含扫描器与规则版本、实际范围、错误/警告、
 
 ```console
 $ cryptaloom rules list --verbose
-rule packs: 28   rules: 370 (enabled 370)   symbols: 519
-  api_detection 291   algorithms 51   libraries 28
+rule packs: 28   rules: 373 (enabled 373)   symbols: 522
+  api_detection 294   algorithms 51   libraries 28
 
-crypto.algorithms  1.4.0
-  算法注册表（PROJECT_PLAN §7.5、§12 v0.2 第 1 条；v0.7 增补 SM9/ZUC；v1.2 质量加固增补 SHA-2/3 变体、SHAKE、scrypt、3DES、Camellia、Poly1305、Fernet、Ed448/X448、DSA/DH、ConcatKDF/KBKDF、HMAC-*；11-24 增补 Argon2/XSalsa20）
-  rules 50   languages —（语言无关）
+crypto.algorithms  1.5.0
+  rules 51   languages —（语言无关）
 
-crypto.api.c.gmssl  1.2.0
-  GmSSL 3.x 国密低层 API 识别，含 SM2/SM3/SM4/SM9/ZUC 用途语义
-  rules 22   languages c
-
-crypto.api.c.libsodium  1.2.0
-  libsodium 1.0.x API 识别，覆盖 ChaCha20-Poly1305、Ed25519、Argon2id/Argon2i 与密封盒公钥加密
-  rules 11   languages c
-
-crypto.api.c.mbedtls  1.0.0
-  Mbed TLS 3.x/4.x API 识别，覆盖摘要、AEAD、ECDSA、TLS 配置与随机源
-  rules 7   languages c
-
-crypto.api.c.openssl  1.1.0
+crypto.api.c.openssl  1.2.0
   OpenSSL / Tongsuo C API 识别与操作方向语义
   rules 19   languages c
 
-crypto.api.c.wolfssl  1.1.0
-  wolfSSL/wolfCrypt API 识别，覆盖 TLS 会话、SHA-256、AES-GCM、Ed25519 与 DRBG 随机数
-  rules 9   languages c
+crypto.api.cpp.botan  1.1.0
+  Botan C++ API 识别，覆盖 RNG/TLS 上下文、PK 签名器、哈希/分组/MAC 工厂与常用类型
+  rules 13   languages cpp
 
-crypto.api.python.cryptography  1.3.0
+crypto.api.cpp.cryptopp  1.0.0
+  Crypto++ 8.x C++ API 识别，覆盖常用哈希/分组密码类型、RNG、RSA/ECDSA 密钥与 PBKDF2
+  rules 12   languages cpp
+
+crypto.api.python.cryptography  1.4.0
   Python cryptography（pyca）hazmat 层 API 与有限密钥对象语义识别
-  rules 86   languages python
-
-crypto.api.python.pycryptodome  1.1.0
-  PyCryptodome（Crypto.*）常用密码 API 识别
-  rules 25   languages python
-
-crypto.api.python.pynacl  1.0.0
-  PyNaCl 公开类构造识别，覆盖 SecretBox、Ed25519 签名/验签密钥、X25519 密钥交换与 SealedBox
-  rules 5   languages python
+  rules 87   languages python
 
 crypto.api.python.stdlib  1.2.0
   Python 标准库密码 API 识别（hashlib / hmac / secrets / os / ssl）
   rules 17   languages python
 
-crypto.libraries  1.4.0
-  密码库注册表与 API 家族版本适用范围（PROJECT_PLAN §12 v0.2/v0.7；2026-11-24 增补 PyNaCl）
-  rules 13   languages —（语言无关）
+crypto.libraries  1.5.0
+  密码库注册表与 API 家族版本适用范围（2026-11-24 增补 PyNaCl/Botan/Crypto++）
+  rules 15   languages —（语言无关）
 
-crypto.api.c.gmssl.sm2_sign
-  c  gmssl  sm2/digital_signature  max C2
+crypto.api.cpp.botan.pk_signer_sign
+  cpp  botan  unknown/digital_signature  max C2
   match_kind: call
-  symbols: sm2_sign, sm2_sign_init, sm2_sign_update, sm2_sign_finish, sm2_do_sign
-  positive: tests/fixtures/detection/c/gmssl_positive.c
-  negative: tests/fixtures/detection/c/gmssl_negative.c
-  boundary: tests/fixtures/detection/c/gmssl_boundary.c
+  symbols: Botan::PK_Signer::sign_message
+  positive: tests/fixtures/detection/cpp/botan_positive.cpp
+  negative: tests/fixtures/detection/cpp/botan_negative.cpp
+  boundary: tests/fixtures/detection/cpp/botan_boundary.cpp
 ```
 
 | 选项 | 说明 |

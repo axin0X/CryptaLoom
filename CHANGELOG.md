@@ -6,12 +6,12 @@
 
 ### Added（同类检测算法对照与真实语料消融）
 
-- **C++ `auto` 初始化器类型推断**（`detection/c_detector.py`）：`auto* p = new T(...)` 与 `auto x = std::make_shared<T>()` / `std::make_unique<T>()` 从初始化器提取类型，参与既有 `TYPE_REFERENCE`/C1 匹配；任意工厂模板实参、`static_cast`、`decltype(auto)` 不推断。Botan `048552f9` 423 → 434 findings（+11 真实类型引用：6 `AutoSeeded_RNG`、3 `PK_Signer`、1 `PK_Verifier`、1 `TLS::Client`），114 confirmed 不变，0 删除、0 错误归属。
-- **Python 接收者链追踪**（`detection/python_detector.py`）：`_resolve_expr_target` 按显式工厂与 self-returning fluent 方法解析接收者，支持多行 `Cipher(...).decryptor()` 与 `CertificateBuilder().subject_name(...).sign(...)`；深度上限 12，未知接收者保持 unknown。7 个真实项目 533 → 546 findings（confirmed 530 → 543，candidate 3 → 3）：Paramiko +6（AES 解密 C3），pyOpenSSL +7（5 `X509.sign` + 2 `CertificateBuilder.sign`，C2）；0 删除，增量 13/13 人工核验为真。
-- **C++ `auto` 直接构造与花括号初始化推断**（`detection/c_detector.py`）：除 `new` / `make_shared` / `make_unique` 外，支持 `auto signer = Botan::PK_Signer(...)` 与 `auto signer = Botan::PK_Signer{...}`；类型名仍经规则符号表过滤，`std::string` 等普通类型不命中。Botan `048552f9` 434 → 445 findings（+11 真实类型引用：7 `PK_Signer`、4 `PK_Verifier`），confirmed 114 不变，0 删除。
-- **C++ 同函数接收者类型绑定**（`detection/c_detector.py`）：`_collect_receiver_types` 只把同一词法作用域内可证明的唯一 crypto 类型绑定到变量，支持参数、局部声明、`auto` 初始化器、range-for；lambda 可读取外层捕获，lambda 内局部不泄漏，重载按函数定义节点区分。`PK_Signer* signer; signer->sign_message(...)` 先尝试 `Botan::PK_Signer::sign_message`，未知/冲突接收者只保留裸方法名、不命中。Botan `048552f9` 445 → 602 findings（+157：77 `sign_message`、78 `verify_message`、2 `randomize`；confirmed 114 → 191，candidate 331 → 411），0 删除；77 条新 confirmed 为真实调用，80 条 candidate 落在 partial 解析文件，逐行复核为真实调用。
+- **C++ `auto` 初始化器类型推断**（`detection/c_detector.py`）：`auto* p = new T(...)` 与 `auto x = std::make_shared<T>()` / `std::make_unique<T>()` 从初始化器提取类型，参与既有 `TYPE_REFERENCE`/C1 匹配；任意工厂模板实参、`static_cast`、`decltype(auto)` 不推断。Botan `048552f9` 423 → 434 findings（+11 真实类型引用：6 `AutoSeeded_RNG`、3 `PK_Signer`、1 `PK_Verifier`、1 `TLS::Client`），114 confirmed 不变，0 删除、0 错误归属。新增位置为 6 条 `src/examples/`、4 条 `src/lib/`、1 条 `src/tests/`，全部 C1/candidate。
+- **Python 接收者链追踪**（`detection/python_detector.py`）：`_resolve_expr_target` 按显式工厂与 self-returning fluent 方法解析接收者，支持多行 `Cipher(...).decryptor()` 与 `CertificateBuilder().subject_name(...).sign(...)`；深度上限 12，未知接收者保持 unknown。7 个真实项目 533 → 546 findings（confirmed 530 → 543，candidate 3 → 3）：Paramiko +6（AES 解密 C3，均在 `paramiko/` 源码实现），pyOpenSSL +7（5 `X509.sign` + 2 `CertificateBuilder.sign`，C2，均在 `tests/`）；0 删除，增量 13/13 人工核验为真；其余 5/7 项目零变化。
+- **C++ `auto` 直接构造与花括号初始化推断**（`detection/c_detector.py`）：除 `new` / `make_shared` / `make_unique` 外，支持 `auto signer = Botan::PK_Signer(...)` 与 `auto signer = Botan::PK_Signer{...}`；类型名仍经规则符号表过滤，`std::string` 等普通类型不命中。Botan `048552f9` 434 → 445 findings（+11 真实类型引用：7 `PK_Signer`、4 `PK_Verifier`），confirmed 114 不变，0 删除；**11 条全部位于 `src/tests/`**，仍为 C1/`TYPE_REFERENCE`。
+- **C++ 同词法作用域接收者类型绑定**（`detection/c_detector.py`）：`_collect_receiver_types` 只把同一词法作用域内可证明的唯一 crypto 类型绑定到变量，支持参数、局部声明、`auto` 初始化器、range-for；lambda 可读取外层捕获，lambda 内局部不泄漏，重载按函数定义节点区分。`PK_Signer* signer; signer->sign_message(...)` 先尝试 `Botan::PK_Signer::sign_message`，未知/冲突接收者只保留裸方法名、不命中。Botan `048552f9` 445 → 602 findings（+157：77 `sign_message`、78 `verify_message`、2 `randomize`；confirmed 114 → 191，candidate 331 → 411），0 删除。新增 157 条中 77 confirmed、80 candidate；80 条 candidate 全部来自常规解析失败后的恢复解析。位置为 `src/tests/` 148、`src/examples/` 6、`src/cli/` 3、`src/lib/` 0，共 19 个文件；**当前仅 Botan 包登记这 3 条方法规则，不能外推为 C++ 方法调用普遍覆盖。**
 - **规则与包版本**：`crypto.api.python.cryptography` 1.4.0 新增 `certificate_builder_sign`（`crypto.x509.certificate_builder.sign`，C2/`AST_CALL`）；`crypto.api.python.pyopenssl` 1.2.0 为 `pyopenssl.sign` 增加 `crypto.pyopenssl.x509.sign`；`crypto.api.cpp.botan` 1.1.0 新增 `pk_signer_sign`（`Botan::PK_Signer::sign_message`）、`pk_verifier_verify`（`Botan::PK_Verifier::verify_message`）、`rng_randomize`（`Botan::AutoSeeded_RNG::randomize`）三条 C2/`AST_CALL` 方法规则。注册表 **28 包 / 373 条 / 294 `api_detection` / 522 符号**。
-- **夹具与报告**：新增 `auto make_shared` / `auto new` / 任意工厂负例测试；Python 正例增加多行 `Cipher(...).decryptor()` 与 builder fluent 链，边界增加跨函数 builder 不命中。报告 [`docs/reports/algorithm-benchmark-2026-11-24.md`](docs/reports/algorithm-benchmark-2026-11-24.md)。
+- **夹具与报告**：新增 `auto make_shared` / `auto new` / `auto` 直接构造 / `auto` 花括号 / 任意工厂负例测试，以及类型化接收者、未知接收者、range-for、lambda 捕获/遮蔽、`FakeSigner::sign_message` 负例；Python 正例增加多行 `Cipher(...).decryptor()` 与 builder fluent 链，边界增加跨函数 builder 不命中。报告 [`docs/reports/algorithm-benchmark-2026-11-24.md`](docs/reports/algorithm-benchmark-2026-11-24.md) 增加“有效性与通用性复核”章节。
 
 ### Evaluated（未采纳）
 
@@ -21,7 +21,7 @@
 
 ### Verification
 
-- 定向测试 1,873 passed；全量 `pytest` 3,794 passed / 2 skipped；合成 benchmark development 110/118 confirmed、117/118 candidate-inclusive、precision 1.0，heldout 55/60、60/60、precision 1.0，与改动前逐项相同。
+- 定向测试 **1,937 passed**；全量 `pytest` **3,828 passed / 2 skipped**；合成 benchmark development 110/118 confirmed、117/118 candidate-inclusive、precision 1.0，heldout 55/60、60/60、precision 1.0，与改动前逐项相同。通用性证据仍有限：C++ 方法新增 148/157 在 Botan 测试、`src/lib/` 为 0；Python 13 条中 7 条在 pyOpenSSL 测试、5/7 项目零变化。
 
 ## [1.2.0] - 2026-11-22
 

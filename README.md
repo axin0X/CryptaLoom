@@ -17,7 +17,7 @@ CryptaLoom 在本地扫描源码中的密码 API 与依赖，建立带证据的�
 
 ## 能做什么
 
-- **发现密码资产**：C/C++、Python 源码的密码 API、算法、库与用途识别；28 个规则包、373 条规则、522 个符号，跨扫描去重为项目级资产。C++ 类型声明（如 `Botan::AutoSeeded_RNG`、`CryptoPP::SHA256`）作为 C1 配置线索记录，不冒充已执行的调用；`auto` 变量的 `new` / `std::make_shared` / `std::make_unique` / 直接构造 / 花括号初始化器类型会参与类型引用匹配，同函数内可证明接收者类型的方法调用（如 `Botan::PK_Signer::sign_message`）按 C2/`AST_CALL` 记录，未知接收者不猜。
+- **发现密码资产**：C/C++、Python 源码的密码 API、算法、库与用途识别；28 个规则包、373 条规则、522 个符号，跨扫描去重为项目级资产。C++ 类型声明（如 `Botan::AutoSeeded_RNG`、`CryptoPP::SHA256`）作为 C1 配置线索记录，不冒充已执行的调用；`auto` 变量的 `new` / `std::make_shared` / `std::make_unique` / 直接构造 / 花括号初始化器类型会参与类型引用匹配，同词法作用域内可证明接收者类型的方法调用按 C2/`AST_CALL` 记录，未知接收者不猜。**方法伪符号目前只有 Botan 包登记 3 条规则（`sign_message`/`verify_message`/`randomize`），不代表其他 C++ 库已被覆盖；`auto` 直接构造/花括号只增加 C1 类型线索。**
 - **评估两条迁移路线**：PQC（抗量子）与 Guomi（国密）各用独立规则包与策略引擎，从不共享 verdict；输出候选、缺口与前置条件，而不是替换指令。
 - **规划与验证迁移**：7 维双目标比较、任务 DAG、不可变计划与人工决定；四类功能模板在受控环境中执行，记录脱敏命令、输入版本与迁移前后扫描差异。
 - **四格式报告 + 标准 CBOM**：JSON、HTML、SARIF 2.1.0 与 **CycloneDX 1.7 CBOM**（随包官方 Schema 离线校验），证据与限制写入 `cryptaloom:` properties。

@@ -113,15 +113,17 @@ v0.3 的 C3 规则把内部伪符号写成 `symbols`，并显式要求数据流�
 | 值 | 适用语言 | 语义 |
 |---|---|---|
 | `qualified_call` | **仅 Python** | 用 import 表把 `import hashlib as h`、`from hmac import new as m`、函数内 import 都还原成限定名，再与 `symbols` 精确比较。无法还原的名字保持原样，**不假设**它属于某个库 |
-| `call` | **仅 C / C++** | 与 `call_expression` 的函数名精确比较（`identifier`、`field_expression`、C++ `qualified_identifier`）。不做宏展开、不做 `#include` 推理 |
-| `type_reference` | **仅 C++** | 从 `declaration` / `parameter_declaration` / `field_declaration` / `alias_declaration` 的类型文本提取具名类型，支持模板实参内层类型；命中固定为 `TYPE_REFERENCE` 证据、C1 候选，绝不升级为已执行调用 |
+| `call` | **仅 C / C++** | 与 `call_expression` 的函数名精确比较（`identifier`、`field_expression`、C++ `qualified_identifier`）。C++ 的简单标识符接收者若能在同一词法作用域内证明为唯一 crypto 类型，会合成 `Type::method` 伪符号；只有显式登记该伪符号的规则才命中，裸方法名规则不允许。不做 `#include` 推理 |
+| `type_reference` | **仅 C++** | 从 `declaration` / `parameter_declaration` / `field_declaration` / `alias_declaration` 的类型文本提取具名类型，支持模板实参内层类型；`auto` 声明还可从 `new` / `std::make_shared` / `std::make_unique` / 直接构造 / 花括号初始化器恢复类型。命中固定为 `TYPE_REFERENCE` 证据、C1 候选，绝不升级为已执行调用 |
 
 三条硬约束（`RuleDefinition._check_match_kind` 强制）：
 
 - Python 规则**不得**用 `call` / `type_reference`。裸名 `sign` 会在任何项目里匹配任何对象的同名方法，这正是 v0.2 禁止的「为扩大命中量而放宽匹配」。
 - C/C++ 规则**不得**用 `qualified_call`；`type_reference` 只允许 C++，C 规则不得使用。C++ 的 `::` 限定调用与类型名由独立查询解析，不做 `#include` 推理。
 
-`type_reference` 的置信度上限是 **C1（candidate）**：`Botan::AutoSeeded_RNG rng;` 只证明声明了该类型，不证明构造函数执行、参数安全或运行路径。规则必须写 `evidence_requirements: [TYPE_REFERENCE]`，不得声明 `AST_CALL`。
+`type_reference` 的置信度上限是 **C1（candidate）**：`Botan::AutoSeeded_RNG rng;` 只证明声明了该类型，不证明构造函数执行、参数安全或运行路径。`auto signer = Botan::PK_Signer(...)` 和 `auto signer = Botan::PK_Signer{...}` 同样只是类型线索，不能写成调用。规则必须写 `evidence_requirements: [TYPE_REFERENCE]`，不得声明 `AST_CALL`。
+
+C++ 方法规则要写 `match_kind: call`，`symbols` 写 `Type::method`（例如 `Botan::PK_Signer::sign_message`），证据写 `AST_CALL`，并只在接收者由同一词法作用域声明/参数/`auto` 初始化器/range-for 证明为唯一类型时命中。不能登记裸方法名（`sign_message`）来覆盖未知接收者；当前只有 Botan 包登记了 3 条此类规则，其他库需要逐条补 `Type::method` 符号与正/负/边界夹具。结构化绑定 `auto [a,b] = ...`、字段、`this->`、跨函数接收者仍是未覆盖边界，不要写进规则能力声明。
 
 `effective_match_kind` 会给出实际使用的比较方式（未显式声明时 Python 默认 `qualified_call`，C/C++ 默认 `call`），但 `api_detection` 规则必须显式写出来。
 
@@ -189,7 +191,7 @@ C 的裸函数名没有命名空间。`sha256_init`、`curve25519_mul` 这类通
 3. 命名描述**场景**而非结论（`openssl_sign_boundary.c`，不是 `bad_code.c`）；
 4. 负例优先覆盖最易误报的写法：注释、文档字符串、普通字符串、只 import 不调用、`def` 同名函数、`getattr` 动态取属性、更长标识符的前缀。
 5. 语言决定扩展名与目录：Python → `tests/fixtures/detection/python/*.py`，C → `tests/fixtures/detection/c/*.c`。`tests/fixtures/detection` 已被 ruff 排除，因为其中部分文件**故意**非法（Python 2 语法）。
-6. C3 规则的正例必须在**同一作用域**内用已知工厂创建接收者；变量复用导致目标歧义时应改成独立变量名，而不是放宽绑定规则。负例应包含裸方法名、未知接收者、字符串/注释中的 API 名。
+6. C3 规则的正例必须在**同一作用域**内用已知工厂创建接收者；变量复用导致目标歧义时应改成独立变量名，而不是放宽绑定规则。负例应包含裸方法名、未知接收者、字符串/注释中的 API 名。C++ 方法规则的正例必须给出同一词法作用域内的类型化接收者（参数、局部声明、`auto` 或 range-for），负例至少包含 `FakeSigner::sign_message` 这类同名不同类型调用。
 
 ## 4. 本地校验
 

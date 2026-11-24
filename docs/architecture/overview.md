@@ -311,7 +311,7 @@ API 与报告不接收证书、TLCP 或工具证据；这三类证据是 CLI 的
 
 ## 7. 扩展点
 
-1. **规则包**：新增算法/API/库规则不改代码，只加规则包；检测规则还必须附 fixture（2026-11-24 扩展后：28 包 / **373 条**规则 = 294 检测 / 51 算法 / 28 库，**522 个检测符号**）。C++ 的 `type_reference` 匹配把类型声明记为 C1 配置线索，绝不升级为已执行调用；`auto` 声明只从其 `new` / `std::make_shared` / `std::make_unique` / 直接构造 / 花括号初始化器提取类型；同函数内可证明接收者类型的方法调用按 C2/`AST_CALL` 记录，未知接收者不猜。PQC 与 Guomi 各自使用独立的 `policies/*/packs/*.yaml`，每条算法/规则必须带来源、版本、理由与正/负/边界测试引用。C3 规则还需证明局部数据流。
+1. **规则包**：新增算法/API/库规则不改代码，只加规则包；检测规则还必须附 fixture（2026-11-24 扩展后：28 包 / **373 条**规则 = 294 检测 / 51 算法 / 28 库，**522 个检测符号**）。C++ 的 `type_reference` 匹配把类型声明记为 C1 配置线索，绝不升级为已执行调用；`auto` 声明只从其 `new` / `std::make_shared` / `std::make_unique` / 直接构造 / 花括号初始化器提取类型；同词法作用域内可证明接收者类型的方法调用按 C2/`AST_CALL` 记录，未知接收者不猜。**当前方法伪符号只有 Botan 包登记的 3 条规则，其他 C++ 库没有同类规则；该能力是通用机制，不是已验证的通用覆盖。** PQC 与 Guomi 各自使用独立的 `policies/*/packs/*.yaml`，每条算法/规则必须带来源、版本、理由与正/负/边界测试引用。C3 规则还需证明局部数据流。
 2. **策略 profile**：`pqc`、`guomi`、`pqc+guomi` 为独立策略包；新增自定义 profile 不改资产模型。
 3. **语言支持**：Discovery 以语言适配器注册（v0.2 已支持 Python、C/C++）。新增语言需要解析器、`MatchKind` 取值、规则与 fixture 三件套。
 4. **外部工具适配**：`adapters` 暴露 `available()/version()/run()` 三件套，缺失时降级为 `not_available`。
@@ -344,7 +344,7 @@ CI 在两个平台运行同一组 fixture；路径展示统一为正斜杠，语
 
 ## 10. 已知限制（v0.5）
 
-- **语义推断是受限的**：可提取可证明的调用参数并按 `rule_id` 判定用途，EVP 摘要可提取为 `digest` 但不冒充签名算法；只追踪同一作用域内已知工厂绑定（v1.2 起含失效语义、内联构造接收者），不跨函数、不跟踪类字段或返回值；静态扫描最高 C3，不产出 C4；
+- **语义推断是受限的**：可提取可证明的调用参数并按 `rule_id` 判定用途，EVP 摘要可提取为 `digest` 但不冒充签名算法；Python 只追踪同一作用域内已知工厂绑定（v1.2 起含失效语义、内联构造接收者），C++ 只追踪同一词法作用域内的简单接收者变量，不跨函数、不跟踪类字段/`this->` 或返回值；静态扫描最高 C3，不产出 C4；
 - **命中、图节点与资产是不同数据**：`assets.measured` 统计 findings 行；图记录依赖/调用关系；`asset_inventory` 才是跨扫描去重资产。资产聚合只覆盖已保存 findings，不证明运行时执行或完整调用链；
 - **清单解析是首批而非全格式**：Python 支持 pyproject/requirements/poetry.lock/Pipfile/Pipfile.lock/setup.cfg；Node 支持 package.json/package-lock/npm-shrinkwrap/pnpm-lock/Yarn classic 与 Berry；C/C++ 支持 CMake/conanfile.txt/vcpkg/meson/Makefile。`setup.py`、`conanfile.py` 明确不执行；未知格式记录 warning；
 - **C/C++ 不再只是裸 tree-sitter**：`.h` 先 C、报错后才回退 C++；解析视图会清空 ABI/声明/属性标注（`*_API`、`*_EXPORT`、`__declspec`、`*_DEPRECATED`、`*_BEGIN_NAMESPACE`、`EXTERN_C_BEGIN`、`extern template class` 等），但原始 excerpt/行号不变。v1.2 起同文件函数式单层宏可证明展开、局部可证明函数指针可追踪；通用宏展开仍未实现，对象式别名与复杂宏/未赋值指针漏报；`#include` 只作为线索写入 `limitations`；

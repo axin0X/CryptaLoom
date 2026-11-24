@@ -163,6 +163,7 @@ CryptaLoom 是辅助发现、分析与验证的工程工具。它：
 | 函数指针（剩余） | 参数指针、文件作用域未赋值指针、重赋值后的间接调用 | v1.2 已追踪同函数内由已知符号赋值的局部指针（命中保留书写被调名，目标写入 provenance）；其余静默 | `c/openssl_macro_boundary.c` |
 | 同名但不同函数 | `sm2_sign_local(...)` 不匹配 `sm2_sign` | 符号级精确匹配（这是特性，不是缺陷） | 同上 |
 | 接收者方法（剩余） | `private_key.sign(...)` 接收者无法证明时 | 接收者类型未知；若按裸名 `sign` 建规则会在任何项目里匹配所有对象。v1.2 起可证明绑定/内联构造接收者以伪符号命中（C3）；2026-11-24 增加显式工厂与 self-returning fluent 方法的多行接收者链，跨函数参数、重赋值/遮蔽与未知接收者仍静默 | `python/cryptography_boundary.py`、`python/cryptography_v13_boundary.py` |
+| C++ 方法接收者（剩余） | `auto [s,v] = ...; s.sign_message(...)`、`this->signer.sign_message(...)`、类字段/跨函数接收者，以及未登记 `Type::method` 的库 | 只绑定同一词法作用域内简单标识符、唯一可证明的 crypto 类型；结构化绑定、字段、`this->`、跨函数和未知参数不绑定。当前仅 Botan 包登记 3 条方法伪符号规则，其他 C++ 库没有 | `cpp/botan_positive.cpp`、`cpp/botan_boundary.cpp`、`test_c_detector.py` |
 | 未导入的名字 | `padding.PSS()` 在 `padding` 未导入时 | 不假设未绑定的名字属于某个库 | `python/cryptography_boundary.py`、`test_python_detector.py::test_unimported_name_is_not_assumed_to_be_a_library` |
 | 动态取属性（降级而非静默） | `getattr(hashlib, name)(...)` | v1.2 起以 `crypto.hashlib.dynamic` 伪符号记录为 C1 候选，`algorithm=unknown`、`needs_review`；不猜测具体摘要 | `python/stdlib_v12_boundary.py`、`test_v12_quality_hardening.py::TestEngineSemantics::test_dynamic_dispatch_is_candidate_c1` |
 | 语法错误的文件 | 只能给出 C0/`SOURCE_TEXT` 候选，且命中可能不全 | `ast` 无法解析，降级为标识符记号 | `python/stdlib_syntax_error.py` |
@@ -170,6 +171,8 @@ CryptaLoom 是辅助发现、分析与验证的工程工具。它：
 | 参数里的算法 | `EVP_DigestInit_ex(ctx, EVP_sha256(), NULL)` 只报 digest，不报 sha256 | 无参数流分析 | `c/openssl_digest_positive.c` |
 | 调用链上游 | 项目自己的 `sign_buffer()` 包装了 `EVP_DigestSign`，只报内部调用点 | 无调用图 | `c/openssl_keyexchange_boundary.c` |
 | 头文件来源 | 仍不解析声明体与链接目标，不能证明 `EVP_*` 最终链接到哪个实现 | 2026-11-22 起所有已登记 C/C++ 库要求正向头文件或源码树证据；`semantic_basis` 记录 `attribution:<library>:public_header` / `project_internal_header` / `symbol_only`，只有前两者可 confirmed | `test_detection_engine.py::TestLibraryAttribution`；裸符号与外部密码库头文件均降级 candidate/C1 |
+
+2026-11-24 的 C++ 方法绑定只在本词法作用域、简单标识符接收者、唯一 crypto 类型且规则显式登记 `Type::method` 时生效。Botan 实测新增 157 条中 148 条在 `src/tests/`、6 条在 `src/examples/`、3 条在 `src/cli/`，`src/lib/` 为 0；这是“真实 API 调用可被识别”的证据，不是“独立消费者项目或所有 C++ 库的方法调用已覆盖”的证据。80 条 candidate 来自常规解析失败后的恢复解析，统一为 C1，不能计入 confirmed 精度。
 
 ### 10.2 误报（报告了但不应报告）
 
@@ -264,6 +267,8 @@ C3 的准入条件（缺一不可）：规则声明 `confidence_requirement: C3`
 | 已知工厂在另一函数内赋值并返回 | 不触发 | 无跨函数数据流 |
 
 这些是有意的漏报；用裸 `sign` 规则覆盖它们会制造大量误报，违反 ADR-0006。
+
+C++ 的局部接收者绑定是 **C2/C1** 证据，不是 C3 `DATA_FLOW`：它只证明调用表达式与接收者类型，不追踪运行时对象来源。因此 `Botan::PK_Signer::sign_message` 的 confirmed 仍是 C2；80 条恢复解析候选保持 C1。
 
 ### 11.3 语义侧的误报与漏报
 

@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | v0.3–v0.7 的 115 条内置检测/登记规则，加上 2026-11-22 的 Mbed TLS / libsodium / wolfSSL 三个独立 C 规则包（+23 条），以及 v1.1.4/v1.1.5 的 4 条检测规则与 1 条库登记（143 条）；**v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则（cryptography +64、stdlib +4、pycryptodome +19）与 23 条算法登记**；**2026-11-24 真实密码库回灌新增 PyNaCl 5 条 Python 检测规则、libsodium 口令哈希拆分（+2 条）、3 条算法登记与 1 条库登记**；**2026-11-24 扩展新增 C++ 类型引用检测、Botan/Crypto++ 22 条、C 的 Nettle/libgcrypt/BearSSL/NSS 30 条、9 个 Python 库 37 条，加 4 条算法与 15 条库登记**；**2026-11-24 算法对照新增 1 条 CertificateBuilder.sign 规则；同日 C++ 接收者类型绑定新增 Botan 的 sign_message / verify_message / randomize 3 条方法规则，共 373 条**；v0.6/v0.7 各自新增独立策略规则包，不混入检测注册表；v1.0 未新增内置规则，增加外部规则包运行时加载 |
+| 状态 | v0.3–v0.7 的 115 条内置检测/登记规则，加上 2026-11-22 的 Mbed TLS / libsodium / wolfSSL 三个独立 C 规则包（+23 条），以及 v1.1.4/v1.1.5 的 4 条检测规则与 1 条库登记（143 条）；**v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则（cryptography +64、stdlib +4、pycryptodome +19）与 23 条算法登记**；**2026-11-24 真实密码库回灌新增 PyNaCl 5 条 Python 检测规则、libsodium 口令哈希拆分（+2 条）、3 条算法登记与 1 条库登记**；**2026-11-24 扩展新增 C++ 类型引用检测、Botan/Crypto++ 22 条、C 的 Nettle/libgcrypt/BearSSL/NSS 30 条、9 个 Python 库 37 条，加 4 条算法与 15 条库登记**；**2026-11-24 算法对照新增 1 条 CertificateBuilder.sign 规则；同日 C++ 接收者类型绑定新增 Botan 的 sign_message / verify_message / randomize 3 条方法规则，C++ 专属共 25 条、全部规则共 373 条（25 = 6 call + 19 type_reference）**；v0.6/v0.7 各自新增独立策略规则包，不混入检测注册表；v1.0 未新增内置规则，增加外部规则包运行时加载 |
 | 上游依据 | `docs/PROJECT_PLAN_V1.md` §12 v0.2–v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.4–v1.1.5 |
 | 代码映射 | `src/cryptaloom/rules/packs/*.yaml`、`policies/pqc/packs/*.yaml`、`policies/guomi/packs/*.yaml`、`detection/`、`semantic/evaluator.py`、`inventory/` |
 | 机器可读 | `cryptaloom rules list --json`、`GET /api/rules`（检测规则）；`cryptaloom assess pqc --json`（PQC 策略）、`cryptaloom assess guomi --json`（Guomi 策略） |
@@ -16,7 +16,7 @@
 |---|---|
 | 规则包 | 28（检测包 24：Python 9、C 9、C++ 2；注册表包 4） |
 | 规则总数 | **373**（全部 `enabled: true`）：**294** `api_detection` + 51 `algorithm_registry` + **28** `library` |
-| 受检符号 | **519**（只属于检测规则；注册表规则不参与匹配） |
+| 受检符号 | **522**（只属于检测规则；注册表规则不参与匹配） |
 | 分析语言 | Python、C、C++（C++ 继承 C 规则集） |
 | 每条规则的信噪比背书 | 1 组正例 + 1 组负例 + 1 组边界夹具（Schema 强制，缺失即加载失败） |
 | 最高静态置信度 | C2：精确调用点；C3：规则要求 `DATA_FLOW` 且检测器证明局部绑定；C++ 类型引用固定 C1；C4 静态不产出 |
@@ -63,8 +63,8 @@
 | 语言 | `match_kind` | 匹配对象 | 说明 |
 |---|---|---|---|
 | Python | `qualified_call` | AST `Call` 节点的**解析后限定名** | import 别名、函数内 import；未还原的名字保持原样。v0.3 另在同一作用域追踪已知 key factory 绑定，发出内部伪符号；v1.2 扩展绑定失效语义（重赋值/遮蔽即失效）、内联构造接收者（`AESGCM(key).encrypt(...)`）、`getattr` 动态分发（C1 候选）与算法/模式描述符引用；2026-11-24 增加受限接收者链：显式登记的工厂与 self-returning fluent 方法可跨多行解析，未知接收者仍保持 unknown，深度上限 12 |
-| C / C++ | `call` | `call_expression` 的**函数名** | 支持 `identifier`、`field_expression`、C++ `qualified_identifier`；裸名精确匹配，不推断头文件。v1.2 另对同文件函数式宏做单层可证明展开、对局部可证明函数指针间接调用追踪（命中保留书写被调名，解析目标写入 provenance） |
-| C++ | `type_reference` | `declaration` / `parameter_declaration` / `field_declaration` / `alias_declaration` 的类型文本 | 提取具名类型（含模板实参内层类型、唯一 `using namespace` 与词法命名空间解析）；2026-11-24 对 `auto` 声明从 `new` / `std::make_shared` / `std::make_unique` 初始化器提取类型，任意工厂模板实参不推断；命中固定 `TYPE_REFERENCE` 证据、C1 候选，不证明构造执行或参数安全 |
+| C / C++ | `call` | `call_expression` 的**函数名** | 支持 `identifier`、`field_expression`、C++ `qualified_identifier`；裸名精确匹配，不推断头文件。v1.2 另对同文件函数式宏做单层可证明展开、对局部可证明函数指针间接调用追踪（命中保留书写被调名，解析目标写入 provenance）。2026-11-24 起，C++ 对简单标识符接收者尝试合成 `Type::method` 伪符号：仅同一词法作用域、唯一 crypto 类型、声明行早于调用行时生效；只匹配显式登记了该伪符号的规则，未知/冲突接收者不命中。当前只有 Botan 的 3 条方法规则 |
+| C++ | `type_reference` | `declaration` / `parameter_declaration` / `field_declaration` / `alias_declaration` 的类型文本 | 提取具名类型（含模板实参内层类型、唯一 `using namespace` 与词法命名空间解析）；2026-11-24 对 `auto` 声明从 `new` / `std::make_shared` / `std::make_unique` / 直接构造 / `T{...}` 花括号初始化器提取类型，任意工厂模板实参不推断；命中固定 `TYPE_REFERENCE` 证据、C1 候选，不证明构造执行或参数安全 |
 
 不可协商的约束：
 
@@ -358,7 +358,7 @@ v1.2 质量加固新增 19 条（哈希族补全、ChaCha20/DES3 构造、AES �
 
 ## 4. C / C++ 规则清单
 
-C++ 单向继承 C 规则（`_INHERITS_FROM[cpp] = (c,)`），因此 **98 条** C 检测规则对 `.cpp` 同样生效；C 不继承 C++ 规则。另有 22 条 C++ 专属规则：12 条 `call` + 10 条 `type_reference`。
+C++ 单向继承 C 规则（`_INHERITS_FROM[cpp] = (c,)`），因此 **98 条** C 检测规则对 `.cpp` 同样生效；C 不继承 C++ 规则。另有 **25 条** C++ 专属规则：**6 条 `call` + 19 条 `type_reference`**（`crypto.api.cpp.botan` 13 条 / `crypto.api.cpp.cryptopp` 12 条）。
 
 ### 4.1 `crypto.api.c.openssl`（19 条 / 56 符号）
 
@@ -515,9 +515,9 @@ EVP 签名/验签的摘要参数可提取为 `digest`，但签名算法仍是 `u
 | `crypto.api.c.nss.public_encrypt` | `PK11_PubEncrypt` | unknown | public_key_encryption | encrypt | C2 |
 | `crypto.api.c.nss.public_decrypt` | `PK11_PubDecrypt` | unknown | public_key_decryption | decrypt | C2 |
 
-### 4.5 C++ 专属规则包（22 条）
+### 4.5 C++ 专属规则包（25 条）
 
-C++ 调用规则使用 `call`，类型声明规则使用 `type_reference`；类型命中固定 C1，不证明构造执行。
+C++ 调用规则使用 `call`，类型声明规则使用 `type_reference`；类型命中固定 C1，不证明构造执行。方法规则使用 `call` + `Type::method` 伪符号，只有接收者被证明时才命中。**当前方法伪符号只有 Botan 的 3 条规则；这不代表其他 C++ 库的方法调用已被覆盖。**
 
 #### `crypto.api.cpp.botan` (13 条 / 18 符号)
 
@@ -679,12 +679,12 @@ C++ 调用规则使用 `call`，类型声明规则使用 `type_reference`；类�
 
 | 夹具 | 角色 | 命中 | 覆盖规则 |
 |---|---|---|---|
-| `cpp/botan_positive.cpp` | 正例 | 15 | — |
+| `cpp/botan_positive.cpp` | 正例 | 21 | — |
 | `cpp/botan_negative.cpp` | 负例 | 0 | — |
 | `cpp/botan_boundary.cpp` | 边界 | 0 | — |
 | `cpp/cryptopp_positive.cpp` | 正例 | 15 | — |
 | `cpp/cryptopp_negative.cpp` | 负例 | 0 | — |
-| `cpp/cryptopp_boundary.cpp` | 边界 | 0 | — |
+| `cpp/cryptopp_boundary.cpp` | 边界 | 1 | — |
 
 ---
 
@@ -697,7 +697,7 @@ C++ 调用规则使用 `call`，类型声明规则使用 `type_reference`；类�
 | `tests/unit/test_v12_quality_hardening.py` | 65 | v1.2 质量加固：绑定失效/歧义/内联接收者、getattr 动态分发、描述符引用、宏展开/指针追踪契约、AEAD/KDF/Fernet 语义、CBOM 新族、扫描上限 |
 | `tests/unit/test_semantic_models.py` | 12 | C0/C2/C3/C4 证据匹配、三轴分离、unknown→needs_review、configuration / not_applicable |
 | `tests/unit/test_python_detector.py` | 40 | import 别名、遮蔽、`getattr`、降级、参数与局部绑定 |
-| `tests/unit/test_c_detector.py` | 71 | 裸调用、成员调用、C++ 限定名、参数节点、`#if 0`、条件编译放宽、include 线索与传递证据、函数式宏展开、类型引用与命名空间解析 |
+| `tests/unit/test_c_detector.py` | 81 | 裸调用、成员调用、C++ 限定名、参数节点、`#if 0`、条件编译放宽、include 线索与传递证据、函数式宏展开、类型引用与命名空间解析、`auto` 直接/花括号、类型化接收者、未知接收者、range-for、lambda 捕获/遮蔽 |
 | `tests/unit/test_rule_loader.py` | 36 | YAML/JSON 加载、结构校验、版本闸门 |
 | `tests/unit/test_rule_schema.py` | 24 | Schema 与 28 包一致、`operation_type` 词表 parity |
 | `tests/unit/test_rule_registry.py` | 15 | `rule_id` 唯一性、语言继承、引用解析 |
@@ -711,10 +711,10 @@ C++ 调用规则使用 `call`，类型声明规则使用 `type_reference`；类�
 
 ```text
 pytest -q
-  3794 passed, 2 skipped
+  3828 passed, 2 skipped
 ```
 
-> 历史证据：v1.1.7 收口（2026-11-22）为 1,991 passed / 2 skipped、覆盖率 86%；v1.2.0 运行时更新重跑为 1,989 passed / 2 skipped、覆盖率 86.48%，见 [`development/environment.md`](development/environment.md#91-v1202026-11-22)。
+> 历史证据：v1.1.7 收口（2026-11-22）为 1,991 passed / 2 skipped、覆盖率 86%；v1.2.0 运行时更新重跑为 1,989 passed / 2 skipped、覆盖率 86.48%，见 [`development/environment.md`](development/environment.md)。
 
 ---
 
@@ -745,7 +745,7 @@ pytest -q
 | 缺口 | 说明 |
 |---|---|
 | 其他语言 | Java / Go / Rust / JS / TS 只发现不解析 |
-| 其他密码库 | BouncyCastle、Botan、Crypto++、Nettle、LibreSSL、BoringSSL、Node `crypto`、Go `crypto/*` 无规则；Mbed TLS、libsodium、wolfSSL、PyNaCl 已覆盖常用 API，但不是全量 API |
+| 其他密码库 | BouncyCastle、LibreSSL、BoringSSL、Node `crypto`、Go `crypto/*` 无规则；Botan、Crypto++、Nettle、libgcrypt、BearSSL、NSS、Mbed TLS、libsodium、wolfSSL、PyNaCl 已覆盖常用 API，但不是全量 API。C++ 方法伪符号目前只有 Botan 的 3 条规则 |
 | 配置文件与依赖清单 | 检测规则不读取配置；依赖清单由 `inventory` 解析成图边，不产生 API 命中 |
 | 证书内容 | 不解析 X.509；`X509_verify` 只是 API 调用 |
 | 调用链 | 不跨函数、不跟踪返回值、不建模类字段；C3 仅限同作用域局部绑定 |

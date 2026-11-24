@@ -82,7 +82,7 @@ bash scripts/check.sh
 
 验证门禁（`scripts/check.ps1` / `check.sh`）：
 
-- Python：`ruff check`、`ruff format --check`、`mypy`（87 个源文件）、`pytest`（3794 passed / 2 skipped；覆盖率门槛 85，本轮未重跑覆盖率）；
+- Python：`ruff check`、`ruff format --check`、`mypy`（87 个源文件）、`pytest`（3828 passed / 2 skipped；覆盖率门槛 85，本轮未重跑覆盖率）；
 - Web：eslint、prettier、tsc、Vitest（32 用例）、`vite build`；
 - 分发：wheel/sdist 往返、CBOM Schema 随包断言、CLI 冒烟。
 
@@ -101,7 +101,7 @@ bash scripts/check.sh
   - heldout：confirmed 55/60 = 0.9167，candidate-inclusive 60/60 = 1.0，precision 1.0，missed 0；
   - 质量基线对比：dev 102/118 → 110/118，heldout 42/60 → 55/60。
 - **真实 Python 项目**（[python-oss 快照](../reports/pilots/python-oss-20261123/summary.json)）：jwcrypto 同 commit 45 → 101 条全 confirmed；PyJWT 28；python-ecdsa 32。
-- **算法对照消融**（[algorithm-benchmark-2026-11-24.md](../reports/algorithm-benchmark-2026-11-24.md)）：Botan `auto` 类型推断新增 11 条真实 C1 类型引用（0 删除）；7 个 Python 项目新增 13 条真实调用（confirmed 530 → 543，0 删除）；合成 benchmark 逐项不变。
+- **算法对照消融**（[algorithm-benchmark-2026-11-24.md](../reports/algorithm-benchmark-2026-11-24.md)）：Botan 423 → 434 → 445 → 602；接收者绑定 +157（77 confirmed / 80 candidate），但 148/157 在测试、`src/lib/` 为 0；`auto` 直接构造 +11 C1（全在测试）；7 个 Python 项目 +13（6 条 Paramiko 源码、7 条 pyOpenSSL 测试，5/7 项目零变化）；Crypto++ 35 → 35（无语料形态，非引擎无效）；合成 benchmark 逐项不变。**机制可移植不等于覆盖通用。**
 - **C/C++ 9 仓库矩阵**（[crypto-oss 快照](../reports/pilots/crypto-oss-20261123/summary.json)）：analyzed 9562 / parsed 7510（78.54%），findings 11691（confirmed 3755），宏/指针加固零 FP 增量。
 - **规则覆盖**：[rules-coverage.md](../rules-coverage.md)（28 包 / 373 条 / 294 语义检测 / 522 符号 / 51 算法登记 / 28 库登记）；夹具 112 个。
 - **性能**：[v1.0 性能基线](../reports/performance-baseline-v1.0.md)、[v1.1.6 性能治理](../reports/v1.1.6-scan-performance.md)。
