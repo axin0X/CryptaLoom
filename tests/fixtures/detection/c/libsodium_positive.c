@@ -40,8 +40,19 @@ void libsodium_fixture(const unsigned char *key, const unsigned char *nonce,
 
     crypto_pwhash(out, out_len, password, password_len, salt, opslimit,
                   memlimit, crypto_pwhash_ALG_ARGON2ID13);
+    crypto_pwhash(out, out_len, password, password_len, salt, opslimit,
+                  memlimit, crypto_pwhash_alg_argon2i13());
     crypto_pwhash_str(str, password, password_len, opslimit, memlimit);
     crypto_pwhash_str_verify(str, password, password_len);
+
+    crypto_pwhash_argon2id(out, out_len, password, password_len, salt, opslimit,
+                           memlimit, crypto_pwhash_ALG_ARGON2ID13);
+    crypto_pwhash_argon2id_str(str, password, password_len, opslimit, memlimit);
+    crypto_pwhash_argon2id_str_verify(str, password, password_len);
+    crypto_pwhash_argon2i(out, out_len, password, password_len, salt, opslimit,
+                          memlimit, crypto_pwhash_ALG_ARGON2I13);
+    crypto_pwhash_argon2i_str(str, password, password_len, opslimit, memlimit);
+    crypto_pwhash_argon2i_str_verify(str, password, password_len);
 
     crypto_box_seal(cipher, message, mlen, pk);
 }

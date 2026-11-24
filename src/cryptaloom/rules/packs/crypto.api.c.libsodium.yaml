@@ -1,6 +1,6 @@
 rule_pack_id: crypto.api.c.libsodium
-rule_pack_version: 1.1.0
-description: libsodium 1.0.x API 识别，覆盖 ChaCha20-Poly1305、Ed25519、Argon2id 与密封盒公钥加密
+rule_pack_version: 1.2.0
+description: libsodium 1.0.x API 识别，覆盖 ChaCha20-Poly1305、Ed25519、Argon2id/Argon2i 与密封盒公钥加密
 min_engine_version: 0.3.0
 
 # 符号依据 libsodium 公开头文件 src/libsodium/include/sodium/*.h。
@@ -190,13 +190,76 @@ rules:
         - tests/fixtures/detection/c/libsodium_boundary.c
 
   - rule_id: crypto.api.c.libsodium.argon2id_pwhash
+    rule_version: 2
+    rule_type: api_detection
+    language: c
+    library: libsodium
+    symbols:
+      - crypto_pwhash_argon2id
+      - crypto_pwhash_argon2id_str
+      - crypto_pwhash_argon2id_str_verify
+      - crypto_pwhash_str
+    match_kind: call
+    semantic:
+      algorithm: argon2id
+      usage: kdf
+      operation: password_hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 Argon2id 口令哈希接口；未从参数判断内存/时间成本是否足够，也未证明口令或盐的来源。
+      - crypto_pwhash_str 在 libsodium 1.0.18+ 固定使用 Argon2id；通用 crypto_pwhash 不在此规则内，因为其算法由参数决定。
+    references:
+      - identifier: libsodium crypto_pwhash.h
+        title: libsodium - Password hashing (Argon2id)
+        url: https://doc.libsodium.org/password_hashing/default_phf
+    tests:
+      positive:
+        - tests/fixtures/detection/c/libsodium_positive.c
+      negative:
+        - tests/fixtures/detection/c/libsodium_negative.c
+      boundary:
+        - tests/fixtures/detection/c/libsodium_boundary.c
+
+  - rule_id: crypto.api.c.libsodium.argon2i_pwhash
+    rule_version: 1
+    rule_type: api_detection
+    language: c
+    library: libsodium
+    symbols:
+      - crypto_pwhash_argon2i
+      - crypto_pwhash_argon2i_str
+      - crypto_pwhash_argon2i_str_verify
+    match_kind: call
+    semantic:
+      algorithm: argon2i
+      usage: kdf
+      operation: password_hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认调用了 Argon2i 口令哈希接口；未判断该变体是否满足当前的安全策略。
+    references:
+      - identifier: libsodium crypto_pwhash_argon2i.h
+        title: libsodium - Argon2i password hashing
+        url: https://doc.libsodium.org/password_hashing/the_argon2i_function
+    tests:
+      positive:
+        - tests/fixtures/detection/c/libsodium_positive.c
+      negative:
+        - tests/fixtures/detection/c/libsodium_negative.c
+      boundary:
+        - tests/fixtures/detection/c/libsodium_boundary.c
+
+  - rule_id: crypto.api.c.libsodium.pwhash_generic
     rule_version: 1
     rule_type: api_detection
     language: c
     library: libsodium
     symbols:
       - crypto_pwhash
-      - crypto_pwhash_str
       - crypto_pwhash_str_verify
     match_kind: call
     semantic:
@@ -207,7 +270,8 @@ rules:
     evidence_requirements:
       - AST_CALL
     limitations:
-      - 仅确认调用了口令哈希接口；未从参数判断是否选择 Argon2id 及内存/时间成本。
+      - 仅确认调用了通用口令哈希入口；crypto_pwhash 的算法由 alg 参数决定，crypto_pwhash_str_verify 接受 Argon2i 或 Argon2id 字符串，静态证据不能断言具体变体。
+      - 未从参数判断内存/时间成本是否足够。
     references:
       - identifier: libsodium crypto_pwhash.h
         title: libsodium - Password hashing

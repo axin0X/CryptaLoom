@@ -1,0 +1,164 @@
+rule_pack_id: crypto.api.python.pynacl
+rule_pack_version: 1.0.0
+description: PyNaCl 公开类构造识别，覆盖 SecretBox、Ed25519 签名/验签密钥、X25519 密钥交换与 SealedBox
+min_engine_version: 0.3.0
+
+# 符号依据 PyNaCl 公开 API（nacl.secret / nacl.signing / nacl.public）。
+# 只匹配公开类构造与 generate 工厂，不匹配裸方法名（encrypt/sign 无法归因接收者），
+# 也不展开 nacl.bindings 的 cffi 函数。
+rules:
+  - rule_id: crypto.api.python.pynacl.secretbox
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pynacl
+    symbols:
+      - nacl.secret.SecretBox
+    match_kind: qualified_call
+    semantic:
+      algorithm: xsalsa20
+      usage: aead
+      operation: secretbox_construction
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认构造了 SecretBox；未证明后续调用 encrypt/decrypt，也未检查 nonce 是否随机且不重复。
+      - SecretBox 使用 XSalsa20-Poly1305；算法由类身份确定，不表示消息已加密。
+    references:
+      - identifier: PyNaCl secret
+        title: PyNaCl - Secret-key encryption (SecretBox)
+        url: https://pynacl.readthedocs.io/en/latest/secret/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pynacl_positive.py
+      negative:
+        - tests/fixtures/detection/python/pynacl_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pynacl_boundary.py
+
+  - rule_id: crypto.api.python.pynacl.signing_key
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pynacl
+    symbols:
+      - nacl.signing.SigningKey
+      - nacl.signing.SigningKey.generate
+    match_kind: qualified_call
+    semantic:
+      algorithm: ed25519
+      usage: digital_signature
+      operation: signing_key_construction
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认创建了 Ed25519 签名密钥；未证明密钥用于签名，也未判断种子来源与密钥保护方式。
+    references:
+      - identifier: PyNaCl signing
+        title: PyNaCl - Digital signatures (SigningKey)
+        url: https://pynacl.readthedocs.io/en/latest/signing/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pynacl_positive.py
+      negative:
+        - tests/fixtures/detection/python/pynacl_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pynacl_boundary.py
+
+  - rule_id: crypto.api.python.pynacl.verify_key
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pynacl
+    symbols:
+      - nacl.signing.VerifyKey
+    match_kind: qualified_call
+    semantic:
+      algorithm: ed25519
+      usage: signature_verification
+      operation: verify_key_construction
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认创建了 Ed25519 验签公钥；未证明随后执行 verify，也未判断公钥信任来源。
+    references:
+      - identifier: PyNaCl signing
+        title: PyNaCl - Digital signatures (VerifyKey)
+        url: https://pynacl.readthedocs.io/en/latest/signing/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pynacl_positive.py
+      negative:
+        - tests/fixtures/detection/python/pynacl_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pynacl_boundary.py
+
+  - rule_id: crypto.api.python.pynacl.key_exchange
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pynacl
+    symbols:
+      - nacl.public.PrivateKey
+      - nacl.public.PrivateKey.generate
+      - nacl.public.PublicKey
+      - nacl.public.Box
+    match_kind: qualified_call
+    semantic:
+      algorithm: x25519
+      usage: key_exchange
+      operation: key_construction
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认创建了 Curve25519 私钥/公钥或 Box；未证明执行密钥交换或加解密，也未判断公钥信任来源。
+      - Box 组合 X25519 与 XSalsa20-Poly1305，本规则只登记密钥交换原语。
+    references:
+      - identifier: PyNaCl public
+        title: PyNaCl - Public-key encryption (PrivateKey / PublicKey / Box)
+        url: https://pynacl.readthedocs.io/en/latest/public/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pynacl_positive.py
+      negative:
+        - tests/fixtures/detection/python/pynacl_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pynacl_boundary.py
+
+  - rule_id: crypto.api.python.pynacl.sealed_box
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: pynacl
+    symbols:
+      - nacl.public.SealedBox
+    match_kind: qualified_call
+    semantic:
+      algorithm: x25519
+      usage: public_key_encryption
+      operation: sealed_box_construction
+      operation_type: configuration
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - 仅确认构造了 SealedBox；未证明调用 encrypt，也未判断接收方公钥来源与匿名性需求。
+    references:
+      - identifier: PyNaCl public
+        title: PyNaCl - SealedBox
+        url: https://pynacl.readthedocs.io/en/latest/public/
+    tests:
+      positive:
+        - tests/fixtures/detection/python/pynacl_positive.py
+      negative:
+        - tests/fixtures/detection/python/pynacl_negative.py
+      boundary:
+        - tests/fixtures/detection/python/pynacl_boundary.py

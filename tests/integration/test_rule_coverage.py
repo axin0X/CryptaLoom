@@ -183,7 +183,7 @@ def test_registry_is_not_empty() -> None:
         for pack in REGISTRY.packs
         if any(rule.rule_type is RuleType.API_DETECTION for rule in pack.rules)
     }
-    assert len(detection_packs) == 8
+    assert len(detection_packs) == 9
 
 
 def test_algorithm_registry_is_consistent() -> None:

@@ -35,6 +35,7 @@
 
 | 报告 | 时点 | 说明 |
 |---|---|---|
+| [`real-library-rule-feedback-2026-11-24.md`](real-library-rule-feedback-2026-11-24.md) | 2026-11-24 | **当前真实库反馈**：pyOpenSSL/paramiko/PyNaCl 扫描；libsodium 口令哈希拆分与 alg 常量提取、PyNaCl 5 条规则；benchmark 与全量测试回归 |
 | [`crypto-oss-matrix-2026-11-22.md`](crypto-oss-matrix-2026-11-22.md) | 2026-11-22 | 修复前 9 仓库矩阵基线：69.4% 扫描 / 68.9% 探针、6,315 findings |
 | [`crypto-oss-remediation-2026-11-22.md`](crypto-oss-remediation-2026-11-22.md) | 2026-11-22 | 修复复扫：库归属证据门、条件编译恢复、三个独立 C 规则包；78.54% 扫描、3,413 confirmed |
 | [`crypto-oss-summary-2026-11-22.md`](crypto-oss-summary-2026-11-22.md) | 2026-11-22 | 上述修复的一页汇总、总表、剩余边界与能/不能声明 |

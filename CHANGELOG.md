@@ -6,6 +6,13 @@
 
 v1.2「运行时基线升级 + CBOM 标准化输出」：**Python 最低版本提升到 3.14、Node.js 提升到 26 LTS、Electron 提升到受支持的 45.4.1，并移除 Windows 7/8/8.1 与老 glibc 发行版支持；新增 CycloneDX 1.7 CBOM 只读导出（CLI/API/Web），随包官方 Schema 离线校验。** 运行时基线是破坏性变更：仍在使用 Python 3.11–3.13、Node 22 或 Windows 7/8/8.1 的用户应继续固定 `v1.1.0` Release。桌面安装包按用户决定继续暂停发布（原因从 Electron EOL 变为安装包未签名；2026-11-24 恢复本地运行与本地打包，托管发布仍暂停）。
 
+### Added（真实密码库规则回灌，2026-11-24）
+
+- **libsodium 口令哈希拆分**（包 `1.2.0`）：原 `argon2id_pwhash` 一条拆为 `argon2id_pwhash` / `argon2i_pwhash` / `pwhash_generic`，修正 `pwhash_argon2i.c` 调用被错误归为 Argon2id 的问题，并补上三个 `crypto_pwhash_argon2i*` 符号。`crypto_pwhash` 的第八参数为 `crypto_pwhash_ALG_ARGON2ID13/ARGON2I13` 宏或 `crypto_pwhash_alg_argon2id13()/argon2i13()` 访问函数时，evaluator 写入明确变体；变量与 `alg_default` 保持 unknown。PyNaCl 语料 algorithm unknown 34 → 27。
+- **PyNaCl 公开 API 规则**（新包 `crypto.api.python.pynacl` `1.0.0`，5 条 / 9 符号）：`SecretBox`（XSalsa20-Poly1305/AEAD）、`SigningKey`/`VerifyKey`（Ed25519）、`PrivateKey`/`PublicKey`/`Box`（X25519 密钥交换）、`SealedBox`（X25519 公钥加密）。只匹配公开类构造，不按方法名猜方向；消费者样本 9 条 finding、unknown 0。
+- **注册表与策略**：规则注册表 11 包 / 264 条 / 201 `api_detection` / 380 符号 / 50 算法 / 13 库；新增 `argon2id`、`argon2i`（RFC 9106）、`xsalsa20` 算法登记与 `pynacl` 库登记；PQC 策略 `1.3.0` 将 Argon2/XSalsa20 显式路由，避免静默落入 fallback unknown。
+- **真实库反馈报告**：[`docs/reports/real-library-rule-feedback-2026-11-24.md`](docs/reports/real-library-rule-feedback-2026-11-24.md)。pyOpenSSL（15 findings/7 unknown）与 paramiko（55/22）的未知逐条核对为诚实未知，未新增规则；benchmark heldout 55/60、candidate 60/60、precision 1.0 与改动前一致，全量 2969 passed / 2 skipped。
+
 ### Changed（桌面壳本地能力恢复，2026-11-24）
 
 - **Electron 桌面壳恢复本地运行与本地打包**（[ADR-0019](docs/adr/0019-desktop-shell-local-restored.md)）：`npm run start --workspace cryptaloom-desktop` 可实机启动（查找已装 CLI → `cryptaloom serve` → 健康检查 → 同源加载 Web UI → 退出清理自启进程）；`npm run dist:win|dist:linux --workspace cryptaloom-desktop` 可在本机产出 NSIS/AppImage/deb，写入 `release-desktop/`（gitignore，仅自用/演示）。

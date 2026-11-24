@@ -102,7 +102,7 @@ bash scripts/check.sh
   - 质量基线对比：dev 102/118 → 110/118，heldout 42/60 → 55/60。
 - **真实 Python 项目**（[python-oss 快照](../reports/pilots/python-oss-20261123/summary.json)）：jwcrypto 同 commit 45 → 101 条全 confirmed；PyJWT 28；python-ecdsa 32。
 - **C/C++ 9 仓库矩阵**（[crypto-oss 快照](../reports/pilots/crypto-oss-20261123/summary.json)）：analyzed 9562 / parsed 7510（78.54%），findings 11691（confirmed 3755），宏/指针加固零 FP 增量。
-- **规则覆盖**：[rules-coverage.md](../rules-coverage.md)（10 包 / 253 条 / 194 语义检测 / 365 符号 / 47 算法登记 / 12 库登记）；夹具 64 个。
+- **规则覆盖**：[rules-coverage.md](../rules-coverage.md)（11 包 / 264 条 / 201 语义检测 / 380 符号 / 50 算法登记 / 13 库登记）；夹具 67 个。
 - **性能**：[v1.0 性能基线](../reports/performance-baseline-v1.0.md)、[v1.1.6 性能治理](../reports/v1.1.6-scan-performance.md)。
 
 ## 6. 发布与桌面壳

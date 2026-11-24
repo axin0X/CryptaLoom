@@ -69,6 +69,7 @@ class TestBuiltinPacks:
             "crypto.api.c.wolfssl",
             "crypto.api.python.cryptography",
             "crypto.api.python.pycryptodome",
+            "crypto.api.python.pynacl",
             "crypto.api.python.stdlib",
             "crypto.libraries",
         }

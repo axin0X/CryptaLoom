@@ -1,6 +1,6 @@
 rule_pack_id: crypto.algorithms
-rule_pack_version: 1.3.0
-description: 算法注册表（PROJECT_PLAN §7.5、§12 v0.2 第 1 条；v0.7 增补 SM9/ZUC；v1.2 质量加固增补 SHA-2/3 变体、SHAKE、scrypt、3DES、Camellia、Poly1305、Fernet、Ed448/X448、DSA/DH、ConcatKDF/KBKDF、HMAC-*）
+rule_pack_version: 1.4.0
+description: 算法注册表（PROJECT_PLAN §7.5、§12 v0.2 第 1 条；v0.7 增补 SM9/ZUC；v1.2 质量加固增补 SHA-2/3 变体、SHAKE、scrypt、3DES、Camellia、Poly1305、Fernet、Ed448/X448、DSA/DH、ConcatKDF/KBKDF、HMAC-*；11-24 增补 Argon2/XSalsa20）
 min_engine_version: 0.3.0
 
 # 这里回答的是「这个算法是什么」，不是「它够不够安全」。
@@ -812,3 +812,55 @@ rules:
           title: HMAC - Keyed-Hashing for Message Authentication
           url: https://www.rfc-editor.org/rfc/rfc2104
       notes: 登记为事实；HMAC-MD5 在部分协议中仍被容忍，但不代表推荐。
+
+  - rule_id: crypto.algo.argon2id
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: argon2id
+      name: Argon2id
+      family: kdf
+      usages:
+        - kdf
+      references:
+        - identifier: RFC 9106
+          title: Argon2 Memory-Hard Function for Password Hashing and Proof-of-Work Applications
+          version: "2021"
+          url: https://www.rfc-editor.org/rfc/rfc9106
+      notes: 口令哈希算法；注册表只登记算法身份，不判断内存/时间成本是否足够，也不把口令哈希当成通用 KDF 使用。
+
+  - rule_id: crypto.algo.argon2i
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: argon2i
+      name: Argon2i
+      family: kdf
+      usages:
+        - kdf
+      references:
+        - identifier: RFC 9106
+          title: Argon2 Memory-Hard Function for Password Hashing and Proof-of-Work Applications
+          version: "2021"
+          url: https://www.rfc-editor.org/rfc/rfc9106
+      notes: Argon2 的 data-independent 变体；与 Argon2id 分开登记，不互相替代。
+  - rule_id: crypto.algo.xsalsa20
+    rule_version: 1
+    rule_type: algorithm_registry
+    language: unknown
+    algorithm_entry:
+      algorithm_id: xsalsa20
+      name: XSalsa20 / XSalsa20-Poly1305
+      family: stream_cipher
+      usages:
+        - symmetric_encryption
+        - symmetric_decryption
+        - aead
+      references:
+        - identifier: XSalsa20
+          title: The XSalsa20 stream cipher
+          url: https://cr.yp.to/snuffle/xsalsa-20081128.pdf
+      notes: NaCl 家族的 192-bit nonce 变体；PyNaCl SecretBox 使用 XSalsa20-Poly1305，注册表只登记算法身份。
+

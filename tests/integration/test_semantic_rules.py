@@ -286,6 +286,19 @@ def test_literal_algorithm_parameters_are_extracted() -> None:
     assert "algorithm" not in hmac_finding.unknown_fields
 
 
+def test_libsodium_pwhash_algorithm_constant_is_extracted() -> None:
+    findings = _findings("tests/fixtures/detection/c/libsodium_positive.c")
+    generic = _for_rule(findings, "crypto.api.c.libsodium.pwhash_generic")
+
+    direct = [hit for hit in generic if hit.symbol == "crypto_pwhash"]
+    assert {hit.algorithm for hit in direct} == {"argon2id", "argon2i"}
+    assert all("algorithm" not in hit.unknown_fields for hit in direct)
+
+    verify = next(hit for hit in generic if hit.symbol == "crypto_pwhash_str_verify")
+    assert verify.algorithm == "unknown"
+    assert "algorithm" in verify.unknown_fields
+
+
 def test_digest_argument_does_not_become_a_signature_algorithm() -> None:
     finding = _one(
         _findings("tests/fixtures/detection/c/openssl_sign_positive.c"),

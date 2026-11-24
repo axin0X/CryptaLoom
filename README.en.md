@@ -16,7 +16,7 @@ CryptaLoom scans source code locally for cryptographic APIs and dependencies, bu
 
 ## What it does
 
-- **Discover crypto assets**: cryptographic APIs, algorithms, libraries and usages in C/C++ and Python; 10 rule packs, 253 rules and 365 symbols, deduplicated across scans into project-level assets.
+- **Discover crypto assets**: cryptographic APIs, algorithms, libraries and usages in C/C++ and Python; 11 rule packs, 264 rules and 380 symbols, deduplicated across scans into project-level assets.
 - **Assess two migration tracks**: PQC and Guomi use separate rule packs and policy engines and never share a verdict; output candidates, gaps and prerequisites, not rewrite instructions.
 - **Plan and validate migration**: seven-dimension dual-target comparison, task DAG, immutable plans and human decisions; four functional templates run under controlled conditions with redacted argv, input versions and before/after scan diffs.
 - **Four report formats + standard CBOM**: JSON, HTML, SARIF 2.1.0 and **CycloneDX 1.7 CBOM** (bundled official schema, offline validation), with evidence and limitations kept in `cryptaloom:` properties.

@@ -499,13 +499,14 @@ class TestRulesCommand:
         code, out, _ = cli("rules", "list")
 
         assert code == EXIT_OK
-        assert "rule packs: 10" in out
-        assert "rules: 253 (enabled 253)" in out
-        assert "api_detection 194   algorithms 47   libraries 12" in out
+        assert "rule packs: 11" in out
+        assert "rules: 264 (enabled 264)" in out
+        assert "api_detection 201   algorithms 50   libraries 13" in out
         assert "crypto.api.c.gmssl" in out
         assert "crypto.api.c.mbedtls" in out
         assert "crypto.api.c.libsodium" in out
         assert "crypto.api.c.wolfssl" in out
+        assert "crypto.api.python.pynacl" in out
         assert "crypto.api.python.stdlib" in out
         assert "crypto.algorithms" in out
         assert "crypto.libraries" in out

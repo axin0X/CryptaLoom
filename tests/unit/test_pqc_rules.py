@@ -51,7 +51,7 @@ def test_builtin_pqc_pack_is_inside_the_package() -> None:
 def test_builtin_pack_loads_with_current_engine_version() -> None:
     pack = load_pqc_pack()
     assert pack.rule_pack_id == "cryptaloom.pqc.migration"
-    assert pack.rule_pack_version == "1.2.0"
+    assert pack.rule_pack_version == "1.3.0"
     assert tuple(int(part) for part in pack.min_engine_version.split(".")) <= tuple(
         int(part) for part in __version__.split(".")
     )

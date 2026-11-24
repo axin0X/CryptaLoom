@@ -839,7 +839,34 @@ def _gmssl_zuc_context(hit: Hit, judgement: _Judgement) -> None:
 
 def _judge_c(rule: RuleDefinition, hit: Hit, judgement: _Judgement) -> None:
     rule_id = rule.rule_id
-    if rule_id in {"crypto.api.c.openssl.digest_sign", "crypto.api.c.openssl.digest_verify"}:
+    if rule_id == "crypto.api.c.libsodium.pwhash_generic":
+        if hit.symbol == "crypto_pwhash":
+            alg = _argument(hit, 7)
+            # The algorithm argument is either a preprocessor macro or one of
+            # the crypto_pwhash_alg_*() accessor calls; both spell the variant.
+            value = alg.text.strip().rstrip("()") if alg is not None and alg.text else None
+            variants = {
+                "crypto_pwhash_ALG_ARGON2ID13": "argon2id",
+                "crypto_pwhash_ALG_ARGON2I13": "argon2i",
+                "crypto_pwhash_alg_argon2id13": "argon2id",
+                "crypto_pwhash_alg_argon2i13": "argon2i",
+            }
+            variant = variants.get(value) if isinstance(value, str) else None
+            if variant is not None:
+                judgement.algorithm = variant
+                judgement.note(f"crypto_pwhash 第 8 个参数为 {value}，据此确定 Argon2 变体")
+            else:
+                judgement.unknown(
+                    "algorithm",
+                    "crypto_pwhash 的 alg 参数不是已知的 ARGON2ID13/ARGON2I13 常量；"
+                    "ALG_DEFAULT 的默认变体随 libsodium 版本变化，静态不猜测",
+                )
+        else:
+            judgement.unknown(
+                "algorithm",
+                "crypto_pwhash_str_verify 的算法编码在哈希字符串前缀中，静态不解析",
+            )
+    elif rule_id in {"crypto.api.c.openssl.digest_sign", "crypto.api.c.openssl.digest_verify"}:
         nested = _first_nested(hit)
         _add(judgement, "digest", nested, normalise=_digest)
         judgement.unknown("algorithm", "签名算法由 EVP_PKEY 决定，摘要参数不能证明 RSA/ECDSA/SM2")

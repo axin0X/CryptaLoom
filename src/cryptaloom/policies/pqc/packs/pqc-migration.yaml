@@ -1,8 +1,8 @@
 rule_pack_id: cryptaloom.pqc.migration
-rule_pack_version: 1.2.0
+rule_pack_version: 1.3.0
 min_engine_version: 0.6.0
 profile: pqc
-description: 基于资产用途和部署上下文的后量子迁移评估；候选不等于替换指令或迁移完成。v1.2 质量加固：新增注册算法（Ed448/X448、SHAKE、scrypt/ConcatKDF/KBKDF、HMAC-*、Poly1305、3DES/DES/Camellia/ARIA、Fernet）全部显式路由。
+description: 基于资产用途和部署上下文的后量子迁移评估；候选不等于替换指令或迁移完成。v1.2 质量加固：新增注册算法（Ed448/X448、SHAKE、scrypt/ConcatKDF/KBKDF、HMAC-*、Poly1305、3DES/DES/Camellia/ARIA、Fernet）全部显式路由；2026-11-24 增补 Argon2/XSalsa20 路由。
 
 algorithms:
   - algorithm_id: ml-kem
@@ -197,11 +197,11 @@ rules:
   - rule_id: pqc.hash.extended
     rule_version: 1
     category: hash
-    algorithms: [hkdf, pbkdf2, blake2b, blake2s, scrypt, concatkdf, kbkdf]
+    algorithms: [hkdf, pbkdf2, blake2b, blake2s, scrypt, concatkdf, kbkdf, argon2id, argon2i]
     usages: [kdf, message_digest, mac]
     exposure: not_primary_pqc_target
     verdict: no_unconditional_replacement
-    rationale: HKDF、PBKDF2、scrypt、ConcatKDF、KBKDF 与 BLAKE2 不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象；其安全性取决于构造、参数和用途。
+    rationale: HKDF、PBKDF2、scrypt、Argon2、ConcatKDF、KBKDF 与 BLAKE2 不是 ML-KEM/ML-DSA/SLH-DSA 的替代对象；其安全性取决于构造、参数和用途。
     risk_summary: 这些哈希/KDF 的量子风险模型不同于公钥算法，发现它们不构成必须迁移或当前可攻破的结论。
     candidate_ids: []
     preconditions: [确认 KDF/哈希构造、输出长度、盐/迭代参数及协议安全目标。]
@@ -235,11 +235,11 @@ rules:
   - rule_id: pqc.symmetric.chacha20
     rule_version: 1
     category: symmetric
-    algorithms: [chacha20]
+    algorithms: [chacha20, xsalsa20]
     usages: [symmetric_encryption, symmetric_decryption, aead]
     exposure: not_primary_pqc_target
     verdict: no_unconditional_replacement
-    rationale: ChaCha20 是对称密码，不是签名或 KEM 的替换对象；应结合 nonce、密钥长度和认证模式复核。
+    rationale: ChaCha20/XSalsa20 属于对称流密码与 AEAD 族，不是签名或 KEM 的替换对象；应结合 nonce、密钥长度和认证模式复核。
     risk_summary: 对称密码的量子风险模型不同于 RSA/ECC，发现 ChaCha20 不构成必须迁移的结论。
     candidate_ids: []
     preconditions: [确认密钥长度、nonce 管理、认证方式和协议安全目标。]

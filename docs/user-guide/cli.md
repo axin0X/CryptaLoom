@@ -522,20 +522,20 @@ JSON/HTML 报告包含扫描器与规则版本、实际范围、错误/警告、
 
 ```console
 $ cryptaloom rules list --verbose
-rule packs: 10   rules: 143 (enabled 143)   symbols: 262
-  api_detection 107   algorithms 24   libraries 12
+rule packs: 11   rules: 264 (enabled 264)   symbols: 380
+  api_detection 201   algorithms 50   libraries 13
 
-crypto.algorithms  1.2.0
-  算法注册表（PROJECT_PLAN §7.5、§12 v0.2 第 1 条；v0.7 增补 SM9/ZUC）
-  rules 24   languages —（语言无关）
+crypto.algorithms  1.4.0
+  算法注册表（PROJECT_PLAN §7.5、§12 v0.2 第 1 条；v0.7 增补 SM9/ZUC；v1.2 质量加固增补 SHA-2/3 变体、SHAKE、scrypt、3DES、Camellia、Poly1305、Fernet、Ed448/X448、DSA/DH、ConcatKDF/KBKDF、HMAC-*；11-24 增补 Argon2/XSalsa20）
+  rules 50   languages —（语言无关）
 
 crypto.api.c.gmssl  1.2.0
   GmSSL 3.x 国密低层 API 识别，含 SM2/SM3/SM4/SM9/ZUC 用途语义
   rules 22   languages c
 
-crypto.api.c.libsodium  1.1.0
-  libsodium 1.0.x API 识别，覆盖 ChaCha20-Poly1305、Ed25519、Argon2id 与 sealed box
-  rules 9   languages c
+crypto.api.c.libsodium  1.2.0
+  libsodium 1.0.x API 识别，覆盖 ChaCha20-Poly1305、Ed25519、Argon2id/Argon2i 与密封盒公钥加密
+  rules 11   languages c
 
 crypto.api.c.mbedtls  1.0.0
   Mbed TLS 3.x/4.x API 识别，覆盖摘要、AEAD、ECDSA、TLS 配置与随机源
@@ -546,24 +546,28 @@ crypto.api.c.openssl  1.1.0
   rules 19   languages c
 
 crypto.api.c.wolfssl  1.1.0
-  wolfSSL/wolfCrypt API 识别，覆盖 TLS 会话、SHA-256、AES-GCM、Ed25519 与 DRBG
+  wolfSSL/wolfCrypt API 识别，覆盖 TLS 会话、SHA-256、AES-GCM、Ed25519 与 DRBG 随机数
   rules 9   languages c
 
-crypto.api.python.cryptography  1.2.0
+crypto.api.python.cryptography  1.3.0
   Python cryptography（pyca）hazmat 层 API 与有限密钥对象语义识别
-  rules 22   languages python
+  rules 86   languages python
 
-crypto.api.python.pycryptodome  1.0.0
+crypto.api.python.pycryptodome  1.1.0
   PyCryptodome（Crypto.*）常用密码 API 识别
-  rules 6   languages python
+  rules 25   languages python
 
-crypto.api.python.stdlib  1.1.0
+crypto.api.python.pynacl  1.0.0
+  PyNaCl 公开类构造识别，覆盖 SecretBox、Ed25519 签名/验签密钥、X25519 密钥交换与 SealedBox
+  rules 5   languages python
+
+crypto.api.python.stdlib  1.2.0
   Python 标准库密码 API 识别（hashlib / hmac / secrets / os / ssl）
-  rules 13   languages python
+  rules 17   languages python
 
-crypto.libraries  1.3.0
-  密码库注册表与 API 家族版本适用范围（PROJECT_PLAN §12 v0.2/v0.7；2026-11-22 增补 mbedtls/libsodium/wolfssl/secrets）
-  rules 12   languages —（语言无关）
+crypto.libraries  1.4.0
+  密码库注册表与 API 家族版本适用范围（PROJECT_PLAN §12 v0.2/v0.7；2026-11-24 增补 PyNaCl）
+  rules 13   languages —（语言无关）
 
 crypto.api.c.gmssl.sm2_sign
   c  gmssl  sm2/digital_signature  max C2
@@ -579,7 +583,7 @@ crypto.api.c.gmssl.sm2_sign
 | `--json` | 机读输出：包、规则、规则类型、符号、`match_kind`、语义、置信度上限、`limitations`、三类夹具路径，以及算法/库登记项 |
 | `--verbose` | 打印检测规则的符号与夹具，并打印算法/库登记项的内容 |
 
-`algorithm_registry` 与 `library` 规则记录事实、不参与匹配，因此没有 `symbols` 和夹具；把符号写进它们会在加载时被拒绝。规则覆盖清单（**253 条规则 / 365 个检测符号**的完整表格）见 [`docs/rules-coverage.md`](../rules-coverage.md)。
+`algorithm_registry` 与 `library` 规则记录事实、不参与匹配，因此没有 `symbols` 和夹具；把符号写进它们会在加载时被拒绝。规则覆盖清单（**264 条规则 / 380 个检测符号**的完整表格）见 [`docs/rules-coverage.md`](../rules-coverage.md)。
 
 ### 外部规则包
 

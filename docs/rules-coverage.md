@@ -2,21 +2,21 @@
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | v0.3–v0.7 的 115 条内置检测/登记规则，加上 2026-11-22 的 Mbed TLS / libsodium / wolfSSL 三个独立 C 规则包（+23 条），以及 v1.1.4/v1.1.5 的 4 条检测规则与 1 条库登记（143 条）；**v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则（cryptography +64、stdlib +4、pycryptodome +19）与 23 条算法登记，共 253 条**；v0.6/v0.7 各自新增独立策略规则包，不混入检测注册表；v1.0 未新增内置规则，增加外部规则包运行时加载 |
+| 状态 | v0.3–v0.7 的 115 条内置检测/登记规则，加上 2026-11-22 的 Mbed TLS / libsodium / wolfSSL 三个独立 C 规则包（+23 条），以及 v1.1.4/v1.1.5 的 4 条检测规则与 1 条库登记（143 条）；**v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则（cryptography +64、stdlib +4、pycryptodome +19）与 23 条算法登记**；**2026-11-24 真实密码库回灌新增 PyNaCl 5 条 Python 检测规则、libsodium 口令哈希拆分（+2 条）、3 条算法登记与 1 条库登记，共 264 条**；v0.6/v0.7 各自新增独立策略规则包，不混入检测注册表；v1.0 未新增内置规则，增加外部规则包运行时加载 |
 | 上游依据 | `docs/PROJECT_PLAN_V1.md` §12 v0.2–v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.4–v1.1.5 |
 | 代码映射 | `src/cryptaloom/rules/packs/*.yaml`、`policies/pqc/packs/*.yaml`、`policies/guomi/packs/*.yaml`、`detection/`、`semantic/evaluator.py`、`inventory/` |
 | 机器可读 | `cryptaloom rules list --json`、`GET /api/rules`（检测规则）；`cryptaloom assess pqc --json`（PQC 策略）、`cryptaloom assess guomi --json`（Guomi 策略） |
 | 语义说明 | [`detection-boundaries.md`](./detection-boundaries.md)（§11 与附录 A）、[`pqc-assessment.md`](./pqc-assessment.md)、[`guomi-assessment.md`](./guomi-assessment.md) |
 
-这份文档回答：**检测规则到底能识别什么、语义依据是什么、验证在哪里**。PQC 算法登记和迁移规则、Guomi 国密适配规则是两套独立策略包，分别见 [`pqc-assessment.md`](./pqc-assessment.md) 与 [`guomi-assessment.md`](./guomi-assessment.md)，不计入下表的 253 条检测/登记规则。v1.0 的外部规则包（`CRYPTALOOM_RULE_PACKS` / `CRYPTALOOM_RULE_PACKS`）不计入内置计数，通过 `rules list` 查看实际加载的包与规则；其字段和验收要求见 [`rules-authoring.md`](./rules-authoring.md#6-外部规则包插件)。本文档不回答「系统是否安全」「是否满足国密要求」——那些不是本工具的结论（见 `docs/detection-boundaries.md` §8）。
+这份文档回答：**检测规则到底能识别什么、语义依据是什么、验证在哪里**。PQC 算法登记和迁移规则、Guomi 国密适配规则是两套独立策略包，分别见 [`pqc-assessment.md`](./pqc-assessment.md) 与 [`guomi-assessment.md`](./guomi-assessment.md)，不计入下表的 264 条检测/登记规则。v1.0 的外部规则包（`CRYPTALOOM_RULE_PACKS` / `CRYPTALOOM_RULE_PACKS`）不计入内置计数，通过 `rules list` 查看实际加载的包与规则；其字段和验收要求见 [`rules-authoring.md`](./rules-authoring.md#6-外部规则包插件)。本文档不回答「系统是否安全」「是否满足国密要求」——那些不是本工具的结论（见 `docs/detection-boundaries.md` §8）。
 
 ## 1. 总览
 
 | 指标 | 数值 |
 |---|---|
-| 规则包 | 10（检测包 8：Python 3、C 5；注册表包 2） |
-| 规则总数 | **253**（全部 `enabled: true`）：**194** `api_detection` + 47 `algorithm_registry` + **12** `library` |
-| 受检符号 | **365**（只属于检测规则；注册表规则不参与匹配） |
+| 规则包 | 11（检测包 9：Python 4、C 5；注册表包 2） |
+| 规则总数 | **264**（全部 `enabled: true`）：**201** `api_detection` + 50 `algorithm_registry` + **13** `library` |
+| 受检符号 | **380**（只属于检测规则；注册表规则不参与匹配） |
 | 分析语言 | Python、C、C++（C++ 继承 C 规则集） |
 | 每条规则的信噪比背书 | 1 组正例 + 1 组负例 + 1 组边界夹具（Schema 强制，缺失即加载失败） |
 | 最高静态置信度 | C2：精确调用点；C3：规则要求 `DATA_FLOW` 且检测器证明局部绑定；C4 静态不产出 |
@@ -26,15 +26,16 @@
 | `crypto.api.python.stdlib` | python | 17 | 23 | 1.2.0 | `hashlib`、`hmac`、`os`、`secrets`、`ssl` |
 | `crypto.api.python.cryptography` | python | 86 | 105 | 1.3.0 | `cryptography`（pyca/hazmat）+ RSA/ECDSA/ECDH/AEAD/KDF/Cipher/Fernet 局部绑定伪符号 |
 | `crypto.api.python.pycryptodome` | python | 25 | 25 | 1.1.0 | `Crypto.*`（PyCryptodome）+ AES/ChaCha20-Poly1305 局部绑定伪符号 |
+| `crypto.api.python.pynacl` | python | 5 | 9 | 1.0.0 | PyNaCl（`nacl.secret` / `nacl.signing` / `nacl.public` 公开类构造） |
 | `crypto.api.c.openssl` | c | 19 | 56 | 1.1.0 | OpenSSL / Tongsuo（EVP 高层 + 经典低层） |
 | `crypto.api.c.gmssl` | c | 22 | 86 | 1.2.0 | GmSSL 3.x（SM2 / SM3 / SM4 / SM9 / ZUC，含 X.509） |
 | `crypto.api.c.mbedtls` | c | 7 | 20 | 1.0.0 | Mbed TLS 3.x/4.x（SHA-256/512、AES-GCM、ECDSA、TLS、CTR-DRBG） |
-| `crypto.api.c.libsodium` | c | 9 | 19 | 1.1.0 | libsodium 1.0.x（ChaCha20-Poly1305、Ed25519、Argon2id、sealed box） |
+| `crypto.api.c.libsodium` | c | 11 | 25 | 1.2.0 | libsodium 1.0.x（ChaCha20-Poly1305、Ed25519、Argon2i/Argon2id、sealed box） |
 | `crypto.api.c.wolfssl` | c | 9 | 31 | 1.1.0 | wolfSSL/wolfCrypt（TLS、SHA-256、AES-GCM、Ed25519、DRBG） |
-| `crypto.algorithms` | 语言无关 | 47 | — | 1.3.0 | 算法事实登记（不产生 finding；v0.7 增补 SM9/ZUC；v1.2 增补 SHA-224/SHAKE/scrypt/3DES/Camellia/ARIA/DES/Poly1305/Ed448/X448/DSA/DH/KBKDF/HMAC 族等 23 项） |
-| `crypto.libraries` | 语言无关 | 12 | — | 1.3.0 | 库事实登记（v0.7 版本范围；2026-11-22 增补 mbedtls/libsodium/wolfssl/secrets） |
+| `crypto.algorithms` | 语言无关 | 50 | — | 1.4.0 | 算法事实登记（不产生 finding；v0.7 增补 SM9/ZUC；v1.2 增补 SHA-224/SHAKE/scrypt/3DES/Camellia/ARIA/DES/Poly1305/Ed448/X448/DSA/DH/KBKDF/HMAC 族等 23 项；2026-11-24 增补 Argon2id/Argon2i/XSalsa20） |
+| `crypto.libraries` | 语言无关 | 13 | — | 1.4.0 | 库事实登记（v0.7 版本范围；2026-11-22 增补 mbedtls/libsodium/wolfssl/secrets；2026-11-24 增补 pynacl） |
 
-包版本按内容变化独立递增：v1.2 质量加固后 stdlib 为 `1.2.0`、cryptography 为 `1.3.0`、pycryptodome 为 `1.1.0`、`crypto.algorithms` 为 `1.3.0`；未改内容的 C 包与 `crypto.libraries` 保持原版本。扫描记录把包版本写入 `scans.rule_pack_versions`，因此「这条 finding 是哪套规则、哪个版本产生的」可回溯。
+包版本按内容变化独立递增：v1.2 质量加固后 stdlib 为 `1.2.0`、cryptography 为 `1.3.0`、pycryptodome 为 `1.1.0`；2026-11-24 新增 `crypto.api.python.pynacl` `1.0.0`，libsodium `1.2.0`，`crypto.algorithms` 与 `crypto.libraries` 均为 `1.4.0`；未改内容的其它 C 包保持原版本。扫描记录把包版本写入 `scans.rule_pack_versions`，因此「这条 finding 是哪套规则、哪个版本产生的」可回溯。
 
 注册表回答「算法/库是什么」，检测规则回答「代码里出现了哪个符号、在做什么」。后者的 `semantic.algorithm`（非 `unknown`）与 `library` 必须能在注册表中解析，否则 `RuleRegistry.unresolved_references()` 报错。注册表规则声明 `symbols` 会被加载器拒绝。
 
@@ -227,11 +228,23 @@ v1.2 质量加固新增 19 条（哈希族补全、ChaCha20/DES3 构造、AES �
 
 \* 内部伪符号：接收者须由同一作用域内 `AES.new(...)` / `ChaCha20_Poly1305.new(...)` 绑定证明。`update`/`finalize` 的方向按加密侧记录（PyCryptodome 的 AEAD `update` 只喂入待加密/待认证数据）；`decrypt` 由方法名证明。
 
+### 3.4 `crypto.api.python.pynacl`（5 条 / 9 符号）
+
+| 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
+|---|---|---|---|---|---|
+| `crypto.api.python.pynacl.secretbox` | `nacl.secret.SecretBox` | xsalsa20 | aead | configuration | C2 |
+| `crypto.api.python.pynacl.signing_key` | `nacl.signing.SigningKey`、`nacl.signing.SigningKey.generate` | ed25519 | digital_signature | configuration | C2 |
+| `crypto.api.python.pynacl.verify_key` | `nacl.signing.VerifyKey` | ed25519 | signature_verification | configuration | C2 |
+| `crypto.api.python.pynacl.key_exchange` | `nacl.public.PrivateKey`、`nacl.public.PrivateKey.generate`、`nacl.public.PublicKey`、`nacl.public.Box` | x25519 | key_exchange | configuration | C2 |
+| `crypto.api.python.pynacl.sealed_box` | `nacl.public.SealedBox` | x25519 | public_key_encryption | configuration | C2 |
+
+`nacl.public.Box` 同时使用 X25519 与 XSalsa20-Poly1305，规则只登记密钥交换原语；构造器不证明后续执行了密钥交换或加解密。`SecretBox` 的 XSalsa20-Poly1305 由类身份确定，`SigningKey`/`VerifyKey` 固定为 Ed25519。PyNaCl 仓库自身的 `tests/` 不在项目扫描范围，规则命中由 `pynacl_positive.py` 与消费者样本验证；底层 `nacl.bindings` 的 cffi 函数不展开。
+
 ---
 
 ## 4. C / C++ 规则清单
 
-C++ 单向继承 C 规则（`_INHERITS_FROM[cpp] = (c,)`），因此 **66 条** C 检测规则对 `.cpp` 同样生效；C 不继承 C++ 规则。
+C++ 单向继承 C 规则（`_INHERITS_FROM[cpp] = (c,)`），因此 **68 条** C 检测规则对 `.cpp` 同样生效；C 不继承 C++ 规则。
 
 ### 4.1 `crypto.api.c.openssl`（19 条 / 56 符号）
 
@@ -290,7 +303,7 @@ EVP 签名/验签的摘要参数可提取为 `digest`，但签名算法仍是 `u
 
 ---
 
-### 4.3 Mbed TLS / libsodium / wolfSSL（25 条 / 70 符号）
+### 4.3 Mbed TLS / libsodium / wolfSSL（27 条 / 76 符号）
 
 三个独立 C 包只匹配本库公开 API，库归属由符号名与公开头文件证据共同支撑；`symbol_only` 强制 candidate/C1。逐符号清单如下（v1.1.4 新增的行以包版本 1.1.0 标记）。
 
@@ -306,7 +319,7 @@ EVP 签名/验签的摘要参数可提取为 `digest`，但签名算法仍是 `u
 | `crypto.api.c.mbedtls.tls_config` | `mbedtls_ssl_config_defaults`、`mbedtls_ssl_conf_min_tls_version`、`mbedtls_ssl_conf_max_tls_version`、`mbedtls_ssl_setup` | not_applicable | protocol | configuration | C2 |
 | `crypto.api.c.mbedtls.ctr_drbg` | `mbedtls_ctr_drbg_random`、`mbedtls_ctr_drbg_seed` | not_applicable | random | random | C2 |
 
-**`crypto.api.c.libsodium`（9 条 / 19 符号，1.1.0）**
+**`crypto.api.c.libsodium`（11 条 / 25 符号，1.2.0）**
 
 | 规则 ID | 符号 | 算法 | 用途 | operation_type | 上限 |
 |---|---|---|---|---|---|
@@ -316,7 +329,9 @@ EVP 签名/验签的摘要参数可提取为 `digest`，但签名算法仍是 `u
 | `crypto.api.c.libsodium.xchacha20poly1305_decrypt` | `crypto_aead_xchacha20poly1305_ietf_decrypt`、`crypto_aead_xchacha20poly1305_ietf_decrypt_detached` | chacha20 | aead | encrypt | C2 |
 | `crypto.api.c.libsodium.ed25519_sign` | `crypto_sign_ed25519`、`crypto_sign_ed25519_detached`、`crypto_sign_ed25519_keypair`、`crypto_sign_ed25519_seed_keypair` | ed25519 | digital_signature | sign | C2 |
 | `crypto.api.c.libsodium.ed25519_verify` | `crypto_sign_ed25519_open`、`crypto_sign_ed25519_verify_detached` | ed25519 | signature_verification | verify | C2 |
-| `crypto.api.c.libsodium.argon2id_pwhash` | `crypto_pwhash`、`crypto_pwhash_str`、`crypto_pwhash_str_verify` | unknown | kdf | kdf | C2 |
+| `crypto.api.c.libsodium.argon2id_pwhash` | `crypto_pwhash_argon2id`、`crypto_pwhash_argon2id_str`、`crypto_pwhash_argon2id_str_verify`、`crypto_pwhash_str` | argon2id | kdf | kdf | C2 |
+| `crypto.api.c.libsodium.argon2i_pwhash` | `crypto_pwhash_argon2i`、`crypto_pwhash_argon2i_str`、`crypto_pwhash_argon2i_str_verify` | argon2i | kdf | kdf | C2 |
+| `crypto.api.c.libsodium.pwhash_generic` | `crypto_pwhash`、`crypto_pwhash_str_verify` | unknown（`crypto_pwhash` 的 alg 常量/访问函数可提取为 argon2id/argon2i；`_str_verify` 保持 unknown） | kdf | kdf | C2 |
 | `crypto.api.c.libsodium.init` | `sodium_init` | not_applicable | unknown | configuration | C2 |
 | `crypto.api.c.libsodium.box_seal` | `crypto_box_seal` | x25519 | public_key_encryption | encrypt | C2 |
 
@@ -338,7 +353,7 @@ EVP 签名/验签的摘要参数可提取为 `digest`，但签名算法仍是 `u
 
 正例必须让每条规则的每个符号真实调用；负例必须整体零命中；边界夹具固定误报/漏报与未知值行为。
 
-### 5.1 Python（27 个夹具）
+### 5.1 Python（30 个夹具）
 
 | 夹具 | 角色 | 命中 | 覆盖规则 |
 |---|---|---|---|
@@ -405,14 +420,14 @@ EVP 签名/验签的摘要参数可提取为 `digest`，但签名算法仍是 `u
 | `c/mbedtls_positive.c` | 正例：SHA-256/512、AES-GCM、ECDSA、TLS、CTR-DRBG | 20 | 7 |
 | `c/mbedtls_negative.c` | 负例 | 0 | — |
 | `c/mbedtls_boundary.c` | 边界：宏别名；`#if 0` 死分支 | 0 | — |
-| `c/libsodium_positive.c` | 正例：ChaCha20/XChaCha20-Poly1305、Ed25519、Argon2id、sealed box | 19 | 9 |
+| `c/libsodium_positive.c` | 正例：ChaCha20/XChaCha20-Poly1305、Ed25519、Argon2i/Argon2id（含 `crypto_pwhash_alg_*()` 形态）、sealed box | 26 | 11 |
 | `c/libsodium_negative.c` | 负例 | 0 | — |
 | `c/libsodium_boundary.c` | 边界：宏别名；`#if 0` 死分支 | 0 | — |
 | `c/wolfssl_positive.c` | 正例：TLS、SHA-256、AES-GCM、Ed25519、DRBG | 31 | 9 |
 | `c/wolfssl_negative.c` | 负例 | 0 | — |
 | `c/wolfssl_boundary.c` | 边界：宏别名；`#if 0` 死分支 | 0 | — |
 
-注：Python 27 个 + C 37 个 = 64 个夹具文件。v1.2 质量加固后，多个 C 边界夹具的函数式宏调用成为预期命中（单层可证明展开），对象式别名、字符串化/拼接宏、未赋值/重赋值指针仍固定为静默漏报。`#if 0` 死分支不命中。表中命中数为 2026-11-23 实测（`detect_python`/`detect_c` 全规则求值），准确值以 `test_rule_coverage` 实际输出为准。
+注：Python 30 个 + C 37 个 = 67 个夹具文件。v1.2 质量加固后，多个 C 边界夹具的函数式宏调用成为预期命中（单层可证明展开），对象式别名、字符串化/拼接宏、未赋值/重赋值指针仍固定为静默漏报。`#if 0` 死分支不命中。表中命中数为 2026-11-23 实测（`detect_python`/`detect_c` 全规则求值），准确值以 `test_rule_coverage` 实际输出为准。
 
 ---
 
@@ -427,7 +442,7 @@ EVP 签名/验签的摘要参数可提取为 `digest`，但签名算法仍是 `u
 | `tests/unit/test_python_detector.py` | 40 | import 别名、遮蔽、`getattr`、降级、参数与局部绑定 |
 | `tests/unit/test_c_detector.py` | 60 | 裸调用、成员调用、C++ 限定名、参数节点、`#if 0`、条件编译放宽、include 线索与传递证据、函数式宏展开 |
 | `tests/unit/test_rule_loader.py` | 36 | YAML/JSON 加载、结构校验、版本闸门 |
-| `tests/unit/test_rule_schema.py` | 24 | Schema 与 10 包一致、`operation_type` 词表 parity |
+| `tests/unit/test_rule_schema.py` | 24 | Schema 与 11 包一致、`operation_type` 词表 parity |
 | `tests/unit/test_rule_registry.py` | 15 | `rule_id` 唯一性、语言继承、引用解析 |
 | `tests/integration/test_detection_engine.py` | 30 | 置信度策略、C3 条件、库归属证据、条件编译候选、计数、上限 |
 | `tests/integration/test_scan_detection.py` | 16 | 落库、迁移 v3/v4、重扫、跨进程安全 |
@@ -480,7 +495,7 @@ npm run lint / format:check / typecheck / test / build
 | 缺口 | 说明 |
 |---|---|
 | 其他语言 | Java / Go / Rust / JS / TS 只发现不解析 |
-| 其他密码库 | BouncyCastle、Botan、Crypto++、Nettle、LibreSSL、BoringSSL、Node `crypto`、Go `crypto/*` 无规则；Mbed TLS、libsodium、wolfSSL 已覆盖常用 API，但不是全量 API |
+| 其他密码库 | BouncyCastle、Botan、Crypto++、Nettle、LibreSSL、BoringSSL、Node `crypto`、Go `crypto/*` 无规则；Mbed TLS、libsodium、wolfSSL、PyNaCl 已覆盖常用 API，但不是全量 API |
 | 配置文件与依赖清单 | 检测规则不读取配置；依赖清单由 `inventory` 解析成图边，不产生 API 命中 |
 | 证书内容 | 不解析 X.509；`X509_verify` 只是 API 调用 |
 | 调用链 | 不跨函数、不跟踪返回值、不建模类字段；C3 仅限同作用域局部绑定 |
