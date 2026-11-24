@@ -109,6 +109,43 @@ _FACTORY_TARGETS: dict[str, str] = {
     "OpenSSL.crypto.X509": "crypto.pyopenssl.x509",
 }
 
+#: Explicit type hints on function parameters/annotations that establish the
+#: same object identity as a factory call. Only names whose runtime object is
+#: proven by the annotation are listed; containers and unions are resolved only
+#: when every alternative maps to the same target.
+_ANNOTATION_TARGETS: dict[str, str] = {
+    "cryptography.hazmat.primitives.asymmetric.rsa.RSAPrivateKey": "crypto.rsa.private_key",
+    "cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicKey": "crypto.rsa.public_key",
+    "cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey": (
+        "crypto.ec.private_key"
+    ),
+    "cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey": "crypto.ec.public_key",
+    "cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey": (
+        "crypto.ed25519.private_key"
+    ),
+    "cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey": (
+        "crypto.ed25519.public_key"
+    ),
+    "cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey": "crypto.ed448.private_key",
+    "cryptography.hazmat.primitives.asymmetric.ed448.Ed448PublicKey": "crypto.ed448.public_key",
+    "cryptography.hazmat.primitives.asymmetric.x25519.X25519PrivateKey": (
+        "crypto.x25519.private_key"
+    ),
+    "cryptography.hazmat.primitives.asymmetric.x25519.X25519PublicKey": (
+        "crypto.x25519.public_key"
+    ),
+    "cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey": "crypto.x448.private_key",
+    "cryptography.hazmat.primitives.asymmetric.x448.X448PublicKey": "crypto.x448.public_key",
+    "cryptography.x509.CertificateBuilder": "crypto.x509.certificate_builder",
+    "cryptography.hazmat.primitives.ciphers.Cipher": "crypto.cipher.instance",
+    "cryptography.hazmat.primitives.ciphers.aead.AESGCM": "crypto.aesgcm.aead",
+    "cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305": (
+        "crypto.chacha20poly1305.aead"
+    ),
+    "cryptography.fernet.Fernet": "crypto.fernet.cipher",
+    "OpenSSL.crypto.X509": "crypto.pyopenssl.x509",
+}
+
 #: Method calls on a proven binding that produce another proven object. The
 #: context (factory arguments) propagates so algorithm/curve stay provable.
 _METHOD_TARGETS: dict[tuple[str, str], str] = {
@@ -806,9 +843,64 @@ def _resolve_expr_target(
     return None, ()
 
 
+def _annotation_target(
+    node: ast.expr,
+    table: _ImportTable,
+    bindings: _BindingTable | None,
+    shadows: frozenset[str],
+    line: int,
+    depth: int = 0,
+) -> str | None:
+    """Resolve an explicit type annotation to a proven crypto object target."""
+    if depth < 2 and isinstance(node, ast.Subscript):
+        origin = _qualify(node.value, table, bindings, shadows, line)
+        if origin in {"typing.Optional", "typing.Union", "typing.Annotated"}:
+            elements = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
+            if origin == "typing.Annotated" and elements:
+                elements = elements[:1]
+            targets = {
+                target
+                for element in elements
+                if (
+                    target := _annotation_target(element, table, bindings, shadows, line, depth + 1)
+                )
+            }
+            # Every alternative must name the same object; a union of RSA/EC
+            # keys proves neither and must not make a `.sign` call confirmed.
+            return targets.pop() if len(targets) == 1 else None
+    qualified = _qualify(node, table, bindings, shadows, line)
+    return _ANNOTATION_TARGETS.get(qualified or "")
+
+
 def _collect_bindings(tree: ast.AST, table: _ImportTable, shadows: _ShadowModel) -> _BindingTable:
     """Track only assignments whose source is statically provable."""
     bindings = _BindingTable()
+    for function in ast.walk(tree):
+        if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        scope = shadows.scope_at(function.lineno)
+        if scope == (0, 0):
+            continue
+        for argument in (
+            *function.args.posonlyargs,
+            *function.args.args,
+            *function.args.kwonlyargs,
+        ):
+            target = (
+                _annotation_target(
+                    argument.annotation,
+                    table,
+                    bindings,
+                    shadows.at(function.lineno),
+                    function.lineno,
+                )
+                if argument.annotation is not None
+                else None
+            )
+            # A parameter with no provable annotation still occupies its name
+            # in this function, so an outer binding of the same name must not
+            # leak into the function body.
+            bindings.bind(argument.arg, _Binding(target or "", (), *scope))
     assignments = [
         node
         for node in ast.walk(tree)

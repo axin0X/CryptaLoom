@@ -214,6 +214,56 @@ class TestReceiverInference:
         # The inner call is a real call site; the outer attribute chain is not.
         assert len(result.hits) == 1
 
+    def test_parameter_annotation_binds_receiver(self) -> None:
+        source = textwrap.dedent(
+            """
+            from cryptography.hazmat.primitives.asymmetric import rsa
+
+            def sign(key: rsa.RSAPrivateKey, data: bytes) -> bytes:
+                return key.sign(data, None, None)
+            """
+        )
+        result = _detect(source, "crypto.rsa.private_key.sign")
+        assert [hit.symbol for hit in result.hits] == ["crypto.rsa.private_key.sign"]
+
+    def test_optional_parameter_annotation_binds_receiver(self) -> None:
+        source = textwrap.dedent(
+            """
+            from typing import Optional
+            from cryptography.hazmat.primitives.asymmetric import rsa
+
+            def sign(key: Optional[rsa.RSAPrivateKey], data: bytes) -> bytes:
+                return key.sign(data, None, None)
+            """
+        )
+        result = _detect(source, "crypto.rsa.private_key.sign")
+        assert [hit.symbol for hit in result.hits] == ["crypto.rsa.private_key.sign"]
+
+    def test_union_parameter_annotation_stays_unproven(self) -> None:
+        source = textwrap.dedent(
+            """
+            from cryptography.hazmat.primitives.asymmetric import ec, rsa
+
+            def sign(key: rsa.RSAPrivateKey | ec.EllipticCurvePrivateKey, data: bytes) -> bytes:
+                return key.sign(data, None)
+            """
+        )
+        result = _detect(source, "crypto.rsa.private_key.sign")
+        assert result.hits == []
+
+    def test_parameter_annotation_is_invalidated_by_reassignment(self) -> None:
+        source = textwrap.dedent(
+            """
+            from cryptography.hazmat.primitives.asymmetric import rsa
+
+            def sign(key: rsa.RSAPrivateKey, data: bytes) -> bytes:
+                key = object()
+                return key.sign(data, None, None)
+            """
+        )
+        result = _detect(source, "crypto.rsa.private_key.sign")
+        assert result.hits == []
+
     def test_multistage_fluent_builder_receiver(self) -> None:
         source = textwrap.dedent(
             """
