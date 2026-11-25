@@ -1,6 +1,6 @@
-# 兼容性与升级矩阵（v1.2.0 运行时基线；v1.3 暂缓，当前停在 v1.4 之前）
+# 兼容性与升级矩阵（v1.2.0 运行时基线；v1.3 暂缓，v1.4 已完成，未开始 v1.5）
 
-本页说明当前开发线 v1.2.0 明确支持、明确不支持，以及“外壳可用但引擎受限”的组合。没有在表中列出的组合不因“理论上可以”而被视为已验证。v1.2.0 只调整运行时与平台基线，未改变 DB schema、API 路径或报告契约；新增字段均为附加式。**v1.3.1–v1.3.4 因托管 CI 额度耗尽暂时跳过，未实现；v1.4（Java）尚未开始。**
+本页说明当前开发线 v1.2.0 明确支持、明确不支持，以及“外壳可用但引擎受限”的组合。没有在表中列出的组合不因“理论上可以”而被视为已验证。v1.2.0 只调整运行时与平台基线，未改变 DB schema、API 路径或报告契约；v1.4 新增 Java 规则、Java 清单解析与独立 JAR CLI，不改变 DB schema，新增字段与规则包均为附加式。**v1.3.1–v1.3.4 因托管 CI 额度耗尽暂时跳过，未实现；v1.4.1–v1.4.8 已完成；未开始 v1.5。**
 
 ## 1. 运行时支持
 
@@ -18,7 +18,8 @@
 
 ## 2. 版本兼容规则
 
-- **Python 包**：当前开发线 `__version__ = "1.2.0"`，最新已发布 Release 为 `v1.1.0`；是否发布 v1.2.0 以 [发布流程](release-process.md) 为准，本文不重复发布状态。
+- **Python 包**：当前开发线 `__version__ = "1.2.0"`，最新已发布 Release 为 `v1.1.0`；是否发布 v1.2.0 以 [发布流程](release-process.md) 为准，本文不重复发布状态。v1.4 的 Java 规则包 `min_engine_version` 固定 `1.2.0`，旧引擎会拒绝加载。
+- **Java 运行时**：CryptaLoom **不需要安装 JDK** 即可扫描 Java 源码和 JAR；JAR 字节码由纯 Python `javainspect==1.1.0` 解析，不加载 JVM、不执行 JAR。JDK 24 编译的 class 文件已实测可读；其他 class 版本按字节码库能力为准，解析失败会记录 warning/error 而不中断其他 entry。选型与边界见 [ADR-0021](adr/0021-java-bytecode-parser.md)。
 - **Web 与 API**：Web 资源打包在同一个 wheel 内，必须与同版本 API 一起发布。不要把旧 `dist/` 复制到新 wheel。
 - **规则包**：`min_engine_version` 高于当前引擎时拒绝加载；外部规则包与内置包使用同一套 Pydantic 校验和质量门。
 - **SQLite**：v1.0 起使用 schema v8，v1.1.x/v1.2.0 未变更。启动时执行前向迁移；数据库 schema 高于当前构建时拒绝打开。降级需要先备份，不能把新库直接交给旧版本。
@@ -52,17 +53,31 @@ cryptaloom data backup --output ./cryptaloom-before-upgrade.db
 | v7 数据库前向迁移到 v8，项目保留 | `tests/integration/test_v10_compatibility.py` | 通过 |
 | v7 备份恢复到 v8 并再迁移 | 同上 | 通过 |
 | 旧库升级后 API 可读取项目且版本/schema 正确 | 同上 | 通过 |
-| Tauri→Electron 变更后 API 不再声明 CORS | `tests/integration/test_api.py` | 通过 |
+| 本地 API 请求守卫（非回环 Host / 跨站不安全方法 → 403，回环开发 Origin 放行） | `tests/integration/test_api.py` | 通过 |
+| SQLite 备份下载与活动扫描删除保护 | `tests/integration/test_api.py` | 通过 |
+| Tauri→Electron 变更后 API 不声明 CORS，且由 Host/Origin 守卫补足写保护 | `tests/integration/test_api.py` | 通过 |
 | `min_engine_version` 过高拒绝加载 | `tests/unit/test_rule_loader.py` | 通过 |
 | 外部规则包加载、缺失目录、重复 pack id 拒绝 | `tests/unit/test_rule_plugins.py` | 通过 |
 | wheel 内含 Web UI | `distribution` CI job | 由 CI 每次执行 |
 | Linux/Windows 安装脚本往返 | `distribution` CI job | 由 CI 每次执行 |
-| Python 3.14 × Windows/Linux 全量测试 | `python` CI job | 由 CI 每次执行 |
-| Node 26 LTS 下的 Web/Playwright/Electron 语法检查 | `web` / `playwright` / `desktop` CI job | 由 CI 每次执行 |
+| Python 3.14 × Windows/Linux 全量测试 | `python` CI job | 由 CI 每次执行；本轮本地 Java 后基线 4,489 passed / 9 skipped（Windows；symlink 权限相关跳过），托管 CI 暂停 |
+| Node 26 LTS 下的 Web/Playwright/Electron 语法检查 | `web` / `playwright` / `desktop` CI job | 由 CI 每次执行；本地另有 15 条 Playwright + 可选真实 Electron 验收 |
+| Java 源码扫描、Maven/Gradle 依赖与 API/报告端到端 | `tests/integration/test_java_e2e.py`、`tests/unit/test_java_*` | 通过 |
+| 受控 JAR 元数据/字节码与恶意 archive 负例 | `tests/unit/test_java_jar.py` | 通过（8 用例） |
 
 > **当前托管 CI 状态：** GitHub Actions 额度耗尽，表中“由 CI 每次执行”的检查当前**暂停**，不能当作已执行证据；v1.3.1–v1.3.4 也因此跳过。合并前以本地 `scripts/check.ps1` / `check.sh`、全量 pytest 与手工兼容验证为准。恢复 CI 需项目所有者明确指令。
 
-## 5. 已知不兼容
+## 5. Java 支持边界
+
+| 能力 | 支持 | 不支持 / 限制 |
+|---|---|---|
+| Java 源码 | package/import、类型、方法、参数、局部变量、对象创建、方法调用、字符串常量 | 不建跨函数调用图；反射/动态代理/复杂别名不建模 |
+| JCA/JCE | Signature、Cipher、MessageDigest、Mac、KeyAgreement、KeyPairGenerator、KeyFactory、SecretKeyFactory、SecureRandom | 动态算法保持 unknown；`Cipher` 方向需同变量 `init` 证明 |
+| Provider/BC | Provider 注册/查询、BC/PQC Provider 构造、SM2Signer、SM3Digest、SM4Engine、AESEngine | 仅凭依赖存在不生成 confirmed 资产；自定义 Provider 无法确认时 unknown |
+| Maven/Gradle | `pom.xml`、`build.gradle(.kts)`、`gradle.lockfile`/`*.lockfile` | 不执行构建、不下载依赖、不运行插件；Gradle `project(...)`、文件依赖与 version catalog 未建模 |
+| JAR | `cryptaloom jar inspect`：Manifest、`pom.properties`、class 字节码常见 JCA/BC 调用 | 不进入 `scan` walker/API/报告；不加载/执行/解压；字节码命中固定 C1 `BYTECODE_CALL`，无源码行号 |
+
+## 6. 已知不兼容
 
 - **Python 3.13 及以下**不在支持范围；`pyproject.toml` 的 `requires-python` 会阻止安装。需要继续使用旧解释器的用户应停留在 `v1.1.0` Release。
 - **Python 3.15** 暂不纳入支持矩阵：`tree-sitter==0.26.1` 未发布 cp315 wheel，Windows 上会回退到源码编译并要求 MSVC Build Tools；`requires-python >=3.14` 不会主动阻止安装，但该组合未经 CI 验证。待上游发布 cp315 wheel 后再评估。

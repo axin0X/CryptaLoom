@@ -177,6 +177,7 @@ export interface ScanFindings {
 
 export interface Health {
   status: string;
+  service?: string;
   version: string;
   py_version: string;
   platform: string;

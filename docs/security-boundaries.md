@@ -30,12 +30,13 @@ CryptaLoom 是静态密码资产发现与迁移辅助工具，不是渗透测试
 | 源码上传 | 无；全部本地处理 |
 | 遥测 | 无 |
 | API 绑定 | `127.0.0.1`；公开绑定会打印警告，仍需用户显式选择 |
+| API 请求守卫 | `Host` 仅接受回环名；不安全方法拒绝非回环 `Origin` 与 `Sec-Fetch-Site: cross-site` |
 | 扫描执行 | 不执行被扫描项目的代码、构建脚本或安装钩子 |
 | 外部工具 | 只在用户显式 `--probe-tools` / 验证运行时调用 |
 | 网络 | 只允许回环；TLS 握手需要显式 `--authorize-network HOST:PORT` 或 API `network_authorized=true` |
 | 日志 | 命令行 argv 和 stdout/stderr 摘要脱敏临时路径与密码；完整日志不入库 |
 | 报告 | 包含相对路径、符号和脱敏参数；不包含源码片段全文 |
-| Electron | sandbox/contextIsolation，无 Node 渲染器，只加载回环页面 |
+| Electron | sandbox/contextIsolation，无 Node 渲染器，只加载带 `cryptaloom-ui` 标记的回环页面 |
 
 ## 3. 日志与命令脱敏
 
@@ -58,20 +59,31 @@ CryptaLoom 是静态密码资产发现与迁移辅助工具，不是渗透测试
 
 这些限制是可用性边界，不是安全沙箱。不要在未隔离的宿主上扫描不可信的大型仓库而不监控资源。
 
-## 5. 本地 API
+### 4.1 Java JAR 读取限制
 
-- 无 CORS 头，因此任意网页不能读取 API 响应；
-- UI 与 API 同源，由本地服务提供；
+`cryptaloom jar inspect` 只读 JAR，不加载 JVM、不执行 class、不落盘解压，也不读取私钥或密钥库。默认上限：archive 64 MiB、20,000 entries、总解压 256 MiB、单 entry 32 MiB、单 class 16 MiB、5,000 classes、压缩比 100、manifest 1 MiB；拒绝绝对路径/盘符/`..`/NUL、symlink、重复 entry、加密 entry 与异常压缩比。高压缩比拒绝整个 archive。字节码命中固定 C1 `BYTECODE_CALL`，不冒充源码 confirmed，也不进入 `scan`/图/报告。解析使用纯 Python `javainspect==1.1.0`，不需要本机 JDK，也不调用 `javap`；选型与威胁模型见 [ADR-0021](adr/0021-java-bytecode-parser.md)。
+
+Maven/Gradle 只读 `pom.xml`、Gradle 声明与可读 lockfile；不执行构建、不下载依赖、不运行插件。Java 源码扫描同样不建跨函数调用图、不展开反射/动态代理。
+
+## 5. 本地 API 与数据生命周期
+
+- 服务默认只绑 `127.0.0.1`；`Host` 必须是 `127.0.0.1`、`localhost`、`[::1]`、`::1` 之一，缺失或外部 Host 返回 403，防 DNS rebinding 与端口误认；
+- 无 CORS 响应头。**不要把它单独解释为完整读保护**：CORS 只阻止网页读取跨源响应，不阻止简单请求到达。写操作另由 `Origin` / `Sec-Fetch-Site` 守卫拦截；
+- `GET`/`HEAD`/`OPTIONS` 不检查 `Origin`，保留只读与开发工具通路；非安全方法若带外部 `Origin`、`Origin: null` 或 `Sec-Fetch-Site: cross-site` 返回 403；无 `Origin` 的 CLI/curl/TestClient 请求通过；
 - 无认证，因为默认只绑定回环且不带凭据；若用户把 `--host` 改为非回环地址，必须自行加防火墙/反向代理认证；
 - 请求体大小和并发由 uvicorn/Starlette 默认值约束，未做无限流式上传；
-- 报告下载来自本地数据库，不加载远程 URL。
+- 报告下载来自本地数据库，不加载远程 URL；
+- `GET /api/admin/backup` 生成 SQLite 一致性快照供用户主动下载，临时文件在响应后删除；它不改变“无认证”前提，不能公开暴露；
+- 清理全部数据不会自动备份；UI 明确提示先下载备份。运行中（`queued`/`running`）的项目删除返回 409，不会留下后台写孤儿记录。
 
 ## 6. Electron 桌面壳
 
 已启用：
 
 - `nodeIntegration=false`、`contextIsolation=true`、`sandbox=true`；
-- preload 只暴露只读 API base、平台和版本；
+- Windows AppUserModelID 与桌面 `appId` 统一为 `io.cryptaloom.desktop`；
+- preload 暴露只读 `apiBaseUrl`、平台和版本，以及受限的 `chooseDirectory()`、`quit()`；主进程只接受来自回环 HTTP 页面的调用帧；
+- 健康检查解析 JSON，要求 HTTP 200、`status=ok`、`service=cryptaloom` 和非空 `version`；页面还必须包含 `<meta name="cryptaloom-ui" content="1">`，否则显示“Web UI 资源缺失或端口被占用”；
 - 阻止窗口导航到非回环 origin；外部 `https` 链接交给系统浏览器；
 - 注入 CSP，禁止 object/frame embedding；
 - 只终止自己启动的后端进程树，复用已有服务时不杀；
@@ -80,6 +92,7 @@ CryptaLoom 是静态密码资产发现与迁移辅助工具，不是渗透测试
 必须披露：
 
 - Electron 运行时为 **45.4.1**（Chromium 156 / Node 24），上游安全维护至 **2027-04-27**；仓库在 `apps/desktop/package.json` 中固定该版本，升级 major 需重新验证桌面壳；
+- 本地 API 的 Host/Origin 守卫、健康服务标识、备份与运行中项目删除保护记录在 [ADR-0020](adr/0020-local-api-guard-and-desktop-lifecycle.md)；CORS 头缺失不再是完整读保护的同义词；
 - **桌面壳本地能力已恢复、托管打包发布仍暂停**（[ADR-0019](adr/0019-desktop-shell-local-restored.md)，2026-11-24）：`npm run start --workspace cryptaloom-desktop` 可运行；`npm run dist:win|dist:linux` 可本地产出安装包，但产物仅供自用/演示，不进入 Release。`release.yml` 的 `desktop` job 仍以 `if: false` 关闭，`ci.yml` 的 `desktop` job 只做源码语法检查与 `electron --version` 解析；不提交新 Release。托管发布暂停的约束是 CI 额度与安装包未签名，本地构建同样必须披露 unsigned；
 - `npm audit` 全量审计仍可能报告 Electron/构建链的中高危公告；升级到 45.4.1 已消除 Electron 22 的 EOL 公告，但不能保证审计为零；
 - Chromium 的已知漏洞由上游补丁覆盖；用户应保持在 45.x 安全更新线上，或在 2027-04-27 前完成下一次 major 升级/移除决策；

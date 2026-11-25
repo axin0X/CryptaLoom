@@ -2,9 +2,56 @@
 
 本文件记录所有值得注意的变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased] - 2026-11-24
+## [Unreleased] - 2026-11-25
 
-> **阶段状态：** `v1.2.0` 开发线 + 检测校准，停在 **v1.4 之前**。最新 Release 为 `v1.1.0`，`v1.2.0` 未发布；`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**；v1.4 Java 未开始。本段只记录本地提交，未 push、未触发托管 workflow。
+> **阶段状态：** `v1.2.0` 开发线 + 检测校准 + 2026-11-25 本地 API/工作台收口 + **v1.4 Java 支持**，停在 **v1.5 之前**。最新 Release 为 `v1.1.0`，`v1.2.0` 未发布；`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**；v1.4.1–v1.4.8 已完成。本段只记录本地提交，未 push、未触发托管 workflow。
+
+### Added（v1.4 Java/JCA/JCE，2026-11-25）
+
+- **Java AST**：新增 `detection/java_detector.py`，基于 `tree-sitter-java==0.23.5` 解析 package/import、类/接口/枚举/record、字段、构造器、方法、参数、局部变量、增强 for、对象创建、方法调用和字符串常量；类型解析覆盖 import 简单名、局部变量、参数、字段、`this.field`、`new X()`、cast、工厂返回和 `var`。项目自定义同名类没有 import 或 JCA/BC FQN 时不按库规则命中。
+- **JCA/JCE 规则**：v1.4.2 首版新增 `crypto.api.java.jca.yaml` 33 条，覆盖 Signature、Cipher、MessageDigest、Mac、KeyAgreement、KeyPairGenerator、KeyFactory、SecretKeyFactory、SecureRandom；`getInstance` 只记配置，`sign`/`verify`/`doFinal` 才记执行，`Cipher` 方向需同变量 `init` 证明，动态算法保持 unknown。
+- **Provider 与 Bouncy Castle**：v1.4.3 首版新增 `crypto.api.java.provider_bc.yaml` 13 条，覆盖 Provider 注册/查询、BC/PQC Provider 构造、SM2Signer、SM3Digest、SM4Engine、AESEngine；Provider 来源与算法调用分层，依赖存在不等于算法使用。v1.4.8 扩充后内置规则为 30 包 / 443 条 / 590 符号，Java 68 条（JCA 47 + Provider/BC 21）。
+- **Maven/Gradle 静态依赖**：`inventory/manifests.py` 解析 `pom.xml`、`build.gradle(.kts)`、`gradle.lockfile`/`*.lockfile`，区分 direct/transitive、scope/configuration、optional、profile 条件与动态版本；拒绝 Maven DTD/ENTITY，使用 `defusedxml`；不执行构建、不下载依赖、不运行插件。
+- **受控 JAR 分析**：新增 `inventory/jar.py` 与 `cryptaloom jar inspect`。只读 Manifest、`pom.properties` 与 class 字节码，不加载/执行/落盘解压；限制 archive/entry/class/解压总量/压缩比/entry 数，拒绝 Zip Slip、symlink、重复 entry、加密 entry 与异常压缩比；字节码命中使用独立 `BYTECODE_CALL`、固定 C1 candidate，不进入 `CALLS_API` 图边。解析依赖与安全边界见 [ADR-0021](docs/adr/0021-java-bytecode-parser.md)。
+- **Java benchmark 与端到端**：新增 `scripts/benchmark_java.py`、Java development/heldout 合成样本与标注、`docs/reports/benchmarks/java-latest.json` 和 `tests/integration/test_java_e2e.py`；Java 指标独立展示，不并入 Python/C/C++ 平均。
+
+### Changed（Java 真实语料加固，2026-11-25）
+
+- **真实语料基准**：新增 `benchmarks/corpus/real-java.json`、`scripts/fetch_java_real_corpus.py` 与 `scripts/benchmark_java_real.py`；固定 Tink 1.15.0、Nimbus JOSE+JWT 9.40、Shiro crypto-cipher 2.0.5、bcprov 1.80、Spring Security Crypto 6.3.3 共 3,645 个 Java 文件，SHA-256 校验，development/heldout 划分。
+- **常量传播与类型解析**：`static final` 同类字段支持 str/int/float/bool、字符串拼接、整数算术、括号、cast、一元正负与条件表达式；字段后置求值并检测循环；`_authorized_type` 先处理 FQN，项目内同名类阻止 wildcard import 覆盖；`run()` 预扫描全部 class/interface/enum/record。新增 `JcaConstants.java`、`WildcardShadow.java` 与 2 个定向测试。
+- **高频 JCA/BC 规则**：`crypto.api.java.jca` 33 → **47**（1.4.7），`crypto.api.java.provider_bc` 13 → **21**（1.4.8）；新增 KeyGenerator、KeyStore、CertificateFactory、SSLContext、CipherInputStream/OutputStream、SecretKeySpec、IvParameterSpec、PBEKeySpec、SM2Engine、GCMBlockCipher、OAEPEncoding、Ed25519Signer、X25519Agreement；补 `Cipher`/`SM2Engine`/`GCMBlockCipher` 的 init 方向上下文。
+- **真实语料结果**：872 → **1,120** findings（+248，全部 C2 confirmed，0 candidate，0 删除）；`algorithm unknown` 409 → **370**（SecureRandom `nextBytes`/`generateSeed` 语义修正 -139，新增动态算法 +100）；heldout 项目贡献 +161；40 条新增命中抽样逐行核对，40/40 为真实 API。常量阶段单独消融为 872，真实语料直接增益 0，报告中未包装成提升。
+- **边界文档**：`docs/detection-boundaries.md` 增加常量传播、wildcard 优先级、跨类接收者、密钥规格 usage unknown 与真实语料 precision/recall 限制；完整实测见 `docs/reports/java-real-corpus-2026-11-25.md`。
+
+### Fixed（Java 报告与 UI 兼容，2026-11-25）
+
+- **Cipher 方向不再冒充分组模式**：Java `Cipher.init`/`doFinal`/`update` 的 `ENCRYPT_MODE`/`DECRYPT_MODE` 参数名由 `mode` 改为 `direction`；`SM2Engine.init` 同步修正。CBOM 对旧数据中的 `mode=encrypt/decrypt` 做兼容识别，只导出 `cryptaloom:direction`，不再产生 `mode: other` 与 `unknown_mode` 警告。Java 夹具 CBOM 警告从 619 降至 608（`unknown_mode` 11 条归零），JSON/HTML/SARIF/CBOM 四种报告均正常生成。
+- **`key_generation` 标准映射补齐**：`usage_type=key_generation` 映射为 `primitive=other`，`operation=key_generation` 映射为 `cryptoFunctions=["keygen"]`；原先 KeyGenerator 资产在 CBOM 中显示 `primitive=unknown` / `functions=unknown`。
+- **前端回归**：新增 Java `key_generation`/`java.jca` 资产页测试，确认新用途、操作和库名按 API 原值渲染、筛选不依赖硬编码枚举；前端 `vitest` 38 passed，`npm run build`（tsc + vite）通过。
+- **真实语料不变**：修复只改变参数命名和 CBOM 映射，真实 5 项目复跑仍为 872 → 1,120 findings（+248，0 删除，0 candidate），parse coverage 100%。
+
+### Verification（v1.4 完成后本地全量，2026-11-25）
+
+- Windows 11 x64 + CPython 3.14.10：`pytest` **4,489 passed / 9 skipped**（9 项为 symlink 权限或 Poco 环境缺失）；`ruff format --check .` 274 文件通过；`ruff check .` 通过；`mypy src` **90 个源文件**通过。
+- Web UI：Vitest **38 passed**（含 Java `java.jca`/`key_generation` 资产页用例）；`npm run build`（`tsc --noEmit` + Vite）通过。
+- Java 定向：`test_java_detector.py` 11 passed、`test_java_manifests.py` 5 passed、`test_java_jar.py` 8 passed、`test_java_e2e.py` 1 passed；Java benchmark development/heldout 的 detection、confirmed、precision、semantic、library、provider 均为满分，avoidable unknown 为 0，但仅限合成单人标注语料。
+- Web/Playwright/Electron 数字沿用 2026-11-25 收口时点（Vitest 37、Playwright 15、真实 Electron 1）；本轮 Java 改动未新增浏览器用例，也未重跑托管 CI。
+
+### Fixed（本地 API、桌面壳与工作台收口，2026-11-25）
+
+- **本地 API 请求守卫**：新增 `api/security.py` 的 `LocalRequestGuard`；`Host` 只接受回环名，缺失/外部 Host 返回 403；非安全方法拒绝外部 `Origin`、`Origin: null` 与 `Sec-Fetch-Site: cross-site`，回环开发端口（Vite/Playwright）不受影响。`GET` 仍不检查 `Origin`，文档同步澄清“无 CORS 头”只限制跨源读取、不阻止跨站写。
+- **健康检查与数据生命周期**：`/api/health` 增加 `service="cryptaloom"`；新增 `GET /api/admin/backup` 下载 SQLite 一致性快照（临时文件响应后删除）；`ProjectRepository.delete` 在同一事务内拒绝删除含 `queued`/`running` 扫描的项目，API 返回 409。
+- **Electron 桌面壳**：Windows AppUserModelID 对齐为 `io.cryptaloom.desktop`；健康检查解析 JSON 并要求 `status=ok`、`service=cryptaloom`、非空 `version`；加载前校验 `<meta name="cryptaloom-ui">`；新增受限 IPC `cryptaloom:choose-directory` / `cryptaloom:quit`，preload 暴露 `chooseDirectory()`/`quit()`，只接受回环页面帧。
+- **工作台项目上下文**：新增 `ProjectScopeProvider`，顶栏“当前项目”与资产/PQC/Guomi/迁移/验证/图页面共享选择；选择写入 hash `project` 查询参数，刷新可恢复。资产页严格使用全局选择，评估类页面保留页面本地回退；PQC/Guomi/Migration/Validation 切换项目后不再展示旧项目结果。
+- **项目配置与数据安全 UI**：项目行增加“选择目录”“配置”“删除”；配置弹窗复用扫描字段并调用 `PUT /api/projects/{id}/scan-config`；设置页增加“下载数据备份”、清理前明确不自动备份、桌面端“退出桌面应用”走 IPC；新建/删除项目联动全局选择。
+- **布局、主题与无障碍**：资产表压到 8 列 / 986px 最小宽度，1320×880 桌面窗口无横向滚动；每页大小可选 10/25/50/100（默认 10）；`theme-bootstrap.js` 在 React 前写入 `data-theme`；在线状态每 15 秒轮询 `/api/health`；资产抽屉与项目配置弹窗使用 `useDialogFocus`（Tab 循环、Escape、焦点恢复）。
+- **测试与文档**：API 集成测试新增 Host/Origin、备份、活动扫描删除与 helper 用例；Web 新增页面大小、项目配置、设置备份/桌面退出、抽屉焦点用例；Playwright 新增 `v12.spec.ts`（1320、全局上下文、项目配置/增删、备份、主题首帧、抽屉键盘）与可选真实 Electron 验收；新增 [ADR-0020](docs/adr/0020-local-api-guard-and-desktop-lifecycle.md)，同步 Web UI、安全边界、架构、开发、兼容、发布、E2E/集成说明与 README。
+
+### Verification（API/UI 收口时点，Java 前基线；当前基线见上）
+
+- Windows 11 x64 + CPython 3.14.10：`pytest` **3,854 passed / 2 skipped**；`ruff check`、`ruff format --check`、`mypy`（88 源文件）通过；`npm run typecheck`、`lint`、`format:check`、Vitest **37 passed**、`npm run build` 通过。该数字已被 v1.4 完成后的 **4,489 passed / 9 skipped、90 源文件**取代，仅保留为收口时点记录。
+- Playwright **15 passed**（真实 API + Vite + SQLite fixture）；真实 Electron 45 薄壳验收 **1 passed**（1320×880 窗口、页面标记、健康服务标识、桌面桥与退出 IPC）。
+- 本轮未触发/重跑任何托管 workflow；GitHub Actions 暂停约束未变。
 
 ### Added（同类检测算法对照与真实语料消融）
 

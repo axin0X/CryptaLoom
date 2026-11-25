@@ -66,6 +66,65 @@ rules:
           url: https://github.com/guanzhi/GmSSL
       notes: 与 OpenSSL API 不兼容，符号独立（sm2_* / sm3_* / sm4_*）。
 
+  - rule_id: crypto.library.java_jca
+    rule_version: 1
+    rule_type: library
+    language: unknown
+    library_entry:
+      library_id: java.jca
+      name: Java Cryptography Architecture / JCE（JDK 内置）
+      ecosystem: language_runtime
+      usages:
+        - digital_signature
+        - signature_verification
+        - symmetric_encryption
+        - symmetric_decryption
+        - public_key_encryption
+        - public_key_decryption
+        - key_exchange
+        - key_generation
+        - message_digest
+        - mac
+        - kdf
+        - random
+      version_range: JDK 8+ 的 java.security / javax.crypto 标准 API；源码符号不能证明运行时 Provider 实现
+      references:
+        - identifier: JCA Reference Guide
+          title: Java Cryptography Architecture (JCA) Reference Guide
+          url: https://docs.oracle.com/en/java/javase/21/security/crypto-spec.html
+        - identifier: Java SE Security API
+          title: Java SE 21 Security API
+          url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/package-summary.html
+      notes: 规则只匹配可从 import 或完全限定名追溯的 JDK 类型；项目自建的 Signature/Cipher 同名类不会按名称命中。Provider 与 Bouncy Castle 归属由独立规则层处理。
+
+  - rule_id: crypto.library.bouncycastle
+    rule_version: 1
+    rule_type: library
+    language: unknown
+    library_entry:
+      library_id: java.bouncycastle
+      name: Bouncy Castle（Java）
+      ecosystem: java_package
+      usages:
+        - digital_signature
+        - signature_verification
+        - symmetric_encryption
+        - symmetric_decryption
+        - message_digest
+        - mac
+        - key_exchange
+        - kdf
+        - random
+      version_range: bcprov-jdk18on / bcpkix-jdk18on 等 1.7x+；规则只证明源码引用了类，不证明依赖被解析或 Provider 在运行时注册成功
+      references:
+        - identifier: Bouncy Castle Java
+          title: The Bouncy Castle Crypto Package for Java
+          url: https://www.bouncycastle.org/java.html
+        - identifier: BC JCA Provider
+          title: Bouncy Castle JCA/JCE Provider documentation
+          url: https://www.bouncycastle.org/documentation/documentation-java/
+      notes: Provider 注册、Provider 指定和具体算法调用是三层证据；仅声明 Maven/Gradle 依赖不会由本规则创建任何 finding。
+
   - rule_id: crypto.library.cryptography
     rule_version: 1
     rule_type: library

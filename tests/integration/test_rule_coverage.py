@@ -26,6 +26,7 @@ import pytest
 from cryptaloom.core.enums import ConfidenceLevel, EvidenceType, RuleType, SourceLanguage
 from cryptaloom.core.models import RuleDefinition
 from cryptaloom.detection.c_detector import detect_c
+from cryptaloom.detection.java_detector import detect_java
 from cryptaloom.detection.models import FileResult
 from cryptaloom.detection.python_detector import detect_python
 from cryptaloom.rules.registry import RuleRegistry, build_builtin_registry
@@ -48,6 +49,8 @@ def _language_of(path: Path) -> SourceLanguage:
         return SourceLanguage.PYTHON
     if suffix in {".cpp", ".cc", ".cxx", ".hpp"}:
         return SourceLanguage.CPP
+    if suffix == ".java":
+        return SourceLanguage.JAVA
     return SourceLanguage.C
 
 
@@ -58,6 +61,8 @@ def _detect_file(path: Path) -> FileResult:
     text = path.read_bytes().decode("utf-8-sig", errors="replace")
     if language is SourceLanguage.PYTHON:
         return detect_python(text, rules)
+    if language is SourceLanguage.JAVA:
+        return detect_java(text, rules)
     return detect_c(text, rules, language)
 
 
@@ -77,7 +82,7 @@ def test_fixture_paths_exist(rule: RuleDefinition) -> None:
     for relative in (*rule.tests.positive, *rule.tests.negative, *rule.tests.boundary):
         path = REPO_ROOT / relative
         assert path.is_file(), f"{rule.rule_id}: missing fixture {relative}"
-        assert path.suffix in {".py", ".c", ".h", ".cpp", ".cc"}, (
+        assert path.suffix in {".py", ".c", ".h", ".cpp", ".cc", ".java"}, (
             f"{rule.rule_id}: fixture {relative} has no analysable extension"
         )
 
@@ -183,7 +188,7 @@ def test_registry_is_not_empty() -> None:
         for pack in REGISTRY.packs
         if any(rule.rule_type is RuleType.API_DETECTION for rule in pack.rules)
     }
-    assert len(detection_packs) == 24
+    assert len(detection_packs) == 26
 
 
 def test_algorithm_registry_is_consistent() -> None:
@@ -214,7 +219,12 @@ def test_registry_entries_never_match_source() -> None:
         if rule.rule_type is RuleType.API_DETECTION:
             continue
         assert rule.symbols == (), rule.rule_id
-    for language in (SourceLanguage.PYTHON, SourceLanguage.C, SourceLanguage.CPP):
+    for language in (
+        SourceLanguage.PYTHON,
+        SourceLanguage.C,
+        SourceLanguage.CPP,
+        SourceLanguage.JAVA,
+    ):
         detect_ids = {rule.rule_id for rule in REGISTRY.detection_rules(language)}
         assert not (registry_ids & detect_ids), language
 

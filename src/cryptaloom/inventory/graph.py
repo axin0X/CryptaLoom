@@ -297,6 +297,8 @@ class GraphBuilder:
                     properties={
                         "dependency_kind": item.kind.value,
                         "ecosystem": item.ecosystem,
+                        **({"dependency_scope": item.scope} if item.scope else {}),
+                        **({"condition": item.condition} if item.condition else {}),
                     },
                 )
             library = library_id_for_package(record.name, record.ecosystem)

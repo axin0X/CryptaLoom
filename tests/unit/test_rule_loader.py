@@ -73,6 +73,8 @@ class TestBuiltinPacks:
             "crypto.api.c.wolfssl",
             "crypto.api.cpp.botan",
             "crypto.api.cpp.cryptopp",
+            "crypto.api.java.jca",
+            "crypto.api.java.provider_bc",
             "crypto.api.python.argon2_cffi",
             "crypto.api.python.bcrypt",
             "crypto.api.python.cryptography",

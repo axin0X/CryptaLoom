@@ -18,6 +18,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from cryptaloom.core.config import AppPaths
+from cryptaloom.core.enums import RuleType
 from cryptaloom.rules.registry import RuleRegistry
 from cryptaloom.storage.repositories import (
     FindingRepository,
@@ -88,6 +89,15 @@ def _detection_block(registry: RuleRegistry | None) -> dict[str, Any]:
         "library_rules": stats["library_rules"],
         "symbols": stats["symbols"],
         "rule_packs": registry.version_map(),
-        "languages": ["python", "c", "cpp"],
-        "note": "C++ 继承 C 规则集；不分析其他语言，未分析的文件不计入命中",
+        "languages": sorted(
+            {
+                rule.language.value
+                for rule in registry.rules
+                if rule.rule_type is RuleType.API_DETECTION
+            }
+        ),
+        "note": (
+            "C++ 继承 C 规则集；Java 源码按 JCA/Provider 规则分析，JAR 字节码只通过 "
+            "jar inspect；其他语言不分析，未分析的文件不计入命中"
+        ),
     }

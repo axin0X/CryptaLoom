@@ -1,0 +1,197 @@
+{
+  "benchmark_schema": "cryptaloom.java-detection-benchmark/v1",
+  "split": "heldout",
+  "language": "java",
+  "review": "single_review",
+  "samples": [
+    {
+      "sample_id": "h-java-jca",
+      "path": "samples/heldout/java/h_java_jca.java",
+      "language": "java",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the Java held-out benchmark; not copied from a real project"
+      },
+      "note": "Held-out JCA/JCE and Bouncy Castle cases used only for acceptance.",
+      "callsites": [
+        {
+          "site_id": "hj-signature-get-instance",
+          "line": 14,
+          "anchor": "Signature.getInstance(\"SHA512withECDSA\")",
+          "match_symbol": "Signature.getInstance",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "unknown", "library": "java.jca", "algorithm": "ec"},
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "Signature.getInstance selects ECDSA but does not prove sign or verify execution."
+        },
+        {
+          "site_id": "hj-signature-init-verify",
+          "line": 15,
+          "anchor": "signature.initVerify(key)",
+          "match_symbol": "Signature.initVerify",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "signature_verification", "library": "java.jca", "algorithm": "ec"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "initVerify binds a public key for signature verification."
+        },
+        {
+          "site_id": "hj-signature-update",
+          "line": 16,
+          "anchor": "signature.update(data)",
+          "match_symbol": "Signature.update",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "unknown", "library": "java.jca", "algorithm": "ec"},
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "update only feeds bytes."
+        },
+        {
+          "site_id": "hj-cipher-get-instance",
+          "line": 21,
+          "anchor": "Cipher.getInstance(\"SM4/CBC/PKCS5Padding\", \"BC\")",
+          "match_symbol": "Cipher.getInstance",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "unknown",
+            "library": "java.jca",
+            "algorithm": "sm4",
+            "provider": "BC"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "provider_determinable": true,
+          "rationale": "SM4 with an explicit BC Provider; direction is set by init."
+        },
+        {
+          "site_id": "hj-cipher-init",
+          "line": 22,
+          "anchor": "cipher.init(Cipher.DECRYPT_MODE, key)",
+          "match_symbol": "Cipher.init",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "symmetric_decryption", "library": "java.jca", "algorithm": "sm4"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "DECRYPT_MODE plus SM4 proves decryption configuration."
+        },
+        {
+          "site_id": "hj-cipher-do-final",
+          "line": 23,
+          "anchor": "cipher.doFinal(data)",
+          "match_symbol": "Cipher.doFinal",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "symmetric_decryption", "library": "java.jca", "algorithm": "sm4"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "The preceding init is DECRYPT_MODE on the same Cipher."
+        },
+        {
+          "site_id": "hj-digest-get-instance",
+          "line": 27,
+          "anchor": "MessageDigest.getInstance(\"SM3\")",
+          "match_symbol": "MessageDigest.getInstance",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "message_digest", "library": "java.jca", "algorithm": "sm3"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM3 is a digest algorithm."
+        },
+        {
+          "site_id": "hj-digest",
+          "line": 28,
+          "anchor": "digest.digest(data)",
+          "match_symbol": "MessageDigest.digest",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "message_digest", "library": "java.jca", "algorithm": "sm3"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "MessageDigest.digest performs the digest operation."
+        },
+        {
+          "site_id": "hj-mac-get-instance",
+          "line": 32,
+          "anchor": "Mac.getInstance(\"HmacSHA512\")",
+          "match_symbol": "Mac.getInstance",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "mac", "library": "java.jca", "algorithm": "hmac-sha512"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "HmacSHA512 has a MAC purpose."
+        },
+        {
+          "site_id": "hj-mac-init",
+          "line": 33,
+          "anchor": "mac.init(new javax.crypto.spec.SecretKeySpec",
+          "match_symbol": "Mac.init",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "mac", "library": "java.jca", "algorithm": "hmac-sha512"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "Mac.init binds the MAC key."
+        },
+        {
+          "site_id": "hj-mac-do-final",
+          "line": 34,
+          "anchor": "mac.doFinal(data)",
+          "match_symbol": "Mac.doFinal",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "mac", "library": "java.jca", "algorithm": "hmac-sha512"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "Mac.doFinal performs the MAC operation."
+        },
+        {
+          "site_id": "hj-sm3-constructor",
+          "line": 38,
+          "anchor": "new SM3Digest()",
+          "match_symbol": "SM3Digest.<init>",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "message_digest", "library": "java.bouncycastle", "algorithm": "sm3"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM3Digest is a Bouncy Castle digest implementation."
+        },
+        {
+          "site_id": "hj-sm3-do-final",
+          "line": 40,
+          "anchor": "digest.doFinal(output, 0)",
+          "match_symbol": "SM3Digest.doFinal",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "message_digest", "library": "java.bouncycastle", "algorithm": "sm3"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM3Digest.doFinal completes the digest."
+        },
+        {
+          "site_id": "hj-dynamic-get-instance",
+          "line": 45,
+          "anchor": "Signature.getInstance(algorithm)",
+          "match_symbol": "Signature.getInstance",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {"usage": "unknown", "library": "java.jca", "algorithm": "unknown"},
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "Dynamic algorithm input remains unknown."
+        }
+      ]
+    }
+  ]
+}

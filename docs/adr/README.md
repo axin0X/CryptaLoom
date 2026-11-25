@@ -24,6 +24,8 @@
 | [0017](./0017-runtime-baseline-2026-11.md) | 2026-11 运行时基线 | Accepted | Python 3.14、Node 26 LTS、Electron 45.4.1；移除 Windows 7/8/8.1 与老 glibc；托管桌面发布暂停，本地运行/打包由 ADR-0019 恢复 |
 | [0018](./0018-cbom-spec-version-and-mapping.md) | CBOM 目标规范版本与只读映射 | Accepted | 内部 JSON 仍是唯一事实源；CBOM 固定 CycloneDX 1.7 / ECMA-424 第 2 版，只读派生、不写回、不推断 |
 | [0019](./0019-desktop-shell-local-restored.md) | 恢复 Electron 桌面壳本地运行与本地打包 | Accepted | 本地可运行、可打包演示；托管 CI/Release 打包发布维持暂停，不提交新 Release；安装包 unsigned |
+| [0020](./0020-local-api-guard-and-desktop-lifecycle.md) | 本地 API 请求守卫、备份与桌面生命周期 | Accepted | Host/Origin 守卫阻止跨站写与 DNS rebinding；健康检查带服务标识；备份先于清理；运行中项目拒绝删除；桌面目录选择/退出走受限 IPC |
+| [0021](./0021-java-bytecode-parser.md) | Java 字节码解析依赖与无 JVM JAR 读取 | Accepted | 纯 Python `javainspect==1.1.0`；不启动 JVM/`javap`；`zipfile` 预检与资源上限；`BYTECODE_CALL` 独立证据、C1 candidate |
 
 ## 何时需要新 ADR
 

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { api } from '../api';
 import { useAsync } from '../hooks/useAsync';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import type { Finding } from '../types';
 import { ErrorBlock, LoadingBlock } from './StateBlock';
 
@@ -24,6 +25,7 @@ export function AssetDrawer({
   const loader = useCallback(() => api.assets.detail(assetId), [assetId]);
   const { data, error, loading, reload } = useAsync(loader);
   const [actionError, setActionError] = useState('');
+  const dialogRef = useDialogFocus(onClose);
 
   const review = async (status: string) => {
     setActionError('');
@@ -36,7 +38,14 @@ export function AssetDrawer({
   };
 
   return (
-    <aside className="drawer" role="dialog" aria-modal="true" aria-labelledby="asset-detail-title">
+    <aside
+      ref={dialogRef}
+      className="drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="asset-detail-title"
+      tabIndex={-1}
+    >
       <div className="drawer__header">
         <div>
           <p className="eyebrow">资产详情</p>

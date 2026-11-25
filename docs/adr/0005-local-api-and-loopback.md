@@ -1,6 +1,10 @@
 # ADR-0005：本地回环 API + 同构 CLI
 
-- 状态：Accepted
+> **2026-11-25 补充：** [ADR-0020](0020-local-api-guard-and-desktop-lifecycle.md) 在本文“回环默认值 + 无认证”的基础上增加 Host/Origin 请求守卫：非回环 Host 与跨站不安全方法返回 403，健康检查带 `service=cryptaloom`，并补齐数据库备份与活动扫描删除保护。本文关于“无 CORS 头等于任意网页不能读取”的简化表述以 ADR-0020 为准；CORS 只限制读取，不阻止跨站写请求。
+>
+> **打包补充（v1.1.7 起）：** wheel 已通过 `hatch_build.py` 包含 `cryptaloom/web`，不再只提供 API；源码树仍优先使用 `apps/web/dist`。§5 的历史描述保留为 v0.1 决策背景。
+
+- 状态：Accepted（由 ADR-0020 补充）
 - 日期：2026-11-20
 - 相关：PROJECT_PLAN §9、§11.1；ADR-0004
 

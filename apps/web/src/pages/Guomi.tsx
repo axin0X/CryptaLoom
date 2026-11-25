@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { api } from '../api';
 import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/StateBlock';
 import { useAsync } from '../hooks/useAsync';
+import { useOptionalProjectScope } from '../project-scope-context';
 import type { GuomiAssessment, GuomiContextInput, GuomiImpactScope } from '../types';
 
 const PAGE_SIZE = 50;
@@ -38,7 +39,12 @@ function countBy(items: GuomiAssessment[], key: 'verdict' | 'exposure'): Array<[
 }
 
 export function Guomi() {
-  const projectsLoader = useCallback(() => api.projects.list(), []);
+  const scope = useOptionalProjectScope();
+  const scopedProjects = scope?.projects;
+  const projectsLoader = useCallback(
+    () => (scopedProjects ? Promise.resolve(scopedProjects) : api.projects.list()),
+    [scopedProjects],
+  );
   const {
     data: projects,
     error: projectsError,
@@ -55,19 +61,22 @@ export function Guomi() {
   const [dataFormat, setDataFormat] = useState('');
   const [formError, setFormError] = useState('');
 
-  const effectiveProjectId = projectId || projects?.[0]?.project_id || '';
+  const effectiveProjectId =
+    scope?.selectedProjectId || '' || projectId || projects?.[0]?.project_id || '';
+  const activeSubmission =
+    submitted && submitted.projectId === effectiveProjectId ? submitted : null;
 
   const assessmentLoader = useCallback(
     () =>
-      submitted
+      activeSubmission
         ? api.projects.assessGuomi(
-            submitted.projectId,
-            submitted.context,
+            activeSubmission.projectId,
+            activeSubmission.context,
             PAGE_SIZE,
             page * PAGE_SIZE,
           )
         : Promise.resolve(null),
-    [page, submitted],
+    [activeSubmission, page],
   );
   const { data, error, loading, reload } = useAsync(assessmentLoader);
   const verdicts = useMemo(
@@ -139,6 +148,7 @@ export function Guomi() {
               value={effectiveProjectId}
               onChange={(event) => {
                 setProjectId(event.target.value);
+                scope?.selectProject(event.target.value);
                 setSubmitted(null);
                 setPage(0);
               }}
@@ -211,12 +221,12 @@ export function Guomi() {
         <EmptyBlock>还没有项目。请先在“项目”页面添加并扫描一个项目。</EmptyBlock>
       ) : null}
 
-      {!submitted && projects?.length ? (
+      {!activeSubmission && projects?.length ? (
         <p className="notice notice--info">
           选择项目并运行评估；结果来自独立 Guomi 规则包和当前资产快照。
         </p>
       ) : null}
-      {loading && submitted ? <LoadingBlock /> : null}
+      {loading && activeSubmission ? <LoadingBlock /> : null}
       {error ? <ErrorBlock message={error} onRetry={reload} /> : null}
 
       {data ? (

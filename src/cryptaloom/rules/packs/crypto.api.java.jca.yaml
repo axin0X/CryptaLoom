@@ -1,0 +1,1315 @@
+rule_pack_id: crypto.api.java.jca
+rule_pack_version: 1.4.7
+description: Java JCA/JCE 核心 API：Signature、Cipher、MessageDigest、Mac、KeyAgreement、KeyPairGenerator、KeyFactory、SecretKeyFactory、SecureRandom
+min_engine_version: 1.2.0
+rules:
+- rule_id: crypto.api.java.jca.signature.get_instance
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - Signature.getInstance
+  match_kind: java_method
+  metadata:
+    static: true
+  semantic:
+    algorithm: unknown
+    usage: unknown
+    operation: signature_get_instance
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - getInstance 只选择算法/转换字符串，不执行 sign、doFinal、digest 等密码操作；Provider 实现和运行时可用性不能由源码静态证明。
+    Signature 实例既可用于签名也可用于验签，getInstance 本身不区分方向。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE Signature
+    title: Signature (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/Signature.html
+  tests: &id001
+    positive:
+    - tests/fixtures/detection/java/jca/JcaPositive.java
+    negative:
+    - tests/fixtures/detection/java/jca/JcaNegative.java
+    boundary:
+    - tests/fixtures/detection/java/jca/JcaBoundary.java
+- rule_id: crypto.api.java.jca.signature.init_sign
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - Signature.initSign
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: not_applicable
+    usage: digital_signature
+    operation: signature_init_sign
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 该调用只配置密码对象或喂入数据，不证明随后真正执行了结束操作。 initSign 只绑定私钥，不证明随后调用了 sign。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE Signature
+    title: Signature (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/Signature.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.signature.init_verify
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - Signature.initVerify
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: not_applicable
+    usage: signature_verification
+    operation: signature_init_verify
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 该调用只配置密码对象或喂入数据，不证明随后真正执行了结束操作。 initVerify 只绑定公钥，不证明随后调用了 verify。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE Signature
+    title: Signature (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/Signature.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.signature.update
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - Signature.update
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: not_applicable
+    usage: unknown
+    operation: signature_update
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 该调用只配置密码对象或喂入数据，不证明随后真正执行了结束操作。 update 方向取决于之前的 initSign/initVerify，本规则不猜方向。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE Signature
+    title: Signature (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/Signature.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.signature.sign
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - Signature.sign
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: unknown
+    usage: digital_signature
+    operation: sign
+    operation_type: sign
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 调用点证明代码执行了该 API，不证明输入、密钥、Provider 或结果的有效性；静态分析无法证明运行时实际执行。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE Signature
+    title: Signature (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/Signature.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.signature.verify
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - Signature.verify
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: unknown
+    usage: signature_verification
+    operation: verify
+    operation_type: verify
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 调用点证明代码执行了该 API，不证明输入、密钥、Provider 或结果的有效性；静态分析无法证明运行时实际执行。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE Signature
+    title: Signature (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/Signature.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.cipher.get_instance
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - Cipher.getInstance
+  match_kind: java_method
+  metadata:
+    static: true
+  semantic:
+    algorithm: unknown
+    usage: unknown
+    operation: cipher_get_instance
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - getInstance 只选择算法/转换字符串，不执行 sign、doFinal、digest 等密码操作；Provider 实现和运行时可用性不能由源码静态证明。
+    转换字符串可确定算法、模式与填充，但 getInstance 不证明加密或解密方向。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE Cipher
+    title: Cipher (javax.crypto)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/Cipher.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.cipher.init
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - Cipher.init
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: not_applicable
+    usage: unknown
+    operation: cipher_init
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 该调用只配置密码对象或喂入数据，不证明随后真正执行了结束操作。 init 的模式参数可确定加密/解密方向，但不能证明后续 doFinal 被执行。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE Cipher
+    title: Cipher (javax.crypto)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/Cipher.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.cipher.update
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - Cipher.update
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: unknown
+    usage: unknown
+    operation: cipher_update
+    operation_type: unknown
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 调用点证明代码执行了该 API，不证明输入、密钥、Provider 或结果的有效性；静态分析无法证明运行时实际执行。 update 本身不区分加密或解密，方向只能由同一变量上可解析的
+    init 模式证明。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE Cipher
+    title: Cipher (javax.crypto)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/Cipher.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.cipher.do_final
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - Cipher.doFinal
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: unknown
+    usage: unknown
+    operation: cipher_do_final
+    operation_type: unknown
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 调用点证明代码执行了该 API，不证明输入、密钥、Provider 或结果的有效性；静态分析无法证明运行时实际执行。 doFinal 本身不区分加密或解密，方向只能由同一变量上可解析的
+    init 模式证明。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE Cipher
+    title: Cipher (javax.crypto)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/Cipher.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.message_digest.get_instance
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - MessageDigest.getInstance
+  match_kind: java_method
+  metadata:
+    static: true
+  semantic:
+    algorithm: unknown
+    usage: message_digest
+    operation: digest_get_instance
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - getInstance 只选择算法/转换字符串，不执行 sign、doFinal、digest 等密码操作；Provider 实现和运行时可用性不能由源码静态证明。
+    getInstance 只选择摘要算法，不证明 digest 被调用。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE MessageDigest
+    title: MessageDigest (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/MessageDigest.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.message_digest.update
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - MessageDigest.update
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: not_applicable
+    usage: message_digest
+    operation: digest_update
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 该调用只配置密码对象或喂入数据，不证明随后真正执行了结束操作。 update 只喂入数据，摘要结果尚未产生。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE MessageDigest
+    title: MessageDigest (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/MessageDigest.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.message_digest.digest
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - MessageDigest.digest
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: unknown
+    usage: message_digest
+    operation: digest
+    operation_type: hash
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 调用点证明代码执行了该 API，不证明输入、密钥、Provider 或结果的有效性；静态分析无法证明运行时实际执行。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE MessageDigest
+    title: MessageDigest (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/MessageDigest.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.mac.get_instance
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - Mac.getInstance
+  match_kind: java_method
+  metadata:
+    static: true
+  semantic:
+    algorithm: unknown
+    usage: mac
+    operation: mac_get_instance
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - getInstance 只选择算法/转换字符串，不执行 sign、doFinal、digest 等密码操作；Provider 实现和运行时可用性不能由源码静态证明。
+    getInstance 只选择 MAC 算法，不证明 doFinal 被调用。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE Mac
+    title: Mac (javax.crypto)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/Mac.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.mac.init
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - Mac.init
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: not_applicable
+    usage: mac
+    operation: mac_init
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 该调用只配置密码对象或喂入数据，不证明随后真正执行了结束操作。 init 只绑定密钥，不证明 MAC 被计算。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE Mac
+    title: Mac (javax.crypto)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/Mac.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.mac.update
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - Mac.update
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: not_applicable
+    usage: mac
+    operation: mac_update
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 该调用只配置密码对象或喂入数据，不证明随后真正执行了结束操作。 update 只喂入数据，MAC 结果尚未产生。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE Mac
+    title: Mac (javax.crypto)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/Mac.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.mac.do_final
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - Mac.doFinal
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: unknown
+    usage: mac
+    operation: mac
+    operation_type: mac
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 调用点证明代码执行了该 API，不证明输入、密钥、Provider 或结果的有效性；静态分析无法证明运行时实际执行。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE Mac
+    title: Mac (javax.crypto)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/Mac.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.key_agreement.get_instance
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - KeyAgreement.getInstance
+  match_kind: java_method
+  metadata:
+    static: true
+  semantic:
+    algorithm: unknown
+    usage: key_exchange
+    operation: key_agreement_get_instance
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - getInstance 只选择算法/转换字符串，不执行 sign、doFinal、digest 等密码操作；Provider 实现和运行时可用性不能由源码静态证明。
+    getInstance 只选择密钥协商算法，不证明协商完成。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE KeyAgreement
+    title: KeyAgreement (javax.crypto)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/KeyAgreement.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.key_agreement.init
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - KeyAgreement.init
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: not_applicable
+    usage: key_exchange
+    operation: key_agreement_init
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 该调用只配置密码对象或喂入数据，不证明随后真正执行了结束操作。 init 只绑定本地私钥，不证明 doPhase/generateSecret 被执行。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE KeyAgreement
+    title: KeyAgreement (javax.crypto)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/KeyAgreement.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.key_agreement.do_phase
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - KeyAgreement.doPhase
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: unknown
+    usage: key_exchange
+    operation: key_agreement_phase
+    operation_type: key_exchange
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 调用点证明代码执行了该 API，不证明输入、密钥、Provider 或结果的有效性；静态分析无法证明运行时实际执行。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE KeyAgreement
+    title: KeyAgreement (javax.crypto)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/KeyAgreement.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.key_agreement.generate_secret
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - KeyAgreement.generateSecret
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: unknown
+    usage: key_exchange
+    operation: key_agreement_generate_secret
+    operation_type: key_exchange
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 调用点证明代码执行了该 API，不证明输入、密钥、Provider 或结果的有效性；静态分析无法证明运行时实际执行。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE KeyAgreement
+    title: KeyAgreement (javax.crypto)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/KeyAgreement.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.key_pair_generator.get_instance
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - KeyPairGenerator.getInstance
+  match_kind: java_method
+  metadata:
+    static: true
+  semantic:
+    algorithm: unknown
+    usage: key_generation
+    operation: key_pair_generator_get_instance
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - getInstance 只选择算法/转换字符串，不执行 sign、doFinal、digest 等密码操作；Provider 实现和运行时可用性不能由源码静态证明。
+    getInstance 只选择密钥对算法，不证明密钥被生成。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE KeyPairGenerator
+    title: KeyPairGenerator (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/KeyPairGenerator.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.key_pair_generator.initialize
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - KeyPairGenerator.initialize
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: not_applicable
+    usage: key_generation
+    operation: key_pair_generator_initialize
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 该调用只配置密码对象或喂入数据，不证明随后真正执行了结束操作。 initialize 只设置密钥规格，不证明 generateKeyPair 被执行。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE KeyPairGenerator
+    title: KeyPairGenerator (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/KeyPairGenerator.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.key_pair_generator.generate_key_pair
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - KeyPairGenerator.generateKeyPair
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: unknown
+    usage: key_generation
+    operation: key_pair_generation
+    operation_type: key_generation
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 调用点证明代码执行了该 API，不证明输入、密钥、Provider 或结果的有效性；静态分析无法证明运行时实际执行。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE KeyPairGenerator
+    title: KeyPairGenerator (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/KeyPairGenerator.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.key_factory.get_instance
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - KeyFactory.getInstance
+  match_kind: java_method
+  metadata:
+    static: true
+  semantic:
+    algorithm: unknown
+    usage: unknown
+    operation: key_factory_get_instance
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - getInstance 只选择算法/转换字符串，不执行 sign、doFinal、digest 等密码操作；Provider 实现和运行时可用性不能由源码静态证明。
+    getInstance 只选择密钥转换算法，不证明密钥被转换或使用。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE KeyFactory
+    title: KeyFactory (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/KeyFactory.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.key_factory.generate_public
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - KeyFactory.generatePublic
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: not_applicable
+    usage: unknown
+    operation: key_conversion
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 该调用只配置密码对象或喂入数据，不证明随后真正执行了结束操作。 该调用只把已存在的 KeySpec 转成 PublicKey，不证明该密钥随后用于签名或加密。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE KeyFactory
+    title: KeyFactory (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/KeyFactory.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.key_factory.generate_private
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - KeyFactory.generatePrivate
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: not_applicable
+    usage: unknown
+    operation: key_conversion
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 该调用只配置密码对象或喂入数据，不证明随后真正执行了结束操作。 该调用只把已存在的 KeySpec 转成 PrivateKey，不证明该密钥随后被使用。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE KeyFactory
+    title: KeyFactory (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/KeyFactory.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.secret_key_factory.get_instance
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - SecretKeyFactory.getInstance
+  match_kind: java_method
+  metadata:
+    static: true
+  semantic:
+    algorithm: unknown
+    usage: unknown
+    operation: secret_key_factory_get_instance
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - getInstance 只选择算法/转换字符串，不执行 sign、doFinal、digest 等密码操作；Provider 实现和运行时可用性不能由源码静态证明。
+    getInstance 只选择 SecretKeyFactory 算法，不证明派生或转换发生。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE SecretKeyFactory
+    title: SecretKeyFactory (javax.crypto)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/SecretKeyFactory.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.secret_key_factory.generate_secret
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - SecretKeyFactory.generateSecret
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: unknown
+    usage: unknown
+    operation: secret_key_derivation
+    operation_type: unknown
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 调用点证明代码执行了该 API，不证明输入、密钥、Provider 或结果的有效性；静态分析无法证明运行时实际执行。 PBKDF2 等 KDF 算法可判定为派生；DESede
+    等密钥转换算法不派生新密钥。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE SecretKeyFactory
+    title: SecretKeyFactory (javax.crypto)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/SecretKeyFactory.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.secure_random.constructor
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - SecureRandom.<init>
+  match_kind: java_method
+  metadata: {}
+  semantic:
+    algorithm: not_applicable
+    usage: random
+    operation: secure_random_construct
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 构造 SecureRandom 只创建熵源对象；不证明随机字节被读取，也不证明 Provider 是密码学安全的。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE SecureRandom
+    title: SecureRandom (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/SecureRandom.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.secure_random.next_bytes
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - SecureRandom.nextBytes
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: not_applicable
+    usage: random
+    operation: random_bytes
+    operation_type: random
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 调用点证明代码执行了该 API，不证明输入、密钥、Provider 或结果的有效性；静态分析无法证明运行时实际执行。
+  - nextBytes 只读取熵源；PRNG 具体实现由 SecureRandom 实例决定，本调用点不把它归为某个密码算法。
+  references:
+  - identifier: Java SE SecureRandom
+    title: SecureRandom (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/SecureRandom.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.secure_random.generate_seed
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - SecureRandom.generateSeed
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: not_applicable
+    usage: random
+    operation: random_seed
+    operation_type: random
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 调用点证明代码执行了该 API，不证明输入、密钥、Provider 或结果的有效性；静态分析无法证明运行时实际执行。
+  - generateSeed 只读取 SecureRandom 的种子；不证明种子被安全保存或用于其他 PRNG。
+  references:
+  - identifier: Java SE SecureRandom
+    title: SecureRandom (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/SecureRandom.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.secure_random.set_seed
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - SecureRandom.setSeed
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: not_applicable
+    usage: random
+    operation: random_set_seed
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - setSeed 只补充熵；种子值不读取，也不证明随机输出质量。
+  - 算法字符串不是可解析的字面量或常量时 algorithm 保持 unknown，禁止按变量名猜测。
+  references:
+  - identifier: Java SE SecureRandom
+    title: SecureRandom (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/SecureRandom.html
+  tests: *id001
+- rule_id: crypto.api.java.jca.key_generator.get_instance
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - KeyGenerator.getInstance
+  match_kind: java_method
+  metadata:
+    static: true
+  semantic:
+    algorithm: unknown
+    usage: key_generation
+    operation: key_generator_get_instance
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - getInstance 只选择密钥生成算法，不证明随后真的生成了密钥，也不证明密钥长度或随机源。
+  - 算法参数不是可解析的字面量或常量时 algorithm 保持 unknown。
+  references:
+  - identifier: Java SE KeyGenerator
+    title: KeyGenerator (javax.crypto)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/KeyGenerator.html
+  tests:
+    positive:
+    - tests/fixtures/detection/java/jca/JavaHighFrequencyPositive.java
+    negative:
+    - tests/fixtures/detection/java/jca/JcaNegative.java
+    boundary:
+    - tests/fixtures/detection/java/jca/JcaBoundary.java
+- rule_id: crypto.api.java.jca.key_generator.init
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - KeyGenerator.init
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: not_applicable
+    usage: key_generation
+    operation: configure_key_generator
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - init 只配置密钥长度或随机源；不证明 generateKey 被调用。
+  references:
+  - identifier: Java SE KeyGenerator
+    title: KeyGenerator.init (javax.crypto)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/KeyGenerator.html
+  tests:
+    positive:
+    - tests/fixtures/detection/java/jca/JavaHighFrequencyPositive.java
+    negative:
+    - tests/fixtures/detection/java/jca/JcaNegative.java
+    boundary:
+    - tests/fixtures/detection/java/jca/JcaBoundary.java
+- rule_id: crypto.api.java.jca.key_generator.generate_key
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - KeyGenerator.generateKey
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: unknown
+    usage: key_generation
+    operation: generate_key
+    operation_type: key_generation
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - generateKey 证明执行了对称密钥生成；算法由同一变量上的 getInstance 决定，找不到时保持 unknown。
+  references:
+  - identifier: Java SE KeyGenerator
+    title: KeyGenerator.generateKey (javax.crypto)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/KeyGenerator.html
+  tests:
+    positive:
+    - tests/fixtures/detection/java/jca/JavaHighFrequencyPositive.java
+    negative:
+    - tests/fixtures/detection/java/jca/JcaNegative.java
+    boundary:
+    - tests/fixtures/detection/java/jca/JcaBoundary.java
+- rule_id: crypto.api.java.jca.key_store.get_instance
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - KeyStore.getInstance
+  match_kind: java_method
+  metadata:
+    static: true
+  semantic:
+    algorithm: not_applicable
+    usage: unknown
+    operation: keystore_get_instance
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - KeyStore 的类型参数（如 PKCS12）是存储格式而非密码算法；不证明密钥库被加载或包含私钥。
+  references:
+  - identifier: Java SE KeyStore
+    title: KeyStore (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/KeyStore.html
+  tests:
+    positive:
+    - tests/fixtures/detection/java/jca/JavaHighFrequencyPositive.java
+    negative:
+    - tests/fixtures/detection/java/jca/JcaNegative.java
+    boundary:
+    - tests/fixtures/detection/java/jca/JcaBoundary.java
+- rule_id: crypto.api.java.jca.key_store.load
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - KeyStore.load
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: not_applicable
+    usage: unknown
+    operation: keystore_load
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - load 只读取密钥库；不证明其中存在私钥、证书或使用了特定密码算法。
+  references:
+  - identifier: Java SE KeyStore
+    title: KeyStore.load (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/KeyStore.html
+  tests:
+    positive:
+    - tests/fixtures/detection/java/jca/JavaHighFrequencyPositive.java
+    negative:
+    - tests/fixtures/detection/java/jca/JcaNegative.java
+    boundary:
+    - tests/fixtures/detection/java/jca/JcaBoundary.java
+- rule_id: crypto.api.java.jca.certificate_factory.get_instance
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - CertificateFactory.getInstance
+  match_kind: java_method
+  metadata:
+    static: true
+  semantic:
+    algorithm: not_applicable
+    usage: certificate
+    operation: certificate_factory_get_instance
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - CertificateFactory 的类型参数（如 X.509）是证书编码格式，不是密码算法。
+  references:
+  - identifier: Java SE CertificateFactory
+    title: CertificateFactory (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/CertificateFactory.html
+  tests:
+    positive:
+    - tests/fixtures/detection/java/jca/JavaHighFrequencyPositive.java
+    negative:
+    - tests/fixtures/detection/java/jca/JcaNegative.java
+    boundary:
+    - tests/fixtures/detection/java/jca/JcaBoundary.java
+- rule_id: crypto.api.java.jca.certificate_factory.generate_certificate
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - CertificateFactory.generateCertificate
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: not_applicable
+    usage: certificate
+    operation: parse_certificate
+    operation_type: certificate
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - generateCertificate 只解析证书编码；不验证证书链、签名、有效期或主机名。
+  references:
+  - identifier: Java SE CertificateFactory
+    title: CertificateFactory.generateCertificate (java.security)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/CertificateFactory.html
+  tests:
+    positive:
+    - tests/fixtures/detection/java/jca/JavaHighFrequencyPositive.java
+    negative:
+    - tests/fixtures/detection/java/jca/JcaNegative.java
+    boundary:
+    - tests/fixtures/detection/java/jca/JcaBoundary.java
+- rule_id: crypto.api.java.jca.ssl_context.get_instance
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - SSLContext.getInstance
+  match_kind: java_method
+  metadata:
+    static: true
+  semantic:
+    algorithm: not_applicable
+    usage: protocol
+    operation: ssl_context_get_instance
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 协议参数（TLSv1.2/TLSv1.3）不是密码算法；不证明套接字真的建立或使用了该上下文。
+  references:
+  - identifier: Java SE SSLContext
+    title: SSLContext (javax.net.ssl)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/net/ssl/SSLContext.html
+  tests:
+    positive:
+    - tests/fixtures/detection/java/jca/JavaHighFrequencyPositive.java
+    negative:
+    - tests/fixtures/detection/java/jca/JcaNegative.java
+    boundary:
+    - tests/fixtures/detection/java/jca/JcaBoundary.java
+- rule_id: crypto.api.java.jca.ssl_context.init
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - SSLContext.init
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: not_applicable
+    usage: protocol
+    operation: configure_ssl_context
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - init 只配置密钥/信任管理器或安全随机源；不证明 TLS 握手发生。
+  references:
+  - identifier: Java SE SSLContext
+    title: SSLContext.init (javax.net.ssl)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/net/ssl/SSLContext.html
+  tests:
+    positive:
+    - tests/fixtures/detection/java/jca/JavaHighFrequencyPositive.java
+    negative:
+    - tests/fixtures/detection/java/jca/JcaNegative.java
+    boundary:
+    - tests/fixtures/detection/java/jca/JcaBoundary.java
+- rule_id: crypto.api.java.jca.cipher_input_stream.constructor
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - CipherInputStream.<init>
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: unknown
+    usage: unknown
+    operation: construct_cipher_input_stream
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 构造流包装器不证明读取发生；底层 Cipher 的算法不由构造器本身决定。
+  references:
+  - identifier: Java SE CipherInputStream
+    title: CipherInputStream (javax.crypto)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/CipherInputStream.html
+  tests:
+    positive:
+    - tests/fixtures/detection/java/jca/JavaHighFrequencyPositive.java
+    negative:
+    - tests/fixtures/detection/java/jca/JcaNegative.java
+    boundary:
+    - tests/fixtures/detection/java/jca/JcaBoundary.java
+- rule_id: crypto.api.java.jca.cipher_output_stream.constructor
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - CipherOutputStream.<init>
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: unknown
+    usage: unknown
+    operation: construct_cipher_output_stream
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 构造流包装器不证明写出发生；底层 Cipher 的算法不由构造器本身决定。
+  references:
+  - identifier: Java SE CipherOutputStream
+    title: CipherOutputStream (javax.crypto)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/CipherOutputStream.html
+  tests:
+    positive:
+    - tests/fixtures/detection/java/jca/JavaHighFrequencyPositive.java
+    negative:
+    - tests/fixtures/detection/java/jca/JcaNegative.java
+    boundary:
+    - tests/fixtures/detection/java/jca/JcaBoundary.java
+- rule_id: crypto.api.java.jca.secret_key_spec.constructor
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - SecretKeySpec.<init>
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: unknown
+    usage: unknown
+    operation: construct_secret_key_spec
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 构造密钥规格只包装已有字节；不证明字节来自安全随机源、长度合规或被用于密码操作。
+  - 算法参数无法解析时 algorithm 保持 unknown。
+  references:
+  - identifier: Java SE SecretKeySpec
+    title: SecretKeySpec (javax.crypto.spec)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/spec/SecretKeySpec.html
+  tests:
+    positive:
+    - tests/fixtures/detection/java/jca/JavaHighFrequencyPositive.java
+    negative:
+    - tests/fixtures/detection/java/jca/JcaNegative.java
+    boundary:
+    - tests/fixtures/detection/java/jca/JcaBoundary.java
+- rule_id: crypto.api.java.jca.iv_parameter_spec.constructor
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - IvParameterSpec.<init>
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: not_applicable
+    usage: unknown
+    operation: construct_iv_parameter_spec
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - IV 参数规格不选择算法；不检查 IV 长度、唯一性或是否被复用。
+  references:
+  - identifier: Java SE IvParameterSpec
+    title: IvParameterSpec (javax.crypto.spec)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/spec/IvParameterSpec.html
+  tests:
+    positive:
+    - tests/fixtures/detection/java/jca/JavaHighFrequencyPositive.java
+    negative:
+    - tests/fixtures/detection/java/jca/JcaNegative.java
+    boundary:
+    - tests/fixtures/detection/java/jca/JcaBoundary.java
+- rule_id: crypto.api.java.jca.pbe_key_spec.constructor
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - PBEKeySpec.<init>
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: not_applicable
+    usage: unknown
+    operation: construct_pbe_key_spec
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - PBEKeySpec 只保存口令、盐和迭代参数；不证明派生发生，也不证明参数强度。
+  references:
+  - identifier: Java SE PBEKeySpec
+    title: PBEKeySpec (javax.crypto.spec)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/spec/PBEKeySpec.html
+  tests:
+    positive:
+    - tests/fixtures/detection/java/jca/JavaHighFrequencyPositive.java
+    negative:
+    - tests/fixtures/detection/java/jca/JcaNegative.java
+    boundary:
+    - tests/fixtures/detection/java/jca/JcaBoundary.java

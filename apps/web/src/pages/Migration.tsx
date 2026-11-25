@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { api } from '../api';
 import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/StateBlock';
 import { useAsync } from '../hooks/useAsync';
+import { useOptionalProjectScope } from '../project-scope-context';
 import type {
   AssetComparison,
   DecisionOutcome,
@@ -384,7 +385,12 @@ function ImpactGraphCanvas({ graph }: { graph: ImpactGraph }) {
 }
 
 export function Migration() {
-  const projectsLoader = useCallback(() => api.projects.list(), []);
+  const scope = useOptionalProjectScope();
+  const scopedProjects = scope?.projects;
+  const projectsLoader = useCallback(
+    () => (scopedProjects ? Promise.resolve(scopedProjects) : api.projects.list()),
+    [scopedProjects],
+  );
   const {
     data: projects,
     error: projectsError,
@@ -402,9 +408,11 @@ export function Migration() {
   const [dataFormat, setDataFormat] = useState('');
   const [planVersion, setPlanVersion] = useState('1');
   const [assessment, setAssessment] = useState<DualProjectAssessmentPage | null>(null);
+  const [assessmentProjectId, setAssessmentProjectId] = useState('');
   const [assessmentLoading, setAssessmentLoading] = useState(false);
   const [assessmentError, setAssessmentError] = useState('');
   const [planPage, setPlanPage] = useState<MigrationPlanPage | null>(null);
+  const [planProjectId, setPlanProjectId] = useState('');
   const [planSnapshot, setPlanSnapshot] = useState<MigrationPlanView | null>(null);
   const [planLoading, setPlanLoading] = useState(false);
   const [planError, setPlanError] = useState('');
@@ -417,7 +425,8 @@ export function Migration() {
   const [deciding, setDeciding] = useState(false);
   const [taskTarget, setTaskTarget] = useState<'all' | 'pqc' | 'guomi' | 'shared'>('all');
 
-  const effectiveProjectId = projectId || projects?.[0]?.project_id || '';
+  const effectiveProjectId =
+    scope?.selectedProjectId || '' || projectId || projects?.[0]?.project_id || '';
   const planVersionsLoader = useCallback(
     () =>
       effectiveProjectId ? api.projects.migrationPlans(effectiveProjectId) : Promise.resolve([]),
@@ -469,6 +478,7 @@ export function Migration() {
         0,
       );
       setAssessment(result);
+      setAssessmentProjectId(effectiveProjectId);
     } catch (error) {
       setAssessmentError(errorMessage(error));
     } finally {
@@ -485,6 +495,7 @@ export function Migration() {
         api.projects.migrationPlanSnapshot(effectiveProjectId, version),
       ]);
       setPlanPage(page);
+      setPlanProjectId(effectiveProjectId);
       setPlanSnapshot(snapshot);
     } catch (error) {
       setPlanError(errorMessage(error));
@@ -513,6 +524,7 @@ export function Migration() {
         0,
       );
       setPlanPage(page);
+      setPlanProjectId(effectiveProjectId);
       const snapshot = await api.projects.migrationPlanSnapshot(effectiveProjectId, version);
       setPlanSnapshot(snapshot);
       reloadPlanVersions();
@@ -609,8 +621,11 @@ export function Migration() {
               value={effectiveProjectId}
               onChange={(event) => {
                 setProjectId(event.target.value);
+                scope?.selectProject(event.target.value);
                 setAssessment(null);
+                setAssessmentProjectId('');
                 setPlanPage(null);
+                setPlanProjectId('');
                 setPlanSnapshot(null);
                 setSelectedTask(null);
               }}
@@ -739,7 +754,7 @@ export function Migration() {
       ) : null}
 
       {assessmentLoading ? <LoadingBlock /> : null}
-      {assessment ? (
+      {assessment && assessmentProjectId === effectiveProjectId ? (
         <>
           <section className="cards" aria-label="双目标评估摘要">
             <div className="metric">
@@ -812,7 +827,7 @@ export function Migration() {
       ) : null}
 
       {planLoading ? <LoadingBlock /> : null}
-      {planPage ? (
+      {planPage && planProjectId === effectiveProjectId ? (
         <>
           <section className="cards" aria-label="迁移计划摘要">
             <div className="metric">

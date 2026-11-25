@@ -6,24 +6,26 @@
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
-[![Status](https://img.shields.io/badge/status-v1.2.0%20dev%20pre--v1.4-orange.svg)](CHANGELOG.md)
+[![Status](https://img.shields.io/badge/status-v1.2.0%20dev%20v1.4-orange.svg)](CHANGELOG.md)
 
 **Language:** [中文](README.md) ｜ English
 
 CryptaLoom scans source code locally for cryptographic APIs and dependencies, builds an evidence-backed asset graph, runs **independent** PQC and Guomi assessments, produces dual-target migration plans, and records validation evidence under controlled conditions. Source never leaves the machine, scanning never executes the scanned project's code, and conclusions always separate "static hit" from "runtime proof".
 
-> **Current stage (2026-11-24):** the latest Release is still `v1.1.0`; `main` is the `v1.2.0` development line plus the 2026-11-24 detection calibration, unpublished. `v1.3.1–v1.3.4` are **temporarily skipped** because the hosted GitHub Actions quota is exhausted. The project stops **before `v1.4`**; Java/JCA/JCE support has not started. See the [development guide](docs/development/README.md).
+> **Current stage (2026-11-25):** the latest Release is still `v1.1.0`; `main` is the `v1.2.0` development line plus the 2026-11-24 detection calibration, the 2026-11-25 local API/workbench hardening and **v1.4 Java support**, unpublished. `v1.3.1–v1.3.4` are **temporarily skipped** because the hosted GitHub Actions quota is exhausted. v1.4.1–v1.4.8 are complete; the project stops **before `v1.5`**. See the [v1.4 summary](docs/reports/v1.4-summary.md) and the [development guide](docs/development/README.md).
 
 ---
 
 ## What it does
 
-- **Discover crypto assets**: cryptographic APIs, algorithms, libraries and usages in C/C++ and Python; 28 rule packs, 373 rules and 522 symbols, deduplicated across scans into project-level assets. C++ type declarations (such as `Botan::AutoSeeded_RNG` or `CryptoPP::SHA256`) are recorded as C1 configuration clues, never as executed calls; `auto` initializer types from `new` / `std::make_shared` / `std::make_unique` / direct construction / brace initialization participate in type-reference matching. Method calls whose receiver type is proven within the same lexical scope are recorded as C2/`AST_CALL`; unknown receivers are not guessed. **Method pseudo-symbols are currently registered only for three Botan rules (`sign_message` / `verify_message` / `randomize`); direct `auto` construction adds C1 type clues only. This is not a claim of general C++ method coverage.**
+- **Discover crypto assets**: cryptographic APIs, algorithms, libraries and usages in C/C++, Python and Java; 30 rule packs, 443 rules and 590 symbols, deduplicated across scans into project-level assets. Java covers 68 JCA/JCE and Provider/Bouncy Castle rules (Signature, Cipher, MessageDigest, Mac, KeyAgreement, KeyPairGenerator, KeyFactory, SecretKeyFactory, SecureRandom); `getInstance` is configuration only, while `sign`/`verify`/`doFinal` record execution, and dynamic algorithms stay unknown. C++ type declarations (such as `Botan::AutoSeeded_RNG` or `CryptoPP::SHA256`) are recorded as C1 configuration clues, never as executed calls; `auto` initializer types from `new` / `std::make_shared` / `std::make_unique` / direct construction / brace initialization participate in type-reference matching. Method calls whose receiver type is proven within the same lexical scope are recorded as C2/`AST_CALL`; unknown receivers are not guessed. **Method pseudo-symbols are currently registered only for three Botan rules (`sign_message` / `verify_message` / `randomize`); direct `auto` construction adds C1 type clues only. This is not a claim of general C++ method coverage.**
 - **Assess two migration tracks**: PQC and Guomi use separate rule packs and policy engines and never share a verdict; output candidates, gaps and prerequisites, not rewrite instructions.
 - **Plan and validate migration**: seven-dimension dual-target comparison, task DAG, immutable plans and human decisions; four functional templates run under controlled conditions with redacted argv, input versions and before/after scan diffs.
 - **Four report formats + standard CBOM**: JSON, HTML, SARIF 2.1.0 and **CycloneDX 1.7 CBOM** (bundled official schema, offline validation), with evidence and limitations kept in `cryptaloom:` properties.
-- **Three ways to use it**: CLI, a 10-page Web UI on `127.0.0.1`, and an optional Electron 45 desktop shell that starts the local service and cleans it up on close.
+- **Three ways to use it**: CLI, a 10-page Web UI on `127.0.0.1` (global project context, first-paint theme, per-project scan configuration and SQLite backup), and an optional Electron 45 desktop shell that starts the local service, offers a native directory picker, and cleans up on close.
+- **Loopback protections**: in addition to the loopback default, a Host/Origin request guard rejects non-loopback Hosts, cross-site mutations and DNS rebinding; health checks carry a `service=cryptaloom` marker, and backup/active-project deletion have explicit data-lifecycle constraints.
 - **Distribute and integrate**: wheel with embedded Web assets, per-user Windows/Linux installers, a GitHub composite Action and `SHA256SUMS`.
+- **Java dependencies and bytecode**: static Maven `pom.xml`, Gradle declarations and lockfiles (no build execution, no dependency download); `cryptaloom jar inspect` reads Manifest/`pom.properties`/class bytecode only, without loading, executing or extracting the JAR. Bytecode hits use a separate `BYTECODE_CALL` evidence type and stay C1 candidates.
 
 > CryptaLoom is a **static analysis + controlled validation** tool — not a risk score, compliance certification, or whole-system security certification product.
 
@@ -70,6 +72,9 @@ cryptaloom plan report prj_xxxxxxxxxxxxxxxxxxxxxxxx 1 --format html --output mig
 
 cryptaloom graph show prj_xxxxxxxxxxxxxxxxxxxxxxxx
 cryptaloom serve   # http://127.0.0.1:8765/
+
+# Controlled JAR inspection (never loads or executes the JAR)
+cryptaloom jar inspect .\build\libs\app.jar --json --output jar-findings.json
 ```
 
 On Linux use `~/.local/bin/cryptaloom`. Full commands and exit codes: [CLI guide](docs/user-guide/cli.md) and [Web UI guide](docs/user-guide/web-ui.md).
@@ -131,6 +136,7 @@ CryptaLoom will also not claim a system is exploitable merely because an algorit
 | [Compatibility](docs/compatibility.md) | Python/OS/Electron/rule/database support boundaries |
 | [Security boundaries](docs/security-boundaries.md) | Capability limits, log redaction, Electron defaults |
 | [CHANGELOG](CHANGELOG.md) | Version history |
+| [v1.4 Java summary](docs/reports/v1.4-summary.md) | Java AST/JCA/BC, Maven/Gradle, JAR and benchmark boundaries |
 | **[Development guide](docs/development/README.md)** | **Progress, runtime baseline, test gates, quality evidence, release flow** |
 | [Architecture overview](docs/architecture/overview.md) / [ADR](docs/adr/) | Layering and durable technical decisions |
 

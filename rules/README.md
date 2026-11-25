@@ -1,6 +1,6 @@
 # 规则包
 
-规则包的实际源文件在 `src/cryptaloom/rules/packs/`：当前 **28 个 YAML 包、373 条规则**（294 检测 + 51 算法 + 28 库）、**522 个检测符号**，由加载器、Schema 校验和检测器消费（2026-11-24 新增 Botan/Crypto++、Nettle/libgcrypt/BearSSL/NSS 与 9 个 Python 库包，并支持 C++ 类型引用线索、`auto` 初始化器推断与同词法作用域接收者类型绑定）。C++ 方法伪符号目前只有 Botan 包登记的 3 条规则（`Botan::PK_Signer::sign_message`、`Botan::PK_Verifier::verify_message`、`Botan::AutoSeeded_RNG::randomize`）；其他 C++ 库尚未登记 `Type::method`，不能据此宣称通用方法覆盖。本目录只保留规则 JSON Schema 与写作示例，不是规则源文件。
+规则包的实际源文件在 `src/cryptaloom/rules/packs/`：当前 **30 个 YAML 包、421 条规则**（340 检测 + 51 算法 + 30 库）、**568 个检测符号**，由加载器、Schema 校验和检测器消费（2026-11-24 新增 Botan/Crypto++、Nettle/libgcrypt/BearSSL/NSS 与 9 个 Python 库包，并支持 C++ 类型引用线索、`auto` 初始化器推断与同词法作用域接收者类型绑定；v1.4 新增 Java JCA 33 条与 Provider/BC 13 条）。C++ 方法伪符号目前只有 Botan 包登记的 3 条规则（`Botan::PK_Signer::sign_message`、`Botan::PK_Verifier::verify_message`、`Botan::AutoSeeded_RNG::randomize`）；其他 C++ 库尚未登记 `Type::method`，不能据此宣称通用方法覆盖。本目录只保留规则 JSON Schema 与写作示例，不是规则源文件。
 
 | 文件（位于 `src/cryptaloom/rules/packs/`） | 内容 |
 |---|---|
@@ -32,5 +32,7 @@
 | `crypto.api.c.nss.yaml` | C NSS（PK11 对称、哈希、HMAC、公钥） |
 | `crypto.api.cpp.botan.yaml` | C++ Botan（RNG、哈希/分组密码/MAC 工厂、PK 签名验签、TLS） |
 | `crypto.api.cpp.cryptopp.yaml` | C++ Crypto++（哈希/对称/MAC 类型、RSA/ECDSA、AES-GCM） |
+| `crypto.api.java.jca.yaml` | Java JCA/JCE 33 条（Signature、Cipher、MessageDigest、Mac、KeyAgreement、KeyPairGenerator、KeyFactory、SecretKeyFactory、SecureRandom） |
+| `crypto.api.java.provider_bc.yaml` | Java Provider/Bouncy Castle 13 条（Provider 注册/查询、BC/PQC Provider、SM2Signer、SM3Digest、SM4Engine、AESEngine） |
 
 `_schema/` 提供 JSON Schema 与词表；`_examples/` 是规则写作示例。规则语义、置信度与边界见 `docs/rules-authoring.md`、`docs/rules-coverage.md`、`docs/detection-boundaries.md`。

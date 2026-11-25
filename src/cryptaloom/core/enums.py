@@ -88,6 +88,10 @@ class EvidenceType(StrEnum):
     DATA_FLOW = "DATA_FLOW"
     DEPENDENCY_MANIFEST = "DEPENDENCY_MANIFEST"
     BINARY_SYMBOL = "BINARY_SYMBOL"
+    #: A call decoded from JVM class-file bytecode, not from Java source.
+    #: Kept separate from AST_CALL so a bytecode observation cannot be
+    #: mistaken for a source-level parse or silently inherit its confidence.
+    BYTECODE_CALL = "BYTECODE_CALL"
     CONFIGURATION = "CONFIGURATION"
     CERTIFICATE = "CERTIFICATE"
     NETWORK_PROBE = "NETWORK_PROBE"
@@ -108,6 +112,7 @@ class UsageType(StrEnum):
     PUBLIC_KEY_ENCRYPTION = "public_key_encryption"
     PUBLIC_KEY_DECRYPTION = "public_key_decryption"
     KEY_EXCHANGE = "key_exchange"
+    KEY_GENERATION = "key_generation"
     KEY_ENCAPSULATION = "key_encapsulation"
     SYMMETRIC_ENCRYPTION = "symmetric_encryption"
     SYMMETRIC_DECRYPTION = "symmetric_decryption"
@@ -146,6 +151,7 @@ class OperationType(StrEnum):
     ENCRYPT = "encrypt"
     DECRYPT = "decrypt"
     KEY_EXCHANGE = "key_exchange"
+    KEY_GENERATION = "key_generation"
     KEY_ENCAPSULATION = "key_encapsulation"
     HASH = "hash"
     MAC = "mac"
@@ -172,6 +178,7 @@ _USAGE_OPERATIONS: dict[UsageType, OperationType] = {
     UsageType.PUBLIC_KEY_ENCRYPTION: OperationType.ENCRYPT,
     UsageType.PUBLIC_KEY_DECRYPTION: OperationType.DECRYPT,
     UsageType.KEY_EXCHANGE: OperationType.KEY_EXCHANGE,
+    UsageType.KEY_GENERATION: OperationType.KEY_GENERATION,
     UsageType.KEY_ENCAPSULATION: OperationType.KEY_ENCAPSULATION,
     UsageType.SYMMETRIC_ENCRYPTION: OperationType.ENCRYPT,
     UsageType.SYMMETRIC_DECRYPTION: OperationType.DECRYPT,
@@ -353,8 +360,14 @@ class MatchKind(StrEnum):
         so a declaration is the only provable reference. This is a C1
         configuration clue, not a call: the detector never claims the object
         was constructed or the operation executed. C++ only.
+    ``JAVA_METHOD``
+        ``symbols`` are ``SimpleType.method`` (``Signature.getInstance``,
+        ``Cipher.doFinal``) or ``SimpleType.<init>``. The Java adapter resolves
+        imports, declared local/parameter/field types and local factory returns
+        before matching; it never scans bare method names. Java only.
     """
 
     QUALIFIED_CALL = "qualified_call"
     CALL = "call"
     TYPE_REFERENCE = "type_reference"
+    JAVA_METHOD = "java_method"

@@ -1,9 +1,9 @@
 # tests/e2e — 端到端测试
 
 唯一一层**以用户方式**驱动产品的测试：`python -m cryptaloom ...` 真实子进程、真实 HTTP 请求、
-真实文件的落盘与删除。24 个用例，约 60 秒。
+真实文件的落盘与删除。当前包含 **24 条 CLI E2E**、**15 条 Playwright 浏览器验收**，以及 1 条默认跳过的真实 Electron 验收（设置 `CRYPTALOOM_E2E_ELECTRON=1` 后启用）。
 
-## 当前内容（v1.1.7）
+## 当前内容（v1.4；浏览器用例与 Java 前一致）
 
 `test_cli_workflow.py`：
 
@@ -57,6 +57,12 @@ PQC 上下文提交与逐资产评估。PQC 用例确认 SHA-256 的 `no_uncondi
 HNDL 不适用、迁移状态仍为未开始，并从结果进入资产抽屉核对来源与 Guomi 未评估状态。
 JSON 报告还会被重新解析，核对 25 条资产、accepted 状态和 PQC 评估；HTML 必须可离线打开且不含脚本。
 
+`v12.spec.ts` 覆盖本轮收口：1320×880 下资产表不横向溢出、全局项目选择跨页面生效、
+项目级扫描配置编辑、项目增删（含活动扫描冲突路径由集成测试覆盖）、设置页 SQLite 备份下载、
+主题首帧、抽屉焦点陷阱/Escape/焦点恢复。
+
+`electron.spec.ts` 默认 `test.skip`，仅在本机桌面环境设置 `CRYPTALOOM_E2E_ELECTRON=1` 后启动真实 Electron 45 薄壳，断言 1320×880 窗口、页面标记、健康服务标识、preload 桥与退出 IPC。托管/无头 CI 不启用。
+
 ```powershell
 # Windows PowerShell；首次运行先下载浏览器
 npm run test:e2e:install
@@ -70,7 +76,7 @@ npm run test:e2e
 ```
 
 运行器只操作临时目录，结束后清理它启动的进程；不会读写用户默认数据库。CI 在
-Windows 与 Linux 上分别执行同一用例，失败时上传截图、trace 和 HTML 报告。
+Windows 与 Linux 上分别执行同一组浏览器用例，失败时上传截图、trace 和 HTML 报告。
 
 ## v1.0 起
 

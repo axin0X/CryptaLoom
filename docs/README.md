@@ -1,6 +1,6 @@
 # CryptaLoom 文档索引
 
-> **当前阶段（2026-11-24）：** `v1.2.0` 开发线 + 检测校准，停在 **v1.4 之前**。最新 Release 为 `v1.1.0`，`v1.2.0` 未发布；`v1.3.1–v1.3.4` 因托管 CI 额度耗尽**暂时跳过**；Java/JCA/JCE（v1.4）未开始。开发进度以 [开发指南](development/README.md) 为单一事实源。
+> **当前阶段（2026-11-25）：** `v1.2.0` 开发线 + 检测校准 + 本地 API/工作台收口 + **v1.4 Java 支持**，停在 **v1.5 之前**。最新 Release 为 `v1.1.0`，`v1.2.0` 未发布；`v1.3.1–v1.3.4` 因托管 CI 额度耗尽**暂时跳过**；v1.4.1–v1.4.8 已完成。开发进度以 [开发指南](development/README.md) 为单一事实源。
 
 文档按**读者意图**分层，不需要通读。先在下表找到你的场景，再点进去；每篇文档只回答一类问题，跨文档的事实以“单一事实源”为准（见 §8）。
 
@@ -10,7 +10,7 @@
 |---|---|
 | [安装、升级与卸载](user-guide/install.md) | wheel / 安装脚本 / 桌面端，平台与前置条件 |
 | [CLI 使用指南](user-guide/cli.md) | `scan`、`assess`、`report`、`rules`、`serve` 全命令与示例 |
-| [网页界面](user-guide/web-ui.md) | 十个页面的用途、筛选与导出 |
+| [网页界面](user-guide/web-ui.md) | 十个页面的用途、全局项目上下文、筛选、备份与导出 |
 | [CBOM 导出](user-guide/cbom.md) | CycloneDX 1.7 字段、只读映射与校验 |
 | [GitHub Action](user-guide/github-action.md) | 在 CI 中调用、SARIF 上传与权限 |
 | [根 README](../README.md) | 项目定位、功能一览、两分钟快速体验 |
@@ -32,14 +32,14 @@
 | [架构总览](architecture/overview.md) | 分层、模块边界、数据流、目录结构 |
 | [数据模型](architecture/data-model.md) | SQLite v8 表、Finding/Asset/Graph 不变量、状态机 |
 | [CBOM 字段映射](architecture/cbom-mapping.md) | CycloneDX 1.7 / ECMA-424 第 2 版的只读映射 |
-| [ADR 索引](adr/README.md) | 19 条不可轻易回退的技术决策（语言基线、SQLite、匹配契约、桌面壳等） |
+| [ADR 索引](adr/README.md) | 21 条不可轻易回退的技术决策（语言基线、SQLite、匹配契约、桌面壳、本地 API 守卫、Java 字节码解析等） |
 
 ## 4. 我想改规则
 
 | 文档 | 回答什么 |
 |---|---|
 | [规则开发指南](rules-authoring.md) | 规则结构、字段与质量门、夹具要求、本地校验、版本与发布、外部规则包（插件） |
-| [规则覆盖清单](rules-coverage.md) | 373 条规则的包归属、符号数、夹具矩阵与逐条状态 |
+| [规则覆盖清单](rules-coverage.md) | 443 条规则的包归属、符号数、夹具矩阵与逐条状态 |
 
 规则计数与包版本**只以 rules-coverage 为准**；新增或修改规则走 rules-authoring §5 的提交清单。
 
@@ -63,7 +63,7 @@
 | [发布、交付与桌面壳](release-process.md) | 发布闸门、版本与标签、wheel/安装脚本/Electron 产物、回滚（v1.2.0 未发布，打包发布暂停） |
 | [CONTRIBUTING](../CONTRIBUTING.md) | 分支、提交、评审、测试与安全要求 |
 | [SECURITY](../SECURITY.md) | 漏洞私下报告渠道与披露边界 |
-| [PROJECT_PLAN_V2](PROJECT_PLAN_V2.md) | v1.2 收口后的任务书与验收口径；v1.3 暂缓、v1.4 未开始 |
+| [PROJECT_PLAN_V2](PROJECT_PLAN_V2.md) | v1.2 收口后的任务书与验收口径；v1.3 暂缓、v1.4 已完成、v1.5 未开始 |
 
 ## 7. 历史与证据
 
@@ -86,6 +86,7 @@
 | 规则数量、包版本、符号数 | [rules-coverage.md](rules-coverage.md) |
 | 运行时与平台基线 | [compatibility.md](compatibility.md) |
 | 当前发布状态与桌面壳口径 | [release-process.md](release-process.md) + [ADR-0019](adr/0019-desktop-shell-local-restored.md) |
+| 本地 API 请求守卫、备份与桌面生命周期 | [security-boundaries.md](security-boundaries.md) + [ADR-0020](adr/0020-local-api-guard-and-desktop-lifecycle.md) |
 | 开发进度与质量证据 | [development/README.md](development/README.md) |
 | 历史报告的性质与时点 | [reports/README.md](reports/README.md) |
 

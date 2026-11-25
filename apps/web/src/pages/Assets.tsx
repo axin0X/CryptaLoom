@@ -3,9 +3,11 @@ import { api } from '../api';
 import { AssetDrawer } from '../components/AssetDrawer';
 import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/StateBlock';
 import { useAsync } from '../hooks/useAsync';
+import { useOptionalProjectScope } from '../project-scope-context';
 import type { AssetQuery, CryptoAsset } from '../types';
 
-const PAGE_SIZE = 10;
+const DEFAULT_PAGE_SIZE = 10;
+const PAGE_SIZES = [10, 25, 50, 100] as const;
 
 function Options({ values }: { readonly values: Record<string, number> }) {
   return Object.keys(values)
@@ -23,7 +25,10 @@ function initialQueryValue(name: string): string {
 }
 
 export function Assets() {
+  const scope = useOptionalProjectScope();
+  const scopedProjects = scope?.projects;
   const [projectId, setProjectId] = useState(() => initialQueryValue('project'));
+  const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
   const [searchInput, setSearchInput] = useState('');
   const [query, setQuery] = useState('');
   const [algorithm, setAlgorithm] = useState(() => initialQueryValue('algorithm'));
@@ -40,10 +45,11 @@ export function Assets() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [detailId, setDetailId] = useState<string | null>(() => initialQueryValue('asset') || null);
   const [actionError, setActionError] = useState('');
+  const effectiveProjectId = scope ? scope.selectedProjectId : projectId;
 
   const assetQuery = useMemo<AssetQuery>(
     () => ({
-      project_id: projectId || undefined,
+      project_id: effectiveProjectId || undefined,
       q: query || undefined,
       algorithm: algorithm || undefined,
       usage: usage || undefined,
@@ -55,8 +61,8 @@ export function Assets() {
       include_stale: includeStale,
       sort,
       order,
-      limit: PAGE_SIZE,
-      offset: page * PAGE_SIZE,
+      limit: pageSize,
+      offset: page * pageSize,
     }),
     [
       algorithm,
@@ -67,7 +73,8 @@ export function Assets() {
       order,
       operation,
       page,
-      projectId,
+      pageSize,
+      effectiveProjectId,
       query,
       reviewStatus,
       sort,
@@ -76,15 +83,15 @@ export function Assets() {
   );
   const loader = useCallback(async () => {
     const [projects, assets] = await Promise.all([
-      api.projects.list(),
+      scopedProjects ? Promise.resolve(scopedProjects) : api.projects.list(),
       api.assets.list(assetQuery),
     ]);
     return { projects, assets };
-  }, [assetQuery]);
+  }, [assetQuery, scopedProjects]);
   const { data, error, loading, reload } = useAsync(loader);
   const scansLoader = useCallback(
-    () => (projectId ? api.scans.list(projectId, 1) : Promise.resolve([])),
-    [projectId],
+    () => (effectiveProjectId ? api.scans.list(effectiveProjectId, 1) : Promise.resolve([])),
+    [effectiveProjectId],
   );
   const { data: latestScans } = useAsync(scansLoader);
   const latestScan = latestScans?.[0] ?? null;
@@ -116,10 +123,11 @@ export function Assets() {
     }
   };
   const assets = data?.assets;
-  const fixtureProject = data?.projects.find(
-    (project) => project.project_id === projectId && project.is_fixture,
+  const projects = scope?.projects ?? data?.projects ?? [];
+  const fixtureProject = projects.find(
+    (project) => project.project_id === effectiveProjectId && project.is_fixture,
   );
-  const totalPages = Math.max(1, Math.ceil((assets?.matched ?? 0) / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil((assets?.matched ?? 0) / pageSize));
   const allOnPage = Boolean(
     assets?.items.length && assets.items.every((item) => selected.has(item.asset_id)),
   );
@@ -173,15 +181,16 @@ export function Assets() {
           项目
           <select
             aria-label="资产项目"
-            value={projectId}
+            value={effectiveProjectId}
             onChange={(event) => {
               setProjectId(event.target.value);
+              scope?.selectProject(event.target.value);
               setDetailId(null);
               resetPage();
             }}
           >
             <option value="">全部项目</option>
-            {data?.projects.map((project) => (
+            {projects.map((project) => (
               <option value={project.project_id} key={project.project_id}>
                 {project.name}
               </option>
@@ -435,6 +444,23 @@ export function Assets() {
             </table>
           </div>
           <nav className="pagination" aria-label="资产分页">
+            <label className="pagination__size">
+              每页
+              <select
+                aria-label="每页资产数量"
+                value={pageSize}
+                onChange={(event) => {
+                  setPageSize(Number(event.target.value));
+                  resetPage();
+                }}
+              >
+                {PAGE_SIZES.map((size) => (
+                  <option value={size} key={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button
               type="button"
               className="button button--small"

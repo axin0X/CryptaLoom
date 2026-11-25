@@ -34,17 +34,23 @@ dependencies = [
     # v1.2 CBOM: offline local validation against the vendored official
     # CycloneDX 1.7 schema is a product feature, not a dev tool (ADR-0018).
     "jsonschema>=4.23,<5",
+    "defusedxml>=0.7,<0.8",
+    # v1.4.5: pure-Python JVM class-file parsing for controlled JAR inspection.
+    # It never loads or executes a class; see inventory/jar.py for the limits.
+    "javainspect>=1.1,<2",
     "pydantic>=2.9,<3",
     # Rule packs and pnpm lockfiles are parsed as data, never executed.
     "pyyaml>=6.0,<7",
-    # C/C++ parsing for v0.2 detection. tree-sitter-c/cpp publish abi3 wheels;
-    # tree-sitter core publishes per-version wheels (3.14 is covered). Its 3.15
-    # wheel is not published yet, so 3.15 requires a local C/C++ toolchain and
-    # is deliberately outside the supported/CI matrix. A compiler is not
-    # required on the supported Python 3.14 baseline.
+    # C/C++ parsing for v0.2 detection and Java AST for v1.4.1. tree-sitter-c/
+    # cpp/java publish abi3 wheels; tree-sitter core publishes per-version
+    # wheels (3.14 is covered). Its 3.15 wheel is not published yet, so 3.15
+    # requires a local C/C++ toolchain and is deliberately outside the
+    # supported/CI matrix. A compiler is not required on the supported Python
+    # 3.14 baseline.
     "tree-sitter>=0.26,<0.27",
     "tree-sitter-c>=0.24,<0.25",
     "tree-sitter-cpp>=0.23,<0.24",
+    "tree-sitter-java>=0.23,<0.24",
     "uvicorn>=0.30,<1",
 ]
 

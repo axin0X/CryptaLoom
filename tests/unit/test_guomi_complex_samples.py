@@ -295,7 +295,7 @@ def test_full_algorithm_usage_matrix_routes_without_role_leaks() -> None:
                     <= {impact.scope.value for impact in candidate.impacts}
                     for candidate in assessment.candidates
                 )
-    assert combinations == len(ALGORITHMS) * len(UsageType) == 528
+    assert combinations == len(ALGORITHMS) * len(UsageType)
     assert len(seen_rules) == 23
 
 

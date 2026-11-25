@@ -1,6 +1,6 @@
-# CLI 使用指南（v1.2.0 开发线；命令兼容 v1.1.x）
+# CLI 使用指南（v1.2.0 开发线 + v1.4 Java；命令兼容 v1.1.x）
 
-> **当前阶段：** v1.2.0 开发线，v1.2.0 未发布；v1.3 的 GitHub Action/PR 工作流已跳过，v1.4 未开始。CLI 命令本身不依赖 GitHub。
+> **当前阶段：** v1.2.0 开发线，v1.2.0 未发布；v1.3 的 GitHub Action/PR 工作流已跳过；v1.4 Java 支持已完成，未开始 v1.5。CLI 命令本身不依赖 GitHub。
 
 `cryptaloom` 有两条等价入口：安装后的控制台脚本，以及 `python -m cryptaloom`（模块路径与命令名一致）。
 
@@ -52,8 +52,9 @@ CryptaLoom 1.2.0
   database      C:\Users\you\AppData\Local\CryptaLoom\cryptaloom.sqlite3
   schema        v8
   web ui        C:\...\apps\web\dist
-  languages     discovered: c, cpp, go, java, javascript, python, rust, typescript; analysed: c, cpp, python
+  languages     discovered: c, cpp, go, java, javascript, python, rust, typescript; analysed: python, c, cpp, java
   excluded dirs 16
+  rule packs    30 (443 rules, 590 symbols)
 
 no blocking problems detected
 ```
@@ -107,7 +108,7 @@ $ cryptaloom project remove prj_9b0d18fdd7e84c8b94418d80
 removed project prj_9b0d18fdd7e84c8b94418d80 (scans were deleted with it)
 ```
 
-删除项目会连带删除它的扫描记录与条目（外键级联）。这是不可恢复的。
+删除项目会连带删除它的扫描记录与条目（外键级联）。这是不可恢复的。若项目仍有 `queued`/`running` 扫描，删除会被拒绝并返回冲突错误；应先等待扫描结束或取消，避免后台线程写入孤儿记录。
 
 ---
 
@@ -520,12 +521,36 @@ JSON/HTML 报告包含扫描器与规则版本、实际范围、错误/警告、
 
 ---
 
+## 受控 JAR 检查：`jar inspect`
+
+```console
+$ cryptaloom jar inspect .\build\libs\app.jar
+JAR: .\build\libs\app.jar
+sha256=… bytes=3371 classes=5 resources=3
+module=com.example.cryptaloom.jarfixture
+version=1.0.0
+maven=com.example:cryptaloom-jca-fixture:1.0.0
+parse_coverage=1.0000 (5/5) bytecode_calls=24 findings=24
+  com/example/.../JcaPositive.class Signature.getInstance rsa/configuration unknown [C1]
+  com/example/.../JcaPositive.class Cipher.doFinal aes/encrypt symmetric_encryption [C1]
+  ...
+```
+
+| 选项 | 说明 |
+|---|---|
+| `--json` | 输出完整 JSON：metadata、parse coverage、bytecode calls、errors/warnings、findings |
+| `--output PATH` | 同时把 JSON 写入文件 |
+
+这条命令只读 JAR：不加载 JVM、不执行 class、不落盘解压，只读取 `META-INF/MANIFEST.MF`、`META-INF/maven/**/pom.properties` 与 `.class`。它拒绝 Zip Slip、symlink、重复 entry、加密 entry、异常压缩比和超限 entry/class；不读取私钥或密钥库。字节码命中使用独立 `BYTECODE_CALL` 证据，固定 `C1` / `candidate`，没有源码行号，也不进入 `scan`/图/报告流程。普通 Java 源码项目仍用 `project add` + `scan`。
+
+---
+
 ## 规则：`rules list`
 
 ```console
 $ cryptaloom rules list --verbose
-rule packs: 28   rules: 373 (enabled 373)   symbols: 522
-  api_detection 294   algorithms 51   libraries 28
+rule packs: 30   rules: 443 (enabled 443)   symbols: 590
+  api_detection 340   algorithms 51   libraries 30
 
 crypto.algorithms  1.5.0
   rules 51   languages —（语言无关）
@@ -538,22 +563,22 @@ crypto.api.cpp.botan  1.1.0
   Botan C++ API 识别，覆盖 RNG/TLS 上下文、PK 签名器、哈希/分组/MAC 工厂与常用类型
   rules 13   languages cpp
 
-crypto.api.cpp.cryptopp  1.0.0
-  Crypto++ 8.x C++ API 识别，覆盖常用哈希/分组密码类型、RNG、RSA/ECDSA 密钥与 PBKDF2
-  rules 12   languages cpp
+crypto.api.java.jca  1.4.7
+  JCA/JCE 核心密码 API 识别（Signature / Cipher / MessageDigest / Mac / KeyAgreement / 密钥工厂 / SecureRandom）
+  rules 33   languages java
+
+crypto.api.java.provider_bc  1.4.8
+  Java Provider 与 Bouncy Castle 识别（Provider 注册/查询、BC/PQC Provider、SM2Signer、SM3Digest、SM4Engine、AESEngine）
+  rules 13   languages java
 
 crypto.api.python.cryptography  1.4.0
   Python cryptography（pyca）hazmat 层 API 与有限密钥对象语义识别
   rules 87   languages python
 
-crypto.api.python.stdlib  1.2.0
-  Python 标准库密码 API 识别（hashlib / hmac / secrets / os / ssl）
-  rules 17   languages python
-
 crypto.libraries  1.5.0
-  密码库注册表与 API 家族版本适用范围（2026-11-24 增补 PyNaCl/Botan/Crypto++）
-  rules 15   languages —（语言无关）
-
+  密码库注册表与 API 家族版本适用范围（2026-11-24 增补 PyNaCl/Botan/Crypto++，v1.4 增补 JCA/Bouncy Castle）
+  rules 30   languages —（语言无关）
+```
 crypto.api.cpp.botan.pk_signer_sign
   cpp  botan  unknown/digital_signature  max C2
   match_kind: call
@@ -568,7 +593,7 @@ crypto.api.cpp.botan.pk_signer_sign
 | `--json` | 机读输出：包、规则、规则类型、符号、`match_kind`、语义、置信度上限、`limitations`、三类夹具路径，以及算法/库登记项 |
 | `--verbose` | 打印检测规则的符号与夹具，并打印算法/库登记项的内容 |
 
-`algorithm_registry` 与 `library` 规则记录事实、不参与匹配，因此没有 `symbols` 和夹具；把符号写进它们会在加载时被拒绝。规则覆盖清单（**373 条规则 / 522 个检测符号**的完整表格）见 [`docs/rules-coverage.md`](../rules-coverage.md)。
+`algorithm_registry` 与 `library` 规则记录事实、不参与匹配，因此没有 `symbols` 和夹具；把符号写进它们会在加载时被拒绝。规则覆盖清单（**443 条规则 / 590 个检测符号**的完整表格）见 [`docs/rules-coverage.md`](../rules-coverage.md)。
 
 ### 外部规则包
 
@@ -605,6 +630,8 @@ CryptaLoom 1.0.0
 | `--port` | `8765` | 端口 |
 | `--log-level` | `info` | `critical`/`error`/`warning`/`info`/`debug` |
 | `--no-ui` | 关 | 只提供 API，不挂载网页 |
+
+健康检查返回 `status=ok`、`service=cryptaloom`、非空 `version` 与 schema 版本；桌面壳据此识别本地 API。HTTP 服务还会校验 `Host` 必须是回环名，并对非安全方法拒绝外部 `Origin` 与 `Sec-Fetch-Site: cross-site`。`GET /api/admin/backup` 可下载 Web 设置页使用的 SQLite 快照；CLI 侧仍推荐 `cryptaloom data backup`。
 
 `--host 0.0.0.0` 会在启动前打印警告：**本工具没有认证**，绑定到网络接口等于把项目路径和扫描记录暴露给同网段任何人。它不是不能改，而是改了必须知情。
 

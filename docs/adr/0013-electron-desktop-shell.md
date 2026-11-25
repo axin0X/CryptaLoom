@@ -1,6 +1,6 @@
 # ADR-0013：以 Electron 22 薄壳替代 Tauri 桌面端
 
-> **部分被 [ADR-0015](0015-electron-runtime-eol-disposition.md) 与 [ADR-0017](0017-runtime-baseline-2026-11.md) 取代（2026-11-22）：** 本 ADR 中“固定 Electron 22.3.27 并由 CI 强制、持续构建 Windows/Linux 包”的结论已失效——CI 不再锁定 Electron 版本，运行时已升级到 **Electron 45.4.1**。薄壳的技术形态（同源加载、无 Node 渲染器、导航锁、CSP、进程所有权）仍然有效；打包发布曾于 v1.1.1 暂停，2026-11-24 由 [ADR-0019](0019-desktop-shell-local-restored.md) 恢复**本地运行与本地打包**，托管发布仍暂停（unsigned）。
+> **部分被 [ADR-0015](0015-electron-runtime-eol-disposition.md) 与 [ADR-0017](0017-runtime-baseline-2026-11.md) 取代（2026-11-22）：** 本 ADR 中“固定 Electron 22.3.27 并由 CI 强制、持续构建 Windows/Linux 包”的结论已失效——CI 不再锁定 Electron 版本，运行时已升级到 **Electron 45.4.1**。薄壳的技术形态（同源加载、无 Node 渲染器、导航锁、CSP、进程所有权）仍然有效；打包发布曾于 v1.1.1 暂停，2026-11-24 由 [ADR-0019](0019-desktop-shell-local-restored.md) 恢复**本地运行与本地打包**，托管发布仍暂停（unsigned）。2026-11-25 的 [ADR-0020](0020-local-api-guard-and-desktop-lifecycle.md) 进一步补齐 AppUserModelID 对齐、健康检查服务标识、页面标记校验与受限目录/退出 IPC。
 
 | 项目 | 内容 |
 |---|---|

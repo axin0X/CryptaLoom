@@ -1,0 +1,51 @@
+{
+  "schema": "cryptaloom.java-real-corpus/v1",
+  "description": "Pinned real Java source jars used only for local yield/regression measurement; sources are downloaded into benchmarks/corpus-cache/java and are not committed.",
+  "projects": [
+    {
+      "id": "tink",
+      "version": "1.15.0",
+      "split": "development",
+      "license": "Apache-2.0",
+      "java_files": 681,
+      "url": "https://repo1.maven.org/maven2/com/google/crypto/tink/tink/1.15.0/tink-1.15.0-sources.jar",
+      "sha256": "3c18afdcaa969e730cbeacb3ff1833d8c7f1e9dfda2d23295e79d3e6e6a801f6"
+    },
+    {
+      "id": "nimbus-jose-jwt",
+      "version": "9.40",
+      "split": "development",
+      "license": "Apache-2.0",
+      "java_files": 282,
+      "url": "https://repo1.maven.org/maven2/com/nimbusds/nimbus-jose-jwt/9.40/nimbus-jose-jwt-9.40-sources.jar",
+      "sha256": "77ce86404af6c63390d346e4d059d75a765f6ffbadcb2e7f449610eca1fbe848"
+    },
+    {
+      "id": "shiro-crypto-cipher",
+      "version": "2.0.5",
+      "split": "development",
+      "license": "Apache-2.0",
+      "java_files": 12,
+      "url": "https://repo1.maven.org/maven2/org/apache/shiro/shiro-crypto-cipher/2.0.5/shiro-crypto-cipher-2.0.5-sources.jar",
+      "sha256": "498dad1fac4856f5f0c5cbbcda52078a3d9c4d86e3c23a3da79e33c33ef141e8"
+    },
+    {
+      "id": "bcprov",
+      "version": "1.80",
+      "split": "heldout",
+      "license": "Bouncy Castle Licence (MIT-style)",
+      "java_files": 2625,
+      "url": "https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk18on/1.80/bcprov-jdk18on-1.80-sources.jar",
+      "sha256": "29e8414b7a07060b07222bb786dd594d2e411de0d7723d2fac8adedb0801cbef"
+    },
+    {
+      "id": "spring-security-crypto",
+      "version": "6.3.3",
+      "split": "heldout",
+      "license": "Apache-2.0",
+      "java_files": 45,
+      "url": "https://repo1.maven.org/maven2/org/springframework/security/spring-security-crypto/6.3.3/spring-security-crypto-6.3.3-sources.jar",
+      "sha256": "f60ef5cfbb6d01040f3f8ed0ffdaf8b5f5743f1e482e0d1e33ae406cb1ec7593"
+    }
+  ]
+}

@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { api } from '../api';
 import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/StateBlock';
 import { useAsync } from '../hooks/useAsync';
+import { useOptionalProjectScope } from '../project-scope-context';
 import type {
   ToolCapability,
   ValidationPlanView,
@@ -283,7 +284,14 @@ function RunBlock({ run }: { run: ValidationRunRecord }) {
 }
 
 export function Validation() {
-  const projects = useAsync(useCallback(() => api.projects.list(), []));
+  const scope = useOptionalProjectScope();
+  const scopedProjects = scope?.projects;
+  const projects = useAsync(
+    useCallback(
+      () => (scopedProjects ? Promise.resolve(scopedProjects) : api.projects.list()),
+      [scopedProjects],
+    ),
+  );
   const [projectId, setProjectId] = useState(initialProject);
   const [planVersion, setPlanVersion] = useState('1');
   const [query, setQuery] = useState<{ projectId: string; planVersion: number } | null>(null);
@@ -304,6 +312,10 @@ export function Validation() {
   const [networkPort, setNetworkPort] = useState('443');
   const [serverName, setServerName] = useState('');
 
+  const effectiveProjectId =
+    scope?.selectedProjectId || '' || projectId || projects.data?.[0]?.project_id || '';
+  const queryIsCurrent = query?.projectId === effectiveProjectId;
+
   const planLoader = useCallback(
     () =>
       query === null
@@ -316,7 +328,7 @@ export function Validation() {
 
   const loadPlan = () => {
     const version = Number.parseInt(planVersion, 10);
-    if (!projectId) {
+    if (!effectiveProjectId) {
       setMessage('请先选择项目。');
       return;
     }
@@ -328,7 +340,7 @@ export function Validation() {
     setSelectedTask(null);
     setDetail(null);
     setLastRun(null);
-    setQuery({ projectId, planVersion: version });
+    setQuery({ projectId: effectiveProjectId, planVersion: version });
   };
 
   const selectTask = async (task: ValidationTaskView) => {
@@ -455,9 +467,10 @@ export function Validation() {
             项目
             <select
               aria-label="验证项目"
-              value={projectId}
+              value={effectiveProjectId}
               onChange={(event) => {
                 setProjectId(event.target.value);
+                scope?.selectProject(event.target.value);
                 setQuery(null);
                 setSelectedTask(null);
                 setDetail(null);
@@ -515,8 +528,13 @@ export function Validation() {
 
       {planState.loading ? <LoadingBlock /> : null}
       {planState.error ? <ErrorBlock message={planState.error} /> : null}
+      {query && !queryIsCurrent ? (
+        <p className="notice notice--warning">
+          当前项目已切换，下面展示的验证结果属于上一个项目。请重新加载验证计划。
+        </p>
+      ) : null}
 
-      {plan ? (
+      {plan && queryIsCurrent ? (
         <>
           <section className="cards" aria-label="验证计划摘要">
             <div className="metric">

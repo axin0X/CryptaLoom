@@ -185,7 +185,7 @@ def classify_file(name: str) -> tuple[str, SourceLanguage | None]:
     ``entry_kind`` is ``source``, ``manifest`` or ``ignore``.
     """
     lower = name.lower()
-    if lower in MANIFEST_NAMES:
+    if lower in MANIFEST_NAMES or lower.endswith(".lockfile"):
         return ENTRY_MANIFEST, None
     language = SOURCE_EXTENSIONS.get(Path(lower).suffix)
     if language is not None:

@@ -22,6 +22,8 @@ src/*.egg-info/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+# Pinned real Java source jars are fetched locally; only the manifest is committed.
+benchmarks/corpus-cache/
 .coverage
 .coverage.*
 coverage.xml

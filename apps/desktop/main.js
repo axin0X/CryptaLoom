@@ -11,7 +11,7 @@
  * security maintenance.
  */
 
-const { app, BrowserWindow, Menu, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, session, shell } = require('electron');
 const { execFileSync, spawn } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
@@ -31,7 +31,7 @@ let mainWindow = null;
 let quitting = false;
 
 app.setName('CryptaLoom');
-if (process.platform === 'win32') app.setAppUserModelId('com.cryptaloom.desktop');
+if (process.platform === 'win32') app.setAppUserModelId('io.cryptaloom.desktop');
 
 function log(...values) {
   if (DEBUG) console.log('[desktop]', ...values);
@@ -129,7 +129,20 @@ function request(url, timeoutMs = 1_500) {
 
 async function healthCheck() {
   const response = await request(HEALTH_URL, 800);
-  return response !== null && response.status === 200;
+  if (response === null || response.status !== 200) return false;
+  try {
+    const health = JSON.parse(response.body);
+    return (
+      health !== null &&
+      typeof health === 'object' &&
+      health.status === 'ok' &&
+      health.service === 'cryptaloom' &&
+      typeof health.version === 'string' &&
+      health.version.length > 0
+    );
+  } catch {
+    return false;
+  }
 }
 
 async function waitForBackend(timeoutMs) {
@@ -248,6 +261,45 @@ function installCsp() {
   });
 }
 
+function isCryptaLoomPage(body) {
+  return /<meta[^>]+name=["']cryptaloom-ui["'][^>]*>/i.test(body);
+}
+
+function isTrustedFrameUrl(value) {
+  try {
+    const parsed = new URL(value);
+    return (
+      parsed.protocol === 'http:' &&
+      ['127.0.0.1', 'localhost', '[::1]', '::1'].includes(parsed.hostname)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function installIpc() {
+  ipcMain.handle('cryptaloom:choose-directory', async (event) => {
+    if (!isTrustedFrameUrl(event.senderFrame?.url || '')) {
+      throw new Error('untrusted desktop frame');
+    }
+    const window = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+    const result = await dialog.showOpenDialog(window, {
+      title: '选择密码资产项目目录',
+      buttonLabel: '使用此目录',
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    if (result.canceled || result.filePaths.length === 0) return null;
+    return result.filePaths[0];
+  });
+  ipcMain.handle('cryptaloom:quit', (event) => {
+    if (!isTrustedFrameUrl(event.senderFrame?.url || '')) {
+      throw new Error('untrusted desktop frame');
+    }
+    app.quit();
+    return true;
+  });
+}
+
 function installMenu() {
   const isMac = process.platform === 'darwin';
   const template = [];
@@ -313,14 +365,14 @@ function createWindow(initialUrl) {
 
 async function showApp() {
   const page = await request(`${BASE_URL}/`, 2_000);
-  if (page !== null && page.status === 200 && /<html/i.test(page.body)) {
+  if (page !== null && page.status === 200 && isCryptaLoomPage(page.body)) {
     await mainWindow.loadURL(BASE_URL);
     return;
   }
   await mainWindow.loadURL(
     statusPage(
-      'Web UI 资源缺失',
-      `本地 API 已在 ${BASE_URL} 运行，但没有返回打包的 Web UI。请安装与桌面壳版本匹配、包含 Web 资源的完整包（当前开发线为 v1.2.0），而不是仅包含 API 的旧包。`,
+      'Web UI 资源缺失或端口被占用',
+      `127.0.0.1:${PORT} 响应了请求，但它不是完整的 CryptaLoom 工作台。请确认端口未被其他服务占用，并安装与桌面壳版本匹配、包含 Web 资源的完整包（当前开发线为 v1.2.0）。`,
     ),
   );
 }
@@ -375,6 +427,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     installMenu();
+    installIpc();
     if (!process.env.CRYPTALOOM_DESKTOP_URL) installCsp();
     void boot();
     app.on('activate', () => {

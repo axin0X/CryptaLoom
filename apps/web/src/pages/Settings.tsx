@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react';
 import { api } from '../api';
+import { ScanConfigFields } from '../components/ScanConfigFields';
 import { ErrorBlock, LoadingBlock } from '../components/StateBlock';
 import { StageNotice } from '../components/StageNotice';
+import { getDesktopBridge } from '../desktop';
 import { useAsync } from '../hooks/useAsync';
 import type { ScanConfig } from '../types';
-
-const KB = 1024;
 
 export function Settings({
   theme,
@@ -27,6 +27,8 @@ export function Settings({
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const desktopBridge = getDesktopBridge();
+  const isDesktop = Boolean(desktopBridge?.quit);
 
   const save = async () => {
     const payload = draft ?? data?.config;
@@ -55,9 +57,33 @@ export function Settings({
     }
   };
 
+  const downloadBackup = async () => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const blob = await api.admin.backup();
+      const stamp = new Date().toISOString().replaceAll(/[:.]/g, '-').slice(0, 19);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `cryptaloom-backup-${stamp}.sqlite3`;
+      document.body.append(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+      setMessage({ kind: 'ok', text: '备份已下载。请将它保存在本机受控目录。' });
+    } catch (error_) {
+      setMessage({ kind: 'error', text: (error_ as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const clearData = async () => {
     if (
-      !window.confirm('这会删除本机数据库中的全部项目、扫描记录与设置（源码文件不受影响）。继续？')
+      !window.confirm(
+        '这会删除本机数据库中的全部项目、扫描记录与设置（源码文件不受影响），且不会自动创建备份。请先下载备份。继续？',
+      )
     ) {
       return;
     }
@@ -74,6 +100,30 @@ export function Settings({
   };
 
   const shutdown = async () => {
+    if (isDesktop) {
+      if (
+        !window.confirm('退出 CryptaLoom 桌面应用？本地服务会随之停止，下次可从桌面图标重新打开。')
+      ) {
+        return;
+      }
+      setBusy(true);
+      try {
+        await desktopBridge?.quit?.();
+        setMessage({ kind: 'ok', text: '已请求退出桌面应用。' });
+      } catch (error_) {
+        setMessage({ kind: 'error', text: (error_ as Error).message });
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    if (
+      !window.confirm(
+        '关闭本地服务？当前页面会立即断开，需要重新运行 `cryptaloom serve` 才能继续使用。',
+      )
+    ) {
+      return;
+    }
     setBusy(true);
     try {
       await api.admin.shutdown();
@@ -190,85 +240,7 @@ export function Settings({
           </div>
           <span className="panel__tag">新项目默认值</span>
         </div>
-        <div className="form__row">
-          <label className="form__label" htmlFor="excluded">
-            额外排除目录（逗号分隔，按名称匹配）
-          </label>
-          <input
-            id="excluded"
-            className="input"
-            value={config.excluded_dirs.join(', ')}
-            onChange={(event) =>
-              setDraft({
-                ...config,
-                excluded_dirs: event.target.value
-                  .split(',')
-                  .map((item) => item.trim())
-                  .filter(Boolean),
-              })
-            }
-            placeholder="third_party, vendor"
-          />
-        </div>
-        <div className="form__grid">
-          <div className="form__row">
-            <label className="form__label" htmlFor="max-depth">
-              最大目录深度
-            </label>
-            <input
-              id="max-depth"
-              className="input"
-              type="number"
-              min={1}
-              value={config.max_depth}
-              onChange={(event) =>
-                setDraft({ ...config, max_depth: Number(event.target.value) || 1 })
-              }
-            />
-          </div>
-          <div className="form__row">
-            <label className="form__label" htmlFor="max-size">
-              单文件大小上限（KB）
-            </label>
-            <input
-              id="max-size"
-              className="input"
-              type="number"
-              min={1}
-              value={Math.round(config.max_file_size_bytes / KB)}
-              onChange={(event) =>
-                setDraft({
-                  ...config,
-                  max_file_size_bytes: Math.max(1, Number(event.target.value) || 1) * KB,
-                })
-              }
-            />
-          </div>
-        </div>
-        <div className="checkbox-stack">
-          <label className="checkbox">
-            <input
-              type="checkbox"
-              checked={config.follow_symlinks}
-              onChange={(event) => setDraft({ ...config, follow_symlinks: event.target.checked })}
-            />
-            <span>
-              <strong>跟随符号链接</strong>
-              <small>默认关闭；开启时会拒绝指向项目目录之外的链接。</small>
-            </span>
-          </label>
-          <label className="checkbox">
-            <input
-              type="checkbox"
-              checked={config.respect_gitignore}
-              onChange={(event) => setDraft({ ...config, respect_gitignore: event.target.checked })}
-            />
-            <span>
-              <strong>遵循项目里的 .gitignore</strong>
-              <small>默认开启；关掉会连生成代码和 vendor 目录一起扫。</small>
-            </span>
-          </label>
-        </div>
+        <ScanConfigFields config={config} onChange={setDraft} idPrefix="settings" />
         <div className="form__actions">
           <span className="form__note">保存后只对新项目生效。</span>
           <button
@@ -296,12 +268,24 @@ export function Settings({
           <div>
             <h2 className="panel__title">数据与服务</h2>
             <p className="panel__subtitle">
-              清理只删除本机数据库记录，不会修改任何被扫描项目中的文件。
+              清理只删除本机数据库记录，不会修改任何被扫描项目中的文件。清理前先下载备份。
             </p>
           </div>
           <span className="panel__tag panel__tag--danger">不可撤销</span>
         </div>
+        <p className="panel__note">
+          备份是 SQLite
+          一致性快照，包含项目、扫描、证据、评估、计划和设置。下载后请保存到本机受控目录。
+        </p>
         <div className="button-row">
+          <button
+            type="button"
+            className="button button--primary-soft"
+            onClick={() => void downloadBackup()}
+            disabled={busy}
+          >
+            下载数据备份
+          </button>
           <button
             type="button"
             className="button button--danger"
@@ -311,9 +295,14 @@ export function Settings({
             清理全部数据
           </button>
           <button type="button" className="button" onClick={() => void shutdown()} disabled={busy}>
-            关闭本地服务
+            {isDesktop ? '退出桌面应用' : '关闭本地服务'}
           </button>
         </div>
+        {isDesktop ? (
+          <p className="form__hint">
+            桌面端“退出”会关闭窗口并停止由桌面壳启动的本地服务；下次从桌面图标重新打开。
+          </p>
+        ) : null}
       </section>
     </div>
   );

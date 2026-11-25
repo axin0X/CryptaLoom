@@ -71,14 +71,14 @@
 
 | 标准字段 | 内部来源 | 映射规则 / 损失处理 |
 |---|---|---|
-| `primitive` | `usage_type` + 算法族 | 固定表：digital_signature/signature_verification→`signature`；public_key_encryption/decryption→`pke`；key_exchange→`key-agree`；key_encapsulation→`kem`；symmetric_encryption/decryption→`block-cipher` 或 `stream-cipher`（按算法族，未知→`other`）；message_digest→`hash`；mac→`mac`；aead→`ae`；kdf→`kdf`；random→`drbg`；certificate/protocol/unknown→`unknown` |
+| `primitive` | `usage_type` + 算法族 | 固定表：digital_signature/signature_verification→`signature`；public_key_encryption/decryption→`pke`；key_exchange→`key-agree`；key_encapsulation→`kem`；key_generation→`other`（标准无 keygen primitive）；symmetric_encryption/decryption→`block-cipher` 或 `stream-cipher`（按算法族，未知→`other`）；message_digest→`hash`；mac→`mac`；aead→`ae`；kdf→`kdf`；random→`drbg`；certificate/protocol/unknown→`unknown` |
 | `algorithmFamily` | `algorithm_id` | **仅当命中官方 94 族枚举**才填（aes→AES、sha256/sha384/sha512→SHA-2、sha3*→SHA-3、sm2→SM2、sm3→SM3、sm4→SM4、sm9→SM9、zuc→ZUC、ecdh→ECDH、ecdsa→ECDSA、hkdf→HKDF、hmac→HMAC、pbkdf2→PBKDF2、rsa→RSAES-PKCS1/RSASSA-PKCS1 等按用途细分、ml-kem→ML-KEM、ml-dsa→ML-DSA、slh-dsa→SLH-DSA…）。未命中→省略 + 内部值留 `cryptaloom:algorithm_id` |
 | `parameterSetIdentifier` | `parameters` | 仅当可无歧义构造时填（如 AES + key_size + mode → `AES-128-GCM`）；否则省略 |
 | `curve` | `parameters.curve` | 自由 string，原样保留内部曲线名 |
 | `ellipticCurve` | `parameters.curve` | **仅当命中官方 246 曲线枚举**（P-256→`nist/P-256`、P-384→`nist/P-384`、P-521→`nist/P-521`、SM2 曲线→`oscaa/SM2`、secp256k1→`secg/secp256k1`…）；未命中→省略 + warning |
-| `mode` | `parameters.mode` | 归一化小写命中 cbc/ecb/ccm/gcm/cfb/ofb/ctr；其它已知模式→`other` + 原值留 properties；未知→`unknown` |
+| `mode` | `parameters.mode` | 仅指分组模式；归一化小写命中 cbc/ecb/ccm/gcm/cfb/ofb/ctr；其它已知模式→`other` + 原值留 properties；未知→`unknown`。Java `Cipher.init` 的 `ENCRYPT_MODE`/`DECRYPT_MODE` 是**方向**，不得写入 `mode`；`parameters.direction`（或旧数据 `mode=encrypt/decrypt`）只导出为 `cryptaloom:direction` |
 | `padding` | `parameters.padding` | pkcs5/pkcs7/pkcs1v15/oaep/raw；其它→`other`；缺失→省略 |
-| `cryptoFunctions` | `operation`（统一操作轴） | sign→`["sign"]`、verify→`["verify"]`、encrypt→`["encrypt"]`、decrypt→`["decrypt"]`、hash→`["digest"]`、mac→`["tag"]`、kdf→`["keyderive"]`、key_exchange→`["keyderive"]`? **否**：key_exchange 无对应函数枚举→`["other"]`；key_encapsulation→`["encapsulate"]`/`["decapsulate"]`（按 operation 细分，不可分→`["other"]`）；random→`["generate"]`；configuration→`["other"]`；certificate/protocol/unknown→`["unknown"]` |
+| `cryptoFunctions` | `operation`（统一操作轴） | sign→`["sign"]`、verify→`["verify"]`、encrypt→`["encrypt"]`、decrypt→`["decrypt"]`、hash→`["digest"]`、mac→`["tag"]`、kdf→`["keyderive"]`、key_generation→`["keygen"]`、key_exchange→`["other"]`（无对应函数枚举）；key_encapsulation→`["other"]`（当前不可细分）；random→`["generate"]`；configuration→`["other"]`；certificate/protocol/unknown→`["unknown"]` |
 | `classicalSecurityLevel` | — | **省略**：注册表不答「够不够安全」，无数据来源；warning 说明 |
 | `nistQuantumSecurityLevel` | — | **省略**：同上（PQC 评估 verdict 不是 NIST 级别，不得冒充） |
 | `executionEnvironment` | — | **省略**：静态分析无法证明运行环境 |
@@ -107,6 +107,7 @@
 | `cryptaloom:source_location:<n>` | `相对路径:line_start-line_end` | `source_locations`（仅相对路径） |
 | `cryptaloom:excerpt_digest` | string | 代表观察 `sha256:<hex>`（不存原文） |
 | `cryptaloom:parameters` | JSON 对象 | 规范化参数（key_size/mode/curve/iterations…；敏感值已被内部模型排除） |
+| `cryptaloom:direction` | `encrypt`/`decrypt` | Java `Cipher.init`/`SM2Engine.init` 可证明的方向；旧数据中的 `mode=encrypt/decrypt` 兼容导出，不进入标准 `mode` |
 
 candidate/unknown 资产**照常导出**并带完整状态标识，不降级也不隐藏；
 `finding_status=suppressed` 的资产导出时带标识（消费方自行决定过滤）。
@@ -150,7 +151,7 @@ candidate/unknown 资产**照常导出**并带完整状态标识，不降级也�
 |---|---|
 | `unmapped_algorithm_family` | algorithm_id 未命中官方族枚举 |
 | `unmapped_curve` | curve 未命中官方曲线枚举 |
-| `unknown_mode` | mode 参数存在但无法归一化 |
+| `unknown_mode` | mode 参数存在但无法归一化（`encrypt`/`decrypt` 方向不触发） |
 | `security_level_not_derived` | 省略 classical/nistQuantumSecurityLevel（每 BOM 一条汇总） |
 | `execution_context_not_derived` | 省略 executionEnvironment/implementationPlatform/certificationLevel（汇总） |
 | `evidence_edges_not_exported` | link_hint/calls_api 等证据边未进 dependencies（计数） |

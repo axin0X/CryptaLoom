@@ -1016,6 +1016,67 @@ def cmd_graph_trace(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_jar_inspect(args: argparse.Namespace) -> int:
+    """Inspect one JAR as data; never load, execute or extract it."""
+    from dataclasses import asdict
+
+    from cryptaloom.inventory.jar import analyze_jar
+
+    analysis = analyze_jar(args.path)
+    payload = {
+        "metadata": asdict(analysis.metadata),
+        "classes_parsed": analysis.classes_parsed,
+        "class_parse_failures": analysis.class_parse_failures,
+        "parse_coverage": analysis.parse_coverage,
+        "bytecode_calls": analysis.bytecode_calls,
+        "errors": analysis.errors,
+        "warnings": analysis.warnings,
+        "skipped_entries": analysis.skipped_entries,
+        "findings": [finding.model_dump(mode="json") for finding in analysis.findings],
+    }
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(
+            json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+    if args.json:
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+    else:
+        metadata = analysis.metadata
+        print(f"JAR: {metadata.archive_path}")
+        print(
+            f"sha256={metadata.archive_sha256} bytes={metadata.archive_bytes} "
+            f"classes={metadata.class_count} resources={metadata.resource_count}"
+        )
+        if metadata.module_name:
+            print(f"module={metadata.module_name}")
+        if metadata.manifest.get("Implementation-Version"):
+            print(f"version={metadata.manifest['Implementation-Version']}")
+        if metadata.maven_coordinates:
+            first = metadata.maven_coordinates[0]
+            print(
+                "maven="
+                f"{first.get('groupId', '?')}:{first.get('artifactId', '?')}:"
+                f"{first.get('version', '?')}"
+            )
+        print(
+            f"parse_coverage={analysis.parse_coverage:.4f} "
+            f"({analysis.classes_parsed}/{metadata.class_count}) "
+            f"bytecode_calls={analysis.bytecode_calls} findings={len(analysis.findings)}"
+        )
+        for finding in analysis.findings:
+            print(
+                f"  {finding.location.path} {finding.symbol} "
+                f"{finding.algorithm}/{finding.operation.value} "
+                f"{finding.usage.value} [{finding.confidence_level.value}]"
+            )
+        for warning in analysis.warnings:
+            print(f"warning: {warning}", file=sys.stderr)
+        for error in analysis.errors:
+            print(f"error: {error}", file=sys.stderr)
+    return EXIT_OK if not analysis.errors else EXIT_FAILURE
+
+
 def cmd_rules_list(args: argparse.Namespace) -> int:
     registry = build_runtime_registry()
     stats = registry.stats()
@@ -1507,8 +1568,8 @@ def build_parser() -> argparse.ArgumentParser:
         prog="cryptaloom",
         description=(
             "CryptaLoom: cryptographic discovery, assessment and migration. "
-            "This build registers crypto API rules and detects Python / C / C++ "
-            "call sites and derives usage, parameters and evidence strength; "
+            "This build registers crypto API rules and detects Python / C / C++ / "
+            "Java call sites and derives usage, parameters and evidence strength; "
             "it does not provide risk or compliance verdicts. "
         ),
     )
@@ -1799,6 +1860,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--verbose", action="store_true", help="print every rule with its symbols"
     )
     rules_list.set_defaults(handler=cmd_rules_list)
+
+    jar = sub.add_parser("jar", help="inspect a JAR without loading or executing it")
+    jar_sub = jar.add_subparsers(dest="jar_command", required=True)
+    jar_inspect = jar_sub.add_parser(
+        "inspect", help="read JAR metadata and decode common JCA/JCE bytecode calls"
+    )
+    jar_inspect.add_argument("path", type=Path, help="path to a .jar/.war ZIP archive")
+    jar_inspect.add_argument("--json", action="store_true", help="print machine-readable output")
+    jar_inspect.add_argument(
+        "--output", type=Path, default=None, help="also write the JSON result to this file"
+    )
+    jar_inspect.set_defaults(handler=cmd_jar_inspect)
 
     validation = sub.add_parser(
         "validation", help="run functional tests, tool probes and scan comparisons"

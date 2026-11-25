@@ -16,14 +16,18 @@ temporary data directory without touching the user's real database.
 from __future__ import annotations
 
 import platform
+import shutil
+import tempfile
 from collections import Counter
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request, status
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.background import BackgroundTask
 
 from cryptaloom import __version__
 from cryptaloom.api.schemas import (
@@ -40,6 +44,7 @@ from cryptaloom.api.schemas import (
     TaskDecisionRequest,
     ValidationRunRequest,
 )
+from cryptaloom.api.security import LocalRequestGuard
 from cryptaloom.core.config import AppPaths
 from cryptaloom.core.enums import (
     ConfidenceLevel,
@@ -181,13 +186,15 @@ def create_app(
         description="Local-only API. No telemetry, no remote calls.",
     )
     # The Electron desktop shell loads the UI from this same loopback origin
-    # (the CLI serves it), so the API advertises no CORS headers and an
-    # arbitrary website cannot read responses from 127.0.0.1.
+    # (the CLI serves it). CORS does not protect against DNS rebinding or
+    # simple cross-origin POSTs, so request Host/Origin are checked explicitly.
+    app.add_middleware(LocalRequestGuard)
     app.state.paths = paths
     app.state.db = database
     app.state.recovered = recovered
     app.state.projects = project_service
     app.state.scans = scan_service
+    app.state.scans_repo = scans_repo
     app.state.settings = settings_repo
     app.state.findings = findings_repo
     app.state.graph = graph_service
@@ -227,6 +234,7 @@ def create_app(
     def health() -> HealthResponse:
         return HealthResponse(
             status="ok",
+            service="cryptaloom",
             version=version,
             py_version=platform.python_version(),
             platform=f"{platform.system()} {platform.release()}",
@@ -863,6 +871,28 @@ def create_app(
         return {"values": settings_repo.all()}
 
     # -- maintenance ----------------------------------------------------
+    @app.get("/api/admin/backup")
+    def download_backup() -> FileResponse:
+        """Return a consistent SQLite snapshot as a downloadable file.
+
+        A temporary directory keeps concurrent downloads isolated. The response
+        background task removes it after the streaming response finishes.
+        """
+        directory = Path(tempfile.mkdtemp(prefix="cryptaloom-backup-"))
+        snapshot = directory / "cryptaloom.sqlite3"
+        try:
+            database.backup_to(snapshot)
+        except Exception:
+            shutil.rmtree(directory, ignore_errors=True)
+            raise
+        filename = f"cryptaloom-backup-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}.sqlite3"
+        return FileResponse(
+            snapshot,
+            media_type="application/vnd.sqlite3",
+            filename=filename,
+            background=BackgroundTask(shutil.rmtree, directory, ignore_errors=True),
+        )
+
     @app.post("/api/admin/clear-data", response_model=ActionResponse)
     def clear_data(payload: ClearDataRequest) -> ActionResponse:
         if not payload.confirm:

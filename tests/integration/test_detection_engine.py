@@ -525,7 +525,12 @@ class TestCounters:
         engine = _engine(registry)
         per_language = [
             registry.detection_rules(language)
-            for language in (SourceLanguage.PYTHON, SourceLanguage.C, SourceLanguage.CPP)
+            for language in (
+                SourceLanguage.PYTHON,
+                SourceLanguage.C,
+                SourceLanguage.CPP,
+                SourceLanguage.JAVA,
+            )
         ]
         # C++ inherits the C rules. Counting both language lists would report
         # the same OpenSSL rule twice, so the engine counts unique rule ids.

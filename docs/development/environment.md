@@ -4,7 +4,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 适用版本 | v1.2.0 开发线 + 2026-11-24 检测校准（v1.1.0 为最新 Release；v1.3.1–v1.3.4 因 CI 额度跳过；当前停在 v1.4 之前） |
+| 适用版本 | v1.2.0 开发线 + 2026-11-24 检测校准 + v1.4 Java 支持（v1.1.0 为最新 Release；v1.3.1–v1.3.4 因 CI 额度跳过；v1.4 已完成、v1.5 未开始） |
 | Windows 基线 | Windows 11 x64 + PowerShell 7.6.4（Windows PowerShell 5.1 亦兼容） |
 | Linux 基线 | Ubuntu LTS x64 |
 | 相关脚本 | `scripts/bootstrap|dev|check|lint|test|clean.{ps1,sh}` |

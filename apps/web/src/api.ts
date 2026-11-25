@@ -4,6 +4,7 @@
  * these calls. A failed call surfaces an error state, never a placeholder
  * value that could be mistaken for a real measurement.
  */
+import { getDesktopBridge } from './desktop';
 import type {
   ActionResponse,
   AssetDetail,
@@ -39,11 +40,7 @@ import type {
   ValidationTaskDetail,
 } from './types';
 
-const desktopBridge = (
-  window as Window & {
-    cryptaloomDesktop?: { apiBaseUrl?: string };
-  }
-).cryptaloomDesktop;
+const desktopBridge = getDesktopBridge();
 const BASE = desktopBridge?.apiBaseUrl ?? '/api';
 
 export class ApiError extends Error {
@@ -85,6 +82,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(response.status, detail);
   }
   return (await readJson(response)) as T;
+}
+
+async function requestBlob(path: string): Promise<Blob> {
+  let response: Response;
+  try {
+    response = await fetch(`${BASE}${path}`, { headers: { Accept: 'application/vnd.sqlite3' } });
+  } catch (error) {
+    throw new ApiError(0, `无法连接本地服务：${(error as Error).message}`);
+  }
+  if (!response.ok) throw new ApiError(response.status, `备份失败：${response.statusText}`);
+  return await response.blob();
 }
 
 function queryString(values: Record<string, string | number | boolean | undefined>): string {
@@ -272,6 +280,7 @@ export const api = {
   },
 
   admin: {
+    backup: () => requestBlob('/admin/backup'),
     clearData: () =>
       request<ActionResponse>('/admin/clear-data', {
         method: 'POST',

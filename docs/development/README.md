@@ -6,7 +6,7 @@
 
 ## 1. 当前进度
 
-当前阶段是 **v1.2.0 开发线 + 2026-11-24 检测校准**，停在 **v1.4 之前**。最新已发布 Release 仍为 **v1.1.0**；`v1.2.0` 尚未发布，是否创建 tag/Release 由项目所有者明确指令决定。`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**：未实现、未提交、未触发任何 workflow；`v1.4`（Java/JCA/JCE）**尚未开始**。
+当前阶段是 **v1.2.0 开发线 + 2026-11-24 检测校准 + 2026-11-25 v1.4 Java 支持**，停在 **v1.5 之前**。最新已发布 Release 仍为 **v1.1.0**；`v1.2.0` 尚未发布，是否创建 tag/Release 由项目所有者明确指令决定。`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**：未实现、未提交、未触发任何 workflow；`v1.4`（Java/JCA/JCE）已完成，**未开始 v1.5**。
 
 | 阶段 | 主题 | 状态 |
 |---|---|---|
@@ -22,11 +22,13 @@
 | v1.2 质量加固 | +87 条 Python 规则、绑定/宏/指针语义、真实项目复扫 | ✅ 2026-11-23 |
 | 桌面壳本地能力 | Electron 45 本地运行与本地打包恢复（托管发布暂停） | ✅ 2026-11-24 |
 | v1.2 后检测校准 | C++/Python 接收者与类型模型四项修正 | ✅ 2026-11-24（9 项目 1,183 → 1,207） |
+| 本地 API/工作台收口 | Host/Origin 守卫、备份、项目上下文、主题首帧、桌面 IPC | ✅ 2026-11-25（本地全量验证） |
 | v1.3 | GitHub Action 与 PR 工作流 | ⏸️ 跳过（CI 额度耗尽；v1.3.1–v1.3.4 未执行） |
-| v1.4 | Java/JCA/JCE 密码生态 | ⬜ 未开始（当前停在 v1.4 之前） |
+| v1.4 | Java/JCA/JCE 密码生态 | ✅ 2026-11-25 完成（v1.4.1–v1.4.8；JAR 为独立 CLI 能力；真实 Java 语料 +248 findings） |
 
 关键里程碑报告：
 
+- [v1.4 Java 支持汇总](../reports/v1.4-summary.md)（Java AST/JCA/BC、Maven/Gradle、JAR、benchmark 与边界）
 - [v1.2 汇总](../reports/v1.2-summary.md)（运行时基线 + CBOM）
 - [v1.2 质量加固汇总](../reports/v1.2-quality-hardening-2026-11-23.md)（规则与语义前后对比，v1.2 质量基线）
 - [算法对照与接收者/类型校准](../reports/algorithm-benchmark-2026-11-24.md)（当前检测能力；第二轮 9 个项目 1,183 → 1,207）
@@ -72,8 +74,10 @@ bash scripts/check.sh
 
 验证门禁（`scripts/check.ps1` / `check.sh`）：
 
-- Python：`ruff check`、`ruff format --check`、`mypy`（87 个源文件）、`pytest`（3836 passed / 2 skipped；覆盖率门槛 85，本轮未重跑覆盖率）；
-- Web：eslint、prettier、tsc、Vitest（32 用例）、`vite build`；
+- Python：`ruff check`、`ruff format --check`、`mypy`（90 个源文件）、`pytest`（4,489 passed / 9 skipped；覆盖率门槛 85，本轮未重跑覆盖率）；
+- Web：eslint、prettier、tsc、Vitest（37 用例）、`vite build`；
+- 浏览器：Playwright（15 条；真实 API + Vite + SQLite fixture，含 1320、设置、项目增删/配置、主题首帧与抽屉焦点）；
+- 桌面：`node --check main.js/preload.js`；可选 `CRYPTALOOM_E2E_ELECTRON=1` 启动真实 Electron（1 条，验证 1320×880 窗口、页面标记、桌面桥与退出）；
 - 分发：wheel/sdist 往返、CBOM Schema 随包断言、CLI 冒烟。
 
 构建与发布产物见 [发布、交付与桌面壳](../release-process.md)；`npm run dist:win|dist:linux` 的桌面安装包只写入 `release-desktop/`，不进入 Release。
@@ -89,6 +93,7 @@ bash scripts/check.sh
 - **真实 Python 项目**（[python-oss 快照](../reports/pilots/python-oss-20261123/summary.json)）：jwcrypto 同 commit 45 → 101 条全 confirmed；PyJWT 28；python-ecdsa 32。
 - **算法对照消融**（[algorithm-benchmark-2026-11-24.md](../reports/algorithm-benchmark-2026-11-24.md)）：分阶段累计 Botan 423 → 608、Crypto++ 35 → 45、7 个 Python 项目 533 → 554；其中第二轮四项在 9 个项目上 **1,183 → 1,207（+24）**：confirmed **734 → 748（+14）**、candidate **449 → 459（+10）**，0 删除；21/24 在生产源码、3/24 在 pyOpenSSL 测试，5/9 项目零变化。**机制可移植不等于覆盖通用。**
 - **C/C++ 9 仓库矩阵**（[crypto-oss 快照](../reports/pilots/crypto-oss-20261123/summary.json)）：analyzed 9562 / parsed 7510（78.54%），findings 11691（confirmed 3755），宏/指针加固零 FP 增量。
+- **Java 独立 benchmark**（[java-latest.json](../reports/benchmarks/java-latest.json)）：development detection/confirmed/precision 22/22、semantic 15/15、library 22/22、provider 3/3，heldout 14/14、10/10、14/14、1/1，avoidable unknown 均为 0；仅合成单人标注、每分区 1 文件，不外推为 Java 生态总体准确率。详见 [v1.4 汇总](../reports/v1.4-summary.md)。
 - **规则覆盖**：规则数量、包版本、符号数与夹具状态以 [rules-coverage.md](../rules-coverage.md) 为唯一来源，不在本文复制计数。
 - **性能**：[v1.0 性能基线](../reports/performance-baseline-v1.0.md)、[v1.1.6 性能治理](../reports/v1.1.6-scan-performance.md)。
 
@@ -96,7 +101,7 @@ bash scripts/check.sh
 
 - **Release 内容**：`cryptaloom-<version>` wheel、sdist、`install-scripts.zip`、`SHA256SUMS`；流程与交付形态见 [发布、交付与桌面壳](../release-process.md)。
 - **桌面壳**：Electron 45.4.1 薄壳可本地运行与本地打包（[ADR-0019](../adr/0019-desktop-shell-local-restored.md)）；托管 CI 与 Release 的桌面打包发布**仍暂停**，Release 不含桌面安装包，安装包 unsigned。
-- **不提交新 Release**：除非项目所有者明确指令；现有 v1.1.0 Release 保持不变。`v1.3.1–v1.3.4` 已跳过，不创建 1.3.x tag；v1.4 未开始。
+- **不提交新 Release**：除非项目所有者明确指令；现有 v1.1.0 Release 保持不变。`v1.3.1–v1.3.4` 已跳过，不创建 1.3.x tag；v1.4 已完成，**未开始 v1.5**。
 
 ## 7. 开发文档索引
 
@@ -109,7 +114,7 @@ bash scripts/check.sh
 | [规则开发指南](../rules-authoring.md) | 规则 Schema、质量门、版本与回滚、外部规则包 |
 | [检测边界与语义](../detection-boundaries.md) | C0–C4、误报漏报、证据强度、语义词表与参数目录 |
 | [PQC](../pqc-assessment.md) / [Guomi](../guomi-assessment.md) / [迁移计划](../migration-planning.md) / [验证](../validation.md) | 各引擎契约与限制 |
-| [安全边界](../security-boundaries.md) | 能做什么、不能做什么、Electron 安全默认值 |
+| [安全边界](../security-boundaries.md) | 能做什么、不能做什么、本地 API 守卫、Electron 安全默认值 |
 | [CONTRIBUTING](../../CONTRIBUTING.md) | 分支、提交、评审与测试要求 |
 
 ## 8. 贡献

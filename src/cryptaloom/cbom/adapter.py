@@ -323,6 +323,23 @@ def _asset_component(item: dict[str, Any], warnings: _Warnings) -> dict[str, Any
     usage = item.get("usage_type", "unknown")
     operation = item.get("operation", "unknown")
     parameters = item.get("parameters", {}) or {}
+    direction = parameters.get("direction")
+    block_mode = parameters.get("mode")
+    # Java ``Cipher.init`` historically stored ENCRYPT_MODE/DECRYPT_MODE under
+    # ``mode``, which is the key direction, not the block-cipher mode. Accept
+    # both the corrected ``direction`` field and legacy rows without emitting
+    # a bogus standard ``mode: other``.
+    if (
+        direction is None
+        and isinstance(block_mode, str)
+        and block_mode.lower()
+        in {
+            "encrypt",
+            "decrypt",
+        }
+    ):
+        direction = block_mode
+        block_mode = None
 
     algo_props: dict[str, Any] = {
         "primitive": mapping.primitive(usage, mapping.internal_family(algorithm_id)),
@@ -334,7 +351,7 @@ def _asset_component(item: dict[str, Any], warnings: _Warnings) -> dict[str, Any
     parameter_set = mapping.parameter_set_identifier(algorithm_id, parameters)
     if parameter_set is not None:
         algo_props["parameterSetIdentifier"] = parameter_set
-    mode, mode_raw = mapping.normalise_mode(parameters.get("mode"))
+    mode, mode_raw = mapping.normalise_mode(block_mode)
     if mode is not None:
         algo_props["mode"] = mode
     if mode_raw is not None:
@@ -380,6 +397,8 @@ def _asset_component(item: dict[str, Any], warnings: _Warnings) -> dict[str, Any
         props.append(_prop("first_seen_scan_id", item["first_seen_scan_id"]))
     if item.get("last_seen_scan_id"):
         props.append(_prop("last_seen_scan_id", item["last_seen_scan_id"]))
+    if direction not in {None, ""}:
+        props.append(_prop("direction", str(direction).lower()))
     if representative.get("excerpt_digest"):
         props.append(_prop("excerpt_digest", representative["excerpt_digest"]))
     for index, location in enumerate(item.get("source_locations", []) or []):

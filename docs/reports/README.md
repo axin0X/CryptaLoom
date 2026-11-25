@@ -8,6 +8,8 @@
 
 | 报告 | 时点 | 说明 |
 |---|---|---|
+| [`java-real-corpus-2026-11-25.md`](java-real-corpus-2026-11-25.md) | 2026-11-25 | **真实 Java 密码项目语料实测**：5 个固定版本项目、3,645 文件；872 → 1,120 findings（+248），0 删除、0 candidate；含常量/类型解析消融（真实语料 0 增量）与 40 条抽样核验 |
+| [`v1.4-summary.md`](v1.4-summary.md) | 2026-11-25 | **v1.4 Java 支持收口**：Java AST、68 条 JCA/BC 规则、Maven/Gradle 依赖、受控 JAR 字节码、独立 benchmark 与端到端；4,489 passed / 9 skipped（Windows；symlink 权限相关跳过）；明确 JAR 未接入 walker/API 等边界 |
 | [`v1.2-quality-hardening-2026-11-23.md`](v1.2-quality-hardening-2026-11-23.md) | 2026-11-23 | **11-24 扩展前的检测质量基线**：+87 规则、绑定失效/内联接收者/宏展开/指针追踪、扫描上限 20000；benchmark 前后对比、jwcrypto/PyJWT/python-ecdsa 与 9 仓库 C/C++ 矩阵实测。后续 C++ 接收者/`auto` 与 Python 接收者链复核见下一行 |
 | [`algorithm-benchmark-2026-11-24.md`](algorithm-benchmark-2026-11-24.md) | 2026-11-24 | **当前算法对照、消融与通用性复核**：CryptoGuard/CogniCrypt/CryptoPyt/CBOMkit 机制对照；Botan 423 → 608、Crypto++ 35 → 45、7 个 Python 项目 533 → 554；其中第二轮四项在 9 个项目上 **1,183 → 1,207（+24；confirmed 734 → 748，candidate 449 → 459）**，0 删除；明确“机制可移植、覆盖不通用”的边界 |
 | [`v1.2-summary.md`](v1.2-summary.md) | 2026-11-23 | **当前 CBOM 基线**：v1.2.1–v1.2.4 汇总（CycloneDX 1.7 只读导出、适配器、CLI/API 离线校验、Web 面板与互操作） |

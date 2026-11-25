@@ -277,7 +277,7 @@ describe('Projects', () => {
 
     render(<App />);
 
-    expect(await screen.findByText('demo-service')).toBeInTheDocument();
+    expect((await screen.findAllByText('demo-service')).length).toBeGreaterThan(0);
     expect(screen.getByText('C:/work/demo-service')).toBeInTheDocument();
   });
 
@@ -303,6 +303,26 @@ describe('Projects', () => {
     await waitFor(() => {
       expect(screen.getByText('already registered')).toBeInTheDocument();
     });
+  });
+
+  it('opens per-project scan configuration and saves the edited value', async () => {
+    const updated: Project = {
+      ...PROJECT,
+      scan_config: { ...PROJECT.scan_config, max_depth: 12 },
+    };
+    installFetch([
+      [/\/api\/projects$/, { body: [PROJECT] }],
+      [/\/api\/projects\/.+\/scan-config$/, { body: updated }],
+    ]);
+    window.location.hash = '#/projects';
+
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: '配置' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('最大目录深度'), { target: { value: '12' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '保存配置' }));
+
+    expect(await screen.findByText(/已更新 demo-service 的扫描配置/)).toBeInTheDocument();
   });
 });
 
@@ -829,6 +849,59 @@ describe('Graph asset navigation', () => {
 });
 
 describe('Assets review and fixture states', () => {
+  it('requests the selected page size', async () => {
+    window.location.hash = `#/assets?project=${PROJECT.project_id}`;
+    const pagedList: AssetList = {
+      ...ASSET_LIST,
+      total: 25,
+      matched: 25,
+      summary: { ...ASSET_SUMMARY, total: 25, current_total: 25, historical_total: 25 },
+    };
+    const fetchMock = installFetch([
+      [/\/api\/projects$/, { body: [PROJECT] }],
+      [/\/api\/assets\?/, { body: pagedList }],
+      [/\/api\/scans\?/, { body: [SCAN] }],
+    ]);
+
+    render(<App />);
+    await screen.findByText(/显示 1–1/);
+    fireEvent.change(screen.getByLabelText('每页资产数量'), { target: { value: '25' } });
+
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([input]) => {
+          const url =
+            typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+          return (
+            url.includes('/api/assets?') && url.includes('limit=25') && url.includes('offset=0')
+          );
+        }),
+      ).toBe(true),
+    );
+  });
+
+  it('closes the drawer on Escape and returns focus to the trigger', async () => {
+    window.location.hash = `#/assets?project=${PROJECT.project_id}`;
+    installFetch([
+      [/\/api\/projects$/, { body: [PROJECT] }],
+      [/\/api\/assets\/ast_/, { body: ASSET_DETAIL }],
+      [/\/api\/assets\?/, { body: ASSET_LIST }],
+      [/\/api\/scans\?/, { body: [SCAN] }],
+    ]);
+
+    render(<App />);
+    await screen.findByText('md5');
+    const trigger = screen.getByRole('button', { name: '详情' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(trigger).toHaveFocus();
+  });
+
   it('resets pagination when the sort changes', async () => {
     window.location.hash = `#/assets?project=${PROJECT.project_id}`;
     const pagedList: AssetList = {

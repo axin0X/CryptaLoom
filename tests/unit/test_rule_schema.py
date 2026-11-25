@@ -99,7 +99,7 @@ class TestBuiltinPacks:
         self, validator: Draft202012Validator, builtin_packs: list[dict[str, object]]
     ) -> None:
         """A pack that loads at runtime but fails the published contract is a bug."""
-        assert len(builtin_packs) == 28
+        assert len(builtin_packs) == 30
         for pack in builtin_packs:
             validator.validate(pack)
 

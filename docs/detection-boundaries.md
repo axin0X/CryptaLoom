@@ -47,6 +47,8 @@
 | `IMPORT_REFERENCE` | import / using / 链接库名 | C1 | 证明「引用了」，不证明「调用了」 |
 | `DEPENDENCY_MANIFEST` | requirements / package.json / CMake | C1（依赖类） | 证明依赖存在，不证明使用 |
 | `AST_CALL` | 语法树调用表达式 | C2–C3 | 可确认调用点；用途需语义分析 |
+| `TYPE_REFERENCE` | 语法树中的类型声明/构造 | C1 | 证明类型使用，不证明方法已执行 |
+| `BYTECODE_CALL` | JAR class 字节码中的调用指令 | C1（固定 candidate） | 证明字节码存在调用，不证明运行时执行；当前不建图 |
 | `CALL_GRAPH` | 跨函数调用链 | C3 | 需说明链路完整性 |
 | `DATA_FLOW` | 参数流向（如算法参数来自配置） | C3 | 需说明追踪深度限制 |
 | `CONFIGURATION` | YAML/JSON/nginx/openssl.cnf | C1–C3 | 配置声明强于文本，弱于运行 |
@@ -167,7 +169,10 @@ CryptaLoom 是辅助发现、分析与验证的工程工具。它：
 | 未导入的名字 | `padding.PSS()` 在 `padding` 未导入时 | 不假设未绑定的名字属于某个库 | `python/cryptography_boundary.py`、`test_python_detector.py::test_unimported_name_is_not_assumed_to_be_a_library` |
 | 动态取属性（降级而非静默） | `getattr(hashlib, name)(...)` | v1.2 起以 `crypto.hashlib.dynamic` 伪符号记录为 C1 候选，`algorithm=unknown`、`needs_review`；不猜测具体摘要 | `python/stdlib_v12_boundary.py`、`test_v12_quality_hardening.py::TestEngineSemantics::test_dynamic_dispatch_is_candidate_c1` |
 | 语法错误的文件 | 只能给出 C0/`SOURCE_TEXT` 候选，且命中可能不全 | `ast` 无法解析，降级为标识符记号 | `python/stdlib_syntax_error.py` |
-| 其他语言 | Java/Go/Rust/JS/TS 不解析 | 无解析器 | `test_detection_engine.py::test_languages_without_rules_are_skipped` |
+| 其他语言 | Go/Rust/JS/TS 不解析；Java 已支持源码 JCA/BC 与 JAR 常见字节码，但不等同于完整 Java 语义 | 无解析器/无规则 | `test_detection_engine.py::test_languages_without_rules_are_skipped` |
+| Java 动态算法/Provider | `Signature.getInstance(name)`、动态 Provider 不确认具体算法/Provider | 参数不是常量或无法证明 | `java/jca/JcaBoundary.java`、`java/provider/ProviderBoundary.java` |
+| Java 自定义同名类 | 项目自己的 `Signature`/`Cipher` 没有 `java.*`/`javax.*`/`org.bouncycastle.*` import 或 FQN 时不按库规则命中 | 归属不可证明 | `java/jca/JcaNegative.java`、`test_java_detector.py` |
+| Java 反射/动态代理 | `Method.invoke`、反射创建 `Cipher` 不建模 | 无数据流/反射解析 | `test_java_detector.py`、`test_java_jar.py` |
 | 参数里的算法 | `EVP_DigestInit_ex(ctx, EVP_sha256(), NULL)` 只报 digest，不报 sha256 | 无参数流分析 | `c/openssl_digest_positive.c` |
 | 调用链上游 | 项目自己的 `sign_buffer()` 包装了 `EVP_DigestSign`，只报内部调用点 | 无调用图 | `c/openssl_keyexchange_boundary.c` |
 | 头文件来源 | 仍不解析声明体与链接目标，不能证明 `EVP_*` 最终链接到哪个实现 | 2026-11-22 起所有已登记 C/C++ 库要求正向头文件或源码树证据；`semantic_basis` 记录 `attribution:<library>:public_header` / `project_internal_header` / `symbol_only`，只有前两者可 confirmed | `test_detection_engine.py::TestLibraryAttribution`；裸符号与外部密码库头文件均降级 candidate/C1 |
@@ -252,6 +257,7 @@ CryptaLoom 是辅助发现、分析与验证的工程工具。它：
 | 解析成功，规则封顶 C2 | `confirmed_static` | C2 | `AST_CALL` |
 | 规则封顶 C3 且局部绑定被证明 | `confirmed_static` | C3 | `AST_CALL` + `DATA_FLOW` |
 | 规则封顶 C3 但绑定不足 | `confirmed_static` | C2 | `AST_CALL` |
+| JAR 字节码常见 JCA/BC 调用 | `candidate` | C1 | `BYTECODE_CALL` |
 
 C3 的准入条件（缺一不可）：规则声明 `confidence_requirement: C3` 且包含 `DATA_FLOW`；文件解析成功；接收者在同一作用域内由已知工厂赋值（RSA/EC/AEAD/Cipher/KDF/Fernet/Ed25519/X25519/Ed448/X448 等），或由该私钥 `.public_key()` 派生，或为内联构造（`AESGCM(key).encrypt(...)`）；绑定无歧义且在使用行仍有效（v1.2 失效语义）。显式参数注解只证明接收者“是什么类型”，不是工厂赋值，不能单独把规则升到 C3；未经证明时降为 C2，不升档、不猜测。引擎 `_MAX_STATIC_CONFIDENCE_RANK = 3`，**静态扫描不产生 C4**。
 
@@ -347,6 +353,29 @@ OpenSSL 规则的库归属从“裸符号匹配”收紧为“正向头文件证
 | 没有任何上述证据 | `attribution:<library>:symbol_only` | 强制 candidate/C1 |
 
 这不是完整的声明级 provenance：仍不解析头文件里的函数声明、不读 `compile_commands.json`、不证明链接实现。它消除的是“只凭同名符号就确认某个库”的误报路径；引号 include 链只记录“公开头文件在依赖闭包中出现”，不等于该声明确实在当前编译单元生效。Tongsuo 等 API 兼容分支仍记为 `library=openssl`，因为源码符号无法区分，见 §10 与 `crypto.libraries` 的备注。
+
+### 11.8 Java/JCA 与 JAR 字节码边界（v1.4，2026-11-25）
+
+| 情形 | 行为 |
+|---|---|
+| Java 源码 `Signature.getInstance("SHA256withRSA")` | `configuration`；真正签名要等同对象 `sign(...)`，不把 `getInstance` 说成已签名 |
+| `Cipher.getInstance("AES/GCM/NoPadding")` + `init(ENCRYPT_MODE)` + `doFinal` | 只有同一变量可证明 `init` 模式时，`doFinal` 才记 `encrypt`/`decrypt`；否则方向 unknown |
+| `Signature.getInstance(name)` | 算法 unknown、`needs_review`；不猜具体算法 |
+| `private static final String ALG = "AES"; Cipher.getInstance(ALG)` | 同类字段常量参与参数求值；支持字符串拼接、整型/布尔运算、括号、cast、一元正负和条件表达式。跨类 `public static final`、`String.format`、枚举 `name()` 尚未求值，保留 unknown |
+| `import java.security.*;` + 项目内同名 `Signature` | wildcard import 不能覆盖项目内同名类；FQN 优先于 wildcard；仅在 import/FQN 能证明归属时命中 JCA/BC |
+| `EngineFactory.CIPHER.getInstance(...)` 等跨类泛型字段接收者 | 接收者类型尚未解析，保留 unknown；不把未知接收者按短名猜成 `Cipher` |
+| `new SecretKeySpec(...)` / `new IvParameterSpec(...)` / `new PBEKeySpec(...)` | 记录为密钥/IV/口令规格构造资产；用途需后续 `Cipher`/`Mac` 上下文归因，当前保留 `usage unknown` |
+| `SecureRandom.nextBytes(...)` | 用途 `random`，`algorithm=not_applicable`；PRNG 实现由实例决定，不把具体 PRNG 算法归到每次调用 |
+| `SM2Engine.init(boolean)` / `GCMBlockCipher.init(boolean)` | 布尔方向可证明时才把加密/解密传到 `processBlock`；方向未知保留 unknown |
+| 项目自定义 `Signature`/`Cipher`，无 JCA/BC import 或 FQN | 不命中；不按短类名推断库归属 |
+| `Security.addProvider(new BouncyCastleProvider())` | Provider 注册/构造只记配置，不等于使用 BC 算法 |
+| Maven/Gradle 含 `bcprov` | 只生成依赖边，不生成 confirmed 算法资产 |
+| `jar inspect` 读到 `Cipher.doFinal` | `candidate` / C1 / `BYTECODE_CALL`，不进入 `CALLS_API`、不冒充源码 confirmed |
+| JAR 中反射/动态分派/跨方法别名 | 不建模；保留已知漏报 |
+
+JAR 读取有独立资源上限与恶意 archive 负例；不加载 JVM、不执行 class、不落盘解压、不读取私钥或密钥库。JAR 当前不进入 `scan` walker/API/报告，只通过 `cryptaloom jar inspect` 使用。
+
+真实语料有效性边界：`benchmarks/corpus/real-java.json` 的 5 个固定版本项目只提供 yield/parse 基线和逐条抽样核验，没有逐调用点人工真值，因此不能据此计算项目级 precision/recall；`usage unknown` 增加表示新增了密钥规格、流包装器等尚未归因用途的资产，不等于漏检。
 
 ## 12. v0.4 图边界
 

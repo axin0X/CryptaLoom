@@ -1,0 +1,329 @@
+{
+  "benchmark_schema": "cryptaloom.java-detection-benchmark/v1",
+  "split": "development",
+  "language": "java",
+  "review": "single_review",
+  "samples": [
+    {
+      "sample_id": "d-java-jca",
+      "path": "samples/development/java/d_java_jca.java",
+      "language": "java",
+      "origin": {
+        "kind": "synthetic",
+        "author": "CryptaLoom maintainers",
+        "license": "Apache-2.0",
+        "source_commit": null,
+        "note": "written for the Java benchmark; not copied from a real project"
+      },
+      "note": "Covers JCA/JCE, dynamic algorithm, Provider selection and Bouncy Castle package attribution.",
+      "callsites": [
+        {
+          "site_id": "dj-signature-get-instance",
+          "line": 21,
+          "anchor": "Signature.getInstance(\"SHA256withRSA\")",
+          "match_symbol": "Signature.getInstance",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "unknown", "library": "java.jca", "algorithm": "rsa"},
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "Signature.getInstance selects an algorithm; it does not prove sign or verify execution."
+        },
+        {
+          "site_id": "dj-signature-init-sign",
+          "line": 22,
+          "anchor": "signature.initSign(key)",
+          "match_symbol": "Signature.initSign",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "digital_signature", "library": "java.jca", "algorithm": "rsa"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "initSign binds a private key for a later signature operation."
+        },
+        {
+          "site_id": "dj-signature-update",
+          "line": 23,
+          "anchor": "signature.update(data)",
+          "match_symbol": "Signature.update",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "unknown", "library": "java.jca", "algorithm": "rsa"},
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "update only feeds bytes; it does not prove a sign or verify operation."
+        },
+        {
+          "site_id": "dj-signature-sign",
+          "line": 24,
+          "anchor": "signature.sign()",
+          "match_symbol": "Signature.sign",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "digital_signature", "library": "java.jca", "algorithm": "rsa"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "Signature.sign performs the signing operation."
+        },
+        {
+          "site_id": "dj-cipher-get-instance",
+          "line": 29,
+          "anchor": "Cipher.getInstance(\"AES/GCM/NoPadding\")",
+          "match_symbol": "Cipher.getInstance",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "unknown", "library": "java.jca", "algorithm": "aes"},
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "Cipher.getInstance selects a transformation but does not prove encrypt or decrypt."
+        },
+        {
+          "site_id": "dj-cipher-init",
+          "line": 30,
+          "anchor": "cipher.init(Cipher.ENCRYPT_MODE, key)",
+          "match_symbol": "Cipher.init",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "symmetric_encryption", "library": "java.jca", "algorithm": "aes"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "ENCRYPT_MODE plus the AES transformation proves encryption configuration."
+        },
+        {
+          "site_id": "dj-cipher-do-final",
+          "line": 31,
+          "anchor": "cipher.doFinal(data)",
+          "match_symbol": "Cipher.doFinal",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "symmetric_encryption", "library": "java.jca", "algorithm": "aes"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "The preceding init is ENCRYPT_MODE on the same Cipher."
+        },
+        {
+          "site_id": "dj-digest-get-instance",
+          "line": 35,
+          "anchor": "MessageDigest.getInstance(\"SHA-256\")",
+          "match_symbol": "MessageDigest.getInstance",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "message_digest", "library": "java.jca", "algorithm": "sha256"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "The SHA-256 algorithm has a single digest purpose."
+        },
+        {
+          "site_id": "dj-digest",
+          "line": 36,
+          "anchor": "digest.digest(data)",
+          "match_symbol": "MessageDigest.digest",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "message_digest", "library": "java.jca", "algorithm": "sha256"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "MessageDigest.digest performs the digest operation."
+        },
+        {
+          "site_id": "dj-mac-get-instance",
+          "line": 40,
+          "anchor": "Mac.getInstance(\"HmacSHA256\")",
+          "match_symbol": "Mac.getInstance",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "mac", "library": "java.jca", "algorithm": "hmac-sha256"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "HmacSHA256 has a MAC purpose."
+        },
+        {
+          "site_id": "dj-mac-init",
+          "line": 41,
+          "anchor": "mac.init(new SecretKeySpec",
+          "match_symbol": "Mac.init",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "mac", "library": "java.jca", "algorithm": "hmac-sha256"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "Mac.init binds the MAC key; the object is already an HMAC instance."
+        },
+        {
+          "site_id": "dj-mac-do-final",
+          "line": 42,
+          "anchor": "mac.doFinal(data)",
+          "match_symbol": "Mac.doFinal",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "mac", "library": "java.jca", "algorithm": "hmac-sha256"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "Mac.doFinal performs the MAC operation."
+        },
+        {
+          "site_id": "dj-keypair-get-instance",
+          "line": 46,
+          "anchor": "KeyPairGenerator.getInstance(\"EC\")",
+          "match_symbol": "KeyPairGenerator.getInstance",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "key_generation", "library": "java.jca", "algorithm": "ec"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "An EC key-pair generator is selected for key generation."
+        },
+        {
+          "site_id": "dj-keypair-generate",
+          "line": 47,
+          "anchor": "generator.generateKeyPair()",
+          "match_symbol": "KeyPairGenerator.generateKeyPair",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "key_generation", "library": "java.jca", "algorithm": "ec"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "generateKeyPair creates a key pair."
+        },
+        {
+          "site_id": "dj-secure-random-constructor",
+          "line": 51,
+          "anchor": "new SecureRandom()",
+          "match_symbol": "SecureRandom.<init>",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "random", "library": "java.jca", "algorithm": "not_applicable"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SecureRandom is a cryptographically strong random source."
+        },
+        {
+          "site_id": "dj-secure-random-next-bytes",
+          "line": 53,
+          "anchor": "random.nextBytes(value)",
+          "match_symbol": "SecureRandom.nextBytes",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "random", "library": "java.jca", "algorithm": "unknown"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "nextBytes obtains random bytes; the algorithm is not selected by this call."
+        },
+        {
+          "site_id": "dj-dynamic-get-instance",
+          "line": 58,
+          "anchor": "Signature.getInstance(algorithm)",
+          "match_symbol": "Signature.getInstance",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {"usage": "unknown", "library": "java.jca", "algorithm": "unknown"},
+          "usage_determinable": false,
+          "library_determinable": true,
+          "rationale": "The algorithm comes from a parameter and must remain unknown."
+        },
+        {
+          "site_id": "dj-provider-get-instance",
+          "line": 62,
+          "anchor": "Signature.getInstance(\"SM3withSM2\", \"BC\")",
+          "match_symbol": "Signature.getInstance",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "unknown",
+            "library": "java.jca",
+            "algorithm": "sm2",
+            "provider": "BC"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "provider_determinable": true,
+          "rationale": "An explicit BC Provider is requested; registration and runtime selection are still unproven."
+        },
+        {
+          "site_id": "dj-security-add-provider",
+          "line": 66,
+          "anchor": "Security.addProvider(new BouncyCastleProvider())",
+          "match_symbol": "Security.addProvider",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "unknown",
+            "library": "java.jca",
+            "algorithm": "not_applicable",
+            "provider": "BC"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "provider_determinable": true,
+          "rationale": "Provider registration is configuration; it does not prove any algorithm is used."
+        },
+        {
+          "site_id": "dj-bc-provider-constructor",
+          "line": 66,
+          "anchor": "new BouncyCastleProvider()",
+          "match_symbol": "BouncyCastleProvider.<init>",
+          "expected": "crypto",
+          "kind": "boundary",
+          "truth": {
+            "usage": "unknown",
+            "library": "java.bouncycastle",
+            "algorithm": "not_applicable",
+            "provider": "BC"
+          },
+          "usage_determinable": false,
+          "library_determinable": true,
+          "provider_determinable": true,
+          "rationale": "The constructor creates a Provider object; it does not prove registration or use."
+        },
+        {
+          "site_id": "dj-sm2-signer-constructor",
+          "line": 70,
+          "anchor": "new SM2Signer()",
+          "match_symbol": "SM2Signer.<init>",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "digital_signature", "library": "java.bouncycastle", "algorithm": "sm2"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM2Signer is a Bouncy Castle signature implementation."
+        },
+        {
+          "site_id": "dj-sm2-signer-generate",
+          "line": 71,
+          "anchor": "signer.generateSignature(message)",
+          "match_symbol": "SM2Signer.generateSignature",
+          "expected": "crypto",
+          "kind": "positive",
+          "truth": {"usage": "digital_signature", "library": "java.bouncycastle", "algorithm": "sm2"},
+          "usage_determinable": true,
+          "library_determinable": true,
+          "rationale": "SM2Signer.generateSignature performs SM2 signing."
+        },
+        {
+          "site_id": "dj-stringbuilder-decoy",
+          "line": 76,
+          "anchor": "builder.append(\"not crypto\")",
+          "match_symbol": "StringBuilder.append",
+          "expected": "non_crypto",
+          "kind": "negative",
+          "truth": {"usage": "unknown", "library": null, "algorithm": null},
+          "usage_determinable": false,
+          "library_determinable": false,
+          "rationale": "A project StringBuilder call must not be attributed to a crypto API."
+        },
+        {
+          "site_id": "dj-custom-digest-decoy",
+          "line": 81,
+          "anchor": "CustomDigest.getInstance(\"SHA-256\")",
+          "match_symbol": "CustomDigest.getInstance",
+          "expected": "non_crypto",
+          "kind": "negative",
+          "truth": {"usage": "unknown", "library": null, "algorithm": null},
+          "usage_determinable": false,
+          "library_determinable": false,
+          "rationale": "A project class named like MessageDigest must not be attributed without a JCA import."
+        }
+      ]
+    }
+  ]
+}

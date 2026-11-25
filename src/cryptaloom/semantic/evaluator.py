@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import partial
 
 from cryptaloom.core.enums import (
     NOT_APPLICABLE,
@@ -255,6 +256,8 @@ def _cipher(arg: CallArgument | None) -> dict[str, str | int]:
         result["algorithm"] = "camellia"
     elif "sm4" in text:
         result["algorithm"] = "sm4"
+    elif "rsa" in text:
+        result["algorithm"] = "rsa"
     elif "chacha" in text:
         result["algorithm"] = "chacha20"
     elif "des" in text:
@@ -1049,10 +1052,525 @@ def _judge_c(rule: RuleDefinition, hit: Hit, judgement: _Judgement) -> None:
         judgement.note("证书调用只证明代码调用了 GmSSL X.509 API，不证明证书链校验通过")
 
 
+_JAVA_SIGNATURE_NAMES = {
+    "sm2": "sm2",
+    "ed25519": "ed25519",
+    "ed448": "ed448",
+    "rsa": "rsa",
+    "ecdsa": "ec",
+}
+
+
+def _java_signature_algorithm(raw: object) -> tuple[str | None, str | None]:
+    text = str(raw).replace("-", "").replace("_", "").lower()
+    if "sm2" in text:
+        return ("sm3" if "sm3" in text else None), "sm2"
+    if "ed448" in text:
+        return None, "ed448"
+    if "ed25519" in text:
+        return None, "ed25519"
+    if "withrsa" in text or text in {"rsa", "rsassa-pss"} or "rsapss" in text:
+        digest = text.split("with", 1)[0] if "with" in text else ""
+        return (_digest(digest) if digest and digest != "rsa" else None), "rsa"
+    if "withecdsa" in text or text in {"ec", "ecdsa"}:
+        digest = text.split("with", 1)[0] if "with" in text else ""
+        return (_digest(digest) if digest else None), "ec"
+    if "withdsa" in text or text == "dsa":
+        digest = text.split("with", 1)[0] if "with" in text else ""
+        return (_digest(digest) if digest else None), "dsa"
+    return None, None
+
+
+def _java_key_algorithm(raw: object) -> str | None:
+    text = str(raw).upper().replace("_", "").replace("-", "")
+    if text.startswith("PBKDF2"):
+        return "pbkdf2"
+    if text.startswith("Hmac") or text.startswith("HMAC"):
+        return _java_mac_algorithm(raw)
+    mapping = {
+        "RSA": "rsa",
+        "EC": "ec",
+        "ECDH": "ecdh",
+        "ECDSA": "ec",
+        "DSA": "dsa",
+        "DH": "dh",
+        "DIFFIEHELLMAN": "dh",
+        "X25519": "x25519",
+        "X448": "x448",
+        "ED25519": "ed25519",
+        "ED448": "ed448",
+        "SM2": "sm2",
+        "AES": "aes",
+        "DESEDE": "3des",
+        "DES": "des",
+        "SM4": "sm4",
+    }
+    return mapping.get(text)
+
+
+def _java_mac_algorithm(raw: object) -> str | None:
+    text = str(raw).upper().replace("_", "").replace("-", "")
+    if text.startswith(("HMAC", "HMAC")):
+        digest = text[4:]
+        mapped = _digest(digest) if digest else None
+        return (
+            f"hmac-{mapped}"
+            if mapped and mapped in {"sha1", "sha256", "sha384", "sha512", "md5"}
+            else None
+        )
+    if text == "SM3":
+        return "sm3-hmac"
+    if text == "POLY1305":
+        return "poly1305"
+    return None
+
+
+def _java_cipher_mode(arg: CallArgument | None) -> str | None:
+    if arg is None:
+        return None
+    text = _last(_raw(arg) if _raw(arg) is not None else arg.text).lower()
+    if "encrypt_mode" in text or text == "1":
+        return "encrypt"
+    if "decrypt_mode" in text or text == "2":
+        return "decrypt"
+    return None
+
+
+def _java_boolean_mode(arg: CallArgument | None) -> str | None:
+    raw = _raw(arg)
+    if isinstance(raw, bool):
+        return "encrypt" if raw else "decrypt"
+    return None
+
+
+def _return_string(value: object, _ignored: object = None) -> str:
+    return str(value)
+
+
+def _java_cipher_algorithm(raw: object) -> str | None:
+    arg = CallArgument(position=0, kind=ArgumentKind.CONSTANT, text=str(raw), value=str(raw))
+    algorithm = _cipher(arg).get("algorithm")
+    return str(algorithm) if algorithm else None
+
+
+def _java_cipher_usage(judgement: _Judgement, mode: str | None) -> None:
+    if mode not in {"encrypt", "decrypt"} or judgement.algorithm == "unknown":
+        return
+    if judgement.algorithm == "rsa":
+        judgement.usage = (
+            UsageType.PUBLIC_KEY_ENCRYPTION
+            if mode == "encrypt"
+            else UsageType.PUBLIC_KEY_DECRYPTION
+        )
+        return
+    if judgement.algorithm in {"aes", "sm4", "aria", "camellia", "3des", "des", "chacha20"}:
+        judgement.usage = (
+            UsageType.SYMMETRIC_ENCRYPTION if mode == "encrypt" else UsageType.SYMMETRIC_DECRYPTION
+        )
+
+
+def _java_provider(arg: CallArgument | None) -> tuple[str | None, str | None]:
+    if arg is None:
+        return None, "调用中未提供 Provider 参数"
+    if arg.kind is ArgumentKind.NESTED_CALL and arg.qualified:
+        qualified = arg.qualified
+        if qualified.endswith("Security.getProvider") and arg.nested:
+            return _java_provider(arg.nested[0])
+        if qualified.startswith("new "):
+            class_name = qualified[4:].rsplit(".", 1)[-1]
+            known = {
+                "BouncyCastleProvider": "BC",
+                "BouncyCastlePQCProvider": "BCPQC",
+                "SunJCE": "SunJCE",
+                "SunEC": "SunEC",
+                "SunRsaSign": "SunRsaSign",
+                "SunJSSE": "SunJSSE",
+                "SunPKCS11": "SunPKCS11",
+            }
+            return known.get(class_name), (
+                None
+                if class_name in known
+                else f"自定义 Provider 类 {class_name} 无法映射到标准 Provider 名称"
+            )
+    raw = _raw(arg)
+    if raw is None:
+        return None, _unknown_reason(arg)
+    name = str(raw).strip()
+    known_names = {
+        "BC": "BC",
+        "BouncyCastle": "BC",
+        "BouncyCastleProvider": "BC",
+        "BCPQC": "BCPQC",
+        "BouncyCastlePQCProvider": "BCPQC",
+        "SUN": "SUN",
+        "SunJCE": "SunJCE",
+        "SunEC": "SunEC",
+        "SunRsaSign": "SunRsaSign",
+        "SunJSSE": "SunJSSE",
+        "SunPKCS11": "SunPKCS11",
+    }
+    return known_names.get(name), None if name in known_names else f"Provider 名称 {name!r} 未登记"
+
+
+def _add_unknown_provider(judgement: _Judgement, arg: CallArgument | None, reason: str) -> None:
+    judgement.parameters.append(
+        ExtractedParameter(
+            name="provider",
+            kind=arg.kind if arg is not None else ArgumentKind.OMITTED,
+            unknown_reason=reason,
+        )
+    )
+
+
+def _apply_java_provider(judgement: _Judgement, hit: Hit) -> None:
+    arg = _argument(hit, 1)
+    if arg is None:
+        return
+    provider, reason = _java_provider(arg)
+    if provider is None:
+        judgement.unknown("provider", reason or "Provider 参数无法静态确定")
+        _add_unknown_provider(judgement, arg, reason or "Provider 参数无法静态确定")
+        return
+    _add(
+        judgement,
+        "provider",
+        arg,
+        normalise=partial(_return_string, provider),
+    )
+    judgement.note(
+        f"源码明确指定 Provider {provider}；这不证明 Provider 已注册、优先级生效或运行时实现被选中"
+    )
+
+
+def _java_context_algorithm(cls: str, raw: object) -> str | None:
+    if cls == "Signature":
+        return _java_signature_algorithm(raw)[1]
+    if cls == "Cipher":
+        return _java_cipher_algorithm(raw)
+    if cls == "MessageDigest":
+        return _digest(raw)
+    if cls == "Mac":
+        return _java_mac_algorithm(raw)
+    if cls in {
+        "KeyAgreement",
+        "KeyPairGenerator",
+        "KeyFactory",
+        "SecretKeyFactory",
+        "KeyGenerator",
+    }:
+        return _java_key_algorithm(raw)
+    return None
+
+
+def _judge_java(_rule: RuleDefinition, hit: Hit, judgement: _Judgement) -> None:
+    target = hit.symbol.split(".", 1)[-1]
+    cls, _, _method = hit.symbol.partition(".")
+    if target == "<init>":
+        if cls == "SecretKeySpec":
+            algorithm_arg = _argument(hit, len(hit.arguments) - 1) if hit.arguments else None
+            algorithm = (
+                _java_key_algorithm(_raw(algorithm_arg))
+                if _raw(algorithm_arg) is not None
+                else None
+            )
+            if algorithm is not None:
+                judgement.algorithm = algorithm
+                judgement.note(f"SecretKeySpec 的算法参数为 {_raw(algorithm_arg)!r}")
+            else:
+                judgement.unknown("algorithm", _unknown_reason(algorithm_arg))
+            judgement.operation = OperationType.CONFIGURATION
+            return
+        if cls in {"CipherInputStream", "CipherOutputStream"}:
+            # These wrappers do not choose the underlying Cipher algorithm.
+            # Keep algorithm/usage unknown instead of claiming not_applicable.
+            judgement.note("流包装器不携带底层 Cipher 的算法；算法需由被包装的 Cipher 变量证明")
+            return
+        if judgement.algorithm == "unknown":
+            judgement.algorithm = NOT_APPLICABLE
+        judgement.note("构造器只创建密码对象，不选择算法；算法由后续 getInstance/构造参数决定")
+        if cls in {"BouncyCastleProvider", "BouncyCastlePQCProvider"}:
+            provider = "BC" if cls == "BouncyCastleProvider" else "BCPQC"
+            judgement.parameters.append(
+                ExtractedParameter(
+                    name="provider",
+                    value=provider,
+                    kind=ArgumentKind.CONSTANT,
+                    expression=cls,
+                )
+            )
+            judgement.note(f"{cls} 构造器证明源码创建了 Provider 对象，不证明它被注册或使用")
+        return
+
+    if target == "getInstance":
+        _apply_java_provider(judgement, hit)
+
+    factory = _context(hit, 10)
+    if factory is not None:
+        algorithm = _java_context_algorithm(cls, _raw(factory))
+        if algorithm is not None:
+            judgement.algorithm = algorithm
+            judgement.note(
+                f"同一变量上的 {cls}.getInstance 算法参数为 {_raw(factory)!r}，用于本调用"
+            )
+
+    if cls == "Security":
+        provider_arg = _argument(hit, 0)
+        provider_name, reason = _java_provider(provider_arg)
+        if provider_name is None:
+            judgement.unknown("provider", reason or "Provider 参数无法静态确定")
+            _add_unknown_provider(judgement, provider_arg, reason or "Provider 参数无法静态确定")
+        else:
+            _add(
+                judgement,
+                "provider",
+                provider_arg,
+                normalise=partial(_return_string, provider_name),
+            )
+            judgement.note(f"Security API 参数解析为 Provider {provider_name}")
+        judgement.operation = OperationType.CONFIGURATION
+        judgement.algorithm = NOT_APPLICABLE
+        return
+    if cls == "SM2Signer" and target == "generateSignature":
+        judgement.operation = OperationType.SIGN
+    elif cls == "SM2Signer" and target == "verifySignature":
+        judgement.operation = OperationType.VERIFY
+    elif cls == "SM3Digest" and target == "doFinal":
+        judgement.operation = OperationType.HASH
+
+    if cls == "Signature":
+        if target == "getInstance":
+            raw = _raw(_argument(hit, 0))
+            digest, algorithm = _java_signature_algorithm(raw) if raw is not None else (None, None)
+            if algorithm is None:
+                judgement.unknown("algorithm", _unknown_reason(_argument(hit, 0)))
+            else:
+                judgement.algorithm = algorithm
+                judgement.note(f"Signature.getInstance 的算法参数为 {raw!r}，映射到 {algorithm}")
+            if digest:
+                _add(judgement, "digest", _argument(hit, 0), normalise=lambda _: digest)
+        elif target == "sign":
+            judgement.operation = OperationType.SIGN
+            judgement.note("Signature.sign 执行签名，不是仅配置")
+        elif target == "verify":
+            judgement.operation = OperationType.VERIFY
+            judgement.note("Signature.verify 执行验签，不是仅配置")
+        elif target in {"initSign", "initVerify", "update"}:
+            judgement.operation = OperationType.CONFIGURATION
+            judgement.note("该方法只配置或喂入数据，不选择 Signature 算法；算法由 getInstance 决定")
+    elif cls == "Cipher":
+        if target == "getInstance":
+            cipher = _cipher(_argument(hit, 0))
+            if not cipher:
+                judgement.unknown("algorithm", _unknown_reason(_argument(hit, 0)))
+            else:
+                judgement.algorithm = str(cipher["algorithm"])
+                for key in ("mode", "key_size", "padding"):
+                    if key in cipher:
+                        value = str(cipher[key])
+                        _add(
+                            judgement,
+                            key,
+                            _argument(hit, 0),
+                            normalise=partial(_return_string, value),
+                        )
+        elif target == "init":
+            judgement.operation = OperationType.CONFIGURATION
+            judgement.note("Cipher.init 只配置模式与密钥；算法由 getInstance 决定")
+            mode = _java_cipher_mode(_argument(hit, 0))
+            if mode:
+                _add(judgement, "direction", _argument(hit, 0), normalise=lambda _: mode)
+            _java_cipher_usage(judgement, mode)
+        elif target in {"doFinal", "update"}:
+            mode = _java_cipher_mode(_context(hit, 0)) if hit.context else None
+            cipher = _cipher(_context(hit, 10)) if hit.context else {}
+            if cipher:
+                judgement.algorithm = str(cipher["algorithm"])
+                for key in ("mode", "key_size", "padding"):
+                    if key in cipher:
+                        value = str(cipher[key])
+                        _add(
+                            judgement,
+                            key,
+                            _context(hit, 10),
+                            normalise=partial(_return_string, value),
+                        )
+            if mode == "encrypt":
+                judgement.operation = OperationType.ENCRYPT
+                judgement.note("Cipher.init 的模式为 ENCRYPT_MODE，本次 doFinal/update 记为加密")
+            elif mode == "decrypt":
+                judgement.operation = OperationType.DECRYPT
+                judgement.note("Cipher.init 的模式为 DECRYPT_MODE，本次 doFinal/update 记为解密")
+            else:
+                judgement.unknown(
+                    "operation",
+                    "Cipher.doFinal/update 本身不区分加密或解密；未在同一变量上找到 "
+                    "Cipher.init(ENCRYPT_MODE/DECRYPT_MODE) 的静态证据",
+                )
+            if mode:
+                _add(judgement, "direction", _context(hit, 0), normalise=lambda _: mode)
+            _java_cipher_usage(judgement, mode)
+    elif cls == "MessageDigest":
+        if target == "getInstance":
+            digest = (
+                _digest(_raw(_argument(hit, 0))) if _raw(_argument(hit, 0)) is not None else None
+            )
+            if digest is None:
+                judgement.unknown("algorithm", _unknown_reason(_argument(hit, 0)))
+            else:
+                judgement.algorithm = digest
+        elif target == "digest":
+            judgement.operation = OperationType.HASH
+        elif target == "update":
+            judgement.operation = OperationType.CONFIGURATION
+            judgement.note("MessageDigest.update 只喂入数据；摘要算法由 getInstance 决定")
+    elif cls == "Mac":
+        if target == "getInstance":
+            algorithm = (
+                _java_mac_algorithm(_raw(_argument(hit, 0)))
+                if _raw(_argument(hit, 0)) is not None
+                else None
+            )
+            if algorithm is None:
+                judgement.unknown("algorithm", _unknown_reason(_argument(hit, 0)))
+            else:
+                judgement.algorithm = algorithm
+        elif target == "doFinal":
+            judgement.operation = OperationType.MAC
+        elif target in {"init", "update"}:
+            judgement.operation = OperationType.CONFIGURATION
+    elif cls == "KeyAgreement":
+        if target == "getInstance":
+            algorithm = (
+                _java_key_algorithm(_raw(_argument(hit, 0)))
+                if _raw(_argument(hit, 0)) is not None
+                else None
+            )
+            if algorithm is None:
+                judgement.unknown("algorithm", _unknown_reason(_argument(hit, 0)))
+            else:
+                judgement.algorithm = algorithm
+        elif target == "doPhase" or target == "generateSecret":
+            judgement.operation = OperationType.KEY_EXCHANGE
+        elif target == "init":
+            judgement.operation = OperationType.CONFIGURATION
+    elif cls == "KeyPairGenerator":
+        if target == "getInstance":
+            algorithm = (
+                _java_key_algorithm(_raw(_argument(hit, 0)))
+                if _raw(_argument(hit, 0)) is not None
+                else None
+            )
+            if algorithm is None:
+                judgement.unknown("algorithm", _unknown_reason(_argument(hit, 0)))
+            else:
+                judgement.algorithm = algorithm
+        elif target == "generateKeyPair":
+            judgement.operation = OperationType.KEY_GENERATION
+        elif target == "initialize":
+            judgement.operation = OperationType.CONFIGURATION
+    elif cls == "KeyFactory":
+        if target == "getInstance":
+            algorithm = (
+                _java_key_algorithm(_raw(_argument(hit, 0)))
+                if _raw(_argument(hit, 0)) is not None
+                else None
+            )
+            if algorithm is None:
+                judgement.unknown("algorithm", _unknown_reason(_argument(hit, 0)))
+            else:
+                judgement.algorithm = algorithm
+        elif target in {"generatePublic", "generatePrivate"}:
+            judgement.operation = OperationType.CONFIGURATION
+            judgement.note("KeyFactory 的 generatePublic/generatePrivate 只转换已存在的密钥材料")
+    elif cls == "SecretKeyFactory":
+        if target == "getInstance":
+            algorithm = (
+                _java_key_algorithm(_raw(_argument(hit, 0)))
+                if _raw(_argument(hit, 0)) is not None
+                else None
+            )
+            if algorithm is None:
+                judgement.unknown("algorithm", _unknown_reason(_argument(hit, 0)))
+            else:
+                judgement.algorithm = algorithm
+        elif target == "generateSecret":
+            if judgement.algorithm in {"pbkdf2", "scrypt"}:
+                judgement.usage = UsageType.KDF
+                judgement.operation = OperationType.KDF
+            else:
+                judgement.operation = OperationType.CONFIGURATION
+    elif cls == "KeyGenerator":
+        if target == "getInstance":
+            algorithm = (
+                _java_key_algorithm(_raw(_argument(hit, 0)))
+                if _raw(_argument(hit, 0)) is not None
+                else None
+            )
+            if algorithm is None:
+                judgement.unknown("algorithm", _unknown_reason(_argument(hit, 0)))
+            else:
+                judgement.algorithm = algorithm
+        elif target == "generateKey":
+            judgement.operation = OperationType.KEY_GENERATION
+        elif target == "init":
+            judgement.operation = OperationType.CONFIGURATION
+    elif cls == "SSLContext":
+        if target == "getInstance":
+            protocol = _raw(_argument(hit, 0))
+            if protocol is not None:
+                _add(judgement, "protocol", _argument(hit, 0))
+            judgement.operation = OperationType.CONFIGURATION
+        elif target == "init":
+            judgement.operation = OperationType.CONFIGURATION
+    elif cls == "SM2Engine":
+        if target == "init":
+            mode = _java_boolean_mode(_argument(hit, 0))
+            if mode:
+                _add(judgement, "direction", _argument(hit, 0), normalise=lambda _: mode)
+            judgement.operation = OperationType.CONFIGURATION
+        elif target == "processBlock":
+            mode = _java_boolean_mode(_context(hit, 0)) if hit.context else None
+            if mode == "encrypt":
+                judgement.operation = OperationType.ENCRYPT
+                judgement.usage = UsageType.PUBLIC_KEY_ENCRYPTION
+                judgement.note("SM2Engine.init 的布尔参数为 true，processBlock 记为 SM2 公钥加密")
+            elif mode == "decrypt":
+                judgement.operation = OperationType.DECRYPT
+                judgement.usage = UsageType.PUBLIC_KEY_DECRYPTION
+                judgement.note("SM2Engine.init 的布尔参数为 false，processBlock 记为 SM2 公钥解密")
+            else:
+                judgement.unknown(
+                    "operation",
+                    "SM2Engine.processBlock 本身不区分加密或解密；未找到同一变量上的 init 布尔参数",
+                )
+    elif cls == "GCMBlockCipher":
+        if target == "processBlock":
+            mode = _java_boolean_mode(_context(hit, 0)) if hit.context else None
+            if mode == "encrypt":
+                judgement.operation = OperationType.ENCRYPT
+                judgement.note("GCMBlockCipher.init 的布尔参数为 true，processBlock 记为加密")
+            elif mode == "decrypt":
+                judgement.operation = OperationType.DECRYPT
+                judgement.note("GCMBlockCipher.init 的布尔参数为 false，processBlock 记为解密")
+            else:
+                judgement.unknown(
+                    "operation",
+                    "GCMBlockCipher.processBlock 本身不区分加密或解密；"
+                    "未找到同一变量上的 init 布尔参数",
+                )
+    elif cls == "SecureRandom":
+        if target == "nextBytes" or target == "generateSeed":
+            judgement.operation = OperationType.RANDOM
+        elif target == "setSeed":
+            judgement.operation = OperationType.CONFIGURATION
+
+
 def _judge(rule: RuleDefinition, hit: Hit) -> _Judgement:
     judgement = _base(rule, hit)
     if rule.language.value == "python":
         _judge_python(rule, hit, judgement)
+    elif rule.language.value == "java":
+        _judge_java(rule, hit, judgement)
     else:
         _judge_c(rule, hit, judgement)
     return judgement

@@ -108,7 +108,7 @@ v1.1.7 起 `summary` 新增 `files_unsupported`（识别为 source 但语言不�
 
 | 字段 | 说明 |
 |---|---|
-| `evidence_type` | 13 种来源之一（见 §3.6） |
+| `evidence_type` | 15 种来源之一（见 §3.6） |
 | `source_uri` | 清单文件、配置、证书或端点标识 |
 | `scope` | 扫描范围 / 测试场景 / 端点范围 |
 | `excerpt_digest` | `sha256:<64 hex>`，不得存原文 |
@@ -131,7 +131,7 @@ v1.1.7 起 `summary` 新增 `files_unsupported`（识别为 source 但语言不�
 | `confidence_requirement` | 该规则最高可支撑的置信度 |
 | `evidence_requirements` | 至少一种证据类型，`api_detection` 必填 |
 | `references` | 可核查来源（标准编号/文档版本） |
-| `match_kind` | `qualified_call`（仅 Python）/ `call`（仅 C/C++）；`api_detection` 必填，见 [ADR-0006](../adr/0006-rule-matching-contract.md) |
+| `match_kind` | `qualified_call`（仅 Python）/ `call`（仅 C/C++）/ `type_reference`（仅 C++）/ `java_method`（仅 Java）；`api_detection` 必填，见 [ADR-0006](../adr/0006-rule-matching-contract.md) |
 | `tests.positive` / `tests.negative` / `tests.boundary` | fixture 路径，`api_detection` 三者必填 |
 | `enabled` | 是否启用 |
 
@@ -198,7 +198,7 @@ v1.1.7 起 `summary` 新增 `files_unsupported`（识别为 source 但语言不�
 
 ### 3.6 证据类型
 
-`SOURCE_TEXT`、`AST_CALL`、`IMPORT_REFERENCE`、`CALL_GRAPH`、`DATA_FLOW`、`DEPENDENCY_MANIFEST`、`BINARY_SYMBOL`、`CONFIGURATION`、`CERTIFICATE`、`NETWORK_PROBE`、`RUNTIME_TRACE`、`TEST_RESULT`、`MANUAL_REVIEW`。
+`SOURCE_TEXT`、`AST_CALL`、`TYPE_REFERENCE`、`IMPORT_REFERENCE`、`CALL_GRAPH`、`DATA_FLOW`、`DEPENDENCY_MANIFEST`、`BINARY_SYMBOL`、`BYTECODE_CALL`、`CONFIGURATION`、`CERTIFICATE`、`NETWORK_PROBE`、`RUNTIME_TRACE`、`TEST_RESULT`、`MANUAL_REVIEW`。
 
 类型决定「能支撑多强的结论」：例如 `SOURCE_TEXT` 最高只能支撑 C1，`DATA_FLOW` 在 v0.3 的受限局部绑定条件下支撑 C3，`RUNTIME_TRACE` / `TEST_RESULT` 才能支撑 C4。静态扫描不产出 C4。
 

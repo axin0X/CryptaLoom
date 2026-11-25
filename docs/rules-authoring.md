@@ -2,11 +2,11 @@
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | v0.7 沿用已实现的加载器、注册表、Schema、Python/C/C++ 检测器、语义求值器、受限 C3 与库存图解析；规则为 28 包 / **373 条**（294 检测 / 51 算法 / 28 库，**522 个检测符号**）。2026-11-22 新增 Mbed TLS / libsodium / wolfSSL 三个独立 C 包；v1.1.4/v1.1.5 补 wolfSSL RNG、libsodium sealed box、stdlib `random.secrets`、cryptography EC keygen 与 secrets 库登记；v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则与 23 条算法登记；2026-11-24 新增 C++ 类型引用检测、Botan/Crypto++、C 的 Nettle/libgcrypt/BearSSL/NSS 与 9 个 Python 库包，以及 CertificateBuilder.sign、接收者链、C++ 词法命名空间/`using Ns::Type;` 类型解析、Python 显式参数注解与 Botan 类型化方法调用 |
+| 状态 | v0.7 沿用已实现的加载器、注册表、Schema、Python/C/C++/Java 检测器、语义求值器、受限 C3 与库存图解析；规则为 30 包 / **443 条**（362 检测 / 51 算法 / 30 库，**590 个检测符号**）。2026-11-22 新增 Mbed TLS / libsodium / wolfSSL 三个独立 C 包；v1.1.4/v1.1.5 补 wolfSSL RNG、libsodium sealed box、stdlib `random.secrets`、cryptography EC keygen 与 secrets 库登记；v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则与 23 条算法登记；2026-11-24 新增 C++ 类型引用检测、Botan/Crypto++、C 的 Nettle/libgcrypt/BearSSL/NSS 与 9 个 Python 库包，以及 CertificateBuilder.sign、接收者链、C++ 词法命名空间/`using Ns::Type;` 类型解析、Python 显式参数注解与 Botan 类型化方法调用；v1.4（2026-11-25）新增 JCA 47 条与 Provider/BC 21 条 Java 规则 |
 | Schema | [`rules/_schema/rule-pack.schema.json`](../rules/_schema/rule-pack.schema.json) |
 | 模板 | [`rules/_examples/template-rule-pack.yaml`](../rules/_examples/template-rule-pack.yaml)（`enabled: false`，不参与运行） |
 | Python 契约 | `cryptaloom.core.models.RuleDefinition` / `RulePack` / `SemanticEvidence` |
-| 内置包 | `src/cryptaloom/rules/packs/*.yaml`（28 包 / **373 条**规则，见 `docs/rules-coverage.md`） |
+| 内置包 | `src/cryptaloom/rules/packs/*.yaml`（30 包 / **443 条**规则，见 `docs/rules-coverage.md`） |
 | 相关测试 | `test_rule_schema.py`、`test_rule_loader.py`、`test_rule_registry.py`、`test_rule_coverage.py`、`test_semantic_rules.py`、`test_semantic_models.py`、`test_rule_plugins.py` |
 
 本文档是**规则从编写到发布的一站式契约**：一条内置规则要满足什么、一条外部规则包如何加载与失败、版本如何递增、评审与回滚怎么做。规则是真实执行的：写错符号就会漏报，写着宽泛匹配就会污染命中量；语义规则还必须说明用途依据和未知边界。每条要求都由代码或测试强制，不是建议。
@@ -115,17 +115,19 @@ v0.3 的 C3 规则把内部伪符号写成 `symbols`，并显式要求数据流�
 | `qualified_call` | **仅 Python** | 用 import 表把 `import hashlib as h`、`from hmac import new as m`、函数内 import 都还原成限定名，再与 `symbols` 精确比较。无法还原的名字保持原样，**不假设**它属于某个库 |
 | `call` | **仅 C / C++** | 与 `call_expression` 的函数名精确比较（`identifier`、`field_expression`、C++ `qualified_identifier`）。C++ 的简单标识符接收者若能在同一词法作用域内证明为唯一 crypto 类型，会合成 `Type::method` 伪符号；只有显式登记该伪符号的规则才命中，裸方法名规则不允许。不做 `#include` 推理 |
 | `type_reference` | **仅 C++** | 从 `declaration` / `parameter_declaration` / `field_declaration` / `alias_declaration` 的类型文本提取具名类型，支持模板实参内层类型；`auto` 声明还可从 `new` / `std::make_shared` / `std::make_unique` / 直接构造 / 花括号初始化器恢复类型。命中固定为 `TYPE_REFERENCE` 证据、C1 候选，绝不升级为已执行调用 |
+| `java_method` | **仅 Java** | 与 Java AST 的**类型/方法二元组**精确比较（如 `Signature.getInstance`、`Cipher.doFinal`、`SM2Signer.generateSignature`）。接收者类型必须由 import/局部变量/参数/字段/`new`/cast/工厂返回或 `var` 证明；项目自定义同名类没有 `java.*`/`javax.*`/`org.bouncycastle.*` import 或 FQN 时不命中。JAR 字节码使用独立 `BYTECODE_CALL`，不会走源码 AST 规则 |
 
 三条硬约束（`RuleDefinition._check_match_kind` 强制）：
 
 - Python 规则**不得**用 `call` / `type_reference`。裸名 `sign` 会在任何项目里匹配任何对象的同名方法，这正是 v0.2 禁止的「为扩大命中量而放宽匹配」。
 - C/C++ 规则**不得**用 `qualified_call`；`type_reference` 只允许 C++，C 规则不得使用。C++ 的 `::` 限定调用与类型名由独立查询解析，不做 `#include` 推理。
+- Java 规则**必须**用 `java_method`；`language: java` 与非 `java_method` 的组合会在加载时被拒绝。
 
 `type_reference` 的置信度上限是 **C1（candidate）**：`Botan::AutoSeeded_RNG rng;` 只证明声明了该类型，不证明构造函数执行、参数安全或运行路径。`auto signer = Botan::PK_Signer(...)` 和 `auto signer = Botan::PK_Signer{...}` 同样只是类型线索，不能写成调用。规则必须写 `evidence_requirements: [TYPE_REFERENCE]`，不得声明 `AST_CALL`。
 
 C++ 方法规则要写 `match_kind: call`，`symbols` 写 `Type::method`（例如 `Botan::PK_Signer::sign_message`），证据写 `AST_CALL`，并只在接收者由同一词法作用域声明/参数/`auto` 初始化器/range-for 证明为唯一类型时命中。不能登记裸方法名（`sign_message`）来覆盖未知接收者；当前只有 Botan 包登记了 3 条此类规则，其他库需要逐条补 `Type::method` 符号与正/负/边界夹具。结构化绑定 `auto [a,b] = ...`、字段、`this->`、跨函数接收者仍是未覆盖边界，不要写进规则能力声明。
 
-`effective_match_kind` 会给出实际使用的比较方式（未显式声明时 Python 默认 `qualified_call`，C/C++ 默认 `call`），但 `api_detection` 规则必须显式写出来。
+`effective_match_kind` 会给出实际使用的比较方式（未显式声明时 Python 默认 `qualified_call`，C/C++ 默认 `call`），但 `api_detection` 规则必须显式写出来。Java 规则必须显式写 `java_method`。
 
 ### 2.4a `include_hints`：C/C++ 的通用符号作用域围栏
 
@@ -147,6 +149,7 @@ C 的裸函数名没有命名空间。`sha256_init`、`curve25519_mul` 这类通
 | Python | **完整限定名**，从模块根开始，不含 `python.` 前缀 | `hashlib.md5`、`Crypto.Cipher.AES.new`、`cryptography.hazmat.primitives.asymmetric.padding.PSS` |
 | C/C++ | **裸函数名**，不含命名空间、不含括号 | `EVP_DigestSignInit`、`sm4_cbc_encrypt_blocks` |
 | C++ 类型引用 | **具名类型**，可含命名空间与模板实参内层类型；不含变量名 | `Botan::AutoSeeded_RNG`、`Botan::TLS::Client`、`CryptoPP::SHA256` |
+| Java | **类型名 + 方法名**，用点连接；不含参数列表 | `Signature.getInstance`、`Cipher.doFinal`、`SM2Signer.generateSignature` |
 
 禁止：
 

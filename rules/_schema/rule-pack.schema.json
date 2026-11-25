@@ -65,6 +65,7 @@
         "DATA_FLOW",
         "DEPENDENCY_MANIFEST",
         "BINARY_SYMBOL",
+        "BYTECODE_CALL",
         "CONFIGURATION",
         "CERTIFICATE",
         "NETWORK_PROBE",
@@ -81,6 +82,7 @@
         "public_key_encryption",
         "public_key_decryption",
         "key_exchange",
+        "key_generation",
         "key_encapsulation",
         "symmetric_encryption",
         "symmetric_decryption",
@@ -96,7 +98,7 @@
     },
     "operation_type": {
       "type": "string",
-      "enum": ["sign", "verify", "encrypt", "decrypt", "key_exchange", "key_encapsulation", "hash", "mac", "kdf", "random", "certificate", "protocol", "configuration", "unknown"],
+      "enum": ["sign", "verify", "encrypt", "decrypt", "key_exchange", "key_generation", "key_encapsulation", "hash", "mac", "kdf", "random", "certificate", "protocol", "configuration", "unknown"],
       "description": "Normalised v0.3 operation category. 'unknown' is used only when an API cannot prove a direction; parameter-object constructors use 'configuration'."
     },
     "language": {
@@ -109,8 +111,8 @@
     },
     "match_kind": {
       "type": "string",
-      "enum": ["qualified_call", "call", "type_reference"],
-      "description": "How symbols are compared. qualified_call resolves import aliases first and is the only valid choice for Python; call compares the bare function name at a call expression and applies to C/C++; type_reference compares the written type name in a C++ declaration and is a C1 configuration clue, never a call."
+      "enum": ["qualified_call", "call", "type_reference", "java_method"],
+      "description": "How symbols are compared. qualified_call resolves import aliases first and is the only valid choice for Python; call compares the bare function name at a call expression and applies to C/C++; type_reference compares the written type name in a C++ declaration and is a C1 configuration clue, never a call; java_method resolves the Java receiver type from imports, locality and factory returns before matching Type.method."
     },
     "reference": {
       "type": "object",
@@ -242,6 +244,7 @@
         "tests": { "$ref": "#/$defs/tests" },
         "algorithm_entry": { "$ref": "#/$defs/algorithm_entry" },
         "library_entry": { "$ref": "#/$defs/library_entry" },
+        "metadata": { "type": "object", "additionalProperties": true, "description": "Language-specific matcher hints such as static: true; never a semantic verdict." },
         "enabled": { "type": "boolean", "default": true }
       },
       "allOf": [
@@ -318,6 +321,15 @@
           },
           "then": {
             "properties": { "match_kind": { "enum": ["call", "type_reference"] } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "language": { "const": "java" } },
+            "required": ["language"]
+          },
+          "then": {
+            "properties": { "match_kind": { "const": "java_method" } }
           }
         },
         {

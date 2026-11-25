@@ -12,7 +12,7 @@ from pathlib import Path
 
 import uvicorn
 
-from cryptaloom.api.app import create_app
+from cryptaloom.api.app import create_app, default_static_dir
 from cryptaloom.core.config import AppPaths
 
 
@@ -37,7 +37,7 @@ def main() -> None:
         encoding="utf-8",
     )
 
-    app = create_app(AppPaths.resolve(runtime / "data"))
+    app = create_app(AppPaths.resolve(runtime / "data"), static_dir=default_static_dir())
     project = app.state.projects.add(project_root, name="[FIXTURE] v05-playwright", is_fixture=True)
     scan = app.state.scans.run_sync(project.project_id)
     assets = app.state.assets.query(project_id=project.project_id, limit=100)

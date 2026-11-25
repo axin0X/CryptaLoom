@@ -185,7 +185,7 @@ rules:
       - AST_CALL
     limitations:
       - 仅确认生成 EC 私钥；曲线由参数决定，密钥用途（ECDSA 签名或 ECDH 交换）不由生成调用固定。
-      - 产品用途分类不含 key_generation，密钥生成以 operation=key_generation 表达，usage 记 unknown。
+      - 仅确认生成 EC 私钥；密钥生成以 operation=key_generation 表达，本规则对 usage 保守记 unknown。
     references:
       - identifier: cryptography docs
         title: Elliptic curve cryptography - Key generation

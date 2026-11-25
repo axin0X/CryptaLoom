@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { api } from './api';
 import { Assets } from './pages/Assets';
 import { Dashboard } from './pages/Dashboard';
 import { Graph } from './pages/Graph';
@@ -9,6 +10,8 @@ import { Projects } from './pages/Projects';
 import { ScanHistory } from './pages/ScanHistory';
 import { Settings } from './pages/Settings';
 import { Validation } from './pages/Validation';
+import { ProjectScopeProvider } from './project-scope';
+import { useOptionalProjectScope } from './project-scope-context';
 
 type PageKey =
   | 'dashboard'
@@ -59,6 +62,7 @@ const ROUTES: ReadonlyArray<Route> = [
 const GROUPS = ['工作台', '资产与评估', '迁移闭环', '系统'] as const;
 
 type Theme = 'light' | 'dark';
+type OnlineState = 'checking' | 'online' | 'offline';
 
 /**
  * Hash mutation lives outside the component: the React Compiler lint treats
@@ -76,6 +80,8 @@ function readHash(): PageKey {
 }
 
 function readTheme(): Theme {
+  const bootstrapped = document.documentElement.dataset.theme;
+  if (bootstrapped === 'light' || bootstrapped === 'dark') return bootstrapped;
   try {
     const stored = window.localStorage.getItem('cryptaloom.theme');
     if (stored === 'light' || stored === 'dark') return stored;
@@ -210,9 +216,45 @@ function Icon({ name }: { readonly name: IconName }) {
  * such as `#/scans` works without extra configuration.
  */
 export default function App() {
+  return (
+    <ProjectScopeProvider>
+      <AppShell />
+    </ProjectScopeProvider>
+  );
+}
+
+function AppShell() {
+  const scope = useOptionalProjectScope();
   const [page, setPage] = useState<PageKey>(readHash);
   const [theme, setTheme] = useState<Theme>(readTheme);
+  const [online, setOnline] = useState<OnlineState>('checking');
   const current = ROUTES.find((route) => route.key === page) ?? ROUTES[0]!;
+
+  useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const check = async () => {
+      try {
+        const health = await api.health();
+        if (!cancelled) {
+          setOnline(
+            health.status === 'ok' && (!health.service || health.service === 'cryptaloom')
+              ? 'online'
+              : 'offline',
+          );
+        }
+      } catch {
+        if (!cancelled) setOnline('offline');
+      } finally {
+        if (!cancelled) timer = setTimeout(() => void check(), 15_000);
+      }
+    };
+    void check();
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     const onHashChange = () => setPage(readHash());
@@ -222,6 +264,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
     try {
       window.localStorage.setItem('cryptaloom.theme', theme);
     } catch {
@@ -237,6 +280,12 @@ export default function App() {
     setHash(key);
     setPage(key);
   };
+  const onlineLabel =
+    online === 'online'
+      ? '本地服务在线'
+      : online === 'offline'
+        ? '本地服务离线'
+        : '正在检查本地服务';
 
   return (
     <div className="shell">
@@ -274,9 +323,9 @@ export default function App() {
         </nav>
 
         <div className="sidebar__foot">
-          <div className="local-status">
+          <div className={`local-status local-status--${online}`} role="status" aria-live="polite">
             <span className="local-status__dot" aria-hidden="true" />
-            本地工作区
+            {onlineLabel}
           </div>
           <p>源码、证据与报告只在本机流转。</p>
           <span className="stage-badge">发现 · 评估 · 迁移验证</span>
@@ -293,9 +342,34 @@ export default function App() {
             <strong>{current.label}</strong>
           </div>
           <div className="topbar__actions">
-            <span className="topbar__hint">
+            <label className="topbar__project">
+              <span className="topbar__project-label">当前项目</span>
+              <select
+                aria-label="全局项目"
+                value={scope?.selectedProjectId ?? ''}
+                onChange={(event) => scope?.selectProject(event.target.value)}
+                disabled={!scope || scope.loading || scope.projects.length === 0}
+                title={
+                  scope?.error
+                    ? `项目列表不可用：${scope.error}`
+                    : '选择后，资产、评估、迁移、验证和关系图页面共享此项目'
+                }
+              >
+                <option value="">全部项目 / 各页面分别选择</option>
+                {scope?.projects.map((project) => (
+                  <option value={project.project_id} key={project.project_id}>
+                    {project.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <span className={`topbar__hint topbar__hint--${online}`} aria-live="polite">
               <span className="topbar__dot" aria-hidden="true" />
-              本机运行 · 不上传源码
+              {online === 'online'
+                ? '本机服务在线 · 不上传源码'
+                : online === 'offline'
+                  ? '本机服务离线 · 请检查服务'
+                  : '正在检查本地服务'}
             </span>
             <button
               type="button"

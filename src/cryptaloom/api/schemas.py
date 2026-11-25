@@ -24,6 +24,7 @@ class ApiModel(BaseModel):
 
 class HealthResponse(ApiModel):
     status: str
+    service: str = "cryptaloom"
     version: str
     py_version: str
     platform: str

@@ -1,0 +1,577 @@
+rule_pack_id: crypto.api.java.provider_bc
+rule_pack_version: 1.4.8
+description: Java Provider 注册/查询与 Bouncy Castle Provider、国密轻量 API 的分层识别
+min_engine_version: 1.2.0
+rules:
+- rule_id: crypto.api.java.provider.security_add_provider
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - Security.addProvider
+  match_kind: java_method
+  metadata:
+    static: true
+  semantic:
+    algorithm: not_applicable
+    usage: unknown
+    operation: provider_registration
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 该调用证明源码注册、查询或移除了 Provider；不证明 Provider 在运行时成功加载、优先级生效或随后算法真的由该 Provider 实现。
+  - 动态 Provider 或自定义 Provider 无法解析名称时 provider 保持 unknown。
+  references:
+  - identifier: Java SE Security
+    title: Security class (Java SE)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/Security.html
+  tests: &id001
+    positive:
+    - tests/fixtures/detection/java/provider/ProviderPositive.java
+    negative:
+    - tests/fixtures/detection/java/provider/ProviderNegative.java
+    boundary:
+    - tests/fixtures/detection/java/provider/ProviderBoundary.java
+- rule_id: crypto.api.java.provider.security_insert_provider_at
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - Security.insertProviderAt
+  match_kind: java_method
+  metadata:
+    static: true
+  semantic:
+    algorithm: not_applicable
+    usage: unknown
+    operation: provider_registration_insert
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 该调用证明源码注册、查询或移除了 Provider；不证明 Provider 在运行时成功加载、优先级生效或随后算法真的由该 Provider 实现。
+  references:
+  - identifier: Java SE Security
+    title: Security class (Java SE)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/Security.html
+  tests: *id001
+- rule_id: crypto.api.java.provider.security_remove_provider
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - Security.removeProvider
+  match_kind: java_method
+  metadata:
+    static: true
+  semantic:
+    algorithm: not_applicable
+    usage: unknown
+    operation: provider_registration_remove
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 该调用证明源码注册、查询或移除了 Provider；不证明 Provider 在运行时成功加载、优先级生效或随后算法真的由该 Provider 实现。
+  references:
+  - identifier: Java SE Security
+    title: Security class (Java SE)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/Security.html
+  tests: *id001
+- rule_id: crypto.api.java.provider.security_get_provider
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.jca
+  symbols:
+  - Security.getProvider
+  match_kind: java_method
+  metadata:
+    static: true
+  semantic:
+    algorithm: not_applicable
+    usage: unknown
+    operation: provider_lookup
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 该调用证明源码注册、查询或移除了 Provider；不证明 Provider 在运行时成功加载、优先级生效或随后算法真的由该 Provider 实现。
+  - 查询 Provider 对象不等于该 Provider 的算法被使用。
+  references:
+  - identifier: Java SE Security
+    title: Security class (Java SE)
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/Security.html
+  tests: *id001
+- rule_id: crypto.api.java.bouncycastle.provider.constructor
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.bouncycastle
+  symbols:
+  - BouncyCastleProvider.<init>
+  match_kind: java_method
+  metadata: {}
+  semantic:
+    algorithm: not_applicable
+    usage: unknown
+    operation: provider_object_construction
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 源码引用了 Bouncy Castle 类型；不证明依赖已解析、Provider 已注册或该算法实际执行。
+  references:
+  - identifier: Bouncy Castle Java
+    title: Bouncy Castle Java documentation
+    url: https://www.bouncycastle.org/documentation/documentation-java/
+  tests: *id001
+- rule_id: crypto.api.java.bouncycastle.pqc_provider.constructor
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.bouncycastle
+  symbols:
+  - BouncyCastlePQCProvider.<init>
+  match_kind: java_method
+  metadata: {}
+  semantic:
+    algorithm: not_applicable
+    usage: unknown
+    operation: pqc_provider_object_construction
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 源码引用了 Bouncy Castle 类型；不证明依赖已解析、Provider 已注册或该算法实际执行。
+  references:
+  - identifier: Bouncy Castle Java
+    title: Bouncy Castle Java documentation
+    url: https://www.bouncycastle.org/documentation/documentation-java/
+  tests: *id001
+- rule_id: crypto.api.java.bouncycastle.sm2_signer.constructor
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.bouncycastle
+  symbols:
+  - SM2Signer.<init>
+  match_kind: java_method
+  metadata: {}
+  semantic:
+    algorithm: sm2
+    usage: digital_signature
+    operation: sm2_signer_construction
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 源码引用了 Bouncy Castle 类型；不证明依赖已解析、Provider 已注册或该算法实际执行。
+  - 构造 SM2Signer 只创建签名器，不证明签名或验签被执行。
+  references:
+  - identifier: Bouncy Castle Java
+    title: Bouncy Castle Java documentation
+    url: https://www.bouncycastle.org/documentation/documentation-java/
+  tests: *id001
+- rule_id: crypto.api.java.bouncycastle.sm2_signer.generate_signature
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.bouncycastle
+  symbols:
+  - SM2Signer.generateSignature
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: sm2
+    usage: digital_signature
+    operation: sign
+    operation_type: sign
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 调用点证明源码执行了该方法，不证明输入、密钥、Provider 或结果有效。
+  references:
+  - identifier: Bouncy Castle Java
+    title: Bouncy Castle Java documentation
+    url: https://www.bouncycastle.org/documentation/documentation-java/
+  tests: *id001
+- rule_id: crypto.api.java.bouncycastle.sm2_signer.verify_signature
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.bouncycastle
+  symbols:
+  - SM2Signer.verifySignature
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: sm2
+    usage: signature_verification
+    operation: verify
+    operation_type: verify
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 调用点证明源码执行了该方法，不证明输入、密钥、Provider 或结果有效。
+  references:
+  - identifier: Bouncy Castle Java
+    title: Bouncy Castle Java documentation
+    url: https://www.bouncycastle.org/documentation/documentation-java/
+  tests: *id001
+- rule_id: crypto.api.java.bouncycastle.sm3_digest.constructor
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.bouncycastle
+  symbols:
+  - SM3Digest.<init>
+  match_kind: java_method
+  metadata: {}
+  semantic:
+    algorithm: sm3
+    usage: message_digest
+    operation: sm3_digest_construction
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 源码引用了 Bouncy Castle 类型；不证明依赖已解析、Provider 已注册或该算法实际执行。
+  - 构造 SM3Digest 只创建摘要对象，不证明 doFinal 被执行。
+  references:
+  - identifier: Bouncy Castle Java
+    title: Bouncy Castle Java documentation
+    url: https://www.bouncycastle.org/documentation/documentation-java/
+  tests: *id001
+- rule_id: crypto.api.java.bouncycastle.sm3_digest.do_final
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.bouncycastle
+  symbols:
+  - SM3Digest.doFinal
+  match_kind: java_method
+  metadata:
+    static: false
+  semantic:
+    algorithm: sm3
+    usage: message_digest
+    operation: digest
+    operation_type: hash
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 调用点证明源码执行了该方法，不证明输入、密钥、Provider 或结果有效。
+  references:
+  - identifier: Bouncy Castle Java
+    title: Bouncy Castle Java documentation
+    url: https://www.bouncycastle.org/documentation/documentation-java/
+  tests: *id001
+- rule_id: crypto.api.java.bouncycastle.sm4_engine.constructor
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.bouncycastle
+  symbols:
+  - SM4Engine.<init>
+  match_kind: java_method
+  metadata: {}
+  semantic:
+    algorithm: sm4
+    usage: symmetric_encryption
+    operation: sm4_engine_construction
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 源码引用了 Bouncy Castle 类型；不证明依赖已解析、Provider 已注册或该算法实际执行。
+  - 构造 SM4Engine 只创建分组密码引擎，不证明加密或解密被执行。
+  references:
+  - identifier: Bouncy Castle Java
+    title: Bouncy Castle Java documentation
+    url: https://www.bouncycastle.org/documentation/documentation-java/
+  tests: *id001
+- rule_id: crypto.api.java.bouncycastle.aes_engine.constructor
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.bouncycastle
+  symbols:
+  - AESEngine.<init>
+  match_kind: java_method
+  metadata: {}
+  semantic:
+    algorithm: aes
+    usage: symmetric_encryption
+    operation: aes_engine_construction
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 源码引用了 Bouncy Castle 类型；不证明依赖已解析、Provider 已注册或该算法实际执行。
+  - 构造 AESEngine 只创建分组密码引擎，不证明加密或解密被执行。
+  references:
+  - identifier: Bouncy Castle Java
+    title: Bouncy Castle Java documentation
+    url: https://www.bouncycastle.org/documentation/documentation-java/
+  tests: *id001
+- rule_id: crypto.api.java.bouncycastle.sm2_engine.constructor
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.bouncycastle
+  symbols:
+  - SM2Engine.<init>
+  match_kind: java_method
+  metadata: {}
+  semantic:
+    algorithm: sm2
+    usage: unknown
+    operation: sm2_engine_construction
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 构造 SM2Engine 只创建国密公钥加密引擎；不证明 init 或 processBlock 被执行。
+  references:
+  - identifier: Bouncy Castle SM2Engine
+    title: Bouncy Castle SM2Engine
+    url: https://www.bouncycastle.org/documentation/documentation-java/
+  tests:
+    positive:
+    - tests/fixtures/detection/java/provider/JavaHighFrequencyBcPositive.java
+    negative:
+    - tests/fixtures/detection/java/provider/ProviderNegative.java
+    boundary:
+    - tests/fixtures/detection/java/provider/ProviderBoundary.java
+- rule_id: crypto.api.java.bouncycastle.sm2_engine.init
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.bouncycastle
+  symbols:
+  - SM2Engine.init
+  match_kind: java_method
+  metadata: {}
+  semantic:
+    algorithm: not_applicable
+    usage: unknown
+    operation: configure_sm2_engine
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - init 的布尔参数决定加密或解密方向；不证明 processBlock 被调用或密钥有效。
+  references:
+  - identifier: Bouncy Castle SM2Engine
+    title: Bouncy Castle SM2Engine.init
+    url: https://www.bouncycastle.org/documentation/documentation-java/
+  tests:
+    positive:
+    - tests/fixtures/detection/java/provider/JavaHighFrequencyBcPositive.java
+    negative:
+    - tests/fixtures/detection/java/provider/ProviderNegative.java
+    boundary:
+    - tests/fixtures/detection/java/provider/ProviderBoundary.java
+- rule_id: crypto.api.java.bouncycastle.sm2_engine.process_block
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.bouncycastle
+  symbols:
+  - SM2Engine.processBlock
+  match_kind: java_method
+  metadata: {}
+  semantic:
+    algorithm: sm2
+    usage: unknown
+    operation: sm2_process_block
+    operation_type: unknown
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - processBlock 的实际方向由同一变量上的 init 布尔参数决定；找不到时 operation 保持 unknown。
+  references:
+  - identifier: Bouncy Castle SM2Engine
+    title: Bouncy Castle SM2Engine.processBlock
+    url: https://www.bouncycastle.org/documentation/documentation-java/
+  tests:
+    positive:
+    - tests/fixtures/detection/java/provider/JavaHighFrequencyBcPositive.java
+    negative:
+    - tests/fixtures/detection/java/provider/ProviderNegative.java
+    boundary:
+    - tests/fixtures/detection/java/provider/ProviderBoundary.java
+- rule_id: crypto.api.java.bouncycastle.gcm_block_cipher.process_block
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.bouncycastle
+  symbols:
+  - GCMBlockCipher.processBlock
+  match_kind: java_method
+  metadata: {}
+  semantic:
+    algorithm: unknown
+    usage: aead
+    operation: gcm_process_block
+    operation_type: unknown
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - GCMBlockCipher 的实际分组算法由构造器参数决定，本规则不猜测 AES 或其他算法。
+  - processBlock 的实际方向由同一变量上的 init 布尔参数决定；找不到时 operation 保持 unknown。
+  references:
+  - identifier: Bouncy Castle GCMBlockCipher
+    title: Bouncy Castle GCMBlockCipher
+    url: https://www.bouncycastle.org/documentation/documentation-java/
+  tests:
+    positive:
+    - tests/fixtures/detection/java/provider/JavaHighFrequencyBcPositive.java
+    negative:
+    - tests/fixtures/detection/java/provider/ProviderNegative.java
+    boundary:
+    - tests/fixtures/detection/java/provider/ProviderBoundary.java
+- rule_id: crypto.api.java.bouncycastle.oaep_encoding.constructor
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.bouncycastle
+  symbols:
+  - OAEPEncoding.<init>
+  match_kind: java_method
+  metadata: {}
+  semantic:
+    algorithm: rsa
+    usage: unknown
+    operation: oaep_encoding_construction
+    operation_type: configuration
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - 构造 OAEPEncoding 只包装 RSA 填充；不证明加密或解密被执行，也不证明摘要参数。
+  references:
+  - identifier: Bouncy Castle OAEPEncoding
+    title: Bouncy Castle OAEPEncoding
+    url: https://www.bouncycastle.org/documentation/documentation-java/
+  tests:
+    positive:
+    - tests/fixtures/detection/java/provider/JavaHighFrequencyBcPositive.java
+    negative:
+    - tests/fixtures/detection/java/provider/ProviderNegative.java
+    boundary:
+    - tests/fixtures/detection/java/provider/ProviderBoundary.java
+- rule_id: crypto.api.java.bouncycastle.oaep_encoding.process_block
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.bouncycastle
+  symbols:
+  - OAEPEncoding.processBlock
+  match_kind: java_method
+  metadata: {}
+  semantic:
+    algorithm: rsa
+    usage: unknown
+    operation: oaep_process_block
+    operation_type: unknown
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - processBlock 的方向由 OAEPEncoding 内部状态决定；本规则不推断加密或解密。
+  references:
+  - identifier: Bouncy Castle OAEPEncoding
+    title: Bouncy Castle OAEPEncoding.processBlock
+    url: https://www.bouncycastle.org/documentation/documentation-java/
+  tests:
+    positive:
+    - tests/fixtures/detection/java/provider/JavaHighFrequencyBcPositive.java
+    negative:
+    - tests/fixtures/detection/java/provider/ProviderNegative.java
+    boundary:
+    - tests/fixtures/detection/java/provider/ProviderBoundary.java
+- rule_id: crypto.api.java.bouncycastle.ed25519_signer.generate_signature
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.bouncycastle
+  symbols:
+  - Ed25519Signer.generateSignature
+  match_kind: java_method
+  metadata: {}
+  semantic:
+    algorithm: ed25519
+    usage: digital_signature
+    operation: sign
+    operation_type: sign
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - generateSignature 证明调用了 Ed25519 签名；不证明密钥、消息或签名结果有效。
+  references:
+  - identifier: Bouncy Castle Ed25519Signer
+    title: Bouncy Castle Ed25519Signer
+    url: https://www.bouncycastle.org/documentation/documentation-java/
+  tests:
+    positive:
+    - tests/fixtures/detection/java/provider/JavaHighFrequencyBcPositive.java
+    negative:
+    - tests/fixtures/detection/java/provider/ProviderNegative.java
+    boundary:
+    - tests/fixtures/detection/java/provider/ProviderBoundary.java
+- rule_id: crypto.api.java.bouncycastle.x25519_agreement.calculate_agreement
+  rule_version: 1
+  rule_type: api_detection
+  language: java
+  library: java.bouncycastle
+  symbols:
+  - X25519Agreement.calculateAgreement
+  match_kind: java_method
+  metadata: {}
+  semantic:
+    algorithm: x25519
+    usage: key_exchange
+    operation: key_exchange
+    operation_type: key_exchange
+  confidence_requirement: C2
+  evidence_requirements:
+  - AST_CALL
+  limitations:
+  - calculateAgreement 证明执行了 X25519 密钥协商；不证明对端公钥可信或共享密钥被正确使用。
+  references:
+  - identifier: Bouncy Castle X25519Agreement
+    title: Bouncy Castle X25519Agreement
+    url: https://www.bouncycastle.org/documentation/documentation-java/
+  tests:
+    positive:
+    - tests/fixtures/detection/java/provider/JavaHighFrequencyBcPositive.java
+    negative:
+    - tests/fixtures/detection/java/provider/ProviderNegative.java
+    boundary:
+    - tests/fixtures/detection/java/provider/ProviderBoundary.java

@@ -53,6 +53,8 @@ def _language(path: Path) -> SourceLanguage:
         return SourceLanguage.PYTHON
     if path.suffix in {".cpp", ".cc", ".cxx", ".hpp"}:
         return SourceLanguage.CPP
+    if path.suffix == ".java":
+        return SourceLanguage.JAVA
     return SourceLanguage.C
 
 

@@ -46,6 +46,7 @@ from cryptaloom.core.hashing import excerpt_digest
 from cryptaloom.core.ids import stable_id
 from cryptaloom.core.models import Finding, RuleDefinition, ScanConfig
 from cryptaloom.detection.c_detector import detect_c
+from cryptaloom.detection.java_detector import detect_java
 from cryptaloom.detection.models import DetectionReport, FileAnalysis, Hit
 from cryptaloom.detection.python_detector import detect_python
 from cryptaloom.discovery.walker import ENTRY_SOURCE, ScanEntry
@@ -58,6 +59,7 @@ ANALYZED_LANGUAGES: tuple[SourceLanguage, ...] = (
     SourceLanguage.PYTHON,
     SourceLanguage.C,
     SourceLanguage.CPP,
+    SourceLanguage.JAVA,
 )
 
 #: A ceiling so a pathological tree cannot turn one scan into a huge table.
@@ -261,7 +263,7 @@ class DetectionEngine:
                 continue
             if enabled is not None and language not in enabled:
                 continue
-            if not self._rules[language]:
+            if not self._rules[language] and language is not SourceLanguage.JAVA:
                 continue
             active.append(entry)
 
@@ -320,7 +322,7 @@ class DetectionEngine:
             path=entry.path,
             applied_rules=tuple(rule.rule_id for rule in rules),
         )
-        if not rules:
+        if not rules and language is not SourceLanguage.JAVA:
             return analysis
 
         text = self._read(root / entry.path, entry.path, analysis.errors, analysis.warnings)
@@ -331,6 +333,8 @@ class DetectionEngine:
         result = (
             detect_python(text, rules)
             if language is SourceLanguage.PYTHON
+            else detect_java(text, rules)
+            if language is SourceLanguage.JAVA
             else detect_c(
                 text,
                 rules,
@@ -532,6 +536,12 @@ class DetectionEngine:
                 "头文件线索: 文件包含 "
                 + "、".join(hit.include_hints)
                 + "；这只能说明符号可能来自该库，未验证声明或链接来源"
+            )
+        if hit.import_hints:
+            limitations.append(
+                "Java 导入线索: "
+                + "、".join(hit.import_hints)
+                + "；导入声明只证明编译单元引用了该类型，不证明运行时实现或 Provider 被使用"
             )
         evidence_types: tuple[EvidenceType, ...]
         conflict = _library_conflict(rule, hit, path)

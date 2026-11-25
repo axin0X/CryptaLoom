@@ -1,6 +1,6 @@
 'use strict';
 
-const { contextBridge } = require('electron');
+const { contextBridge, ipcRenderer } = require('electron');
 
 const port = Number.parseInt(process.env.CRYPTALOOM_PORT || '8765', 10);
 
@@ -14,5 +14,7 @@ contextBridge.exposeInMainWorld(
       chrome: process.versions.chrome,
       node: process.versions.node,
     }),
+    chooseDirectory: () => ipcRenderer.invoke('cryptaloom:choose-directory'),
+    quit: () => ipcRenderer.invoke('cryptaloom:quit'),
   }),
 );

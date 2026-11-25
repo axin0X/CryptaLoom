@@ -210,6 +210,37 @@ class TestAssetMapping:
         assert algo["parameterSetIdentifier"] == "AES-128-GCM"
         assert algo["mode"] == "gcm"
 
+    def test_java_cipher_direction_is_not_reported_as_block_mode(self) -> None:
+        # Legacy Java scans stored ENCRYPT_MODE under ``mode``. The adapter must
+        # keep it as a direction property, never invent ``mode: other``.
+        export = build_cbom(
+            _payload(
+                assets=[
+                    _asset(
+                        "ast_java_cipher",
+                        "aes",
+                        "symmetric_encryption",
+                        "configuration",
+                        parameters={"mode": "encrypt"},
+                    )
+                ]
+            )
+        )
+        algo = _components(export.bom)["ast_java_cipher"]["cryptoProperties"]["algorithmProperties"]
+        assert "mode" not in algo
+        props = _props(_components(export.bom)["ast_java_cipher"])
+        assert props["cryptaloom:direction"] == "encrypt"
+        assert "unknown_mode" not in {warning.code for warning in export.warnings}
+
+    def test_key_generation_maps_to_keygen_function(self) -> None:
+        export = build_cbom(
+            _payload(assets=[_asset("ast_keygen", "aes", "key_generation", "key_generation")])
+        )
+        algo = _components(export.bom)["ast_keygen"]["cryptoProperties"]["algorithmProperties"]
+        assert algo["algorithmFamily"] == "AES"
+        assert algo["primitive"] == "other"
+        assert algo["cryptoFunctions"] == ["keygen"]
+
     def test_ecdsa_family_and_official_curve(self) -> None:
         payload = _payload(
             assets=[

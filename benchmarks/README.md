@@ -1,22 +1,33 @@
-# Detection benchmark（v1.1.3）
+# Detection benchmark（v1.1.3；v1.4 增加 Java）
 
-本目录是 CryptaLoom 检测引擎的**人工标注基准集**，用于度量 Python / C / C++ 密码 API 检测的查全、查准、语义分类与库归属质量。它是 v1.1.4（C/C++ 解析）、v1.1.5（语义分类）、v1.1.7（规则回归）的改进依据与验收标尺。
+本目录是 CryptaLoom 检测引擎的**人工标注基准集**，用于度量 Python / C / C++ / Java 密码 API 检测的查全、查准、语义分类与库归属质量。它是 v1.1.4（C/C++ 解析）、v1.1.5（语义分类）、v1.1.7（规则回归）、v1.4.6（Java）的改进依据与验收标尺。Java 指标独立展示，不并入 Python/C/C++ 的平均桶。
 
 ## 1. 目录结构
 
 ```text
 benchmarks/
   samples/
-    development/{python,c,cpp}/   # 调优分区：允许据此改规则/解析/语义
-    heldout/{python,c,cpp}/       # 验收分区：只在验收时运行，不据此调参
+    development/{python,c,cpp,java}/   # 调优分区：允许据此改规则/解析/语义
+    heldout/{python,c,cpp,java}/       # 验收分区：只在验收时运行，不据此调参
   annotations/
-    development/{python,c,cpp}.json
-    heldout/{python,c,cpp}.json
+    development/{python,c,cpp,java}.json
+    heldout/{python,c,cpp,java}.json
 ```
 
 - **development** 与 **heldout** 是两个不相交的样本集合。改进行为只能参考 development 的失败样本；heldout 用于防止"对着测试调参"。
 - 当前全部样本为**合成代码**（`origin.kind = synthetic`，Apache-2.0，维护者编写），不来自真实项目，因此 `source_commit` 为 `null`。引入真实项目片段时必须填写仓库、commit、许可证与文件路径。
 - 复核状态为 **`single_review`（单人复核）**。这是当前诚实的标注质量上限；在升级为双人复核之前，不得把本基准的指标宣称为"经独立验证的准确率"。
+
+### 1.1 真实 Java 语料（非标注，不计 precision/recall）
+
+`benchmarks/corpus/real-java.json` 另行登记 5 个固定版本的 Maven Central 源码 jar（Tink、Nimbus JOSE+JWT、Shiro crypto-cipher、bcprov、Spring Security Crypto），源码缓存 `benchmarks/corpus-cache/java/` 已在 `.gitignore`。它只测真实项目上的 parse coverage、finding yield、unknown 分布与前后 diff，**不是人工标注基准**，不能计算 precision/recall：
+
+```powershell
+.\.venv\Scripts\python.exe scripts\fetch_java_real_corpus.py
+.\.venv\Scripts\python.exe scripts\benchmark_java_real.py --output docs\reports\benchmarks\java-real-after.json
+```
+
+当前结果见 [`docs/reports/java-real-corpus-2026-11-25.md`](../docs/reports/java-real-corpus-2026-11-25.md)：872 → 1,120 findings（+248），0 删除，0 candidate，parse coverage 100%，新增命中抽样 40/40。常量传播单独消融在这批语料上为 0 增量，报告已如实记录。
 
 ## 2. 标注格式
 
@@ -65,7 +76,7 @@ benchmarks/
 
 ### 用途判定约定
 
-- `usage` 描述调用点的密码学目的。产品 `UsageType` **没有** `key_generation` / `library_initialization` / `password_hashing` / `password_verification`——这些属于 operation 轴概念。密钥生成/上下文初始化/口令哈希与校验调用统一记 `usage_determinable=false`、`truth.usage=unknown`；若算法本身只有一个目的（如 X25519→`key_exchange`、Ed25519→`digital_signature`），仍按算法目的记，并在 rationale 说明。
+- `usage` 描述调用点的密码学目的。产品 `UsageType` 在 v1.4 前没有 `key_generation`；v1.4 已加入 `key_generation`，Java `KeyPairGenerator.generateKeyPair` 等可记该用途。`library_initialization` / `password_hashing` / `password_verification` 仍属于 operation 轴概念；上下文初始化/口令哈希与校验调用统一记 `usage_determinable=false`、`truth.usage=unknown`；若算法本身只有一个目的（如 X25519→`key_exchange`、Ed25519→`digital_signature`），仍按算法目的记，并在 rationale 说明。
 - 带密钥参数的 BLAKE2（`blake2b(payload, key=key)`）是 MAC 构造，记 `mac`，不是 `message_digest`。
 - 方向可由方法名/上下文证明时（`.encryptor()`、`sm4_set_encrypt_key`、传给 `.sign` 的 PKCS1v15），`usage_determinable=true`。
 
@@ -82,7 +93,8 @@ benchmarks/
 | candidate rate | candidate 预测 / 全部预测 |
 | semantic accuracy | 用途判对的可评估命中点 / 可评估命中点（`usage_determinable` 且真值非 unknown） |
 | library attribution accuracy | 库判对的可评估命中点 / 可评估命中点 |
-| confirmed unknown rate | confirmed 命中中 usage=unknown 的比例（附原因分解） |
+| `confirmed unknown rate` | confirmed 命中中 usage=unknown 的比例（附原因分解） |
+| Java provider attribution | Provider/BC 命中中 Provider 归属正确的可评估点 / 可评估点（仅 Java 桶） |
 
 规则：
 
@@ -102,7 +114,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run_detection_benchm
 
 # 直接调用 Python 入口
 .\.venv\Scripts\python.exe scripts\benchmark_detection.py --split all --output bench.json
+
+# Java 独立桶（development + heldout）
+.\.venv\Scripts\python.exe scripts\benchmark_java.py --output docs\reports\benchmarks\java-latest.json
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run_java_benchmark.ps1
+bash scripts/run_java_benchmark.sh
 ```
+
+Java benchmark 使用 schema `cryptaloom.java-detection-benchmark/v1`，当前归档见 `docs/reports/benchmarks/java-latest.json` 与 [`docs/reports/v1.4-summary.md`](../docs/reports/v1.4-summary.md)。样本仍是合成、`single_review`，每个分区 1 个 Java 文件；满分只说明该批语料行为，不外推为 Java 生态总体准确率。
 
 运行器是**度量入口，不是 pass/fail 门禁**；它串行分析每个标注文件（确定性），不写数据库、不执行样本代码。
 

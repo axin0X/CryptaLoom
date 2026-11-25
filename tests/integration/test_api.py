@@ -8,13 +8,22 @@ internal object is poked directly.
 from __future__ import annotations
 
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from cryptaloom.api.app import create_app, is_loopback, warn_if_public
+from cryptaloom.api.security import (
+    UNSAFE_ORIGIN_DETAIL,
+    UNTRUSTED_HOST_DETAIL,
+    host_name,
+    is_loopback_host,
+    is_loopback_origin,
+)
 from cryptaloom.core.config import AppPaths
+from cryptaloom.core.models import ScanRun
 
 
 @pytest.fixture
@@ -50,6 +59,7 @@ class TestHealth:
         assert response.status_code == 200
         payload = response.json()
         assert payload["status"] == "ok"
+        assert payload["service"] == "cryptaloom"
         assert payload["version"] == "0.1.0-test"
         assert payload["schema_version"] >= 1
         assert payload["db_path"].endswith("cryptaloom.sqlite3")
@@ -60,6 +70,77 @@ class TestHealth:
             response = client.get("/api/health", headers={"Origin": origin})
             assert response.status_code == 200
             assert "access-control-allow-origin" not in response.headers
+
+    def test_cross_origin_shutdown_is_blocked_before_the_hook(self, tmp_path) -> None:
+        calls: list[str] = []
+        app = create_app(
+            AppPaths.resolve(tmp_path / "data"),
+            version="0.1.0-test",
+            shutdown=lambda: calls.append("stop"),
+        )
+        with TestClient(app) as guarded:
+            response = guarded.post(
+                "/api/admin/shutdown",
+                headers={"Origin": "https://evil.example"},
+            )
+        assert response.status_code == 403
+        assert response.json()["detail"] == UNSAFE_ORIGIN_DETAIL
+        assert calls == []
+
+    def test_cross_site_fetch_metadata_is_blocked(self, client) -> None:
+        response = client.post(
+            "/api/admin/shutdown",
+            headers={"Sec-Fetch-Site": "cross-site"},
+        )
+        assert response.status_code == 403
+        assert response.json()["detail"] == UNSAFE_ORIGIN_DETAIL
+
+    def test_loopback_development_origin_is_allowed(self, client) -> None:
+        response = client.post(
+            "/api/admin/shutdown",
+            headers={"Origin": "http://127.0.0.1:5173"},
+        )
+        # shutdown is not wired in this fixture; reaching 501 proves the request
+        # passed the origin guard and reached the route.
+        assert response.status_code == 501
+
+    def test_untrusted_host_is_rejected(self, client) -> None:
+        response = client.get("/api/health", headers={"Host": "evil.example"})
+        assert response.status_code == 403
+        assert response.json()["detail"] == UNTRUSTED_HOST_DETAIL
+
+
+class TestLocalRequestGuardHelpers:
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [
+            ("127.0.0.1:8765", "127.0.0.1"),
+            ("LOCALHOST:5173", "localhost"),
+            ("[::1]:8765", "[::1]"),
+            ("example.com:443", "example.com"),
+        ],
+    )
+    def test_host_name_strips_the_port(self, value: str, expected: str) -> None:
+        assert host_name(value) == expected
+
+    @pytest.mark.parametrize(
+        "value",
+        ["http://127.0.0.1:5173", "http://localhost:8765", "http://[::1]:8765"],
+    )
+    def test_loopback_origins_are_accepted(self, value: str) -> None:
+        assert is_loopback_origin(value) is True
+
+    @pytest.mark.parametrize(
+        "value",
+        ["https://evil.example", "null", "", "http://127.0.0.1.evil.example"],
+    )
+    def test_non_loopback_origins_are_rejected(self, value: str) -> None:
+        assert is_loopback_origin(value) is False
+
+    def test_loopback_hosts_are_explicit(self) -> None:
+        assert is_loopback_host("127.0.0.1:8765") is True
+        assert is_loopback_host("testserver") is True
+        assert is_loopback_host("evil.example") is False
 
 
 class TestSummary:
@@ -103,7 +184,8 @@ class TestSummary:
             + detection["library_rules"]
         )
         assert detection["rule_packs"]
-        assert detection["languages"] == ["python", "c", "cpp"]
+        assert detection["languages"] == ["c", "cpp", "java", "python"]
+        assert "JAR" in detection["note"]
 
 
 class TestProjects:
@@ -180,6 +262,21 @@ class TestProjects:
         assert client.delete(f"/api/projects/{project['project_id']}").status_code == 204
         assert client.delete(f"/api/projects/{project['project_id']}").status_code == 404
         assert client.get("/api/projects").json() == []
+
+    def test_delete_is_blocked_while_a_scan_is_active(self, client, project) -> None:
+        client.app.state.scans_repo.create(
+            ScanRun(
+                scan_id="scn_111111111111111111111111",
+                project_id=project["project_id"],
+                status="queued",
+                started_at=datetime.now(UTC),
+                scanner_version="0.1.0-test",
+            )
+        )
+        response = client.delete(f"/api/projects/{project['project_id']}")
+        assert response.status_code == 409
+        assert "active scans" in response.json()["detail"]
+        assert client.get("/api/projects").json()[0]["project_id"] == project["project_id"]
 
 
 class TestScans:
@@ -263,6 +360,13 @@ class TestSettings:
 
 
 class TestAdmin:
+    def test_backup_is_a_valid_sqlite_snapshot(self, client, project) -> None:
+        response = client.get("/api/admin/backup")
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("application/vnd.sqlite3")
+        assert "cryptaloom-backup-" in response.headers["content-disposition"]
+        assert response.content.startswith(b"SQLite format 3")
+
     def test_clear_data_requires_confirmation(self, client, project) -> None:
         response = client.post("/api/admin/clear-data", json={})
         assert response.status_code == 400

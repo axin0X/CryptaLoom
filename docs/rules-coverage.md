@@ -1,23 +1,23 @@
-# 检测规则覆盖清单（v0.3–v1.2.0 开发线；2026-11-24 扩展与校准）
+# 检测规则覆盖清单（v0.3–v1.4.8；2026-11-25 Java 扩展）
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | v0.3–v0.7 的 115 条内置检测/登记规则，加上 2026-11-22 的 Mbed TLS / libsodium / wolfSSL 三个独立 C 规则包（+23 条），以及 v1.1.4/v1.1.5 的 4 条检测规则与 1 条库登记（143 条）；**v1.2 质量加固（2026-11-23）新增 87 条 Python 检测规则（cryptography +64、stdlib +4、pycryptodome +19）与 23 条算法登记**；**2026-11-24 真实密码库回灌新增 PyNaCl 5 条 Python 检测规则、libsodium 口令哈希拆分（+2 条）、3 条算法登记与 1 条库登记**；**2026-11-24 扩展新增 C++ 类型引用检测、Botan/Crypto++ 22 条、C 的 Nettle/libgcrypt/BearSSL/NSS 30 条、9 个 Python 库 37 条，加 4 条算法与 15 条库登记**；**2026-11-24 算法对照新增 1 条 CertificateBuilder.sign 规则；同日 C++ 接收者类型绑定新增 Botan 的 sign_message / verify_message / randomize 3 条方法规则，C++ 专属共 25 条、全部规则共 373 条（25 = 6 call + 19 type_reference）；同日后续校准增加 C++ 词法命名空间与 `using Ns::Type;` 类型解析、Python 多级 fluent 链与显式参数注解，未新增规则或符号**；v0.6/v0.7 各自新增独立策略规则包，不混入检测注册表；v1.0 未新增内置规则，增加外部规则包运行时加载 |
-| 上游依据 | `docs/archive/PROJECT_PLAN_V1.md` §12 v0.2–v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.4–v1.1.5 |
+| 状态 | v0.3–v1.2.0 的 Python/C/C++ 规则之后，**v1.4（2026-11-25）新增 Java 68 条**：JCA/JCE 47 条（`crypto.api.java.jca` 1.4.7）与 Provider/Bouncy Castle 21 条（`crypto.api.java.provider_bc` 1.4.8）。当前 **30 包 / 443 条**（362 检测 / 51 算法 / 30 库，**590 个检测符号**）。v0.6/v0.7 各自新增独立策略规则包，不混入检测注册表；v1.0 未新增内置规则，增加外部规则包运行时加载 |
+| 上游依据 | `docs/archive/PROJECT_PLAN_V1.md` §12 v0.2–v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.4–v1.1.5、§v1.4.1–v1.4.8 |
 | 代码映射 | `src/cryptaloom/rules/packs/*.yaml`、`policies/pqc/packs/*.yaml`、`policies/guomi/packs/*.yaml`、`detection/`、`semantic/evaluator.py`、`inventory/` |
 | 机器可读 | `cryptaloom rules list --json`、`GET /api/rules`（检测规则）；`cryptaloom assess pqc --json`（PQC 策略）、`cryptaloom assess guomi --json`（Guomi 策略） |
 | 语义说明 | [`detection-boundaries.md`](./detection-boundaries.md)（§11 与附录 A）、[`pqc-assessment.md`](./pqc-assessment.md)、[`guomi-assessment.md`](./guomi-assessment.md) |
 
-这份文档回答：**检测规则到底能识别什么、语义依据是什么、验证在哪里**。PQC 算法登记和迁移规则、Guomi 国密适配规则是两套独立策略包，分别见 [`pqc-assessment.md`](./pqc-assessment.md) 与 [`guomi-assessment.md`](./guomi-assessment.md)，不计入下表的 373 条检测/登记规则。v1.0 的外部规则包（`CRYPTALOOM_RULE_PACKS` / `CRYPTALOOM_RULE_PACKS`）不计入内置计数，通过 `rules list` 查看实际加载的包与规则；其字段和验收要求见 [`rules-authoring.md`](./rules-authoring.md#6-外部规则包插件)。本文档不回答「系统是否安全」「是否满足国密要求」——那些不是本工具的结论（见 `docs/detection-boundaries.md` §8）。
+这份文档回答：**检测规则到底能识别什么、语义依据是什么、验证在哪里**。PQC 算法登记和迁移规则、Guomi 国密适配规则是两套独立策略包，分别见 [`pqc-assessment.md`](./pqc-assessment.md) 与 [`guomi-assessment.md`](./guomi-assessment.md)，不计入下表的 443 条检测/登记规则。v1.0 的外部规则包（`CRYPTALOOM_RULE_PACKS` / `CRYPTALOOM_RULE_PACKS`）不计入内置计数，通过 `rules list` 查看实际加载的包与规则；其字段和验收要求见 [`rules-authoring.md`](./rules-authoring.md#6-外部规则包插件)。本文档不回答「系统是否安全」「是否满足国密要求」——那些不是本工具的结论（见 `docs/detection-boundaries.md` §8）。
 
 ## 1. 总览
 
 | 指标 | 数值 |
 |---|---|
-| 规则包 | 28（检测包 24：Python 9、C 9、C++ 2；注册表包 4） |
-| 规则总数 | **373**（全部 `enabled: true`）：**294** `api_detection` + 51 `algorithm_registry` + **28** `library` |
-| 受检符号 | **522**（只属于检测规则；注册表规则不参与匹配） |
-| 分析语言 | Python、C、C++（C++ 继承 C 规则集） |
+| 规则包 | 30（检测包 26：Python 13、C 9、C++ 2、Java 2；注册表包 4） |
+| 规则总数 | **443**（全部 `enabled: true`）：**362** `api_detection` + 51 `algorithm_registry` + **30** `library` |
+| 受检符号 | **590**（只属于检测规则；注册表规则不参与匹配） |
+| 分析语言 | Python、C、C++（C++ 继承 C 规则集）、Java |
 | 每条规则的信噪比背书 | 1 组正例 + 1 组负例 + 1 组边界夹具（Schema 强制，缺失即加载失败） |
 | 最高静态置信度 | C2：精确调用点；C3：规则要求 `DATA_FLOW` 且检测器证明局部绑定；C++ 类型引用固定 C1；C4 静态不产出 |
 
@@ -47,12 +47,14 @@
 | `crypto.api.c.nss` | c | 8 | 15 | 1.1.0 | NSS（PK11 摘要、对称上下文、签名/验签、密钥生成、公钥加/解密） |
 | `crypto.api.cpp.botan` | cpp | 13 | 18 | 1.1.0 | Botan（RNG、哈希/分组密码/MAC 工厂、PK 签名验签、TLS、接收者类型化方法调用） |
 | `crypto.api.cpp.cryptopp` | cpp | 12 | 13 | 1.0.0 | Crypto++（哈希/对称/MAC 类型、RSA/ECDSA、AES-GCM） |
+| `crypto.api.java.jca` | java | 47 | 47 | 1.4.7 | JCA/JCE（Signature、Cipher、MessageDigest、Mac、KeyAgreement、KeyPairGenerator、KeyFactory、SecretKeyFactory、SecureRandom、KeyGenerator、KeyStore、CertificateFactory、SSLContext、CipherInputStream/OutputStream、SecretKeySpec、IvParameterSpec、PBEKeySpec） |
+| `crypto.api.java.provider_bc` | java | 21 | 21 | 1.4.8 | JCA Provider 注册/查询、Bouncy Castle 标准/PQC Provider、SM2Signer、SM2Engine、GCMBlockCipher、OAEPEncoding、Ed25519Signer、X25519Agreement、SM3Digest、SM4Engine、AESEngine |
 | `crypto.algorithms` | 语言无关 | 51 | — | 1.5.0 | 算法事实登记（不产生 finding；v0.7 增补 SM9/ZUC；v1.2 增补 SHA-224/SHAKE/scrypt/3DES/Camellia/ARIA/DES/Poly1305/Ed448/X448/DSA/DH/KBKDF/HMAC 族等 23 项；2026-11-24 增补 Argon2id/Argon2i/XSalsa20/bcrypt） |
-| `crypto.libraries` | 语言无关 | 15 | — | 1.5.0 | 库事实登记（v0.7 版本范围；2026-11-22 增补 mbedtls/libsodium/wolfssl/secrets；2026-11-24 增补 pynacl/botan/cryptopp） |
+| `crypto.libraries` | 语言无关 | 17 | — | 1.5.0 | 库事实登记（v0.7 版本范围；2026-11-22 增补 mbedtls/libsodium/wolfssl/secrets；2026-11-24 增补 pynacl/botan/cryptopp；v1.4 增补 java.jca/java.bouncycastle） |
 | `crypto.libraries.extended` | 语言无关 | 4 | — | 1.0.0 | 库事实登记扩展（Nettle、libgcrypt、BearSSL、NSS） |
 | `crypto.libraries.python_extended` | 语言无关 | 9 | — | 1.0.0 | 库事实登记扩展（PyOpenSSL、PyJWT、passlib、argon2-cffi、bcrypt、python-jose、M2Crypto、ecdsa、rsa） |
 
-包版本按内容变化独立递增：v1.2 质量加固后 stdlib 为 `1.2.0`、cryptography 为 `1.3.0`、pycryptodome 为 `1.1.0`；2026-11-24 新增 `crypto.api.python.pynacl` `1.0.0`，libsodium `1.2.0`；随后扩展新增 15 个检测包（均为 `1.0.0`），`crypto.algorithms` 与 `crypto.libraries` 升至 `1.5.0`，`crypto.libraries.extended` / `crypto.libraries.python_extended` 为 `1.0.0`；算法对照后 cryptography 升至 `1.4.0`、pyopenssl 升至 `1.2.0`；未改内容的其它 C 包保持原版本。扫描记录把包版本写入 `scans.rule_pack_versions`，因此「这条 finding 是哪套规则、哪个版本产生的」可回溯。
+包版本按内容变化独立递增：v1.2 质量加固后 stdlib 为 `1.2.0`、cryptography 为 `1.3.0`、pycryptodome 为 `1.1.0`；2026-11-24 新增 `crypto.api.python.pynacl` `1.0.0`，libsodium `1.2.0`；随后扩展新增 15 个检测包（均为 `1.0.0`），`crypto.algorithms` 与 `crypto.libraries` 升至 `1.5.0`，`crypto.libraries.extended` / `crypto.libraries.python_extended` 为 `1.0.0`；算法对照后 cryptography 升至 `1.4.0`、pyopenssl 升至 `1.2.0`；v1.4 新增 `crypto.api.java.jca` `1.4.7` 与 `crypto.api.java.provider_bc` `1.4.8`（由 1.4.2/1.4.3 扩充高频 JCA/BC 规则）。扫描记录把包版本写入 `scans.rule_pack_versions`，因此「这条 finding 是哪套规则、哪个版本产生的」可回溯。
 
 注册表回答「算法/库是什么」，检测规则回答「代码里出现了哪个符号、在做什么」。后者的 `semantic.algorithm`（非 `unknown`）与 `library` 必须能在注册表中解析，否则 `RuleRegistry.unresolved_references()` 报错。注册表规则声明 `symbols` 会被加载器拒绝。
 
@@ -65,6 +67,7 @@
 | Python | `qualified_call` | AST `Call` 节点的**解析后限定名** | import 别名、函数内 import；未还原的名字保持原样。v0.3 另在同一作用域追踪已知 key factory 绑定，发出内部伪符号；v1.2 扩展绑定失效语义（重赋值/遮蔽即失效）、内联构造接收者（`AESGCM(key).encrypt(...)`）、`getattr` 动态分发（C1 候选）与算法/模式描述符引用；2026-11-24 增加受限接收者链：显式登记的工厂与 self-returning fluent 方法可跨多行解析，未知接收者仍保持 unknown，深度上限 12 |
 | C / C++ | `call` | `call_expression` 的**函数名** | 支持 `identifier`、`field_expression`、C++ `qualified_identifier`；裸名精确匹配，不推断头文件。v1.2 另对同文件函数式宏做单层可证明展开、对局部可证明函数指针间接调用追踪（命中保留书写被调名，解析目标写入 provenance）。2026-11-24 起，C++ 对简单标识符接收者尝试合成 `Type::method` 伪符号：仅同一词法作用域、唯一 crypto 类型、声明行早于调用行时生效；只匹配显式登记了该伪符号的规则，未知/冲突接收者不命中。当前只有 Botan 的 3 条方法规则 |
 | C++ | `type_reference` | `declaration` / `parameter_declaration` / `field_declaration` / `alias_declaration` 的类型文本 | 提取具名类型（含模板实参内层类型、唯一 `using namespace` 与词法命名空间解析）；2026-11-24 对 `auto` 声明从 `new` / `std::make_shared` / `std::make_unique` / 直接构造 / `T{...}` 花括号初始化器提取类型，任意工厂模板实参不推断；命中固定 `TYPE_REFERENCE` 证据、C1 候选，不证明构造执行或参数安全 |
+| Java | `java_method` | AST 中可证明接收者类型的 `MethodInvocation` / `ObjectCreation` 的 `Type.method` | import 简单名、局部变量、参数、字段、`this.field`、`new X()`、cast、工厂返回和 `var` 可解析接收者类型；项目自定义同名类没有 `java.*`/`javax.*`/`org.bouncycastle.*` import 或 FQN 时不按库规则命中。JAR 字节码不用此匹配，另走 `BYTECODE_CALL` |
 
 不可协商的约束：
 
@@ -554,6 +557,48 @@ C++ 调用规则使用 `call`，类型声明规则使用 `type_reference`；类�
 | `crypto.api.cpp.cryptopp.ecdsa_signer` | `CryptoPP::ECDSA` | ec | digital_signature | configuration | C1 |
 | `crypto.api.cpp.cryptopp.pbkdf2_type` | `CryptoPP::PKCS5_PBKDF2_HMAC` | pbkdf2 | kdf | configuration | C1 |
 
+### 4A. Java 规则清单（68 条 / 68 符号）
+
+Java 规则使用 `java_method`，按 `Type.method` 精确匹配。**对象创建/`getInstance` 只证明配置，不证明算法已执行**；真正执行由 `sign`/`verify`/`doFinal`/`generateSecret`/`processBlock`/`generateSignature` 等调用证明。动态算法字符串、动态 Provider、项目自定义同名类没有 import/FQN 时保持 unknown 或静默。`static final` 同类字段常量（字符串拼接、整型/布尔运算、括号与 cast）会参与参数求值；wildcard import 不能覆盖项目内同名类。JAR 字节码不使用本表的 `java_method` 规则，而是由 `jar inspect` 的 `BYTECODE_CALL` 独立匹配同一批符号。
+
+#### `crypto.api.java.jca`（47 条 / 47 符号）
+
+| API 族 | 规则 | 符号 | 语义要点 | 上限 |
+|---|---|---|---|---|
+| Signature | `get_instance` / `init_sign` / `init_verify` / `update` / `sign` / `verify` | `Signature.getInstance`、`initSign`、`initVerify`、`update`、`sign`、`verify` | `getInstance` = configuration；`initSign`/`initVerify` 配置角色；`sign`/`verify` 才执行签名/验签 | C2 |
+| Cipher | `get_instance` / `init` / `update` / `do_final` | `Cipher.getInstance`、`init`、`update`、`doFinal` | transformation 从常量字符串提取；方向只在同变量 `init(ENCRYPT_MODE|DECRYPT_MODE)` 可证明时确定 | C2 |
+| MessageDigest | `get_instance` / `update` / `digest` | `MessageDigest.getInstance`、`update`、`digest` | `digest` 才执行摘要；动态算法 unknown | C2 |
+| Mac | `get_instance` / `init` / `update` / `do_final` | `Mac.getInstance`、`init`、`update`、`doFinal` | `doFinal` 才执行 MAC；算法从常量提取 | C2 |
+| KeyAgreement | `get_instance` / `init` / `do_phase` / `generate_secret` | `KeyAgreement.getInstance`、`init`、`doPhase`、`generateSecret` | 协商算法与私钥用法分层；`generateSecret` 为密钥协商 | C2 |
+| KeyPairGenerator | `get_instance` / `initialize` / `generate_key_pair` | `KeyPairGenerator.getInstance`、`initialize`、`generateKeyPair` | 密钥生成使用 `key_generation` | C2 |
+| KeyFactory | `get_instance` / `generate_public` / `generate_private` | `KeyFactory.getInstance`、`generatePublic`、`generatePrivate` | 密钥转换/生成，不证明密钥用途 | C2 |
+| SecretKeyFactory | `get_instance` / `generate_secret` | `SecretKeyFactory.getInstance`、`generateSecret` | 对称密钥派生/转换 | C2 |
+| SecureRandom | `constructor` / `next_bytes` / `generate_seed` / `set_seed` | `SecureRandom.<init>`、`nextBytes`、`generateSeed`、`setSeed` | 随机源使用 `random`；PRNG 实现由实例决定，`nextBytes`/`generateSeed` 的 `algorithm` 为 `not_applicable`；`setSeed` 不证明熵质量 | C2 |
+| KeyGenerator | `get_instance` / `init` / `generate_key` | `KeyGenerator.getInstance`、`init`、`generateKey` | `getInstance` 的算法配置与 `generateKey` 的密钥生成分层 | C2 |
+| KeyStore | `get_instance` / `load` | `KeyStore.getInstance`、`load` | 密钥库类型与加载是配置/持久化事实，不证明其中密钥用途 | C2 |
+| CertificateFactory | `get_instance` / `generate_certificate` | `CertificateFactory.getInstance`、`generateCertificate` | 证书解析/生成，不证明证书内算法被使用 | C2 |
+| SSLContext | `get_instance` / `init` | `SSLContext.getInstance`、`init` | `getInstance` 的 `protocol` 参数按 `protocol` 用途记录；`init` 只配置上下文 | C2 |
+| 流包装器 | `cipher_input_stream.constructor` / `cipher_output_stream.constructor` | `CipherInputStream.<init>`、`CipherOutputStream.<init>` | 包装已配置的 `Cipher`；算法沿用其上下文，未知时保留 unknown，不改成 `not_applicable` | C2 |
+| 密钥规格 | `secret_key_spec.constructor` / `iv_parameter_spec.constructor` / `pbe_key_spec.constructor` | `SecretKeySpec.<init>`、`IvParameterSpec.<init>`、`PBEKeySpec.<init>` | 密钥/IV/口令规格构造是资产线索，用途需由后续 `Cipher`/`Mac` 上下文归因，当前保留 `usage unknown` | C2 |
+
+#### `crypto.api.java.provider_bc`（21 条 / 21 符号）
+
+| 规则组 | 规则 | 符号 | 语义要点 | 上限 |
+|---|---|---|---|---|
+| JCA Provider | `security_add_provider` / `security_insert_provider_at` / `security_remove_provider` / `security_get_provider` | `Security.addProvider`、`insertProviderAt`、`removeProvider`、`getProvider` | 注册/查询 Provider 是配置事实，不等于使用其中算法 | C2 |
+| Bouncy Castle Provider | `bouncycastle.provider.constructor` / `bouncycastle.pqc_provider.constructor` | `BouncyCastleProvider.<init>`、PQC Provider 构造 | Provider 存在/构造只记配置；依赖存在不等于算法使用 | C2 |
+| SM2Signer | `constructor` / `generate_signature` / `verify_signature` | `SM2Signer.<init>`、`generateSignature`、`verifySignature` | 构造为配置；签名/验签才执行 | C2 |
+| SM2Engine | `constructor` / `init` / `process_block` | `SM2Engine.<init>`、`init`、`processBlock` | `init(boolean)` 推断加密/解密并传到 `processBlock`；方向未知时保留 unknown | C2 |
+| GCMBlockCipher | `constructor` / `process_block` | `GCMBlockCipher.<init>`、`processBlock` | 用途固定 `aead`；`init(boolean)` 推断加密/解密 | C2 |
+| OAEPEncoding | `constructor` / `process_block` | `OAEPEncoding.<init>`、`processBlock` | 包装 RSA 引擎；方向未知时 `operation` 保留 unknown | C2 |
+| Ed25519Signer | `generate_signature` | `Ed25519Signer.generateSignature` | 执行 Ed25519 签名 | C2 |
+| X25519Agreement | `calculate_agreement` | `X25519Agreement.calculateAgreement` | 执行 X25519 密钥协商 | C2 |
+| SM3Digest | `constructor` / `do_final` | `SM3Digest.<init>`、`doFinal` | 构造为配置；`doFinal` 执行摘要 | C2 |
+| SM4Engine | `constructor` | `SM4Engine.<init>` | 分组密码引擎构造，配置线索 | C2 |
+| AESEngine | `constructor` | `AESEngine.<init>` | 分组密码引擎构造，配置线索 | C2 |
+
+夹具：`tests/fixtures/detection/java/jca/`、`tests/fixtures/detection/java/provider/`；每条规则都有一组正例、负例与边界例，统一由 `test_rule_coverage.py` 和 `test_semantic_rules.py` 校验。
+
 ---
 
 ## 5. Fixture 矩阵
@@ -686,20 +731,44 @@ C++ 调用规则使用 `call`，类型声明规则使用 `type_reference`；类�
 | `cpp/cryptopp_negative.cpp` | 负例 | 0 | — |
 | `cpp/cryptopp_boundary.cpp` | 边界 | 1 | — |
 
+### 5.4 Java（9 个源码夹具 + 1 个 JAR）
+
+| 夹具 | 角色 | 说明 |
+|---|---|---|
+| `java/Structure.java` | 结构正例 | package/import、类/接口/枚举/record、字段、构造器、方法、参数、局部变量、增强 for、对象创建、方法调用、字符串 |
+| `java/Broken.java` | 解析失败 | 语法错误不崩溃，记录 parse error |
+| `路径 测试/SpacePath.java` | 路径 | 中文与空格路径 |
+| `java/jca/JcaPositive.java` | 正例 | Signature/Cipher/MessageDigest/Mac/KeyAgreement/KeyPairGenerator 等 |
+| `java/jca/JcaConstants.java` | 正例/边界 | `static final` 字符串拼接、Provider 常量、Cipher 模式常量 |
+| `java/jca/WildcardShadow.java` | 负例 | wildcard import + 项目内同名 `Signature` 不误命中 |
+| `java/jca/JavaHighFrequencyPositive.java` | 正例 | KeyGenerator/KeyStore/CertificateFactory/SSLContext/流包装器/密钥规格 14 条新规则 |
+| `java/jca/JcaNegative.java` | 负例 | 无 JCA 调用、自定义同名对象 |
+| `java/jca/JcaBoundary.java` | 边界 | 动态算法、动态方向、自定义同名类 |
+| `java/provider/ProviderPositive.java` | 正例 | Provider 注册/查询、BC/PQC Provider、SM2Signer/SM3Digest/SM4Engine/AESEngine |
+| `java/provider/JavaHighFrequencyBcPositive.java` | 正例 | SM2Engine/GCMBlockCipher/OAEPEncoding/Ed25519Signer/X25519Agreement 8 条新规则 |
+| `java/provider/ProviderNegative.java` | 负例 | 无 Provider/BC 调用 |
+| `java/provider/ProviderBoundary.java` | 边界 | 动态 Provider、自定义 Provider、依赖存在但未调用算法 |
+| `java/jar/cryptaloom-jca.jar` | JAR | 5 classes；Manifest、`pom.properties`、假 `secret/private.p12` 资源；用于字节码与恶意 archive 负例 |
+
+注：Python 57 个 + C 49 个 + C++ 6 个 + Java 9 个源码夹具 = 121 个夹具文件（另有 1 个 JAR）。Java 的每条规则同时受 `test_rule_coverage.py`、`test_semantic_rules.py` 与 `test_java_jar.py` 约束；JAR 字节码命中固定 `BYTECODE_CALL` / C1 candidate。
+
 ---
 
 ## 6. 测试如何守住承诺
 
 | 文件 | 例数 | 覆盖内容 |
 |---|---|---|
-| `tests/integration/test_rule_coverage.py` | 1176 | 规则 ↔ 夹具矩阵、符号完整性、匹配契约、死分支边界 |
-| `tests/integration/test_semantic_rules.py` | 595 | 逐规则语义 verdict、负例零命中、边界可分析、RSA/ECDSA/SM2 互斥、modern AEAD/密钥、参数与 unknown、SQLite/API |
+| `tests/integration/test_rule_coverage.py` | 1315 | 规则 ↔ 夹具矩阵、符号完整性、匹配契约、死分支边界；Java 规则纳入同一契约 |
+| `tests/integration/test_semantic_rules.py` | 641 | 逐规则语义 verdict、负例零命中、边界可分析、RSA/ECDSA/SM2 互斥、modern AEAD/密钥、参数与 unknown、Java JCA/Provider 语义、SQLite/API |
 | `tests/unit/test_v12_quality_hardening.py` | 65 | v1.2 质量加固：绑定失效/歧义/内联接收者、getattr 动态分发、描述符引用、宏展开/指针追踪契约、AEAD/KDF/Fernet 语义、CBOM 新族、扫描上限 |
 | `tests/unit/test_semantic_models.py` | 12 | C0/C2/C3/C4 证据匹配、三轴分离、unknown→needs_review、configuration / not_applicable |
 | `tests/unit/test_python_detector.py` | 45 | import 别名、遮蔽、`getattr`、降级、参数与局部绑定、多级 fluent 链、显式参数注解与 `Optional`/`Union` 边界 |
 | `tests/unit/test_c_detector.py` | 84 | 裸调用、成员调用、C++ 限定名、参数节点、`#if 0`、条件编译放宽、include 线索与传递证据、函数式宏展开、类型引用与命名空间解析、`using Ns::Type;` 声明、`auto` 直接/花括号、类型化接收者、未知接收者、range-for、lambda 捕获/遮蔽 |
+| `tests/unit/test_java_detector.py` | 11 | Java AST、import/类型解析、局部变量、`this.field`、cast、工厂返回、`var`、自定义同名类、空格路径、解析失败 |
+| `tests/unit/test_java_manifests.py` | 5 | Maven 多模块/parent/properties/dependencyManagement/scope/optional/profile/DTD 负例、Gradle Groovy/Kotlin/动态版本/lockfile、库映射 |
+| `tests/unit/test_java_jar.py` | 8 | JAR 元数据、JCA/BC 发现、动态算法 unknown、自定义类不误报、Zip Slip/duplicate/symlink、zip bomb、上限、坏 class、CLI |
 | `tests/unit/test_rule_loader.py` | 36 | YAML/JSON 加载、结构校验、版本闸门 |
-| `tests/unit/test_rule_schema.py` | 24 | Schema 与 28 包一致、`operation_type` 词表 parity |
+| `tests/unit/test_rule_schema.py` | 24 | Schema 与 30 包一致、`evidence_type`/`operation_type`/`usage_type` 词表 parity |
 | `tests/unit/test_rule_registry.py` | 15 | `rule_id` 唯一性、语言继承、引用解析 |
 | `tests/integration/test_detection_engine.py` | 30 | 置信度策略、C3 条件、库归属证据、条件编译候选、计数、上限 |
 | `tests/integration/test_scan_detection.py` | 16 | 落库、迁移 v3/v4、重扫、跨进程安全 |
@@ -707,11 +776,11 @@ C++ 调用规则使用 `call`，类型声明规则使用 `type_reference`；类�
 | `tests/integration/test_parallel_detection.py` | 2 | 串并行结果一致、不可读文件 |
 | `tests/integration/test_cli.py::TestRulesCommand` | 3 | `rules list` 文本 / JSON / verbose |
 
-最近一次完整验证（2026-11-24，Windows 11 / Python 3.14.10）：
+最近一次完整验证（2026-11-25，Windows 11 / Python 3.14.10）：
 
 ```text
 pytest -q
-  3836 passed, 2 skipped
+  4293 passed, 2 skipped
 ```
 
 > 历史证据：v1.1.7 收口（2026-11-22）为 1,991 passed / 2 skipped、覆盖率 86%；v1.2.0 运行时更新重跑为 1,989 passed / 2 skipped、覆盖率 86.48%，见 [`development/environment.md`](development/environment.md)。
@@ -729,6 +798,10 @@ pytest -q
 | 函数指针 | 参数/文件作用域未赋值指针、重赋值后仍漏报；**同函数内已知符号赋值的局部指针 v1.2 已追踪**（保留书写被调名） | 漏报（剩余部分） | 是 |
 | 同名局部函数 | `sm2_sign_local` 不匹配 `sm2_sign` | 正确行为 | 是 |
 | 未知接收者方法 | `some_key.sign(...)` 不触发伪符号规则 | 有意漏报 | 是 |
+| Java 动态算法/Provider | `Signature.getInstance(name)`、动态 Provider 不确认具体算法/Provider | 有意 unknown | 是 |
+| Java 自定义同名类 | 项目自己的 `Signature`/`Cipher` 没有 JCA/BC import 或 FQN 时不按库规则命中 | 正确行为（保守漏报） | 是 |
+| Java 反射/动态代理 | `Method.invoke`、反射创建 `Cipher` 不建模 | 有意漏报 | 是 |
+| JAR 复杂分派 | 字节码不解析跨方法别名、反射、复杂栈合并 | 有意漏报 | 是（`test_java_jar.py`） |
 | 跨函数工厂 | `make_key()` 返回值再 `.sign()` | 有意漏报 | 是（文档披露） |
 | 同 scope 歧义绑定 | 同一名字先后绑定不同工厂且无法区分时方法伪符号静默 | 有意漏报（保守） | 是 |
 | 未导入名字 | `padding.PSS()` 若从未导入，不假设属于某库 | 正确行为 | 是 |
@@ -740,12 +813,13 @@ pytest -q
 
 ---
 
-## 8. 检测规则明确不覆盖的部分（v0.7 基线；2026-11-22 补注；v1.2 更新）
+## 8. 检测规则明确不覆盖的部分（v0.7 基线；2026-11-22 补注；v1.2/v1.4 更新）
 
 | 缺口 | 说明 |
 |---|---|
-| 其他语言 | Java / Go / Rust / JS / TS 只发现不解析 |
-| 其他密码库 | BouncyCastle、LibreSSL、BoringSSL、Node `crypto`、Go `crypto/*` 无规则；Botan、Crypto++、Nettle、libgcrypt、BearSSL、NSS、Mbed TLS、libsodium、wolfSSL、PyNaCl 已覆盖常用 API，但不是全量 API。C++ 方法伪符号目前只有 Botan 的 3 条规则 |
+| 其他语言 | Go / Rust / JS / TS 只发现不解析；Java 已支持源码 JCA/BC 与 JAR 常见字节码，但不等同于完整 Java 语义 |
+| 其他密码库 | LibreSSL、BoringSSL、Node `crypto`、Go `crypto/*` 无规则；Botan、Crypto++、Nettle、libgcrypt、BearSSL、NSS、Mbed TLS、libsodium、wolfSSL、PyNaCl、BouncyCastle/JCA 已覆盖常用 API，但不是全量 API。C++ 方法伪符号目前只有 Botan 的 3 条规则 |
+| Java 运行时行为 | 不建跨函数调用图、不展开反射/动态代理/复杂别名；JAR 不进入 `scan`/图/报告，只通过 `jar inspect` 只读检查 |
 | 配置文件与依赖清单 | 检测规则不读取配置；依赖清单由 `inventory` 解析成图边，不产生 API 命中 |
 | 证书内容 | 不解析 X.509；`X509_verify` 只是 API 调用 |
 | 调用链 | 不跨函数、不跟踪返回值、不建模类字段；C3 仅限同作用域局部绑定 |
@@ -773,6 +847,11 @@ python -m pytest tests/integration/test_semantic_rules.py tests/unit/test_semant
 
 # 单条规则
 python -m pytest tests/integration/test_semantic_rules.py -k "rsa_sign" -q
+
+# Java 规则 / 清单 / JAR / 端到端
+python -m pytest tests/unit/test_java_detector.py tests/unit/test_java_manifests.py tests/unit/test_java_jar.py tests/integration/test_java_e2e.py -q
+python scripts/benchmark_java.py --output docs/reports/benchmarks/java-latest.json
+python -m cryptaloom jar inspect tests/fixtures/detection/java/jar/cryptaloom-jca.jar
 ```
 
 `rules list --verbose` 会打印每条规则的符号、`match_kind`、算法、用途、`operation_type`、证据上限和三个夹具路径，可与本文档逐行对照。

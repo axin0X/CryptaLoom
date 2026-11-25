@@ -875,6 +875,13 @@ class RuleDefinition(DomainModel):
                 "type_reference matching is C++ only: C has no qualified type usage "
                 "that could be attributed to a library"
             )
+        if self.match_kind is MatchKind.JAVA_METHOD and self.language is not SourceLanguage.JAVA:
+            raise ValueError("java_method matching is Java only")
+        if self.language is SourceLanguage.JAVA and self.match_kind is not MatchKind.JAVA_METHOD:
+            raise ValueError(
+                "Java rules must use java_method: bare method names cannot "
+                "distinguish a JCA class from an unrelated object"
+            )
         return self
 
     @property
@@ -884,6 +891,8 @@ class RuleDefinition(DomainModel):
             return self.match_kind
         if self.language is SourceLanguage.PYTHON:
             return MatchKind.QUALIFIED_CALL
+        if self.language is SourceLanguage.JAVA:
+            return MatchKind.JAVA_METHOD
         return MatchKind.CALL
 
     @property

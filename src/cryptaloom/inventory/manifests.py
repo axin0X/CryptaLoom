@@ -14,10 +14,13 @@ import configparser
 import json
 import re
 import tomllib
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
 import yaml
+from defusedxml import ElementTree as DefusedET  # type: ignore[import-untyped]
+from defusedxml.common import DefusedXmlException  # type: ignore[import-untyped]
 
 from cryptaloom.core.enums import DependencyKind
 
@@ -36,6 +39,14 @@ _CMAKE_LINK = re.compile(r"target_link_libraries\s*\(([^)]*)\)", re.IGNORECASE |
 _MESON_DEP = re.compile(r"dependency\s*\(\s*['\"]([^'\"]+)")
 _MAKE_LINK = re.compile(r"-l(ssl|crypto|openssl|gmssl)", re.IGNORECASE)
 _YARN_VERSION = re.compile(r"^\s+version\s+\"?([^\"\s]+)\"?\s*$")
+_GRADLE_BLOCK = re.compile(r"dependencies\s*\{(?P<body>.*?)\}", re.DOTALL)
+_GRADLE_DEPENDENCY = re.compile(
+    r"(?P<configuration>[A-Za-z][A-Za-z0-9_]*)\s*\(?\s*"
+    r"(?P<call>platform|enforcedPlatform)?\s*\(?\s*['\"](?P<coordinate>[^'\"]+)['\"]"
+)
+_GRADLE_LOCK_LINE = re.compile(
+    r"^\s*(?P<group>[^:#\s]+):(?P<name>[^:#\s]+):(?P<version>[^=\s]+)\s*="
+)
 
 _CMAKE_LIBRARIES = {
     "openssl": "openssl",
@@ -66,6 +77,15 @@ _LIBRARY_BY_PACKAGE: dict[str, dict[str, str]] = {
         "gmssl": "gmssl",
         "tongsuo": "openssl",
     },
+    "java": {
+        "bcprov": "java.bouncycastle",
+        "bcprov-jdk15on": "java.bouncycastle",
+        "bcprov-jdk18on": "java.bouncycastle",
+        "bcpkix": "java.bouncycastle",
+        "bcpkix-jdk15on": "java.bouncycastle",
+        "bcpkix-jdk18on": "java.bouncycastle",
+        "bcutil-jdk18on": "java.bouncycastle",
+    },
 }
 
 
@@ -80,6 +100,8 @@ class DependencyRecord:
     ecosystem: str
     line: int | None = None
     declared_value: str | None = None
+    scope: str | None = None
+    condition: str | None = None
 
 
 @dataclass(slots=True)
@@ -89,6 +111,7 @@ class ManifestParseResult:
     records: list[DependencyRecord] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    modules: list[str] = field(default_factory=list)
 
     def add(
         self,
@@ -100,6 +123,8 @@ class ManifestParseResult:
         ecosystem: str,
         line: int | None = None,
         declared: str | None = None,
+        scope: str | None = None,
+        condition: str | None = None,
     ) -> None:
         cleaned = name.strip().strip("\"'")
         if not cleaned:
@@ -113,6 +138,8 @@ class ManifestParseResult:
                 ecosystem=ecosystem,
                 line=line,
                 declared_value=declared,
+                scope=scope,
+                condition=condition,
             )
         )
 
@@ -137,6 +164,12 @@ def parse_manifest(manifest_path: str, text: str) -> ManifestParseResult:
         return _parse_requirements(manifest_path, text)
     if name == "pyproject.toml":
         return _parse_pyproject(manifest_path, text)
+    if name == "pom.xml":
+        return _parse_maven_pom(manifest_path, text)
+    if name in {"build.gradle", "build.gradle.kts"}:
+        return _parse_gradle(manifest_path, text)
+    if name == "gradle.lockfile" or name.endswith(".lockfile"):
+        return _parse_gradle_lock(manifest_path, text)
     if name == "poetry.lock":
         return _parse_poetry_lock(manifest_path, text)
     if name == "pipfile":
@@ -757,6 +790,265 @@ def _parse_makefile(path: str, text: str) -> ManifestParseResult:
             ecosystem="c",
             line=text[: match.start()].count("\n") + 1,
             declared=match.group(0),
+        )
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Java: Maven and Gradle
+# ---------------------------------------------------------------------------
+def _local_name(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def _child(node: ET.Element, name: str) -> ET.Element | None:
+    for item in node:
+        if _local_name(item.tag) == name:
+            return item
+    return None
+
+
+def _child_text(node: ET.Element | None, name: str) -> str | None:
+    if node is None:
+        return None
+    child = _child(node, name)
+    if child is None or child.text is None:
+        return None
+    return child.text.strip() or None
+
+
+def _resolve_maven(value: str | None, properties: dict[str, str]) -> tuple[str | None, str | None]:
+    if value is None:
+        return None, None
+    result = value
+    for _ in range(6):
+        match = re.search(r"\$\{([^}]+)\}", result)
+        if match is None:
+            return result, None
+        key = match.group(1).strip()
+        replacement = properties.get(key)
+        if replacement is None:
+            return result, key
+        result = result.replace(match.group(0), replacement)
+    return result, "expression_too_deep"
+
+
+def _parse_maven_pom(path: str, text: str) -> ManifestParseResult:
+    result = ManifestParseResult()
+    upper = text.upper()
+    if "<!DOCTYPE" in upper or "<!ENTITY" in upper:
+        result.errors.append(
+            f"{path}: XML DTD/ENTITY declarations are rejected; Maven POMs are parsed as data only"
+        )
+        return result
+    try:
+        root = DefusedET.fromstring(text)
+    except (ET.ParseError, DefusedXmlException) as exc:
+        result.errors.append(f"{path}: invalid Maven POM XML: {exc}")
+        return result
+    if _local_name(root.tag) != "project":
+        result.errors.append(f"{path}: Maven POM root is not <project>")
+        return result
+
+    parent = _child(root, "parent")
+    parent_group = _child_text(parent, "groupId")
+    parent_version = _child_text(parent, "version")
+    properties: dict[str, str] = {}
+    properties_node = _child(root, "properties")
+    if properties_node is not None:
+        for item in properties_node:
+            if item.text is not None:
+                properties[_local_name(item.tag)] = item.text.strip()
+    group_id = _child_text(root, "groupId") or parent_group
+    artifact_id = _child_text(root, "artifactId")
+    version = _child_text(root, "version") or parent_version
+    if group_id:
+        properties.setdefault("project.groupId", group_id)
+        properties.setdefault("pom.groupId", group_id)
+    if artifact_id:
+        properties.setdefault("project.artifactId", artifact_id)
+        properties.setdefault("pom.artifactId", artifact_id)
+    if version:
+        properties.setdefault("project.version", version)
+        properties.setdefault("pom.version", version)
+    if parent_version:
+        properties.setdefault("parent.version", parent_version)
+
+    modules_node = _child(root, "modules")
+    if modules_node is not None:
+        for module in modules_node:
+            if _local_name(module.tag) == "module" and module.text:
+                result.modules.append(module.text.strip())
+
+    managed: dict[str, str | None] = {}
+    management = _child(root, "dependencyManagement")
+    if management is not None:
+        dependencies_node = _child(management, "dependencies")
+        for dependency in _children(dependencies_node, "dependency"):
+            group = _child_text(dependency, "groupId")
+            artifact = _child_text(dependency, "artifactId")
+            if not group or not artifact:
+                continue
+            managed_version, unresolved = _resolve_maven(
+                _child_text(dependency, "version"), properties
+            )
+            if unresolved:
+                result.warnings.append(
+                    f"{path}: dependencyManagement {group}:{artifact} version "
+                    f"uses unresolved property ${{{unresolved}}}"
+                )
+            managed[f"{group}:{artifact}"] = managed_version
+
+    dependencies_node = _child(root, "dependencies")
+    for dependency in _children(dependencies_node, "dependency"):
+        group = _child_text(dependency, "groupId")
+        artifact = _child_text(dependency, "artifactId")
+        if not group or not artifact:
+            result.warnings.append(f"{path}: dependency without groupId/artifactId skipped")
+            continue
+        raw_version = _child_text(dependency, "version")
+        resolved_version, unresolved = _resolve_maven(raw_version, properties)
+        if resolved_version is None:
+            resolved_version = managed.get(f"{group}:{artifact}")
+        if unresolved:
+            result.warnings.append(
+                f"{path}: {group}:{artifact} version uses unresolved property ${{{unresolved}}}"
+            )
+        scope = _child_text(dependency, "scope") or "compile"
+        optional = (_child_text(dependency, "optional") or "").lower() == "true"
+        result.add(
+            artifact,
+            resolved_version,
+            DependencyKind.DIRECT,
+            path=path,
+            ecosystem="java",
+            declared=f"{group}:{artifact}:{resolved_version or ''}",
+            scope=scope,
+            condition="optional=true" if optional else None,
+        )
+
+    profiles = _child(root, "profiles")
+    if profiles is not None:
+        for profile in _children(profiles, "profile"):
+            profile_id = _child_text(profile, "id") or "unnamed"
+            dependencies_node = _child(profile, "dependencies")
+            for dependency in _children(dependencies_node, "dependency"):
+                group = _child_text(dependency, "groupId")
+                artifact = _child_text(dependency, "artifactId")
+                if not group or not artifact:
+                    continue
+                resolved, unresolved = _resolve_maven(
+                    _child_text(dependency, "version"), properties
+                )
+                if unresolved:
+                    result.warnings.append(
+                        f"{path}: profile {profile_id} dependency {group}:{artifact} "
+                        f"uses unresolved property ${{{unresolved}}}"
+                    )
+                result.add(
+                    artifact,
+                    resolved,
+                    DependencyKind.UNKNOWN,
+                    path=path,
+                    ecosystem="java",
+                    declared=f"{group}:{artifact}:{resolved or ''}",
+                    scope="profile",
+                    condition=f"profile:{profile_id}",
+                )
+    return result
+
+
+def _children(node: ET.Element | None, name: str) -> list[ET.Element]:
+    if node is None:
+        return []
+    return [item for item in node if _local_name(item.tag) == name]
+
+
+_GRADLE_SCOPES = {
+    "implementation": "compile",
+    "api": "compile",
+    "compile": "compile",
+    "compileOnly": "provided",
+    "compileOnlyApi": "provided",
+    "runtimeOnly": "runtime",
+    "runtime": "runtime",
+    "testImplementation": "test",
+    "testCompileOnly": "test",
+    "testRuntimeOnly": "test",
+    "annotationProcessor": "provided",
+    "kapt": "provided",
+    "ksp": "provided",
+}
+
+
+def _parse_gradle(path: str, text: str) -> ManifestParseResult:
+    result = ManifestParseResult()
+    for block in _GRADLE_BLOCK.finditer(text):
+        body = block.group("body")
+        for match in _GRADLE_DEPENDENCY.finditer(body):
+            configuration = match.group("configuration")
+            coordinate = match.group("coordinate").strip()
+            if coordinate.startswith(("project(", "files(", "fileTree(")):
+                result.warnings.append(
+                    f"{path}: {configuration} uses a project/file dependency "
+                    f"{coordinate!r}; not a registry package"
+                )
+                continue
+            parts = coordinate.split(":")
+            if len(parts) < 2:
+                result.warnings.append(
+                    f"{path}: unsupported Gradle dependency coordinate {coordinate!r}"
+                )
+                continue
+            group, artifact = parts[0], parts[1]
+            dependency_version = parts[2] if len(parts) > 2 and parts[2] else None
+            call = match.group("call")
+            scope = "platform" if call else _GRADLE_SCOPES.get(configuration, "unknown")
+            if dependency_version and (
+                "$" in dependency_version
+                or "+" in dependency_version
+                or "[" in dependency_version
+                or "(" in dependency_version
+            ):
+                result.warnings.append(
+                    f"{path}: {group}:{artifact} version {dependency_version!r} is "
+                    "dynamic or a range; the declaration is kept without resolution"
+                )
+            line = text[: block.start("body") + match.start()].count("\n") + 1
+            result.add(
+                artifact,
+                dependency_version,
+                DependencyKind.DIRECT,
+                path=path,
+                ecosystem="java",
+                line=line,
+                declared=coordinate,
+                scope=scope,
+            )
+    if "dependencies" not in text:
+        result.warnings.append(f"{path}: no Gradle dependencies block found")
+    return result
+
+
+def _parse_gradle_lock(path: str, text: str) -> ManifestParseResult:
+    result = ManifestParseResult()
+    for number, raw in enumerate(text.splitlines(), start=1):
+        line = raw.strip()
+        if not line or line.startswith("#") or line.startswith("empty="):
+            continue
+        match = _GRADLE_LOCK_LINE.match(line)
+        if match is None:
+            result.warnings.append(f"{path}:{number}: could not parse Gradle lock line")
+            continue
+        result.add(
+            match.group("name"),
+            match.group("version"),
+            DependencyKind.TRANSITIVE,
+            path=path,
+            ecosystem="java",
+            line=number,
+            declared=line,
+            scope="lockfile",
         )
     return result
 

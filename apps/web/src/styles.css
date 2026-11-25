@@ -782,41 +782,41 @@ code {
 }
 
 .asset-table {
-  min-width: 1124px;
+  min-width: 986px;
   table-layout: fixed;
 }
 
 .asset-table th:nth-child(1) {
-  width: 40px;
+  width: 36px;
 }
 
 .asset-table th:nth-child(2) {
-  width: 160px;
+  width: 138px;
 }
 
 .asset-table th:nth-child(3) {
-  width: 150px;
+  width: 146px;
 }
 
 .asset-table th:nth-child(4) {
-  width: 118px;
+  width: 92px;
 }
 
 .asset-table th:nth-child(5),
 .asset-table th:nth-child(6) {
-  width: 220px;
+  width: 170px;
 }
 
 .asset-table th:nth-child(7) {
-  width: 132px;
+  width: 116px;
 }
 
 .asset-table th:nth-child(8) {
-  width: 64px;
+  width: 58px;
 }
 
 .asset-table .cell__path {
-  max-width: 230px;
+  max-width: 200px;
 }
 
 .asset-table td {
@@ -858,6 +858,71 @@ code {
   display: flex;
   gap: 14px;
   justify-content: center;
+}
+
+.pagination__size {
+  align-items: center;
+  color: var(--muted);
+  display: inline-flex;
+  font-size: 0.76rem;
+  gap: 6px;
+}
+
+.pagination__size select {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text);
+  font: inherit;
+  height: 28px;
+  padding: 0 5px;
+}
+
+.input-with-action {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.input-with-action .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.modal-backdrop {
+  align-items: center;
+  background: rgb(3 12 16 / 58%);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 24px;
+  position: fixed;
+  z-index: 30;
+}
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 32%);
+  max-height: calc(100vh - 48px);
+  max-width: 760px;
+  overflow-y: auto;
+  padding: 22px;
+  width: 100%;
+}
+
+.modal__header {
+  align-items: flex-start;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+}
+
+.modal__header h2 {
+  margin: 0 0 4px;
 }
 
 .drawer {
@@ -1448,6 +1513,20 @@ summary:focus-visible {
   width: 6px;
 }
 
+.local-status--checking .local-status__dot {
+  background: #8ba4ae;
+  box-shadow: none;
+}
+
+.local-status--offline {
+  color: #ffb4aa;
+}
+
+.local-status--offline .local-status__dot {
+  background: #ff9b91;
+  box-shadow: 0 0 0 4px rgb(255 155 145 / 12%);
+}
+
 .stage-badge {
   align-self: flex-start;
   background: rgb(255 255 255 / 7%);
@@ -1519,6 +1598,40 @@ summary:focus-visible {
   gap: 14px;
 }
 
+.topbar__project {
+  align-items: center;
+  display: inline-flex;
+  gap: 7px;
+}
+
+.topbar__project-label {
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.topbar__project select {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.76rem;
+  height: 32px;
+  max-width: 236px;
+  min-width: 132px;
+  padding: 0 7px;
+  text-overflow: ellipsis;
+}
+
+.topbar__project select:disabled {
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.75;
+}
+
 .topbar__hint {
   align-items: center;
   color: var(--muted);
@@ -1534,6 +1647,20 @@ summary:focus-visible {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 13%, transparent);
   height: 6px;
   width: 6px;
+}
+
+.topbar__hint--checking .topbar__dot {
+  background: var(--muted);
+  box-shadow: none;
+}
+
+.topbar__hint--offline {
+  color: var(--danger);
+}
+
+.topbar__hint--offline .topbar__dot {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 13%, transparent);
 }
 
 .icon-button {
@@ -3027,6 +3154,15 @@ summary:focus-visible {
     grid-template-columns: 202px minmax(0, 1fr);
   }
 
+  .topbar__project-label {
+    display: none;
+  }
+
+  .topbar__project select {
+    max-width: 180px;
+    min-width: 112px;
+  }
+
   .sidebar {
     padding-left: 12px;
     padding-right: 12px;
@@ -3120,6 +3256,15 @@ summary:focus-visible {
     display: none;
   }
 
+  .topbar__project select {
+    max-width: 150px;
+    min-width: 104px;
+  }
+
+  .modal-backdrop {
+    padding: 16px;
+  }
+
   .content {
     padding: 18px 16px 24px;
   }
@@ -3192,6 +3337,11 @@ summary:focus-visible {
 
   .topbar__actions {
     gap: 8px;
+  }
+
+  .topbar__project select {
+    max-width: 128px;
+    min-width: 84px;
   }
 
   .workspace__version {

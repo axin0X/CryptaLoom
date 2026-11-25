@@ -308,6 +308,15 @@ class ProjectRepository:
 
     def delete(self, project_id: str) -> bool:
         with self._db.transaction() as conn:
+            active = conn.execute(
+                "SELECT COUNT(*) AS c FROM scans WHERE project_id = ? "
+                "AND status IN ('queued', 'running')",
+                (project_id,),
+            ).fetchone()
+            if active is not None and _row_int(active, "c") > 0:
+                raise ConflictError(
+                    "project has active scans; cancel them in Scan History before deleting"
+                )
             cursor = conn.execute("DELETE FROM projects WHERE project_id = ?", (project_id,))
             return cursor.rowcount > 0
 

@@ -1,8 +1,12 @@
 import { useCallback, useState } from 'react';
 import { api } from '../api';
+import { ScanConfigFields } from '../components/ScanConfigFields';
 import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/StateBlock';
+import { getDesktopBridge } from '../desktop';
 import { useAsync } from '../hooks/useAsync';
-import type { Project } from '../types';
+import { useDialogFocus } from '../hooks/useDialogFocus';
+import { useOptionalProjectScope } from '../project-scope-context';
+import type { Project, ScanConfig } from '../types';
 
 function formatTime(value: string): string {
   const date = new Date(value);
@@ -10,13 +14,38 @@ function formatTime(value: string): string {
 }
 
 export function Projects({ onScanStarted }: { readonly onScanStarted?: () => void }) {
+  const scope = useOptionalProjectScope();
+  const desktopBridge = getDesktopBridge();
+  const canChooseDirectory = Boolean(desktopBridge?.chooseDirectory);
   const loader = useCallback(() => api.projects.list(), []);
   const { data: projects, error, loading, reload } = useAsync(loader);
 
   const [rootPath, setRootPath] = useState('');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  const [configProject, setConfigProject] = useState<Project | null>(null);
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+
+  const refreshProjects = () => {
+    reload();
+    scope?.reloadProjects();
+  };
+
+  const chooseDirectory = async () => {
+    if (!desktopBridge?.chooseDirectory) {
+      setMessage({
+        kind: 'error',
+        text: '浏览器中无法打开原生目录选择器；请填写绝对路径，或使用桌面端。',
+      });
+      return;
+    }
+    try {
+      const selected = await desktopBridge.chooseDirectory();
+      if (selected) setRootPath(selected);
+    } catch (error_) {
+      setMessage({ kind: 'error', text: (error_ as Error).message });
+    }
+  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -31,7 +60,8 @@ export function Projects({ onScanStarted }: { readonly onScanStarted?: () => voi
       setRootPath('');
       setName('');
       setMessage({ kind: 'ok', text: `已添加项目 ${project.name}` });
-      reload();
+      refreshProjects();
+      scope?.selectProject(project.project_id);
     } catch (error_) {
       setMessage({ kind: 'error', text: (error_ as Error).message });
     } finally {
@@ -61,7 +91,8 @@ export function Projects({ onScanStarted }: { readonly onScanStarted?: () => voi
     try {
       await api.projects.remove(project.project_id);
       setMessage({ kind: 'ok', text: `已删除 ${project.name}` });
-      reload();
+      if (scope?.selectedProjectId === project.project_id) scope.selectProject('');
+      refreshProjects();
     } catch (error_) {
       setMessage({ kind: 'error', text: (error_ as Error).message });
     } finally {
@@ -111,19 +142,35 @@ export function Projects({ onScanStarted }: { readonly onScanStarted?: () => voi
             <label className="form__label" htmlFor="root-path">
               项目目录（绝对路径）
             </label>
-            <input
-              id="root-path"
-              className="input"
-              value={rootPath}
-              onChange={(event) => setRootPath(event.target.value)}
-              placeholder="C:\work\my-service 或 /home/me/my-service"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              aria-describedby="root-path-hint"
-            />
+            <div className="input-with-action">
+              <input
+                id="root-path"
+                className="input"
+                value={rootPath}
+                onChange={(event) => setRootPath(event.target.value)}
+                placeholder="C:\work\my-service 或 /home/me/my-service"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                aria-describedby="root-path-hint"
+              />
+              <button
+                type="button"
+                className="button button--ghost button--small"
+                onClick={() => void chooseDirectory()}
+                disabled={!canChooseDirectory}
+                title={
+                  canChooseDirectory
+                    ? '打开系统目录选择器'
+                    : '仅桌面端支持原生目录选择；浏览器中请填写绝对路径'
+                }
+              >
+                选择目录
+              </button>
+            </div>
             <span className="form__hint" id="root-path-hint">
               目录必须已存在；扫描不会执行源码，也不会写入文件。
+              {canChooseDirectory ? ' 桌面端可直接选择目录。' : ' 浏览器中请填写绝对路径。'}
             </span>
           </div>
           <div className="form__row">
@@ -171,6 +218,7 @@ export function Projects({ onScanStarted }: { readonly onScanStarted?: () => voi
 
       {projects && projects.length > 0 ? (
         <section className="panel panel--flush">
+          {' '}
           <div className="table-toolbar">
             <div>
               <h2 className="panel__title">已登记项目</h2>
@@ -213,6 +261,14 @@ export function Projects({ onScanStarted }: { readonly onScanStarted?: () => voi
                       </button>
                       <button
                         type="button"
+                        className="button button--small"
+                        onClick={() => setConfigProject(project)}
+                        disabled={busy}
+                      >
+                        配置
+                      </button>
+                      <button
+                        type="button"
                         className="button button--small button--danger-ghost"
                         onClick={() => void remove(project)}
                         disabled={busy}
@@ -227,6 +283,104 @@ export function Projects({ onScanStarted }: { readonly onScanStarted?: () => voi
           </div>
         </section>
       ) : null}
+
+      {configProject ? (
+        <ProjectConfigDialog
+          project={configProject}
+          onClose={() => setConfigProject(null)}
+          onSaved={(updated) => {
+            setConfigProject(null);
+            setMessage({
+              kind: 'ok',
+              text: `已更新 ${updated.name} 的扫描配置；下一次扫描使用新配置。`,
+            });
+            refreshProjects();
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function ProjectConfigDialog({
+  project,
+  onClose,
+  onSaved,
+}: {
+  readonly project: Project;
+  readonly onClose: () => void;
+  readonly onSaved: (project: Project) => void;
+}) {
+  const [draft, setDraft] = useState<ScanConfig>(project.scan_config);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const dialogRef = useDialogFocus(onClose);
+
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      const updated = await api.projects.updateConfig(project.project_id, draft);
+      onSaved(updated);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '保存扫描配置失败');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div
+      className="modal-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      role="presentation"
+    >
+      <section
+        ref={dialogRef}
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="project-config-title"
+        tabIndex={-1}
+      >
+        <header className="modal__header">
+          <div>
+            <p className="eyebrow">SCAN CONFIG</p>
+            <h2 id="project-config-title">项目扫描配置</h2>
+            <p className="panel__subtitle mono">{project.root_path}</p>
+          </div>
+          <button type="button" className="button button--small" onClick={onClose}>
+            关闭
+          </button>
+        </header>
+        <form onSubmit={(event) => void save(event)}>
+          <p className="panel__note">
+            配置只影响该项目下一次扫描，不会修改本机文件；全局默认值不会覆盖这里已保存的项目配置。
+          </p>
+          <ScanConfigFields
+            config={draft}
+            onChange={setDraft}
+            idPrefix={`project-config-${project.project_id}`}
+          />
+          {error ? (
+            <p className="flash flash--error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div className="form__actions">
+            <span className="form__note">保存后下次扫描生效。</span>
+            <button type="button" className="button" onClick={onClose} disabled={saving}>
+              取消
+            </button>
+            <button type="submit" className="button button--primary" disabled={saving}>
+              {saving ? '保存中…' : '保存配置'}
+            </button>
+          </div>
+        </form>
+      </section>
     </div>
   );
 }

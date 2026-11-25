@@ -7,24 +7,26 @@ Cryptographic Discovery, Assessment & Migration Platform
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
-[![Status](https://img.shields.io/badge/status-v1.2.0%20dev%20pre--v1.4-orange.svg)](CHANGELOG.md)
+[![Status](https://img.shields.io/badge/status-v1.2.0%20dev%20v1.4-orange.svg)](CHANGELOG.md)
 
 **语言 / Language：** 中文 ｜ [English](README.en.md)
 
 CryptaLoom 在本地扫描源码中的密码 API 与依赖，建立带证据的密码资产图，执行**相互独立**的 PQC 与 Guomi 评估，生成双目标迁移计划，并在受控条件下记录迁移验证证据。源码只留在本机，扫描不执行被扫描项目的代码，结论始终区分"静态命中"与"运行时证明"。
 
-> **当前阶段（2026-11-24）：** 最新 Release 仍为 `v1.1.0`；`main` 是 `v1.2.0` 开发线 + 2026-11-24 检测校准，尚未发布。`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**，当前停在 **`v1.4` 之前**；Java/JCA/JCE 支持尚未开始。详见 [开发指南](docs/development/README.md)。
+> **当前阶段（2026-11-25）：** 最新 Release 仍为 `v1.1.0`；`main` 是 `v1.2.0` 开发线 + 2026-11-24 检测校准 + 2026-11-25 本地 API/工作台收口与 **v1.4 Java 支持**，尚未发布。`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**；v1.4.1–v1.4.8 已完成，当前停在 **`v1.5` 之前**。详见 [v1.4 汇总](docs/reports/v1.4-summary.md) 与 [开发指南](docs/development/README.md)。
 
 ---
 
 ## 能做什么
 
-- **发现密码资产**：C/C++、Python 源码的密码 API、算法、库与用途识别；28 个规则包、373 条规则、522 个符号，跨扫描去重为项目级资产。C++ 类型声明（如 `Botan::AutoSeeded_RNG`、`CryptoPP::SHA256`）作为 C1 配置线索记录，不冒充已执行的调用；`auto` 变量的 `new` / `std::make_shared` / `std::make_unique` / 直接构造 / 花括号初始化器类型会参与类型引用匹配，同词法作用域内可证明接收者类型的方法调用按 C2/`AST_CALL` 记录，未知接收者不猜。**方法伪符号目前只有 Botan 包登记 3 条规则（`sign_message`/`verify_message`/`randomize`），不代表其他 C++ 库已被覆盖；`auto` 直接构造/花括号只增加 C1 类型线索。**
+- **发现密码资产**：C/C++、Python、Java 源码的密码 API、算法、库与用途识别；30 个规则包、443 条规则、590 个符号，跨扫描去重为项目级资产。Java 覆盖 JCA/JCE（Signature、Cipher、MessageDigest、Mac、KeyAgreement、KeyPairGenerator、KeyFactory、SecretKeyFactory、SecureRandom）与 Provider/Bouncy Castle 68 条规则；`getInstance` 只记配置，真正执行看 `sign`/`verify`/`doFinal`；动态算法保留 unknown。C++ 类型声明（如 `Botan::AutoSeeded_RNG`、`CryptoPP::SHA256`）作为 C1 配置线索记录，不冒充已执行的调用；`auto` 变量的 `new` / `std::make_shared` / `std::make_unique` / 直接构造 / 花括号初始化器类型会参与类型引用匹配，同词法作用域内可证明接收者类型的方法调用按 C2/`AST_CALL` 记录，未知接收者不猜。**方法伪符号目前只有 Botan 包登记 3 条规则（`sign_message`/`verify_message`/`randomize`），不代表其他 C++ 库已被覆盖；`auto` 直接构造/花括号只增加 C1 类型线索。**
 - **评估两条迁移路线**：PQC（抗量子）与 Guomi（国密）各用独立规则包与策略引擎，从不共享 verdict；输出候选、缺口与前置条件，而不是替换指令。
 - **规划与验证迁移**：7 维双目标比较、任务 DAG、不可变计划与人工决定；四类功能模板在受控环境中执行，记录脱敏命令、输入版本与迁移前后扫描差异。
 - **四格式报告 + 标准 CBOM**：JSON、HTML、SARIF 2.1.0 与 **CycloneDX 1.7 CBOM**（随包官方 Schema 离线校验），证据与限制写入 `cryptaloom:` properties。
-- **三种使用方式**：命令行、本机 `127.0.0.1` 的 10 页 Web UI、以及可选的 Electron 45 桌面薄壳（自动拉起本地服务，关闭即清理）。
+- **三种使用方式**：命令行、本机 `127.0.0.1` 的 10 页 Web UI（全局项目上下文、主题首帧、项目级扫描配置与 SQLite 备份），以及可选的 Electron 45 桌面薄壳（自动拉起本地服务、原生目录选择、关闭即清理）。
+- **本地 API 防线**：默认回环绑定，另加 Host/Origin 请求守卫，拒绝非回环 Host、跨站写请求与 DNS rebinding；健康检查带 `service=cryptaloom` 标识，备份与运行中项目删除有明确数据生命周期约束。
 - **可分发与可集成**：wheel（含 Web 资源）、Windows/Linux per-user 安装脚本、GitHub composite Action 与 `SHA256SUMS`。
+- **Java 依赖与字节码**：静态解析 Maven `pom.xml`、Gradle 声明与 lockfile（不执行构建、不下载依赖）；`cryptaloom jar inspect` 只读 JAR 的 Manifest/`pom.properties`/class 字节码，不加载、不执行、不落盘解压，字节码命中使用独立 `BYTECODE_CALL` 证据并固定 C1 候选。
 
 > CryptaLoom 是**静态分析 + 受控验证**工具，不是风险评分、合规认证或全系统安全认证产品。
 
@@ -80,6 +82,9 @@ cryptaloom plan report prj_xxxxxxxxxxxxxxxxxxxxxxxx 1 --format html --output mig
 # 关系图与本地 UI
 cryptaloom graph show prj_xxxxxxxxxxxxxxxxxxxxxxxx
 cryptaloom serve   # http://127.0.0.1:8765/
+
+# 受控 JAR 只读检查（不加载/不执行 JAR）
+cryptaloom jar inspect .\build\libs\app.jar --json --output jar-findings.json
 ```
 
 Linux 将 `cryptaloom` 换成 `~/.local/bin/cryptaloom`。完整命令、退出码与字段见 [CLI 指南](docs/user-guide/cli.md) 与 [Web UI 指南](docs/user-guide/web-ui.md)。
@@ -143,6 +148,7 @@ CryptaLoom 也**不会**：因为发现某算法就宣称系统可被利用；�
 | [兼容性矩阵](docs/compatibility.md) | Python/OS/Electron/规则/数据库版本支持边界 |
 | [安全边界](docs/security-boundaries.md) | 能做什么、不能做什么、Electron 安全默认值 |
 | [CHANGELOG](CHANGELOG.md) | 版本变更 |
+| [v1.4 Java 支持汇总](docs/reports/v1.4-summary.md) | Java AST/JCA/BC、Maven/Gradle、JAR 与 benchmark 的交付与边界 |
 | **[开发指南](docs/development/README.md)** | **开发进度、运行时基线、测试门禁、质量证据、发布流程** |
 | [架构总览](docs/architecture/overview.md) / [ADR](docs/adr/) | 分层与不可轻易回退的技术决策 |
 

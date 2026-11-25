@@ -55,6 +55,9 @@ class Hit:
     #: so the engine must keep the hit at candidate confidence even if the
     #: relaxed parse itself is error-free.
     preprocessor_relaxed: bool = False
+    #: Imported Java packages/classes relevant to provenance. Unlike C header
+    #: hints these are resolved import declarations, not include text guesses.
+    import_hints: tuple[str, ...] = ()
     #: True when the match is a reference to a known constructor passed as an
     #: argument (a digest descriptor), not a call expression. The engine adds
     #: IMPORT_REFERENCE evidence and the semantic layer records configuration

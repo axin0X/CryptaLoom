@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { api } from '../api';
 import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/StateBlock';
 import { useAsync } from '../hooks/useAsync';
+import { useOptionalProjectScope } from '../project-scope-context';
 import type { GraphNode, GraphView } from '../types';
 
 const KIND_LABELS: Record<string, string> = {
@@ -17,7 +18,12 @@ const KIND_LABELS: Record<string, string> = {
 };
 
 export function Graph() {
-  const projectsLoader = useCallback(() => api.projects.list(), []);
+  const scope = useOptionalProjectScope();
+  const scopedProjects = scope?.projects;
+  const projectsLoader = useCallback(
+    () => (scopedProjects ? Promise.resolve(scopedProjects) : api.projects.list()),
+    [scopedProjects],
+  );
   const { data: projects, error: projectsError } = useAsync(projectsLoader);
   const [projectId, setProjectId] = useState('');
   const [kind, setKind] = useState('');
@@ -25,7 +31,8 @@ export function Graph() {
   const [focus, setFocus] = useState('');
   const [depth, setDepth] = useState(2);
 
-  const effectiveProjectId = projectId || projects?.[0]?.project_id || '';
+  const effectiveProjectId =
+    scope?.selectedProjectId || '' || projectId || projects?.[0]?.project_id || '';
 
   const graphLoader = useCallback(() => {
     if (!effectiveProjectId) return Promise.resolve(null);
@@ -80,6 +87,7 @@ export function Graph() {
             value={effectiveProjectId}
             onChange={(event) => {
               setProjectId(event.target.value);
+              scope?.selectProject(event.target.value);
               setFocus('');
             }}
           >

@@ -1,8 +1,8 @@
 # CryptaLoom 继续开发任务书（PROJECT_PLAN_V2）
 
 **任务书版本：** 2.4（个人开发 / AI Agent 执行版）<br>
-**修订日期：** 2026-11-24<br>
-**当前代码基线：** CryptaLoom v1.2.0 + 2026-11-24 检测校准（v1.3 暂缓，当前停在 v1.4 之前）<br>
+**修订日期：** 2026-11-25<br>
+**当前代码基线：** CryptaLoom v1.2.0 + 2026-11-24 检测校准 + 2026-11-25 v1.4 Java 支持（v1.3 暂缓；未开始 v1.5）<br>
 **产品定位：** 开发者优先的开源密码资产分析平台  
 **主要开发环境：** Windows 10/11 x64，AI Agent 使用 PowerShell 原生开发  
 **目标运行平台：** Windows 10/11 x64、Linux x64（优先 Ubuntu LTS）  
@@ -11,7 +11,7 @@
 
 > **2026-11-22 运行时基线更新（ADR-0017）：** Python 最低版本为 **3.14**（CI 覆盖 3.14），Node 为 **26 LTS**，Electron 为 **45.4.1**；Windows 7/8/8.1 与老 glibc 发行版不再支持。下文 §2.1/§2.2 中出现的“Electron 22”“Python 3.11+”属于 v1.0/v1.1 历史基线；当前实现与支持范围以本文顶部、`docs/compatibility.md` 和 ADR-0017 为准。
 
-> **2026-11-24 阶段状态：** v1.2.0 开发线已完成 CBOM 与质量加固，并完成四项检测校准（9 个真实项目 1,183 → 1,207，confirmed +14、C1 +10、0 删除）。由于托管 GitHub Actions 额度耗尽，**v1.3.1–v1.3.4 暂时跳过**；当前停在 **v1.4 之前**，v1.4（Java/JCA/JCE）尚未开始。不要执行、提交或触发任何 v1.3/v1.4 workflow，除非项目所有者明确恢复并给出额度。
+> **2026-11-25 阶段状态：** v1.2.0 开发线已完成 CBOM 与质量加固，并完成四项检测校准（9 个真实项目 1,183 → 1,207，confirmed +14、C1 +10、0 删除）；v1.4.1–v1.4.8 Java 支持已按子版本顺序完成并通过本地验证（4,489 passed / 9 skipped、ruff/mypy 通过；真实 Java 语料 872 → 1,120 findings）。由于托管 GitHub Actions 额度耗尽，**v1.3.1–v1.3.4 仍暂时跳过**；当前停在 **v1.4 完成、v1.5 之前**。不要执行、提交或触发任何 v1.3/v1.4/v1.5 workflow，除非项目所有者明确恢复并给出额度；不要开始 v1.5。
 
 ---
 
@@ -140,9 +140,9 @@ CryptaLoom 是唯一正式名称；仓库名、Python 包、CLI、数据库、�
 | 模块 | v1.0 项目说明所述能力 |
 |---|---|
 | CLI/API/Web | CLI、本地 FastAPI、10 页 React + TypeScript Web UI |
-| 桌面封装 | Electron 22 薄壳 |
-| 源码分析 | Python AST、C/C++ Tree-sitter |
-| 规则体系 | 10 个规则包、138 条规则、257 个受检符号（v1.0 时点；v1.1.7 为 143 条 / 262 符号；v1.2 质量加固后 253 条 / 365 符号；2026-11-24 扩展后 **28 包 / 373 条 / 522 符号**，当前数字以 `docs/rules-coverage.md` 为准） |
+| 桌面封装 | Electron 22 薄壳（v1.2 起升级为 45.4.1） |
+| 源码分析 | Python AST、C/C++ Tree-sitter（v1.4 增加 Java Tree-sitter） |
+| 规则体系 | 10 个规则包、138 条规则、257 个受检符号（v1.0 时点；v1.1.7 为 143 条 / 262 符号；v1.2 质量加固后 253 条 / 365 符号；2026-11-24 扩展后 28 包 / 373 条 / 522 符号；v1.4 后 **30 包 / 443 条 / 590 符号**，当前数字以 `docs/rules-coverage.md` 为准） |
 | 语义分析 | 用途、操作、参数、局部绑定、unknown |
 | 资产图 | 跨扫描去重、依赖图、增量更新 |
 | 密码评估 | 独立 PQC 和 Guomi 评估、双目标比较 |
@@ -153,7 +153,7 @@ CryptaLoom 是唯一正式名称；仓库名、Python 包、CLI、数据库、�
 
 ### 2.2 已报告的主要缺口
 
-- Java/Go/JavaScript/TypeScript/Rust 尚无完整语义解析；
+- Java 源码已支持 AST/JCA/JCE 与 Provider 规则；Go/JavaScript/TypeScript/Rust 尚无完整语义解析；
 - 没有 CycloneDX CBOM 导出（v1.2.1–v1.2.4 已补齐，见 [`reports/v1.2-summary.md`](reports/v1.2-summary.md)）；
 - 没有运行时、网络、二进制、容器、HSM/KMS 证据；
 - 国密标准条目与技术证据映射尚未实现；
@@ -232,7 +232,7 @@ CryptaLoom 是唯一正式名称；仓库名、Python 包、CLI、数据库、�
 | v1.1 | 现有扫描质量、品牌和稳定性 | v1.1.1—v1.1.7 | ✅ 已完成；v1.1.0 为最新 Release |
 | v1.2 | CBOM 标准化输出 | v1.2.1—v1.2.4 | ✅ 开发线完成；v1.2.0 未发布 |
 | v1.3 | GitHub Action 与 PR 工作流 | v1.3.1—v1.3.4 | ⏸️ 暂时跳过（CI 额度耗尽） |
-| v1.4 | Java/JCA/JCE 密码生态 | v1.4.1—v1.4.6 | ⬜ 未开始（当前停在 v1.4 之前） |
+| v1.4 | Java/JCA/JCE 密码生态 | v1.4.1—v1.4.8 | ✅ 2026-11-25 完成（Java 68 条规则；JAR 为独立 CLI 能力；真实 Java 语料 +248 findings） |
 | v1.5 | 开发者体验和开源贡献 | v1.5.1—v1.5.4 | ⬜ 未开始 |
 | v1.6 | 国密技术证据映射 | v1.6.1—v1.6.3 | ⬜ 未开始 |
 | v1.7 | Go、JavaScript、TypeScript 扩展 | v1.7.1—v1.7.3 | ⬜ 未开始 |
@@ -577,7 +577,7 @@ CryptaLoom 是唯一正式名称；仓库名、Python 包、CLI、数据库、�
 
 # v1.4 — Java 密码生态支持
 
-> **状态（2026-11-24）：未开始。** 当前开发线停在 v1.4 之前；v1.4.1—v1.4.6 均未执行。v1.3 跳过后**不等于**自动进入 v1.4：开始任何 Java 解析、JCA/JCE 规则、Maven/Gradle 或 JAR 分析前，必须由项目所有者明确指定子版本。现有支持矩阵仍只有 C/C++ 与 Python。
+> **状态（2026-11-25）：已完成（Windows 本地验证）。** v1.4.1—v1.4.8 已按顺序执行并通过本地验证；Java 源码走统一扫描/API/报告链，JAR 通过独立 `cryptaloom jar inspect` 只读检查，不进入 walker。Linux 与托管 CI 未重跑（GitHub Actions 仍暂停），因此不宣称 Windows/Linux CI 均已通过。最新汇总见 [`reports/v1.4-summary.md`](reports/v1.4-summary.md)。**未开始 v1.5。**
 
 **目标：** 在现有统一扫描和语义模型中增加 Java，不建立独立的关键词扫描器。Java JAR 分析归本阶段，后续原生二进制分析不得重复实现 JAR 功能。
 

@@ -886,7 +886,7 @@ def _collect_bindings(tree: ast.AST, table: _ImportTable, shadows: _ShadowModel)
             *function.args.args,
             *function.args.kwonlyargs,
         ):
-            target = (
+            parameter_target = (
                 _annotation_target(
                     argument.annotation,
                     table,
@@ -900,7 +900,7 @@ def _collect_bindings(tree: ast.AST, table: _ImportTable, shadows: _ShadowModel)
             # A parameter with no provable annotation still occupies its name
             # in this function, so an outer binding of the same name must not
             # leak into the function body.
-            bindings.bind(argument.arg, _Binding(target or "", (), *scope))
+            bindings.bind(argument.arg, _Binding(parameter_target or "", (), *scope))
     assignments = [
         node
         for node in ast.walk(tree)
