@@ -10,7 +10,7 @@
 
 ## 背景
 
-v1.1.1 按用户授权暂停了新桌面包的**发布**（ADR-0015），v1.2.0 将 Electron 从 EOL 的 22.3.27 升级到受支持的 **45.4.1**（Chromium 156 / Node 24，上游支持至 2027-04-27）后，暂停的唯一理由变成**安装包未签名**（ADR-0017）。暂停期间的配置是：
+v1.1.1 按用户授权暂停了新桌面包的**发布**（ADR-0015），v1.2.0 将 Electron 从 EOL 的 22.3.27 升级到受支持的 **45.4.1**（Chromium 156 / Node 24，上游支持至 2027-04-27；v1.5.4 起补丁版为 45.5.0，见 ADR-0022）后，暂停的唯一理由变成**安装包未签名**（ADR-0017）。暂停期间的配置是：
 
 - `release.yml` 的 `desktop` job 以 `if: ${{ false }}` 关闭并改名 `(PAUSED)`，`publish.needs` 不含 `desktop`；
 - `ci.yml` 的 `desktop` job 只做 `node --check` 与 `electron --version` 解析，不构建安装包、不上传 artifact；

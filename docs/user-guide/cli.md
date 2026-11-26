@@ -1,6 +1,6 @@
 # CLI 使用指南（v1.2.0 开发线 + v1.4 Java；命令兼容 v1.1.x）
 
-> **当前阶段：** v1.2.0 开发线，v1.2.0 未发布；v1.3 的 GitHub Action/PR 工作流已跳过；v1.4 Java 支持已完成，未开始 v1.5。CLI 命令本身不依赖 GitHub。
+> **当前阶段：** v1.2.0 开发线，v1.2.0 未发布；v1.3 的 GitHub Action/PR 工作流已跳过；v1.4 Java 支持与 v1.5 开发者体验已完成；v1.5 未发布，不创建 tag/Release。CLI 命令本身不依赖 GitHub。
 
 `cryptaloom` 有两条等价入口：安装后的控制台脚本，以及 `python -m cryptaloom`（模块路径与命令名一致）。
 
@@ -545,12 +545,12 @@ parse_coverage=1.0000 (5/5) bytecode_calls=24 findings=24
 
 ---
 
-## 规则：`rules list`
+## 规则：`rules list` / `rules validate`
 
 ```console
 $ cryptaloom rules list --verbose
 rule packs: 30   rules: 443 (enabled 443)   symbols: 590
-  api_detection 340   algorithms 51   libraries 30
+  api_detection 362   algorithms 51   libraries 30
 
 crypto.algorithms  1.5.0
   rules 51   languages —（语言无关）
@@ -594,6 +594,35 @@ crypto.api.cpp.botan.pk_signer_sign
 | `--verbose` | 打印检测规则的符号与夹具，并打印算法/库登记项的内容 |
 
 `algorithm_registry` 与 `library` 规则记录事实、不参与匹配，因此没有 `symbols` 和夹具；把符号写进它们会在加载时被拒绝。规则覆盖清单（**443 条规则 / 590 个检测符号**的完整表格）见 [`docs/rules-coverage.md`](../rules-coverage.md)。
+
+### 规则校验：`rules validate`
+
+```console
+$ cryptaloom rules validate
+validated 30 rule packs (443 rules: 362 api_detection, 51 algorithms, 30 libraries)
+  ok  crypto.algorithms 1.5.0  (src/cryptaloom/rules/packs/crypto.algorithms.yaml)
+  ...
+```
+
+不带路径时校验全部内置包；传入文件或目录时校验候选包，并把它与内置包一起做全局 ID 冲突检查（候选包位于内置目录时按“编辑内置包”替换同 ID 包）。`--fixtures-root` 额外要求每条检测规则声明的正/负/边界夹具在该根目录下真实存在：
+
+```powershell
+.\.venv\Scripts\python.exe -m cryptaloom rules validate `
+  rules\_examples\minimal-python-pack\rule-pack.yaml --fixtures-root .
+```
+
+```bash
+.venv/bin/python -m cryptaloom rules validate \
+  rules/_examples/minimal-python-pack/rule-pack.yaml --fixtures-root .
+```
+
+| 选项 | 说明 |
+|---|---|
+| `paths` | 零个或多个规则包文件/目录；省略时校验内置包 |
+| `--fixtures-root` | 同时检查 `tests.positive/negative/boundary` 路径是否存在；相对路径按该目录解析 |
+| `--json` | 输出 `valid`、包数、规则数、文件列表与错误列表；失败退出码为 `2` |
+
+`rules validate` 做结构、质量门、ID 冲突和夹具存在性检查，不运行检测器。正例是否命中、负例是否零命中、边界命中数是否符合登记，仍由 `test_rule_coverage.py` 与 `test_semantic_rules.py` 证明。完整规则开发流程见 [`rules-quickstart.md`](../rules-quickstart.md) 与 [`rules-authoring.md`](../rules-authoring.md)。
 
 ### 外部规则包
 

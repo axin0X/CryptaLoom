@@ -14,6 +14,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+import yaml
 
 from cryptaloom import __version__
 from cryptaloom.cli.main import (
@@ -30,6 +31,14 @@ from cryptaloom.cli.main import (
 type Outcome = tuple[int, str, str]
 type Cli = Callable[..., Outcome]
 GRAPH_FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "dependency" / "project"
+DEMO_ROOT = Path(__file__).resolve().parents[2] / "examples" / "demo-project"
+MINIMAL_RULE_PACK = (
+    Path(__file__).resolve().parents[2]
+    / "rules"
+    / "_examples"
+    / "minimal-python-pack"
+    / "rule-pack.yaml"
+)
 
 
 class _Runner:
@@ -89,6 +98,8 @@ class TestDoctor:
         assert "no blocking problems detected" in out
         assert str(data_dir) in out
         assert "languages" in out
+        assert "optional tools" in out
+        assert "next: cryptaloom project add" in out
         assert (data_dir / "cryptaloom.sqlite3").is_file()
 
     def test_unusable_data_directory_is_reported_not_raised(self, make_cli, tmp_path) -> None:
@@ -103,6 +114,112 @@ class TestDoctor:
         assert "database      ERROR" in out
         assert "excluded dirs" in out
         assert "problems:" in out
+
+
+class TestDemoProject:
+    def test_demo_matches_documented_baseline(self, cli, tmp_path) -> None:
+        added = cli("project", "add", str(DEMO_ROOT), "--json")
+        assert added[0] == EXIT_OK, added[2]
+        project = json.loads(added[1])
+
+        scanned = cli("scan", project["project_id"], "--json")
+        assert scanned[0] == EXIT_OK, scanned[2]
+        scan = json.loads(scanned[1])
+        summary = scan["summary"]
+        assert summary["files_scanned"] == 5
+        assert summary["files_parsed"] == 5
+        assert summary["findings_total"] == 27
+        assert summary["findings_confirmed"] == 26
+        assert summary["findings_candidate"] == 1
+        assert summary["findings_unknown"] == 8
+        assert summary["assets_total"] == 27
+
+        report_path = tmp_path / "demo.json"
+        reported = cli("report", scan["scan_id"], "--format", "json", "--output", str(report_path))
+        assert reported[0] == EXIT_OK, reported[2]
+        payload = json.loads(report_path.read_text(encoding="utf-8"))
+        items = payload["asset_inventory"]["items"]
+        assert {item["algorithm_id"] for item in items} >= {
+            "aes",
+            "ec",
+            "rsa",
+            "sm2",
+            "sm3",
+            "sm4",
+            "unknown",
+        }
+        assert {item["finding_status"] for item in items} >= {"confirmed_static", "candidate"}
+        assert any(
+            location["path"].endswith("candidate.cpp")
+            for item in items
+            for location in item["source_locations"]
+        )
+        assert not any(
+            location["path"].endswith("negative.py")
+            for item in items
+            for location in item["source_locations"]
+        )
+
+
+class TestRulesValidate:
+    def test_builtin_packs_validate(self, cli) -> None:
+        code, out, err = cli("rules", "validate")
+        assert code == EXIT_OK, err
+        assert "validated 30 rule packs" in out
+        assert "443 rules" in out
+
+    def test_minimal_template_and_fixtures_validate(self, cli) -> None:
+        code, out, err = cli(
+            "rules",
+            "validate",
+            str(MINIMAL_RULE_PACK),
+            "--fixtures-root",
+            str(MINIMAL_RULE_PACK.parents[3]),
+        )
+        assert code == EXIT_OK, err
+        assert "validated 1 rule packs" in out
+        assert "example.python.hashlib_sha256" in out
+
+    def test_missing_boundary_is_rejected(self, cli, tmp_path) -> None:
+        payload = yaml.safe_load(MINIMAL_RULE_PACK.read_text(encoding="utf-8"))
+        payload["rule_pack_id"] = "example.invalid.no_boundary"
+        payload["rules"][0]["rule_id"] = "example.invalid.no_boundary.rule"
+        del payload["rules"][0]["tests"]["boundary"]
+        pack_path = tmp_path / "invalid.yaml"
+        pack_path.write_text(yaml.safe_dump(payload, sort_keys=False), encoding="utf-8")
+
+        code, _, err = cli("rules", "validate", str(pack_path))
+        assert code == EXIT_USAGE
+        assert "boundary" in err
+
+    def test_declared_fixture_missing_under_root_is_rejected(self, cli, tmp_path) -> None:
+        code, _, err = cli(
+            "rules",
+            "validate",
+            str(MINIMAL_RULE_PACK),
+            "--fixtures-root",
+            str(tmp_path),
+        )
+        assert code == EXIT_USAGE
+        assert "positive fixture not found" in err
+        assert "negative fixture not found" in err
+        assert "boundary fixture not found" in err
+
+    def test_duplicate_rule_id_across_packs_is_rejected(self, cli, tmp_path) -> None:
+        base = yaml.safe_load(MINIMAL_RULE_PACK.read_text(encoding="utf-8"))
+        rule_id = "example.duplicate.shared_rule"
+        for index, pack_id in enumerate(("example.duplicate.one", "example.duplicate.two")):
+            payload = dict(base)
+            payload["rule_pack_id"] = pack_id
+            payload["rules"] = [dict(base["rules"][0])]
+            payload["rules"][0]["rule_id"] = rule_id
+            (tmp_path / f"pack-{index}.yaml").write_text(
+                yaml.safe_dump(payload, sort_keys=False), encoding="utf-8"
+            )
+
+        code, _, err = cli("rules", "validate", str(tmp_path))
+        assert code == EXIT_USAGE
+        assert "defined in both" in err
 
 
 class TestProjectCommands:

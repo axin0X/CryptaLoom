@@ -1,6 +1,6 @@
 # CryptaLoom 文档索引
 
-> **当前阶段（2026-11-25）：** `v1.2.0` 开发线 + 检测校准 + 本地 API/工作台收口 + **v1.4 Java 支持**，停在 **v1.5 之前**。最新 Release 为 `v1.1.0`，`v1.2.0` 未发布；`v1.3.1–v1.3.4` 因托管 CI 额度耗尽**暂时跳过**；v1.4.1–v1.4.8 已完成。开发进度以 [开发指南](development/README.md) 为单一事实源。
+> **当前阶段（2026-11-26）：** `v1.2.0` 开发线 + 检测校准 + 本地 API/工作台收口 + **v1.4 Java 支持** + **v1.5 开发者体验**，尚未发布。最新 Release 为 `v1.1.0`，`v1.2.0` 未发布；`v1.3.1–v1.3.4` 因托管 CI 额度耗尽**暂时跳过**；v1.4.1–v1.4.8 与 v1.5.1–v1.5.5 已完成。开发进度以 [开发指南](development/README.md) 为单一事实源。
 
 文档按**读者意图**分层，不需要通读。先在下表找到你的场景，再点进去；每篇文档只回答一类问题，跨文档的事实以“单一事实源”为准（见 §8）。
 
@@ -8,12 +8,15 @@
 
 | 文档 | 回答什么 |
 |---|---|
+| [首次五分钟](user-guide/first-five-minutes.md) | 干净环境安装、`doctor`、官方 Demo、扫描自己的项目、常见错误 |
 | [安装、升级与卸载](user-guide/install.md) | wheel / 安装脚本 / 桌面端，平台与前置条件 |
 | [CLI 使用指南](user-guide/cli.md) | `scan`、`assess`、`report`、`rules`、`serve` 全命令与示例 |
 | [网页界面](user-guide/web-ui.md) | 十个页面的用途、全局项目上下文、筛选、备份与导出 |
 | [CBOM 导出](user-guide/cbom.md) | CycloneDX 1.7 字段、只读映射与校验 |
 | [GitHub Action](user-guide/github-action.md) | 在 CI 中调用、SARIF 上传与权限 |
-| [根 README](../README.md) | 项目定位、功能一览、两分钟快速体验 |
+| [官方 Demo](../examples/demo-project/README.md) | 5 文件 / 27 findings 的可复现基线、负例与 PQC 边界 |
+| [可选试用与反馈](trial/README.md) | 30–45 分钟试用脚本、反馈分类与隐私边界；当前“尚无外部反馈” |
+| [根 README](../README.md) | 项目定位、功能一览、首次五分钟体验 |
 
 ## 2. 我想知道它能说什么、不能说什么
 
@@ -38,6 +41,8 @@
 
 | 文档 | 回答什么 |
 |---|---|
+| [规则开发快速开始](rules-quickstart.md) | 10 分钟复制最小包、写三类夹具、运行 `rules validate`、版本/弃用与提交清单 |
+| [最小规则包模板](../rules/_examples/minimal-python-pack/README.md) | 一条可验证的 Python 规则 + 正/负/边界例，外部包可直接复制 |
 | [规则开发指南](rules-authoring.md) | 规则结构、字段与质量门、夹具要求、本地校验、版本与发布、外部规则包（插件） |
 | [规则覆盖清单](rules-coverage.md) | 443 条规则的包归属、符号数、夹具矩阵与逐条状态 |
 
@@ -63,7 +68,7 @@
 | [发布、交付与桌面壳](release-process.md) | 发布闸门、版本与标签、wheel/安装脚本/Electron 产物、回滚（v1.2.0 未发布，打包发布暂停） |
 | [CONTRIBUTING](../CONTRIBUTING.md) | 分支、提交、评审、测试与安全要求 |
 | [SECURITY](../SECURITY.md) | 漏洞私下报告渠道与披露边界 |
-| [PROJECT_PLAN_V2](PROJECT_PLAN_V2.md) | v1.2 收口后的任务书与验收口径；v1.3 暂缓、v1.4 已完成、v1.5 未开始 |
+| [PROJECT_PLAN_V2](PROJECT_PLAN_V2.md) | v1.2 收口后的任务书与验收口径；v1.3 暂缓、v1.4 与 v1.5 已完成 |
 
 ## 7. 历史与证据
 

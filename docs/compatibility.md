@@ -1,6 +1,6 @@
-# 兼容性与升级矩阵（v1.2.0 运行时基线；v1.3 暂缓，v1.4 已完成，未开始 v1.5）
+# 兼容性与升级矩阵（v1.2.0 运行时基线；v1.3 暂缓，v1.4 与 v1.5 已完成）
 
-本页说明当前开发线 v1.2.0 明确支持、明确不支持，以及“外壳可用但引擎受限”的组合。没有在表中列出的组合不因“理论上可以”而被视为已验证。v1.2.0 只调整运行时与平台基线，未改变 DB schema、API 路径或报告契约；v1.4 新增 Java 规则、Java 清单解析与独立 JAR CLI，不改变 DB schema，新增字段与规则包均为附加式。**v1.3.1–v1.3.4 因托管 CI 额度耗尽暂时跳过，未实现；v1.4.1–v1.4.8 已完成；未开始 v1.5。**
+本页说明当前开发线 v1.2.0 明确支持、明确不支持，以及“外壳可用但引擎受限”的组合。没有在表中列出的组合不因“理论上可以”而被视为已验证。v1.2.0 只调整运行时与平台基线，未改变 DB schema、API 路径或报告契约；v1.4 新增 Java 规则、Java 清单解析与独立 JAR CLI，不改变 DB schema，新增字段与规则包均为附加式；v1.5 增加首次体验、官方 Demo、规则校验 CLI 与 Electron 45.5.0 补丁升级，不改变 DB schema 或安装标识。**v1.3.1–v1.3.4 因托管 CI 额度耗尽暂时跳过，未实现；v1.4.1–v1.4.8 与 v1.5.1–v1.5.5 已完成。**
 
 ## 1. 运行时支持
 
@@ -11,7 +11,7 @@
 | 源码构建工具链 | **Node.js 26 LTS**、npm 11 | `.nvmrc` = 26；仅 `npm ci` / Vite / Vitest / Playwright / Electron 构建需要 |
 | Windows | **Windows 10/11 x64** | CLI 已实测 per-user 安装、扫描、备份恢复；Electron 45 桌面壳本地构建与实机启动已验证，托管打包仍暂停 |
 | Linux | **Ubuntu 22.04+ / Debian 12+ x86-64** | Linux 安装脚本由 CI 验证；Electron 45 的 AppImage/deb 可本地构建，托管构建暂停 |
-| Electron 桌面壳 | **45.4.1**（Chromium 156 / Node 24） | 可选前端；上游支持至 2027-04-27。本地运行与本地打包已于 2026-11-24 恢复（ADR-0019）；托管 CI/Release 打包发布仍暂停，安装包 unsigned，双平台安装矩阵未做 |
+| Electron 桌面壳 | **45.5.0**（Chromium 156 / Node 24） | 可选前端；上游支持至 2027-04-27。本地运行与本地打包已于 2026-11-24 恢复（ADR-0019）；托管 CI/Release 打包发布仍暂停，安装包 unsigned，双平台安装矩阵未做 |
 | macOS | 非正式目标 | 未纳入 CI，不承诺安装包 |
 
 **不要把“外壳可启动”理解为“完整产品已兼容”。** 桌面壳必须找到已安装的 CLI 才能扫描；找不到时窗口会显示明确错误和安装说明。
@@ -84,6 +84,6 @@ cryptaloom data backup --output ./cryptaloom-before-upgrade.db
 - **Node 22 及以下**不再作为源码构建基线；`.nvmrc` 固定 26，`package.json` 声明 `engines.node >= 26`。安装 wheel 的用户不受影响。
 - **Windows 7/8/8.1** 不再支持。Electron 45 与 CPython 3.14 均不在这些系统上提供运行时；v1.0 的 Electron 22 历史安装包不属于当前支持范围。
 - **老 Linux（glibc < 2.35 左右）** 不再支持。Electron 45 与 CI 的目标发行版为 Ubuntu 22.04+ / Debian 12+；v1.0 的 Electron 22 历史包不再更新。
-- **Electron 22–44** 不在支持范围；桌面壳只声明 Electron 45.4.1。Electron 45 于 2027-04-27 结束上游支持，届时需要再次升级或移除。
+- **Electron 22–44** 不在支持范围；桌面壳只声明 Electron 45.5.0。Electron 45 于 2027-04-27 结束上游支持，届时需要再次升级或移除。
 - 32 位 Windows 未构建安装包；electron-builder 目标固定为 x64。
 - 未签名的 Windows 安装包会触发 SmartScreen；当前不提供代码签名证书（v1.2.0 仍未签名）。

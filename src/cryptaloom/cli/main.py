@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -34,6 +35,7 @@ from cryptaloom.core.enums import (
     GraphNodeKind,
     GraphRelation,
     PolicyProfile,
+    RuleType,
     ScanStatus,
     ValidationStatus,
 )
@@ -43,13 +45,19 @@ from cryptaloom.core.errors import (
     CryptaLoomError,
     NotFoundError,
 )
-from cryptaloom.core.models import Finding, Project, ScanConfig, ScanRun
+from cryptaloom.core.models import Finding, Project, RulePack, ScanConfig, ScanRun
 from cryptaloom.detection.engine import ANALYZED_LANGUAGES
 from cryptaloom.discovery.walker import SOURCE_EXTENSIONS, effective_exclusions
 from cryptaloom.migration.models import DecisionOutcome, TaskStatus
 from cryptaloom.migration.report import MigrationReportService
 from cryptaloom.policies.guomi import GuomiAssessmentContext
 from cryptaloom.policies.pqc import PQCAssessmentContext
+from cryptaloom.rules.loader import (
+    BUILTIN_PACK_DIR,
+    RulePackError,
+    load_builtin_packs,
+    load_rule_pack,
+)
 from cryptaloom.rules.registry import RuleRegistry, build_runtime_registry
 from cryptaloom.services.assets import AssetService
 from cryptaloom.services.guomi import GuomiService
@@ -322,12 +330,24 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     static = default_static_dir()
     if static is None:
         notes.append(
-            "Web UI bundle not found; run `npm run build` in apps/web, then restart "
-            "`cryptaloom serve` to serve the UI from /"
+            "Web UI bundle not found; if using a source checkout, install Node.js 26 LTS, "
+            "run `npm ci` and `npm run build` in apps/web, then restart `cryptaloom serve`"
         )
         print("  web ui        not built")
     else:
         print(f"  web ui        {static}")
+
+    print("  optional tools")
+    for label, executable, purpose in (
+        ("node", "node", "Web UI build; not needed for CLI scanning"),
+        ("java", "java", "not needed for static Java/JAR scanning"),
+        ("openssl", "openssl", "optional migration validation adapter"),
+    ):
+        found = shutil.which(executable)
+        if found:
+            print(f"    {label:<10} found: {found}")
+        else:
+            print(f"    {label:<10} not found (optional; {purpose})")
 
     print(
         f"  languages     discovered: "
@@ -342,8 +362,9 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         print(
             f"  rule packs    {stats['packs']} ({stats['rules']} rules, {stats['symbols']} symbols)"
         )
-        for pack_id, pack_version in sorted(registry.version_map().items()):
-            print(f"    {pack_id} {pack_version}")
+        if getattr(args, "verbose", False):
+            for pack_id, pack_version in sorted(registry.version_map().items()):
+                print(f"    {pack_id} {pack_version}")
     except CryptaLoomError as exc:
         problems.append(f"rule packs: {exc}")
         print("  rule packs    ERROR")
@@ -358,6 +379,9 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         for note in notes:
             print(f"  - {note}")
     print("\nno blocking problems detected")
+    print("next: cryptaloom project add <path> --name <name>")
+    print("      cryptaloom scan <project_id>")
+    print("      cryptaloom report <scan_id>")
     return EXIT_OK
 
 
@@ -1192,6 +1216,145 @@ def cmd_rules_list(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+_RULE_PACK_SUFFIXES = frozenset({".yaml", ".yml", ".json"})
+
+
+def _collect_rule_pack_files(paths: Sequence[Path]) -> tuple[list[Path], list[str]]:
+    """Resolve CLI arguments to pack files, keeping every problem visible."""
+    if not paths:
+        return (
+            sorted(
+                path
+                for path in BUILTIN_PACK_DIR.iterdir()
+                if path.suffix.lower() in _RULE_PACK_SUFFIXES
+            ),
+            [],
+        )
+
+    files: list[Path] = []
+    errors: list[str] = []
+    for path in paths:
+        if path.is_dir():
+            discovered = sorted(
+                item for item in path.iterdir() if item.suffix.lower() in _RULE_PACK_SUFFIXES
+            )
+            if not discovered:
+                errors.append(
+                    f"{path}: no .yaml/.yml/.json rule packs found; check the path or use --help"
+                )
+            files.extend(discovered)
+        elif path.is_file():
+            if path.suffix.lower() not in _RULE_PACK_SUFFIXES:
+                errors.append(
+                    f"{path}: unsupported extension {path.suffix!r}; expected .yaml, .yml or .json"
+                )
+            else:
+                files.append(path)
+        else:
+            errors.append(f"{path}: rule pack or directory not found")
+    return files, errors
+
+
+def _is_builtin_pack_path(path: Path) -> bool:
+    try:
+        path.resolve().relative_to(BUILTIN_PACK_DIR.resolve())
+    except ValueError:
+        return False
+    return True
+
+
+def _check_rule_fixtures(packs: Sequence[RulePack], root: Path) -> list[str]:
+    """Verify that every declared fixture exists under the supplied root."""
+    errors: list[str] = []
+    for pack in packs:
+        for rule in pack.rules:
+            if rule.rule_type is not RuleType.API_DETECTION:
+                continue
+            for kind, values in (
+                ("positive", rule.tests.positive),
+                ("negative", rule.tests.negative),
+                ("boundary", rule.tests.boundary),
+            ):
+                for value in values:
+                    fixture = Path(value)
+                    resolved = fixture if fixture.is_absolute() else root / fixture
+                    if not resolved.is_file():
+                        errors.append(
+                            f"{pack.rule_pack_id}/{rule.rule_id}: {kind} fixture "
+                            f"not found: {value} (looked under {root})"
+                        )
+    return errors
+
+
+def cmd_rules_validate(args: argparse.Namespace) -> int:
+    paths: Sequence[Path] = args.paths
+    files, errors = _collect_rule_pack_files(paths)
+
+    loaded: list[tuple[Path, RulePack]] = []
+    for path in files:
+        try:
+            loaded.append((path, load_rule_pack(path)))
+        except RulePackError as exc:
+            errors.append(f"{path}: {exc}")
+
+    registry: RuleRegistry | None = None
+    if loaded:
+        try:
+            builtin_packs = load_builtin_packs()
+            # A pack file inside the built-in directory is being edited, not
+            # added twice; replace the shipped copy before checking collisions.
+            replaced_ids = {
+                pack.rule_pack_id for path, pack in loaded if _is_builtin_pack_path(path)
+            }
+            registry = RuleRegistry(
+                [
+                    *[pack for pack in builtin_packs if pack.rule_pack_id not in replaced_ids],
+                    *[pack for _, pack in loaded],
+                ]
+            )
+        except RulePackError as exc:
+            errors.append(str(exc))
+
+    if args.fixtures_root is not None and loaded:
+        errors.extend(_check_rule_fixtures([pack for _, pack in loaded], args.fixtures_root))
+
+    stats = registry.stats() if registry is not None else None
+    loaded_rules = [rule for _, pack in loaded for rule in pack.rules]
+    api_rules = sum(rule.rule_type is RuleType.API_DETECTION for rule in loaded_rules)
+    algorithm_rules = sum(rule.rule_type is RuleType.ALGORITHM_REGISTRY for rule in loaded_rules)
+    library_rules = sum(rule.rule_type is RuleType.LIBRARY for rule in loaded_rules)
+    valid = not errors
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "valid": valid,
+                    "packs": len(loaded),
+                    "rules": len(loaded_rules),
+                    "api_detection_rules": api_rules,
+                    "algorithm_registry_rules": algorithm_rules,
+                    "library_rules": library_rules,
+                    "files": [str(path) for path in files],
+                    "errors": errors,
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
+    elif valid and stats is not None:
+        print(
+            f"validated {len(loaded)} rule packs ({len(loaded_rules)} rules: "
+            f"{api_rules} api_detection, {algorithm_rules} algorithms, "
+            f"{library_rules} libraries)"
+        )
+        for path, pack in loaded:
+            print(f"  ok  {pack.rule_pack_id} {pack.rule_pack_version}  ({path})")
+    elif not valid:
+        for message in errors:
+            print(f"error: {message}", file=sys.stderr)
+    return EXIT_OK if valid else EXIT_USAGE
+
+
 def _print_validation_tools(tools: tuple[ToolCapability, ...]) -> None:
     for tool in tools:
         print(f"{tool.adapter_id.value:<8} {tool.status.value:<10} {tool.version or '-'}")
@@ -1585,6 +1748,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command")
 
     doctor = sub.add_parser("doctor", help="check the local environment and database")
+    doctor.add_argument(
+        "--verbose",
+        action="store_true",
+        help="list every loaded rule pack with its version",
+    )
     doctor.set_defaults(handler=cmd_doctor)
 
     project = sub.add_parser("project", help="manage scanned projects")
@@ -1854,7 +2022,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     graph_trace.set_defaults(handler=cmd_graph_trace)
 
-    rules = sub.add_parser("rules", help="inspect the loaded rule packs")
+    rules = sub.add_parser("rules", help="inspect and validate rule packs")
     rules_sub = rules.add_subparsers(dest="rules_command", required=True)
     rules_list = rules_sub.add_parser("list", help="list built-in rule packs and rules")
     rules_list.add_argument("--json", action="store_true")
@@ -1862,6 +2030,24 @@ def build_parser() -> argparse.ArgumentParser:
         "--verbose", action="store_true", help="print every rule with its symbols"
     )
     rules_list.set_defaults(handler=cmd_rules_list)
+
+    rules_validate = rules_sub.add_parser(
+        "validate", help="validate built-in packs or one/more candidate pack files"
+    )
+    rules_validate.add_argument(
+        "paths",
+        nargs="*",
+        type=Path,
+        help="pack files/directories; omit to validate the built-in packs",
+    )
+    rules_validate.add_argument("--json", action="store_true")
+    rules_validate.add_argument(
+        "--fixtures-root",
+        type=Path,
+        default=None,
+        help="also require every declared fixture to exist under this root",
+    )
+    rules_validate.set_defaults(handler=cmd_rules_validate)
 
     jar = sub.add_parser("jar", help="inspect a JAR without loading or executing it")
     jar_sub = jar.add_subparsers(dest="jar_command", required=True)

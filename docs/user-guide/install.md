@@ -19,7 +19,7 @@ SHA256SUMS
 
 > **运行时基线（v1.2.0）。** 从源码安装/开发要求 **Python 3.14**（CI 覆盖 3.14；3.15 因 `tree-sitter` 尚无 cp315 wheel，暂不纳入支持矩阵）与 **Node.js 26 LTS**；不再支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1。下文 1.1.0 wheel 是已发布 Release 的产物，仍可在 Python 3.14 上安装；**v1.2.0 尚未发布，是否创建 tag/Release 由用户明确指令决定，现有 v1.1.0 Release 保持不变。**
 
-> **发行与桌面状态。** v1.1.1–v1.1.7 已收口为 **v1.1.0 Release**，当前 main 开发线为 `1.2.0`，尚未发布；是否创建 tag/Release 由用户明确指令决定。`v1.3.1–v1.3.4` 因 CI 额度耗尽暂时跳过；v1.4 Java 支持已完成，未开始 v1.5。桌面壳运行在受支持的 **Electron 45.4.1**（Chromium 156 / Node 24，上游支持至 2027-04-27）上；本地运行与本地打包已于 2026-11-24 恢复（[ADR-0019](../adr/0019-desktop-shell-local-restored.md)），但托管 CI/Release 打包发布仍暂停：`release.yml` 的 desktop job 保持关闭，**不发布桌面包、不提交新 Release**。本地构建产物为 **unsigned**，Windows SmartScreen 可能提示未知发布者，校验和只证明完整性。
+> **发行与桌面状态。** v1.1.1–v1.1.7 已收口为 **v1.1.0 Release**，当前 main 开发线为 `1.2.0`，尚未发布；是否创建 tag/Release 由用户明确指令决定。`v1.3.1–v1.3.4` 因 CI 额度耗尽暂时跳过；v1.4 Java 支持与 v1.5 开发者体验已完成，v1.5 未发布、不创建 tag/Release。桌面壳运行在受支持的 **Electron 45.5.0**（Chromium 156 / Node 24，上游支持至 2027-04-27）上；本地运行与本地打包已于 2026-11-24 恢复（[ADR-0019](../adr/0019-desktop-shell-local-restored.md)），但托管 CI/Release 打包发布仍暂停：`release.yml` 的 desktop job 保持关闭，**不发布桌面包、不提交新 Release**。本地构建产物为 **unsigned**，Windows SmartScreen 可能提示未知发布者，校验和只证明完整性。
 
 ## 1. Windows（正式支持）
 

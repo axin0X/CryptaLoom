@@ -382,8 +382,8 @@ jobs:
           test -s "${{ steps.scan.outputs.html-path }}"
           echo 'composite action: ok'
 
-  # Desktop shell packaging is PAUSED (ADR-0015/ADR-0017): the runtime is now the
-  # supported Electron 45.4.1 (Chromium 156 / Node 24), but the installer is
+  # Desktop shell packaging is PAUSED (ADR-0015/ADR-0017/ADR-0022): the runtime is
+  # the supported Electron 45.5.0 (Chromium 156 / Node 24), but the installer is
   # unsigned, so no new desktop package may be produced. This job now only proves
   # the shell sources still parse and the pinned runtime still resolves. It
   # deliberately does NOT enforce an Electron version: upgrades are validated per

@@ -4,7 +4,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 适用版本 | v1.2.0 开发线 + 2026-11-24 检测校准 + v1.4 Java 支持（v1.1.0 为最新 Release；v1.3.1–v1.3.4 因 CI 额度跳过；v1.4 已完成、v1.5 未开始） |
+| 适用版本 | v1.2.0 开发线 + 2026-11-24 检测校准 + v1.4 Java 支持（v1.1.0 为最新 Release；v1.3.1–v1.3.4 因 CI 额度跳过；v1.4 与 v1.5 已完成） |
 | Windows 基线 | Windows 11 x64 + PowerShell 7.6.4（Windows PowerShell 5.1 亦兼容） |
 | Linux 基线 | Ubuntu LTS x64 |
 | 相关脚本 | `scripts/bootstrap|dev|check|lint|test|clean.{ps1,sh}` |
@@ -214,7 +214,7 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 | Python 3.15 评估 | 3.15.2 隔离 venv 安装 `requirements-dev.txt` 失败：`tree-sitter==0.26.1` 无 cp315 wheel，回退源码编译需 MSVC；3.15 暂不纳入支持矩阵 |
 | 前端 | Vitest 27 passed；ESLint、Prettier、tsc、Vite 8.3.8 build 通过 |
 | 静态检查 | ruff check/format 通过；mypy 87 source files 通过 |
-| Electron | 45.4.1；`main.js`/`preload.js` 语法检查与 `electron --version` 通过（未做安装/启动矩阵） |
+| Electron | 45.5.0；`main.js`/`preload.js` 语法检查与 `electron --version` 通过（未做安装/启动矩阵） |
 | 规则 | 规则数量、包版本与夹具状态以 [`../rules-coverage.md`](../rules-coverage.md) 为准 |
 | 性能 | 沿用 v1.1.6 基线：600 文件 auto 4.63 s / 91.8 MB，见 [`../reports/v1.1.6-scan-performance.md`](../reports/v1.1.6-scan-performance.md) |
 

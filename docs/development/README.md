@@ -6,7 +6,7 @@
 
 ## 1. 当前进度
 
-当前阶段是 **v1.2.0 开发线 + 2026-11-24 检测校准 + 2026-11-25 v1.4 Java 支持**，停在 **v1.5 之前**。最新已发布 Release 仍为 **v1.1.0**；`v1.2.0` 尚未发布，是否创建 tag/Release 由项目所有者明确指令决定。`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**：未实现、未提交、未触发任何 workflow；`v1.4`（Java/JCA/JCE）已完成，**未开始 v1.5**。
+当前阶段是 **v1.2.0 开发线 + 2026-11-24 检测校准 + v1.4 Java 支持 + v1.5 开发者体验**，已完成 v1.5.1–v1.5.5。最新已发布 Release 仍为 **v1.1.0**；`v1.2.0` 尚未发布，是否创建 tag/Release 由项目所有者明确指令决定。`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**：未实现、未提交、未触发任何 workflow。v1.5 不改变 `__version__` 与打包版本（仍为 `1.2.0`），不创建 tag/Release。
 
 | 阶段 | 主题 | 状态 |
 |---|---|---|
@@ -17,14 +17,14 @@
 | v0.9 | 验证任务、工具适配、扫描差异 | ✅ |
 | v1.0 | 稳定版、打包、Electron 壳、Action、文档与试点 | ✅ 1.0.0 发行基线 |
 | v1.1 | 人工标注 benchmark、C/语义质量、自动并行性能、统一覆盖报告 | ✅ v1.1.0 Release（v1.1.7 收口） |
-| v1.2.0 | 运行时基线升级（Python 3.14 / Node 26 / Electron 45.4.1） | ✅ 开发线 |
+| v1.2.0 | 运行时基线升级（Python 3.14 / Node 26 / Electron 45.5.0） | ✅ 开发线 |
 | v1.2.1–v1.2.4 | CycloneDX 1.7 CBOM 只读导出（CLI/API/Web + 离线 Schema 校验） | ✅ 开发线 |
 | v1.2 质量加固 | +87 条 Python 规则、绑定/宏/指针语义、真实项目复扫 | ✅ 2026-11-23 |
 | 桌面壳本地能力 | Electron 45 本地运行与本地打包恢复（托管发布暂停） | ✅ 2026-11-24 |
 | v1.2 后检测校准 | C++/Python 接收者与类型模型四项修正 | ✅ 2026-11-24（9 项目 1,183 → 1,207） |
 | 本地 API/工作台收口 | Host/Origin 守卫、备份、项目上下文、主题首帧、桌面 IPC | ✅ 2026-11-25（本地全量验证） |
 | v1.3 | GitHub Action 与 PR 工作流 | ⏸️ 跳过（CI 额度耗尽；v1.3.1–v1.3.4 未执行） |
-| v1.4 | Java/JCA/JCE 密码生态 | ✅ 2026-11-25 完成（v1.4.1–v1.4.8；JAR 为独立 CLI 能力；真实 Java 语料 +248 findings） |
+| v1.4 | Java/JCA/JCE 密码生态 | ✅ 2026-11-25 完成（v1.4.1–v1.4.8；JAR 为独立 CLI 能力；真实 Java 语料 +248 findings） |\n| v1.5 | 首次体验、官方 Demo、规则开发者体验、Electron 复核、试用模板 | ✅ 2026-11-26 完成（v1.5.1–v1.5.5；不发布 Release） |
 
 关键里程碑报告：
 
@@ -38,7 +38,7 @@
 
 ## 2. 运行时基线（v1.2.0）
 
-当前基线是 **Python 3.14**、**Node.js 26 LTS**（仅源码/Web/桌面构建需要）、**Electron 45.4.1**（可选桌面壳）、**SQLite schema v8**；支持 Windows 10/11 x64 与 Ubuntu 22.04+/Debian 12+。
+当前基线是 **Python 3.14**、**Node.js 26 LTS**（仅源码/Web/桌面构建需要）、**Electron 45.5.0**（可选桌面壳）、**SQLite schema v8**；支持 Windows 10/11 x64 与 Ubuntu 22.04+/Debian 12+。
 
 完整的支持/不支持组合见 [兼容矩阵](../compatibility.md)，工具链安装与排错见 [开发环境](environment.md)，决策记录见 [ADR-0017](../adr/0017-runtime-baseline-2026-11.md)。本文只保留开发进度与质量证据，不复制运行时矩阵。
 
@@ -100,8 +100,8 @@ bash scripts/check.sh
 ## 6. 发布与桌面壳
 
 - **Release 内容**：`cryptaloom-<version>` wheel、sdist、`install-scripts.zip`、`SHA256SUMS`；流程与交付形态见 [发布、交付与桌面壳](../release-process.md)。
-- **桌面壳**：Electron 45.4.1 薄壳可本地运行与本地打包（[ADR-0019](../adr/0019-desktop-shell-local-restored.md)）；托管 CI 与 Release 的桌面打包发布**仍暂停**，Release 不含桌面安装包，安装包 unsigned。
-- **不提交新 Release**：除非项目所有者明确指令；现有 v1.1.0 Release 保持不变。`v1.3.1–v1.3.4` 已跳过，不创建 1.3.x tag；v1.4 已完成，**未开始 v1.5**。
+- **桌面壳**：Electron 45.5.0 薄壳可本地运行与本地打包（[ADR-0019](../adr/0019-desktop-shell-local-restored.md)）；托管 CI 与 Release 的桌面打包发布**仍暂停**，Release 不含桌面安装包，安装包 unsigned。
+- **不提交新 Release**：除非项目所有者明确指令；现有 v1.1.0 Release 保持不变。`v1.3.1–v1.3.4` 已跳过，不创建 1.3.x tag；v1.4 与 v1.5 已完成，不创建 1.5.x tag/Release。
 
 ## 7. 开发文档索引
 

@@ -2,9 +2,33 @@
 
 本文件记录所有值得注意的变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased] - 2026-11-25
+## [Unreleased] - 2026-11-26
 
-> **阶段状态：** `v1.2.0` 开发线 + 检测校准 + 2026-11-25 本地 API/工作台收口 + **v1.4 Java 支持**，停在 **v1.5 之前**。最新 Release 为 `v1.1.0`，`v1.2.0` 未发布；`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**；v1.4.1–v1.4.8 已完成。本段只记录本地提交，未 push、未触发托管 workflow。
+> **阶段状态：** `v1.2.0` 开发线 + 检测校准 + 2026-11-25 本地 API/工作台收口 + **v1.4 Java 支持** + **v1.5 开发者体验**（v1.5.1–v1.5.5 已完成）。最新 Release 为 `v1.1.0`，`v1.2.0` 未发布；`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**；v1.5 不改变 `__version__`/打包版本，不创建 tag/Release。本段只记录本地提交，未触发托管 workflow。
+
+### Added（v1.5 开发者体验，2026-11-26）
+
+- **首次五分钟**：[`docs/user-guide/first-five-minutes.md`](docs/user-guide/first-five-minutes.md) 覆盖 Windows/Linux 源码安装、`doctor`、官方 Demo、扫描自有项目、常见错误与结果解读；README 快速体验改为源码安装 + Demo 入口。
+- **官方 Demo**：[`examples/demo-project`](examples/demo-project/) 提供 AES-GCM、RSA-OAEP、RSA PKCS#1 签名、ECDH、ECDSA、SM2/SM3/SM4、C++ `Botan::SHA_256` C1 candidate 与动态 `Cipher.getInstance` unknown；负例覆盖注释、字符串、同名函数、依赖未调用。Windows `scan.ps1` 与 Linux/macOS `scan.sh` 一条命令运行，基线固定为 **5 files / 27 findings（26 confirmed、1 candidate、8 unknown）/ 27 assets**。ML-KEM/ML-DSA 当前无调用规则，不伪造 API，改走 PQC 评估路径。
+- **规则开发体验**：`cryptaloom rules validate [paths...]` 复用运行时 Pydantic 模型、质量门与全局 ID 冲突校验；`--fixtures-root` 校验正/负/边界夹具存在，`--json` 机读输出，失败退出码 2。新增 [`rules/_examples/minimal-python-pack`](rules/_examples/minimal-python-pack/) 与 [`docs/rules-quickstart.md`](docs/rules-quickstart.md)；修正 Issue/PR 模板中失效的规则文档与测试名。
+- **试用与反馈**：[`docs/trial/README.md`](docs/trial/README.md) 与 [`docs/trial/feedback-template.md`](docs/trial/feedback-template.md) 提供 30–45 分钟试用、五类反馈与隐私边界；**尚无外部反馈**，未生成模拟用户数据。
+
+### Changed（v1.5 开发者体验，2026-11-26）
+
+- **doctor**：新增 `optional tools`（Node/Java/OpenSSL，仅提示、不阻塞源码扫描）；默认只显示规则包汇总，`--verbose` 逐包列版本；Web UI 缺失提示改为 Node.js 26 + `npm ci && npm run build`；成功时打印 `project add / scan / report` 下一步。
+- **Electron**：`apps/desktop` 从 45.4.1 升级到 **45.5.0**（同一受支持 45.x major，精确固定，lockfile 同步官方 npm registry）；不改 `appId`/`productName`/AppUserModelId/安装目录/用户数据目录。复核 sandbox、CSP、IPC、导航与进程清理，见 [ADR-0022](docs/adr/0022-electron-support-review-v1.5.md)。
+- **文档状态**：README/docs/compatibility/development/release/CLI/Web/install 同步到 v1.5 完成；新增 [v1.5 汇总](docs/reports/v1.5-summary.md) 与 [ADR-0022](docs/adr/0022-electron-support-review-v1.5.md)。
+
+### Verification（v1.5，2026-11-26）
+
+- Windows 11 x64 + CPython 3.14.10：`pytest -q` **4,505 passed / 2 skipped**；覆盖率 **85.86%**（阈值 85）；`ruff check`、`ruff format --check`、`mypy src`（90 源文件）通过。
+- Web：`npm run lint` / `format:check` / `typecheck` 通过；Vitest **38 passed / 7 files**；`npm run build` 通过。
+- 文档：`scripts/check_docs_links.py` 检查 93 个文档、415 条相对链接，0 broken、0 anchor warning。
+- 规则：`rules validate`（30 包 / 443 条）通过；最小模板 `--fixtures-root .` 通过；缺失边界例、缺失夹具、重复 `rule_id` 均被拒绝。
+- Demo：5 files / 5 parsed；27 findings（26 confirmed、1 candidate、8 unknown）；27 assets；HTML/JSON/SARIF/CBOM 报告可生成。
+- 干净 Windows：独立 venv 安装 wheel；`doctor` 发现内置 Web；Demo 27 findings。
+- Electron 45.5.0：`electron --version`、`node --check` 通过；真实 E2E **1 passed**（1320×880、页面标记、健康服务标识、preload 桥、设置页、退出 IPC）。
+- Linux 干净环境：本轮待补；托管 CI/tag/Release/桌面安装包未执行。
 
 ### Added（v1.4 Java/JCA/JCE，2026-11-25）
 

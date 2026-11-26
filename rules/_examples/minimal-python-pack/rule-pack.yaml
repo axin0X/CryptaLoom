@@ -1,0 +1,47 @@
+# Minimal working pack for contributors. Not loaded at runtime: this directory
+# is outside src/cryptaloom/rules/packs/. Copy the shape, then run:
+#   python -m cryptaloom rules validate this-file.yaml --fixtures-root .
+rule_pack_id: example.python.hashlib_sha256
+rule_pack_version: 1.0.0
+description: >-
+  Minimal Python rule pack used by the contributor quickstart. It recognises a
+  sha256 constructor and intentionally does not claim that the digest is used
+  in a security decision.
+min_engine_version: 1.2.0
+rules:
+  - rule_id: example.python.hashlib_sha256.constructor
+    rule_version: 1
+    rule_type: api_detection
+    language: python
+    library: hashlib
+    symbols:
+      - hashlib.sha256
+    match_kind: qualified_call
+    semantic:
+      algorithm: sha256
+      usage: message_digest
+      operation: hash_construction
+      operation_type: hash
+    confidence_requirement: C2
+    evidence_requirements:
+      - AST_CALL
+    limitations:
+      - "Constructing a hashlib.sha256 object does not prove that a digest is computed, compared or used to protect a security decision."
+      - "The rule does not resolve bytes passed to update() or disambiguate same-name user functions; those remain outside this match."
+    references:
+      - identifier: "python-hashlib"
+        title: "Python docs: hashlib — Secure hash and message digest algorithms"
+        version: "3.14"
+        url: "https://docs.python.org/3/library/hashlib.html"
+      - identifier: "RFC-6234"
+        title: "US Secure Hash Algorithms (SHA and SHA-based HMAC and HKDF)"
+        version: "2001"
+        url: "https://www.rfc-editor.org/rfc/rfc6234"
+    tests:
+      positive:
+        - rules/_examples/minimal-python-pack/fixtures/positive.py
+      negative:
+        - rules/_examples/minimal-python-pack/fixtures/negative.py
+      boundary:
+        - rules/_examples/minimal-python-pack/fixtures/boundary.py
+    enabled: true

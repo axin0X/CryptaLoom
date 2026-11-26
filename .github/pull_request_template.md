@@ -12,7 +12,8 @@
 - [ ] `python -m ruff check .` and `python -m ruff format --check .` pass
 - [ ] `python -m mypy` passes
 - [ ] `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` pass
-- [ ] New rules ship positive **and** negative fixtures
+- [ ] New or changed rules ship positive, negative **and** boundary fixtures
+- [ ] `python -m cryptaloom rules validate --fixtures-root .` passes (rule changes)
 - [ ] No raw source excerpts, keys, tokens or certificates are stored or logged
 
 ## Honesty checklist

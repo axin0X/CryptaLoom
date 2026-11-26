@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Read `docs/rules-update-process.md` and `docs/rules-authoring.md` before filing.
+        Read `docs/rules-quickstart.md` and `docs/rules-authoring.md` before filing.
         Do not paste private keys, production certificates, customer source code, or
         unredacted scan output. Use synthetic fixtures to demonstrate behaviour.
 
@@ -100,5 +100,5 @@ body:
           required: true
         - label: The change does not describe a finding as a vulnerability, compliance proof or completed migration.
           required: true
-        - label: I will run `pytest tests/unit/test_rule_plugins.py tests/unit/test_rule_quality.py` and the full check script.
+        - label: I will run `python -m cryptaloom rules validate --fixtures-root .` and `pytest tests/unit/test_rule_plugins.py tests/integration/test_rule_coverage.py`.
           required: true

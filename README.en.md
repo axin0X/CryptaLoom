@@ -6,13 +6,13 @@
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
-[![Status](https://img.shields.io/badge/status-v1.2.0%20dev%20v1.4-orange.svg)](CHANGELOG.md)
+[![Status](https://img.shields.io/badge/status-v1.5%20done%20%2F%201.2.0%20dev-orange.svg)](CHANGELOG.md)
 
 **Language:** [中文](README.md) ｜ English
 
 CryptaLoom scans source code locally for cryptographic APIs and dependencies, builds an evidence-backed asset graph, runs **independent** PQC and Guomi assessments, produces dual-target migration plans, and records validation evidence under controlled conditions. Source never leaves the machine, scanning never executes the scanned project's code, and conclusions always separate "static hit" from "runtime proof".
 
-> **Current stage (2026-11-25):** the latest Release is still `v1.1.0`; `main` is the `v1.2.0` development line plus the 2026-11-24 detection calibration, the 2026-11-25 local API/workbench hardening and **v1.4 Java support**, unpublished. `v1.3.1–v1.3.4` are **temporarily skipped** because the hosted GitHub Actions quota is exhausted. v1.4.1–v1.4.8 are complete; the project stops **before `v1.5`**. See the [v1.4 summary](docs/reports/v1.4-summary.md) and the [development guide](docs/development/README.md).
+> **Current stage (2026-11-26):** the latest Release is still `v1.1.0`; `main` is the `v1.2.0` development line plus detection calibration, local API/workbench hardening, **v1.4 Java support** and **v1.5 developer experience**, unpublished. `v1.3.1–v1.3.4` are **temporarily skipped** because the hosted GitHub Actions quota is exhausted. v1.4.1–v1.4.8 and v1.5.1–v1.5.5 are complete. v1.5 does not change `__version__` or the packaging version (still `1.2.0`); it advances the development line to v1.5. See the [v1.5 summary](docs/reports/v1.5-summary.md) and the [development guide](docs/development/README.md).
 
 ---
 
@@ -22,7 +22,7 @@ CryptaLoom scans source code locally for cryptographic APIs and dependencies, bu
 - **Assess two migration tracks**: PQC and Guomi use separate rule packs and policy engines and never share a verdict; output candidates, gaps and prerequisites, not rewrite instructions.
 - **Plan and validate migration**: seven-dimension dual-target comparison, task DAG, immutable plans and human decisions; four functional templates run under controlled conditions with redacted argv, input versions and before/after scan diffs.
 - **Four report formats + standard CBOM**: JSON, HTML, SARIF 2.1.0 and **CycloneDX 1.7 CBOM** (bundled official schema, offline validation), with evidence and limitations kept in `cryptaloom:` properties.
-- **Three ways to use it**: CLI, a 10-page Web UI on `127.0.0.1` (global project context, first-paint theme, per-project scan configuration and SQLite backup), and an optional Electron 45 desktop shell that starts the local service, offers a native directory picker, and cleans up on close.
+- **Three ways to use it**: CLI, a 10-page Web UI on `127.0.0.1` (global project context, first-paint theme, per-project scan configuration and SQLite backup), and an optional Electron 45.5.0 desktop shell that starts the local service, offers a native directory picker, and cleans up on close.
 - **Loopback protections**: in addition to the loopback default, a Host/Origin request guard rejects non-loopback Hosts, cross-site mutations and DNS rebinding; health checks carry a `service=cryptaloom` marker, and backup/active-project deletion have explicit data-lifecycle constraints.
 - **Distribute and integrate**: wheel with embedded Web assets, per-user Windows/Linux installers, a GitHub composite Action and `SHA256SUMS`.
 - **Java dependencies and bytecode**: static Maven `pom.xml`, Gradle declarations and lockfiles (no build execution, no dependency download); `cryptaloom jar inspect` reads Manifest/`pom.properties`/class bytecode only, without loading, executing or extracting the JAR. Bytecode hits use a separate `BYTECODE_CALL` evidence type and stay C1 candidates.

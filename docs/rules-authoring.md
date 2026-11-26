@@ -198,7 +198,16 @@ C 的裸函数名没有命名空间。`sha256_init`、`curve25519_mul` 这类通
 
 ## 4. 本地校验
 
+先跑规则包级校验；它不启动扫描，能最快暴露 Schema、质量门、ID 冲突和夹具路径问题：
+
 ```powershell
+# 0. 内置包的结构 / 质量门 / 全局 ID 冲突
+.\.venv\Scripts\python.exe -m cryptaloom rules validate
+
+# 0b. 候选包（可重复传文件或目录）；--fixtures-root 同时校验夹具存在
+.\.venv\Scripts\python.exe -m cryptaloom rules validate `
+  rules\_examples\minimal-python-pack\rule-pack.yaml --fixtures-root .
+
 # 1. Schema、词表一致性、质量闸门
 .\.venv\Scripts\python.exe -m pytest tests\unit\test_rule_schema.py tests\unit\test_rule_loader.py -v
 
@@ -216,6 +225,9 @@ C 的裸函数名没有命名空间。`sha256_init`、`curve25519_mul` 这类通
 ```
 
 ```bash
+.venv/bin/python -m cryptaloom rules validate
+.venv/bin/python -m cryptaloom rules validate \
+  rules/_examples/minimal-python-pack/rule-pack.yaml --fixtures-root .
 .venv/bin/python -m pytest tests/unit/test_rule_schema.py tests/unit/test_rule_loader.py tests/integration/test_rule_coverage.py tests/integration/test_semantic_rules.py tests/unit/test_semantic_models.py -v
 .venv/bin/python -m cryptaloom rules list --verbose
 ```
@@ -396,7 +408,7 @@ rules:
 
 - 匹配契约与字段要求同第 2 节：Python 只允许 `qualified_call`，C/C++ 用 `call`，符号必须精确，语义诚实写 `unknown`，每条规则写明不能证明什么；
 - 外部包作者独立维护版本；CryptaLoom 只负责加载和校验。不要在核心仓库中加入未经用户明确启用的外部目录；CI 不自动拉取网络规则包；
-- 开发与验证流程：在独立目录创建 pack 与三类 fixture → `rules list --verbose` 确认加载 → 在测试项目扫描核对位置/参数/证据/限制 → 运行自己的 fixture 测试或内置质量测试 → 在 PR/发布说明记录 pack id、版本、变更、来源与验证日期 → 发布保留旧包、按版本升级，不覆盖已发布版本。
+- 开发与验证流程：在独立目录创建 pack 与三类 fixture → `cryptaloom rules validate <pack> --fixtures-root <repo>` 确认声明/质量门/ID 与夹具路径 → `rules list --verbose` 确认加载 → 在测试项目扫描核对位置/参数/证据/限制 → 运行自己的 fixture 测试或内置质量测试 → 在 PR/发布说明记录 pack id、版本、变更、来源与验证日期 → 发布保留旧包、按版本升级，不覆盖已发布版本。
 
 ### 6.6 安全边界
 
