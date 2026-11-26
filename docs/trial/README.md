@@ -112,5 +112,5 @@ pwsh -NoProfile -File .\examples\demo-project\scan.ps1
 ## 7. 状态
 
 - **外部反馈：尚无外部反馈（截至 2026-11-26）。**
-- 内部自测：Windows 干净 venv 安装 + Demo 复现 + Electron 45.5.0 E2E 已完成；Linux 干净环境按本文件步骤复核后更新，不把“文档存在”当作“已验证”。
+- 内部自测：Windows 干净 venv 安装 + Demo 复现 + Electron 45.5.0 E2E 已完成；Ubuntu 22.04.5 LTS 干净 venv 安装本地 wheel、`doctor`、`rules validate`、`scan.sh` Demo（5 files / 27 findings / 27 assets）与 `serve` 健康检查已完成，四格式报告生成；Linux GUI 桌面壳未验证。这些是内部自测，不替代外部试用证据。
 - 试用不是 v1.6 的启动条件；本文件只用于收集真实可用性证据。
