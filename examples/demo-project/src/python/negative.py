@@ -12,11 +12,11 @@ from cryptography.hazmat.primitives.asymmetric import rsa as unused_rsa  # noqa:
 DEMO_NOTE = 'Cipher.getInstance("AES/GCM/NoPadding") is only a string here'
 
 
-def aes_gcm_encrypt(key, nonce, data):
+def aes_gcm_encrypt(key, nonce, data):  # noqa: ARG001 - intentional negative fixture
     """Negative: a user-defined function with a crypto-looking name."""
     return b"not-cryptography"
 
 
-def rsa_encrypt(public_key, data):
+def rsa_encrypt(public_key, data):  # noqa: ARG001 - intentional negative fixture
     """Negative: another same-name function; no cryptography library involved."""
     return data

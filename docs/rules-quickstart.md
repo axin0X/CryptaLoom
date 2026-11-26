@@ -102,6 +102,7 @@ rules:
 ```python
 import hashlib
 
+
 def digest_demo(payload: bytes) -> bytes:
     return hashlib.sha256(payload).digest()
 ```
@@ -113,8 +114,10 @@ def digest_demo(payload: bytes) -> bytes:
 ```python
 """Mentions hashlib.sha256 but does not call it."""
 
+
 def sha256(value: str) -> str:
     return value[::-1]
+
 
 DOCUMENTATION = "hashlib.sha256() would be called here."
 MESSAGE = sha256("not a digest")
@@ -127,8 +130,9 @@ MESSAGE = sha256("not a digest")
 ```python
 import hashlib
 
+
 def dynamic_constructor():
-    return getattr(hashlib, "sha256")   # 动态取属性，不升级为构造调用
+    return getattr(hashlib, "sha256")  # 动态取属性，不升级为构造调用
 ```
 
 边界文件可以产生零命中；如果会产生命中，必须在规则评审中解释每个命中来自哪条证据。
