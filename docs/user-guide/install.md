@@ -191,9 +191,9 @@ CLI 安装脚本会复用已有 venv 并升级 wheel；用户数据不变。数�
 
 ## 首次五分钟（快速体验）
 
-目标：在一台没有 CryptaLoom 全局安装的 Windows 或 Linux 机器上完成 **安装 → doctor → 添加项目 → 扫描 → 查看报告**。本文只使用仓库内文件和本机 Python 虚拟环境，不要求预先安装开发者全局包，也不要求 Java、OpenSSL 或 Node 才能扫描源码。
+目标：在一台没有 CryptaLoom 全局安装的 Windows 或 Linux 机器上完成 **安装 → doctor → 添加项目 → 扫描 → 查看报告**。本节只使用仓库内文件和本机 Python 虚拟环境，不要求预先安装开发者全局包，也不要求 Java、OpenSSL 或 Node 才能扫描源码。
 
-> v1.5 已完成但尚未发布 Release；已发布的 v1.1.0 不包含本文演示的 Java/CBOM/v1.5 改进。请使用当前源码 checkout，或在项目所有者发布新版本后改用 wheel。
+> v1.5 已完成但尚未发布 Release；已发布的 v1.1.0 不包含本节演示的 Java/CBOM/v1.5 改进。请使用当前源码 checkout，或在项目所有者发布新版本后改用 wheel。
 
 ### Windows 10/11
 

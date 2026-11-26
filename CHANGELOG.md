@@ -26,7 +26,7 @@
 
 - Windows 11 x64 + CPython 3.14.10：`pytest -q` **4,505 passed / 2 skipped**；覆盖率 **85.86%**（阈值 85）；全仓 `ruff check .` / `ruff format --check .`（287 files）、`mypy src`（90 源文件）通过。
 - Web：`npm run lint` / `format:check` / `typecheck` 通过；Vitest **38 passed / 7 files**；`npm run build` 通过。
-- 文档：v1.5 收口时 `scripts/check_docs_links.py` 检查 93 个文档、416 条相对链接，0 broken、0 anchor warning；2026-11-26 一次整合后为 441 条，二次整合后为 89 个文档 / 456 条；2026-11-27 深度整合后为 **32 个文档 / 408 条相对链接 / 0 broken / 0 anchor warning**，见 [`docs/README.md`](docs/README.md) §8。2026-11-27 只改文档，未重跑 pytest。
+- 文档：v1.5 收口时 `scripts/check_docs_links.py` 检查 93 个文档、416 条相对链接，0 broken、0 anchor warning；2026-11-26 一次整合后为 441 条，二次整合后为 89 个文档 / 456 条；2026-11-27 深度整合后为 **32 个文档 / 408 条相对链接 / 0 broken / 0 anchor warning**（使用 `--anchors`），见 [`docs/README.md`](docs/README.md) §8。2026-11-27 只改文档与链接检查器，未重跑 pytest。
 - 规则：`rules validate`（30 包 / 443 条）通过；最小模板 `--fixtures-root .` 通过；缺失边界例、缺失夹具、重复 `rule_id` 均被拒绝。
 - Demo：5 files / 5 parsed；27 findings（26 confirmed、1 candidate、8 unknown）；27 assets；HTML/JSON/SARIF/CBOM 报告可生成。
 - 干净 Windows：独立 venv 安装 wheel；`doctor` 发现内置 Web；Demo 27 findings。

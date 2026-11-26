@@ -106,8 +106,8 @@ PQC 评估是一个**独立、只读、按资产用途匹配**的策略层。它
 
 ### 7. 明确未实现
 
-- Guomi/SM2/SM3/SM4 策略和结论不在本 profile 内；v0.7 已由独立 [`guomi-assessment.md`](#assessment-guomi) 处理，二者不得互相复用结论；
-- v0.8 只在独立编排层并列比较双目标、生成迁移任务 DAG、冲突与人工决定，见 [`migration-planning.md`](#assessment-migration)；它不改写本 profile 的 verdict；
+- Guomi/SM2/SM3/SM4 策略和结论不在本 profile 内；v0.7 已由独立的 [Guomi 评估](#assessment-guomi) 处理，二者不得互相复用结论；
+- v0.8 只在独立编排层并列比较双目标、生成迁移任务 DAG、冲突与人工决定，见 [迁移计划](#assessment-migration)；它不改写本 profile 的 verdict；
 - 自动改码、自动参数集选择、证书/协议运行时采集；
 - 迁移执行或验证闭环（v0.9）。
 
@@ -119,9 +119,9 @@ PQC 评估是一个**独立、只读、按资产用途匹配**的策略层。它
 
 ## Guomi 国密适配评估（v0.7；v1.1.7 未变）
 
-本文件说明 CryptaLoom v0.7 的独立 Guomi 工程评估：它复用 v0.5 的密码资产模型，但不复用 PQC 迁移结论，也不把静态发现解释为国密合规认证。
+本节说明 CryptaLoom v0.7 的独立 Guomi 工程评估：它复用 v0.5 的密码资产模型，但不复用 PQC 迁移结论，也不把静态发现解释为国密合规认证。
 
-> **v0.8 双目标说明**：`pqc+guomi` 评估与迁移计划只在编排层并列引用本文件的 `GuomiAssessment`，不会改写其 verdict、候选或限制，也不会把 PQC 与 Guomi 候选合并成新的安全结论。混合方案评审、任务 DAG 与人工决定见 [`migration-planning.md`](#assessment-migration)。
+> **v0.8 双目标说明**：`pqc+guomi` 评估与迁移计划只在编排层并列引用本节的 `GuomiAssessment`，不会改写其 verdict、候选或限制，也不会把 PQC 与 Guomi 候选合并成新的安全结论。混合方案评审、任务 DAG 与人工决定见 [迁移计划](#assessment-migration)。
 
 ### 1. 目标与非目标
 
@@ -330,7 +330,7 @@ CLI 通过 `--certificate PATH`（可重复）输出 `CertificateSummary`；文�
 
 ## 双目标迁移决策与计划编排（v0.8；v1.1.7 未变）
 
-本文件说明 CryptaLoom v0.8 的 PQC + Guomi 双目标决策层：它把两套**已经完成、互不改写**的独立评估并列呈现，在两者之上生成差异、共同前置、冲突、混合方案评审要求和人工决策 DAG；它不合并 verdict，不自动选算法或参数集，不修改代码、配置、证书或密钥。
+本节说明 CryptaLoom v0.8 的 PQC + Guomi 双目标决策层：它把两套**已经完成、互不改写**的独立评估并列呈现，在两者之上生成差异、共同前置、冲突、混合方案评审要求和人工决策 DAG；它不合并 verdict，不自动选算法或参数集，不修改代码、配置、证书或密钥。
 
 ### 1. 目标与非目标
 
@@ -577,7 +577,7 @@ cryptaloom plan list PROJECT_ID [--json]
 | 迁移路线报告与影响范围图 | JSON `cryptaloom.migration-report/v1` + 自包含 HTML + SVG 影响图 |
 | 不合并 verdict、任务可回溯、冲突未知显式、不自动改码/配置 | 模型/服务/报告 `controls` 与集成测试固定断言 |
 
-测试与全量验证数据见 [`reports/v1.0-acceptance-report.md`](reports/history.md#report-history)。
+测试与全量验证数据见 [v1.0 验收报告](reports/history.md#report-v1.0-acceptance-report)。
 
 ### 12. 边界
 
@@ -593,7 +593,7 @@ cryptaloom plan list PROJECT_ID [--json]
 
 ## 迁移验证闭环（v0.9；v1.1.7 未变）
 
-本文件说明 CryptaLoom v0.9 的验证层：它把 v0.8 迁移计划中的任务派生为**可执行验证任务**，调用本机已探测到的外部工具或内置适配器，保存环境、命令、退出码、输出摘要和固定输入版本，并用迁移前后扫描差异约束证据状态。验证是**有范围、有环境、可复现**的测试记录，不是全系统安全证明。
+本节说明 CryptaLoom v0.9 的验证层：它把 v0.8 迁移计划中的任务派生为**可执行验证任务**，调用本机已探测到的外部工具或内置适配器，保存环境、命令、退出码、输出摘要和固定输入版本，并用迁移前后扫描差异约束证据状态。验证是**有范围、有环境、可复现**的测试记录，不是全系统安全证明。
 
 ### 1. 目标与非目标
 

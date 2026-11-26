@@ -76,7 +76,7 @@
 | 文档 | 说明 |
 |---|---|
 | [报告索引](reports/README.md) | 按“当前基线 / 里程碑 / 试点矩阵 / 性能”分组，标明每份报告的时点与性质 |
-| [历史报告全文](reports/history.md) | 23 份历史报告按时间顺序全文保留；每节有 `#report-<文件名>` 锚点，时点数字不回填 |
+| [历史报告全文](reports/history.md) | 23 份历史报告按版本与专题顺序全文保留；每节有 `#report-<文件名>` 锚点，时点数字不回填 |
 | [历史归档全文](archive/history.md) | PRD（2026-11）、PROJECT_PLAN_V1 与 v0.5 依赖分析的全文归档；锚点为 `#archive-prd`、`#archive-plan-v1`、`#archive-dependency` |
 | [CHANGELOG](../CHANGELOG.md) | 面向用户的版本变更记录 |
 
@@ -132,7 +132,7 @@
 | `docs/reports/` 下 23 份报告 | [历史报告全文](reports/history.md) | 按 v1.0→v1.5→专题顺序合并；每节保留 `#report-<原文件名>` 锚点；[报告索引](reports/README.md) 保留为阅读入口 |
 | `docs/archive/` 3 文件 | [历史归档全文](archive/history.md) | PRD、PROJECT_PLAN_V1、依赖分析合并；保留 `#archive-prd`、`#archive-plan-v1`、`#archive-dependency` 锚点 |
 | `development/environment.md` | [开发指南](development/README.md#env) §9 | 环境搭建、路径、排错并入开发指南；正式支持口径仍以 compatibility 为准 |
-| `rules-quickstart.md` | [规则开发指南](rules-authoring.md#quickstart) | 快速开始作为前置章节；字段、质量门与发布流程不重复 |
+| `rules-quickstart.md` | [规则开发指南](rules-authoring.md#quickstart) | 快速开始作为独立章节；字段、质量门与发布流程不重复 |
 | `trial/feedback-template.md` | [试用说明](trial/README.md#feedback) | 反馈模板并入试用入口；隐私边界与分类保持一处 |
 | `user-guide/first-five-minutes.md` | [安装、升级与卸载](user-guide/install.md#first-five) | 首次五分钟作为安装文档的快速路径；完整安装/平台矩阵仍独立 |
 | `architecture/data-model.md` | [架构总览](architecture/overview.md#data-model) | SQLite v8 表、Finding/Asset/Graph 不变量并入架构总览 |
@@ -140,11 +140,13 @@
 | `pqc-assessment.md`、`guomi-assessment.md`、`migration-planning.md`、`validation.md` | [PQC、Guomi、迁移与验证](assessments.md) | 四套独立引擎合并为一份评估文档；保留 `#assessment-pqc`、`#assessment-guomi`、`#assessment-migration`、`#assessment-validation`；不互相替代 |
 | `examples/demo-project/README.md`、`examples/cbom-demo/README.md` | [示例项目](../examples/README.md) | 两个 demo 的说明合并；源码、脚本与 JSON 产物仍在原目录 |
 
-深度整合后复核：`python scripts/check_docs_links.py` 检查 **32 个文档 / 408 条相对链接 / 0 broken / 0 anchor warning**；自定义表格检查 `table_issues=0`。`docs/` 由 77 降至 21；根目录 6 份治理文件保持不变，其他目录 5 份（tests、examples、rules 模板、benchmarks、PR 模板）。
+深度整合后复核：`python scripts/check_docs_links.py --anchors` 检查 **32 个文档 / 408 条相对链接 / 0 broken / 0 anchor warning**；自定义表格检查 `table_issues=0`。`docs/` 由 77 降至 21；根目录 6 份治理文件保持不变，其他目录 5 份（tests、examples、rules 模板、benchmarks、PR 模板）。
+
+后续内容审计（同日）：修正 5 处 `#report-history` 断锚、示例说明中因文件上移而失真的 `src/` 路径、ADR 新增流程/模板指代与索引状态；`check_docs_links.py --anchors` 现能识别显式 `<a id>` 锚点。
 
 **准入规则**：
 
 1. 新内容先判断能否作为现有文档的一节；只有回答“一整类新问题”时才新建文件，并同时在本索引登记。
 2. 一份文档只承担一个职责；跨职责的内容用链接指向单一事实源，不复制数字。
 3. 被取代的**当前文档**优先并入职责相同的主文档；只有时点性材料才进入 `archive/`。历史报告/ADR 合并时保留全文、原数字与锚点，不静默删除史实；旧路径在本表登记。
-4. 提交前在仓库根运行 `python scripts/check_docs_links.py`，校验相对链接与锚点；表格改动再跑一次列数检查。
+4. 提交前在仓库根运行 `python scripts/check_docs_links.py --anchors`，校验相对链接与锚点；表格改动再跑一次列数检查。

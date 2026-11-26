@@ -179,7 +179,7 @@ bash scripts/check.sh
 
 ## 9. 开发环境（Windows / Linux）
 
-> 本文只负责“怎么把本机环境搭起来、怎么排错、本机实测是什么”；正式支持/不支持组合与升级规则以 [兼容矩阵](../compatibility.md) 为准，当前进度与质量证据见本页上文。表内版本是本项目实测记录，不另立支持口径。
+> 本节只负责“怎么把本机环境搭起来、怎么排错、本机实测是什么”；正式支持/不支持组合与升级规则以 [兼容矩阵](../compatibility.md) 为准，当前进度与质量证据见本页上文。表内版本是本项目实测记录，不另立支持口径。
 
 | 项目 | 内容 |
 |---|---|
@@ -258,7 +258,7 @@ npm run test:e2e
 ```
 
 `npm run test:e2e` 使用真实 Python 子进程、真实 SQLite 与 Chromium；首次需 `npm run test:e2e:install`。
-性能基准运行 `.\.venv\Scripts\python.exe scripts\benchmark_scan.py`（600 文件合成项目、真实 CLI 扫描、峰值内存采样、JSON 报告）；v1.0 基线与 v1.1.6 前后对比见 [`../reports/performance-baseline-v1.0.md`](../reports/history.md#report-history) 与 [`../reports/v1.1.6-scan-performance.md`](../reports/history.md#report-history)。
+性能基准运行 `.\.venv\Scripts\python.exe scripts\benchmark_scan.py`（600 文件合成项目、真实 CLI 扫描、峰值内存采样、JSON 报告）；v1.0 基线与 v1.1.6 前后对比见 [v1.0 性能基线](../reports/history.md#report-performance-baseline-v1.0) 与 [v1.1.6 性能治理](../reports/history.md#report-v1.1.6-scan-performance)。
 
 ### 3. Linux 快速开始（Bash）
 
@@ -395,9 +395,9 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 | 静态检查 | `ruff check` / `ruff format --check` 287 files 通过；mypy 90 source files 通过 |
 | Electron | **45.5.0**；Windows 真实 E2E 1 passed；Linux 在 Xvfb 下补充启动/设置页/退出冒烟通过 |
 | 规则 | 规则数量、包版本与夹具状态以 [`../rules-coverage.md`](../rules-coverage.md) 为准 |
-| 性能 | 沿用 v1.1.6 基线：600 文件 auto 4.63 s / 91.8 MB，见 [`../reports/v1.1.6-scan-performance.md`](../reports/history.md#report-history) |
+| 性能 | 沿用 v1.1.6 基线：600 文件 auto 4.63 s / 91.8 MB，见 [v1.1.6 性能治理](../reports/history.md#report-v1.1.6-scan-performance) |
 
-当前检测能力、规则计数与发布状态不在本文复制：检测结果见 [`../reports/algorithm-benchmark-2026-11-24.md`](../reports/history.md#report-history)，规则见 [`../rules-coverage.md`](../rules-coverage.md)，阶段与发布见 [`README.md`](README.md)。
+当前检测能力、规则计数与发布状态不在本文复制：检测结果见 [算法对照与消融](../reports/history.md#report-algorithm-benchmark-2026-11-24)，规则见 [`../rules-coverage.md`](../rules-coverage.md)，阶段与发布见 [`README.md`](README.md)。
 
 #### 9.2 v1.1.7（历史记录）
 

@@ -384,7 +384,7 @@ CI 配置在两个平台运行同一组 fixture；当前托管 CI 暂停，本�
 | 上游依据 | `docs/archive/PROJECT_PLAN_V1.md` §5、§7、§9、§12 v0.5–v0.9 |
 | 不变量测试 | `tests/unit/test_models.py`、`tests/unit/test_guomi_rules.py`、`tests/unit/test_guomi_engine.py`、`tests/unit/test_guomi_certificates.py`、`tests/integration/test_v08_migration.py`、`tests/unit/test_validation_models.py`、`tests/unit/test_validation_comparison.py`、`tests/integration/test_v09_validation.py`、`tests/integration/test_graph_build.py` |
 
-本文件说明模型**为什么这样设计**，以及哪些组合被代码明确禁止。字段级实现以代码为准，两者不一致时视为缺陷。
+本节说明模型**为什么这样设计**，以及哪些组合被代码明确禁止。字段级实现以代码为准，两者不一致时视为缺陷。
 
 ---
 

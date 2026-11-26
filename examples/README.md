@@ -1,12 +1,12 @@
 # 示例项目
 
-> **合并说明（2026-11-27）：** 官方 Demo 与 CBOM demo 的说明合并到本文件；示例源码、脚本与 JSON 产物仍保留在原目录。Demo 基线是 5 files / 27 findings / 27 assets；CBOM demo 由真实扫描导出，不是手写样例。
+> **合并说明（2026-11-27）：** 官方 Demo 与 CBOM demo 的说明合并到本文件；示例源码、脚本与 JSON 产物仍在 `demo-project/` 与 `cbom-demo/`。Demo 基线是 5 files / 27 findings / 27 assets；CBOM demo 由真实扫描导出，不是手写样例。
 
 <a id="example-demo"></a>
 
 ## 官方 Demo（静态分析基线）
 
-This directory is a deliberately small, mixed-language fixture for the
+`demo-project/` is a deliberately small, mixed-language fixture for the
 CryptaLoom first-run experience. It contains **no real keys, certificates or
 secrets**. Every value is a placeholder and the code is not intended to run.
 
@@ -25,11 +25,11 @@ The demo exercises APIs that the **current built-in rules** actually recognise:
 
 The demo also keeps evidence states separate:
 
-- `src/cpp/candidate.cpp` declares `Botan::SHA_256` but never executes a hash;
+- `demo-project/src/cpp/candidate.cpp` declares `Botan::SHA_256` but never executes a hash;
   it is a **C1 candidate**, not a runtime finding.
-- `src/java/demo/DynamicAlgorithm.java` passes a runtime `String` to
+- `demo-project/src/java/demo/DynamicAlgorithm.java` passes a runtime `String` to
   `Cipher.getInstance`; the algorithm remains **unknown** and is not guessed.
-- `src/python/negative.py` contains comments, strings, same-name user functions
+- `demo-project/src/python/negative.py` contains comments, strings, same-name user functions
   and an unused import; those are **not** API findings.
 
 ### One command
@@ -71,7 +71,7 @@ algorithm, usage and operation are emitted; only paths and IDs differ.
 
 ### Reproducible baseline
 
-A fresh scan of this directory is expected to produce:
+A fresh scan of `demo-project/` is expected to produce:
 
 ```text
 5 files scanned / 5 parsed
@@ -106,10 +106,10 @@ replacement API is already present.
 
 最小、自包含、可公开分发的 CBOM 示例（Apache-2.0，与仓库同许可）。
 
-- `src/`：三个自编写的小 Python 文件——SHA-256 摘要、AES-GCM 加密（内联
+- `cbom-demo/src/`：三个自编写的小 Python 文件——SHA-256 摘要、AES-GCM 加密（内联
   `AESGCM(key).encrypt(...)` 链：v1.2 质量加固后构造与加密方向分别命中）、EC 密钥生成
   （后者用途按设计为 `unknown`，演示未知用途资产如何保留标识导出）。
-- `demo.cbom.json`：由 `scripts/export_cbom_demo.py` 对 `src/` 做**真实扫描**后导出的
+- `cbom-demo/demo.cbom.json`：由 `scripts/export_cbom_demo.py` 对 `cbom-demo/src/` 做**真实扫描**后导出的
   CycloneDX 1.7 CBOM，已通过随包官方 Schema（tag 1.7.2）本地校验。不是手写示例，
   不含硬编码统计。
 

@@ -23,6 +23,7 @@ SKIP_DIRS = {
 }
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 HEADING_RE = re.compile(r"^#{1,6}\s+(.*)$", re.M)
+HTML_ID_RE = re.compile(r'<a\s+id="([^"]+)"')
 
 
 def iter_docs(root: Path):
@@ -41,7 +42,9 @@ def slugify(text: str) -> str:
 
 def headings(path: Path) -> set[str]:
     text = path.read_text(encoding="utf-8", errors="ignore")
-    return {slugify(h) for h in HEADING_RE.findall(text)}
+    found = {slugify(h) for h in HEADING_RE.findall(text)}
+    found.update(HTML_ID_RE.findall(text))
+    return found
 
 
 def main() -> int:
