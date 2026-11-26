@@ -205,6 +205,8 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 | `GET /api/assets/{asset_id}` / `PUT /api/assets/review` | 资产详情（含默认上下文 PQC 与 Guomi 评估）与批量人工复核 |
 | `POST /api/projects/{project_id}/assessments/pqc` | 以可选上下文运行项目级 PQC 评估；支持 `limit`/`offset`，不写数据库 |
 | `POST /api/projects/{project_id}/assessments/guomi` | 以可选 Guomi 上下文运行独立项目级评估；支持 `limit`/`offset`，不写数据库，证书/TLCP/工具证据仅 CLI |
+| `GET /api/standards/guomi` | 22 条国密标准目录（编号、角色、状态、日期、官方来源） |
+| `POST /api/projects/{project_id}/assessments/guomi-evidence?level=3` | 只读 Control/Evidence 映射；只用项目资产，不接收文件路径，固定 `compliance_claimed=false` |
 | `POST /api/projects/{project_id}/assessments/combined` | 以 `profile` + 两套上下文运行双目标比较；支持 `limit`/`offset`，不写数据库 |
 | `POST/GET /api/projects/{project_id}/migration-plans` | 生成/列出不可变迁移计划版本；同版本不同输入返回 409 |
 | `GET /api/validation/tools?refresh=` | 探测四种可选工具的版本/能力；缺失、版本失败、列表不可读显式降级 |

@@ -4,7 +4,16 @@
 
 ## [Unreleased] - 2026-11-27
 
-> **阶段状态：** `v1.2.0` 开发线 + 检测校准 + 2026-11-25 本地 API/工作台收口 + **v1.4 Java 支持** + **v1.5 开发者体验**（v1.5.1–v1.5.5 已完成）。最新 Release 为 `v1.1.0`，`v1.2.0` 未发布；`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**；v1.5 不改变 `__version__`/打包版本，不创建 tag/Release。本段只记录本地提交，未触发托管 workflow。
+> **阶段状态：** `v1.2.0` 开发线 + 检测校准 + 2026-11-25 本地 API/工作台收口 + **v1.4 Java 支持** + **v1.5 开发者体验**（v1.5.1–v1.5.5 已完成）+ **v1.6 国密标准目录与证据映射**（v1.6.1–v1.6.2 已完成）。最新 Release 为 `v1.1.0`，`v1.2.0` 未发布；`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**；v1.5/v1.6 不改变 `__version__`/打包版本，不创建 tag/Release。本段只记录本地提交，未触发托管 workflow。
+
+### Added（v1.6 国密标准目录与证据映射，2026-11-27）
+
+- **标准目录（v1.6.1）**：新增 `cryptaloom.guomi_evidence` 包与 `packs/standards.yaml`，收录 **22 条**可追溯国密/国家标准，记录编号、标题、类型、角色、状态、发布/实施日期、替代关系、范围、官方 URL、核验日期和备注；`cryptaloom standards guomi [--role ...] [--json]` 与 `GET /api/standards/guomi` 可读取。`GM/T 0116-2021` 明确为测评过程指南而非控制项目录，`GM/T 0015-2023` 明确为证书格式而非 TLCP 协议依据。
+- **引用修正（v1.6.1）**：Guomi 规则包 SM2 引用补齐 `GB/T 32918.3-2016` 与 `GB/T 32918.5-2017`；SM9 引用补齐 `GM/T 0044.5-2025`；TLCP 只引用 `GB/T 38636-2020`，证书规则改用独立 `GM/T 0015-2023`/`GB/T 32918.5-2017` 引用；`docs/assessments.md` 同步修正。规则数保持 **23**。
+- **只读 Control/Evidence 映射（v1.6.2）**：`packs/mapping.yaml` 定义 `cryptaloom.guomi.evidence_mapping` 1.0.0，**12 个控制项**（GB/T 39786-2021 第三/四级技术子集）；支持 `evidence_observed`、`no_evidence_in_scope`、`manual_review`、`not_assessable` 四态，状态上限为 6/5/1，固定 `compliance_claimed=false`，无评分/通过/失败字段。证据只取项目资产、SM2 证书结构与 TLCP 静态配置；工具探测只作范围，不发起网络连接。
+- **入口与校验**：新增 `cryptaloom assess guomi-evidence <project_id> [--level 3|4] [--certificate] [--tlcp-config] [--probe-tools] [--json]` 与 `POST /api/projects/{project_id}/assessments/guomi-evidence?level=3`；HTTP 不接收文件路径，证书/TLCP 范围明确为 `not_requested`。报告 `report_id` 以 `gmev_` 开头，`input_digest` 为 `sha256:` 规范摘要；状态计数、证据引用与 `not_assessable` 理由由模型校验。
+- **测试**：新增 `tests/unit/test_guomi_evidence.py` 与集成/CLI/API 用例，覆盖目录/映射交叉校验、SM2/SM9/TLCP 引用、四级条款、传统算法仅作支持性证据、证书/TLCP 静态证据、状态计数与只读契约。定向测试 **18 passed**；全量 `pytest --cov=cryptaloom --cov-fail-under=85 -q` **4,517 passed / 2 skipped**，覆盖率 **85.70%**（门槛 85%）；全仓 `ruff check` / `ruff format --check`、`mypy src`（95 个源文件）与文档链接检查通过。未触发托管 CI。
+
 
 ### Added（v1.5 开发者体验，2026-11-26）
 

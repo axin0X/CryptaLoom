@@ -38,9 +38,17 @@ algorithms:
         title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法
         version: "2016"
         url: https://www.gb688.cn/
+      - identifier: GB/T 32918.3-2016
+        title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第3部分：密钥交换协议
+        version: "2016"
+        url: https://www.gb688.cn/
       - identifier: GB/T 32918.4-2016
         title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法
         version: "2016"
+        url: https://www.gb688.cn/
+      - identifier: GB/T 32918.5-2017
+        title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第5部分：参数定义
+        version: "2017"
         url: https://www.gb688.cn/
     tests:
       positive: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_positive[sm2]']
@@ -83,6 +91,9 @@ algorithms:
         version: "2025"
       - identifier: GM/T 0044.4-2025
         title: SM9 标识密码算法 第4部分：密钥封装机制和公钥加密算法
+        version: "2025"
+      - identifier: GM/T 0044.5-2025
+        title: SM9 标识密码算法 第5部分：参数定义
         version: "2025"
     tests:
       positive: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_positive[sm9]']
@@ -276,9 +287,6 @@ algorithms:
         title: 信息安全技术 传输层密码协议（TLCP）
         version: "2020"
         url: https://www.gb688.cn/
-      - identifier: GM/T 0015-2023
-        title: 数字证书格式
-        version: "2023"
     tests:
       positive: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_positive[tlcp]']
       negative: ['tests/unit/test_guomi_rules.py::test_algorithm_registration_negative[tlcp]']
@@ -441,7 +449,15 @@ rules:
     candidate_ids: [sm2]
     preconditions: [提供证书 DER/PEM 证据，确认证书链、密钥用途、SAN、有效期和信任锚。]
     limitations: [证书解析不验证 SM2 签名、吊销或主机名；不得把解析成功当作合规证明。]
-    references: *tlcp_refs
+    references: &cert_refs
+      - identifier: GM/T 0015-2023
+        title: 数字证书格式
+        version: "2023"
+        url: https://std.samr.gov.cn/hb/search/stdHBDetailed?id=1BF26B7A9FFAFD76E06397BE0A0A81D8
+      - identifier: GB/T 32918.5-2017
+        title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第5部分：参数定义
+        version: "2017"
+        url: https://www.gb688.cn/
     tests:
       positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.certificate.x509]']
       negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.certificate.x509]']
@@ -531,7 +547,7 @@ rules:
     candidate_ids: []
     preconditions: [提供 DER/PEM 证书并核验链、用途、SAN、有效期和信任锚。]
     limitations: [证书解析不验证签名、吊销或主机名，也不构成合规认证。]
-    references: *tlcp_refs
+    references: *cert_refs
     tests:
       positive: ['tests/unit/test_guomi_engine.py::test_rule_positive[guomi.standard.sm2.certificate]']
       negative: ['tests/unit/test_guomi_engine.py::test_rule_negative[guomi.standard.sm2.certificate]']

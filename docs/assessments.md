@@ -161,14 +161,14 @@ Guomi 与 PQC 共用 `CryptoAsset`、扫描结果和报告资产快照，但使�
 
 | algorithm_id | 名称 | 用途 | 参数集（仅登记，不自动选择） | 主要来源 |
 |---|---|---|---|---|
-| `sm2` | SM2 | 签名/验签、公钥加密/解密、密钥交换、证书 | `sm2p256v1` | GB/T 32918.1/2/4-2016 |
-| `sm9` | SM9 | 签名/验签、加密/解密、密钥交换、KEM | `SM9-GM/T-0044-2025` | GM/T 0044.1–4-2025 |
+| `sm2` | SM2 | 签名/验签、公钥加密/解密、密钥交换、证书 | `sm2p256v1` | GB/T 32918.1/2/3/4-2016、GB/T 32918.5-2017 |
+| `sm9` | SM9 | 签名/验签、加密/解密、密钥交换、KEM | `SM9-GM/T-0044-2025` | GM/T 0044.1–5-2025 |
 | `sm3` | SM3 | 摘要、KDF 摘要组件 | `SM3-256` | GB/T 32905-2016 |
 | `sm3-hmac` | HMAC-SM3 | MAC | `HMAC-SM3` | GB/T 32905-2016（HMAC 构造另行评审） |
 | `sm4` | SM4 | 对称加密/解密、AEAD | `SM4-128` | GB/T 32907-2016 |
 | `zuc` | ZUC-128 | 机密性、完整性/MAC | `ZUC-128` | GM/T 0001.1–3-2012 |
 | `zuc256` | ZUC-256 | 机密性、完整性/MAC | `ZUC-256` | GM/T 0001.4-2024 |
-| `tlcp` | TLCP | 传输层协议 | `TLCP-1.1` | GB/T 38636-2020、GM/T 0015-2023 |
+| `tlcp` | TLCP | 传输层协议 | `TLCP-1.1` | GB/T 38636-2020 |
 
 每个条目都包含 `registry_version`、`rationale`、`preconditions`、五类 `impacts`、`tradeoffs`、`references` 和正/负/边界测试引用。加载器会拒绝缺少这些内容的规则包。
 
@@ -783,3 +783,35 @@ Web `#/validation` 页面提供工具卡、计划范围与限制、任务表、�
 - GmSSL/Tongsuo/liboqs 适配器按各自 CLI/API 编写，但本机未安装这些工具，未做真实端到端验证；对应路径只能在安装后的环境执行并重新记录。
 - SLH-DSA 映射到 `SLH-DSA-SHAKE-128s`，是否被具体 OpenSSL 构建支持由探测列表决定，不能假定。
 - 任何“测试通过”只适用于记录的环境、工具版本、参数集和模板用例；不是全系统安全结论，也不替代协议安全证明、合规认证或运行时观测。
+
+## 附录：国密标准目录与技术证据映射（v1.6）
+
+v1.6 新增独立包 `cryptaloom.guomi_evidence`，把“标准条目”和“技术证据”分开记录；它不新增扫描器，也不输出密评结论。
+
+**标准目录（v1.6.1）**
+
+- `packs/standards.yaml`：22 条标准，覆盖 GB/T 39786-2021、GB/T 43206-2023、GM/T 0115-2021、GM/T 0116-2021、GB/T 38636-2020、GM/T 0015-2023、GB/T 32918.1–5、GB/T 32905-2016、GB/T 32907-2016、GM/T 0001.1–4、GM/T 0044.1–5-2025。
+- 每条记录包含 `standard_id`、标题、`kind`、`role`、状态、发布/实施日期、被替代标准、范围、官方来源 URL、核验日期和备注；`verification_date` 为 `2026-11-27`。
+- `role` 明确区分要求、测评、过程、协议、证书和算法标准。`GM/T 0116-2021` 只作为测评过程指南，不作为 Control/Evidence 来源；`GM/T 0015-2023` 只作为证书格式依据，不作为 TLCP 协议依据。
+- 修正现有 Guomi 规则包引用：SM2 补齐第 3 部分密钥交换和第 5 部分参数定义；SM9 补齐第 5 部分；TLCP 只引用 GB/T 38636-2020，证书规则改用独立的证书格式引用。
+
+**Control/Evidence 映射（v1.6.2）**
+
+- `packs/mapping.yaml`：`cryptaloom.guomi.evidence_mapping` 1.0.0，12 个控制项，只覆盖 GB/T 39786-2021 第三级/第四级技术子集（应用与数据安全、网络与通信安全、设备和计算安全）。
+- 控制项上限：6 个 `evidence_observed`、5 个 `manual_review`、1 个 `not_assessable`；`device.executable_integrity` 明确不可评估，因为需要签名、发布链、安装包或运行时校验证据。
+- 证据来源只允许项目资产、SM2 证书结构和 TLCP 静态配置。工具探测只写入范围，不作为控制项证据；不发起网络连接。
+- 状态只有 `evidence_observed`、`no_evidence_in_scope`、`manual_review`、`not_assessable`；`evidence_observed` 只表示观察到直接技术证据，不表示控制项符合。`no_evidence_in_scope` 不能写成“证据缺失/控制项未实施”。
+- 每条控制项的 `rationale` 分别统计直接国密、支持性/候选和传统算法证据；传统算法列在证据上下文中，但不计入直接国密数量。
+- 报告固定 `compliance_claimed=false`，没有 score、pass、fail 字段；`report_id` 由项目、目录版本、映射版本、上下文摘要和输入摘要确定，`input_digest` 不包含文件路径正文。
+
+**入口**
+
+```powershell
+cryptaloom standards guomi --json
+cryptaloom assess guomi-evidence <project_id> --level 3 --json
+cryptaloom assess guomi-evidence <project_id> --certificate server.pem --tlcp-config tlcp.cnf
+```
+
+- `GET /api/standards/guomi` 返回标准目录。
+- `POST /api/projects/{project_id}/assessments/guomi-evidence?level=3` 只用项目资产；HTTP 接口不接收证书/TLCP 文件路径，因此证书和 TLCP 范围会显示为 `not_requested`，需要这些证据时使用 CLI。
+- 映射层不覆盖物理、管理、人员、建设运行、应急处置、密码产品认证、密码服务资质、HSM/KMS、真实 TLCP 握手和证书信任链；这些边界必须由人工评审。

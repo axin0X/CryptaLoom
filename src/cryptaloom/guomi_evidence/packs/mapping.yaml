@@ -1,0 +1,343 @@
+mapping_id: cryptaloom.guomi.evidence_mapping
+mapping_version: 1.0.0
+requirements_standard_id: GB/T 39786-2021
+assessment_standard_ids: [GB/T 43206-2023]
+process_standard_ids: [GM/T 0116-2021]
+supported_levels: [3, 4]
+description: >
+  只读的国密技术证据映射。控制项来自 GB/T 39786-2021 第三级、第四级的技术层面
+  子集，不代表完整密评指标；状态 evidence_observed 只表示在扫描/输入范围内观察到
+  直接技术证据，不表示控制项符合。
+
+limitations:
+  - 本映射只覆盖可由源码、依赖、证书和静态配置观察的技术子集，不覆盖物理、管理、人员、建设运行和应急处置。
+  - 未观察到的证据不等于控制项未实施；扫描范围、部署边界和运行时行为必须由人工确认。
+  - 密码产品认证、密码服务资质、密钥生命周期、HSM/KMS、真实 TLCP 握手和证书信任链不在本项目能力范围内。
+  - 任何状态都不能作为 GB/T 39786-2021、GB/T 43206-2023 或密评结论。
+
+controls:
+  - control_id: app.user_auth
+    title: 应用系统用户身份鉴别
+    layer: application_data
+    requirement: 采用密码技术对登录用户进行身份鉴别，保证应用系统用户身份的真实性。
+    clauses:
+      - level: 3
+        clause: 8.4.a
+        strength: 应
+      - level: 4
+        clause: 9.4.a
+        strength: 应
+    status_ceiling: evidence_observed
+    selectors:
+      - kind: asset
+        algorithms: [sm2]
+        usages: [digital_signature, signature_verification]
+        directness: direct
+        description: 发现 SM2 签名/验签技术资产
+      - kind: certificate
+        directness: supporting
+        description: 发现 SM2 证书结构证据
+    limitations:
+      - 只能说明存在 SM2 签名/验签或证书技术；不能证明其用于应用登录、会话建立或实际生效。
+    manual_review:
+      - 确认登录路径使用的身份鉴别机制、证书用途和失败处理策略。
+
+  - control_id: app.transport.confidentiality
+    title: 重要数据传输机密性
+    layer: application_data
+    requirement: 采用密码技术保证信息系统应用的重要数据在传输过程中的机密性。
+    clauses:
+      - level: 3
+        clause: 8.4.d
+        strength: 应
+      - level: 4
+        clause: 9.4.d
+        strength: 应
+    status_ceiling: evidence_observed
+    selectors:
+      - kind: asset
+        algorithms: [sm4]
+        usages: [symmetric_encryption, aead]
+        directness: direct
+        description: 发现 SM4 加密或认证加密调用
+      - kind: tlcp_config
+        directness: supporting
+        description: 发现 TLCP 静态配置
+    limitations:
+      - SM4 调用可能用于传输、存储或其他场景；传输边界和实际生效路径不能由静态资产单独证明。
+    manual_review:
+      - 确认 SM4 的工作模式、IV/nonce、密钥来源和传输协议绑定。
+
+  - control_id: app.storage.confidentiality
+    title: 重要数据存储机密性
+    layer: application_data
+    requirement: 采用密码技术保证信息系统应用的重要数据在存储过程中的机密性。
+    clauses:
+      - level: 3
+        clause: 8.4.e
+        strength: 应
+      - level: 4
+        clause: 9.4.e
+        strength: 应
+    status_ceiling: evidence_observed
+    selectors:
+      - kind: asset
+        algorithms: [sm4]
+        usages: [symmetric_encryption, aead]
+        directness: direct
+        description: 发现 SM4 加密或认证加密调用
+    limitations:
+      - 存储对象、数据分类、密钥托管和密文落盘位置无法由源码调用单独证明。
+    manual_review:
+      - 确认受保护数据范围、加密落盘路径、密钥生命周期和历史数据兼容性。
+
+  - control_id: app.transport.integrity
+    title: 重要数据传输完整性
+    layer: application_data
+    requirement: 采用密码技术保证信息系统应用的重要数据在传输过程中的完整性。
+    clauses:
+      - level: 3
+        clause: 8.4.f
+        strength: 宜
+      - level: 4
+        clause: 9.4.f
+        strength: 应
+    status_ceiling: evidence_observed
+    selectors:
+      - kind: asset
+        algorithms: [sm3-hmac]
+        usages: [mac]
+        directness: direct
+        description: 发现 HMAC-SM3 消息认证资产
+      - kind: asset
+        algorithms: [sm3]
+        usages: [message_digest]
+        directness: supporting
+        description: 发现 SM3 摘要资产；裸摘要不等于带密钥的完整性保护
+      - kind: tlcp_config
+        directness: supporting
+        description: 发现 TLCP 静态配置
+    limitations:
+      - 裸 SM3 摘要不能证明完整性保护；HMAC-SM3 是否覆盖传输数据仍需人工确认。
+    manual_review:
+      - 确认完整性保护的密钥、覆盖字段、截断规则和验证方。
+
+  - control_id: app.storage.integrity
+    title: 重要数据存储完整性
+    layer: application_data
+    requirement: 采用密码技术保证信息系统应用的重要数据在存储过程中的完整性。
+    clauses:
+      - level: 3
+        clause: 8.4.g
+        strength: 宜
+      - level: 4
+        clause: 9.4.g
+        strength: 应
+    status_ceiling: evidence_observed
+    selectors:
+      - kind: asset
+        algorithms: [sm3-hmac]
+        usages: [mac]
+        directness: direct
+        description: 发现 HMAC-SM3 消息认证资产
+      - kind: asset
+        algorithms: [sm3]
+        usages: [message_digest]
+        directness: supporting
+        description: 发现 SM3 摘要资产
+      - kind: asset
+        algorithms: [sm2]
+        usages: [digital_signature, signature_verification]
+        directness: supporting
+        description: 发现 SM2 签名/验签资产
+    limitations:
+      - 摘要或签名是否覆盖存储数据、是否保留验证材料，静态调用不能单独证明。
+    manual_review:
+      - 确认存储完整性保护的对象、验证时机和失败处理。
+
+  - control_id: app.non_repudiation
+    title: 数据原发与接收不可否认性
+    layer: application_data
+    requirement: 在可能涉及法律责任认定的应用中，采用密码技术提供数据原发和接收证据。
+    clauses:
+      - level: 3
+        clause: 8.4.h
+        strength: 宜
+      - level: 4
+        clause: 9.4.h
+        strength: 应
+    status_ceiling: evidence_observed
+    selectors:
+      - kind: asset
+        algorithms: [sm2]
+        usages: [digital_signature, signature_verification]
+        directness: direct
+        description: 发现 SM2 签名/验签资产
+      - kind: asset
+        algorithms: [sm9]
+        usages: [digital_signature, signature_verification]
+        directness: supporting
+        description: 发现 SM9 签名/验签资产
+    limitations:
+      - 签名调用不等于不可否认性；私钥控制、时间戳、证据留存和验证方策略必须单独确认。
+    manual_review:
+      - 确认签名私钥的控制边界、证据留存期限和争议处理流程。
+
+  - control_id: network.entity_auth
+    title: 通信实体身份鉴别
+    layer: network_communication
+    requirement: 采用密码技术对通信实体进行身份鉴别，保证通信实体身份的真实性；第四级要求双向身份鉴别。
+    clauses:
+      - level: 3
+        clause: 8.2.a
+        strength: 应
+      - level: 4
+        clause: 9.2.a
+        strength: 应
+    status_ceiling: manual_review
+    selectors:
+      - kind: certificate
+        directness: supporting
+        description: 发现 SM2 证书结构证据
+      - kind: tlcp_config
+        directness: supporting
+        description: 发现 TLCP 静态配置
+      - kind: asset
+        algorithms: [sm2]
+        usages: [certificate]
+        directness: supporting
+        description: 发现 SM2 证书用途资产
+    limitations:
+      - 证书结构解析不验证签名、信任锚、吊销、主机名或证书策略；静态配置不证明握手成功。
+    manual_review:
+      - 确认双向认证、证书链、吊销检查和 TLS/TLCP 握手结果。
+
+  - control_id: network.transport.confidentiality
+    title: 通信过程中重要数据机密性
+    layer: network_communication
+    requirement: 采用密码技术保证通信过程中重要数据的机密性。
+    clauses:
+      - level: 3
+        clause: 8.2.c
+        strength: 应
+      - level: 4
+        clause: 9.2.c
+        strength: 应
+    status_ceiling: manual_review
+    selectors:
+      - kind: tlcp_config
+        directness: supporting
+        description: 发现 TLCP 静态配置
+      - kind: asset
+        algorithms: [sm4]
+        usages: [symmetric_encryption, aead]
+        directness: supporting
+        description: 发现 SM4 加密能力；不能确定用于通信链路
+    limitations:
+      - TLCP 配置只代表静态文本；SM4 资产可能用于应用数据而非通信链路。
+    manual_review:
+      - 确认实际密码套件、会话密钥、协议版本和抓包/握手证据。
+
+  - control_id: network.transport.integrity
+    title: 通信数据完整性
+    layer: network_communication
+    requirement: 采用密码技术保证通信过程中数据的完整性。
+    clauses:
+      - level: 3
+        clause: 8.2.b
+        strength: 宜
+      - level: 4
+        clause: 9.2.b
+        strength: 应
+    status_ceiling: manual_review
+    selectors:
+      - kind: tlcp_config
+        directness: supporting
+        description: 发现 TLCP 静态配置
+      - kind: asset
+        algorithms: [sm3-hmac]
+        usages: [mac]
+        directness: supporting
+        description: 发现 HMAC-SM3 能力
+      - kind: asset
+        algorithms: [sm3]
+        usages: [message_digest]
+        directness: supporting
+        description: 发现 SM3 摘要能力
+    limitations:
+      - 无法从静态配置证明实际握手已启用完整性算法，也无法证明覆盖全部通信数据。
+    manual_review:
+      - 确认 TLCP 密码套件、消息认证覆盖范围和运行时握手。
+
+  - control_id: device.remote_management_channel
+    title: 远程管理通道安全
+    layer: device_compute
+    requirement: 远程管理设备时，采用密码技术建立安全的信息传输通道。
+    clauses:
+      - level: 3
+        clause: 8.3.b
+        strength: 应
+      - level: 4
+        clause: 9.3.b
+        strength: 应
+    status_ceiling: manual_review
+    selectors:
+      - kind: tlcp_config
+        directness: supporting
+        description: 发现 TLCP 静态配置
+    limitations:
+      - 无法确认该配置属于远程管理通道，也无法确认设备侧实际启用。
+    manual_review:
+      - 确认远程管理入口、TLCP 配置归属、访问控制和实际连接。
+
+  - control_id: device.log_integrity
+    title: 日志记录完整性
+    layer: device_compute
+    requirement: 采用密码技术保证日志记录的完整性。
+    clauses:
+      - level: 3
+        clause: 8.3.e
+        strength: 宜
+      - level: 4
+        clause: 9.3.e
+        strength: 应
+    status_ceiling: manual_review
+    selectors:
+      - kind: asset
+        algorithms: [sm3-hmac]
+        usages: [mac]
+        directness: supporting
+        description: 发现 HMAC-SM3 能力
+      - kind: asset
+        algorithms: [sm3]
+        usages: [message_digest]
+        directness: supporting
+        description: 发现 SM3 摘要能力
+      - kind: asset
+        algorithms: [sm2]
+        usages: [digital_signature, signature_verification]
+        directness: supporting
+        description: 发现 SM2 签名/验签能力
+    limitations:
+      - 无法证明密码机制覆盖日志记录、日志存储位置或日志轮转后的验证。
+    manual_review:
+      - 确认日志字段、MAC/签名覆盖范围、存储保护和验证周期。
+
+  - control_id: device.executable_integrity
+    title: 重要可执行程序完整性与来源真实性
+    layer: device_compute
+    requirement: 采用密码技术对重要可执行程序进行完整性保护，并对其来源进行真实性验证。
+    clauses:
+      - level: 3
+        clause: 8.3.f
+        strength: 宜
+      - level: 4
+        clause: 9.3.f
+        strength: 应
+    status_ceiling: not_assessable
+    selectors: []
+    not_assessable_reason: 需要可执行程序签名、发布链、安装包或运行时校验证据；当前版本只做源码和静态配置证据，不能映射该控制项。
+    limitations:
+      - 源码中的签名或校验调用不能证明发布物完整性和来源真实性。
+    manual_review:
+      - 需要另行提供代码签名、安装包校验、发布流水线或运行时完整性证据。

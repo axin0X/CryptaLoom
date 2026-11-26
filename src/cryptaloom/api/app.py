@@ -75,6 +75,7 @@ from cryptaloom.policies.pqc import PQCAssessmentContext, PQCProjectAssessmentPa
 from cryptaloom.rules.registry import RuleRegistry, build_runtime_registry
 from cryptaloom.services.assets import AssetService
 from cryptaloom.services.guomi import GuomiService
+from cryptaloom.services.guomi_evidence import GuomiEvidenceService
 from cryptaloom.services.inventory import GraphService
 from cryptaloom.services.migration import MigrationService
 from cryptaloom.services.pqc import PQCService
@@ -139,6 +140,7 @@ def create_app(
     asset_service = AssetService(projects_repo, findings_repo, assets_repo)
     pqc_service = PQCService(projects_repo, asset_service)
     guomi_service = GuomiService(projects_repo, asset_service)
+    guomi_evidence_service = GuomiEvidenceService(projects_repo, asset_service, guomi_service)
     plan_repo = MigrationPlanRepository(database)
     validation_runs_repo = ValidationRunRepository(database)
     migration_service = MigrationService(
@@ -201,6 +203,7 @@ def create_app(
     app.state.assets = asset_service
     app.state.pqc = pqc_service
     app.state.guomi = guomi_service
+    app.state.guomi_evidence = guomi_evidence_service
     app.state.migration = migration_service
     app.state.migration_reports = migration_reports
     app.state.plans = plan_repo
@@ -297,6 +300,11 @@ def create_app(
                 for rule in rules
             ],
         }
+
+    @app.get("/api/standards/guomi")
+    def list_guomi_standards() -> dict[str, Any]:
+        """Return the traceable standard catalog and its verified date."""
+        return guomi_evidence_service.catalog.model_dump(mode="json")
 
     # -- benchmark ------------------------------------------------------
     @app.get("/api/benchmark")
@@ -419,6 +427,25 @@ def create_app(
             offset=offset,
             context_scope="provided" if context_provided else "default",
         )
+
+    @app.post("/api/projects/{project_id}/assessments/guomi-evidence")
+    def assess_project_guomi_evidence(
+        project_id: str,
+        level: int = Query(default=3, ge=3, le=4),
+        probe_tools: bool = False,
+    ) -> dict[str, Any]:
+        """Return a read-only technical evidence report; never a compliance verdict.
+
+        Certificate and TLCP files are intentionally not accepted over HTTP: the
+        service uses project assets only, so those scopes are reported as not
+        requested unless a caller uses the CLI.
+        """
+        report = guomi_evidence_service.evaluate_project(
+            project_id,
+            system_level=level,
+            probe_tools=probe_tools,
+        )
+        return report.model_dump(mode="json")
 
     @app.post("/api/projects/{project_id}/assessments/combined")
     def assess_project_combined(

@@ -365,6 +365,27 @@ HTTP：`POST /api/projects/{project_id}/assessments/guomi?limit=50&offset=0`，�
 
 ---
 
+## 国密标准目录与证据映射：`standards guomi` / `assess guomi-evidence`
+
+```console
+$ cryptaloom standards guomi --role algorithm --json
+$ cryptaloom assess guomi-evidence prj_aefed0c9f883476daa37bd2f --level 3 --json
+$ cryptaloom assess guomi-evidence prj_aefed0c9f883476daa37bd2f --certificate server.pem --tlcp-config tlcp.cnf
+```
+
+`standards guomi` 读取 `cryptaloom.guomi.standards` 1.0.0，列出 22 条标准的编号、角色、状态、发布日期和标题；`--json` 输出完整目录。`--role` 可过滤 `requirements`、`testing`、`process`、`protocol`、`certificate`、`algorithm`。
+
+`assess guomi-evidence` 把 GB/T 39786-2021 第三/四级技术子集的 12 个控制项映射到项目资产、SM2 证书结构和 TLCP 静态配置。状态为 `evidence_observed`、`no_evidence_in_scope`、`manual_review`、`not_assessable`；报告固定 `compliance_claimed=false`，没有评分/通过/失败字段。`--level` 只支持 3/4；`--certificate` 与 `--tlcp-config` 只解析静态证据，不发起网络连接；`--probe-tools` 只记录本机工具可用性，不作为控制项证据。
+
+HTTP：
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| `GET` | `/api/standards/guomi` | 标准目录 |
+| `POST` | `/api/projects/{project_id}/assessments/guomi-evidence?level=3` | 只用项目资产；不接收证书/TLCP 文件路径，范围显示 `not_requested` |
+
+---
+
 ## 双目标迁移计划：`plan`
 
 `plan` 在已扫描项目上并列运行 PQC 与 Guomi 评估，生成不可变计划快照；不会修改代码、配置、证书或密钥。

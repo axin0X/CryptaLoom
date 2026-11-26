@@ -48,6 +48,10 @@ from cryptaloom.core.errors import (
 from cryptaloom.core.models import Finding, Project, RulePack, ScanConfig, ScanRun
 from cryptaloom.detection.engine import ANALYZED_LANGUAGES
 from cryptaloom.discovery.walker import SOURCE_EXTENSIONS, effective_exclusions
+from cryptaloom.guomi_evidence import (
+    GuomiEvidenceError,
+    load_standard_catalog,
+)
 from cryptaloom.migration.models import DecisionOutcome, TaskStatus
 from cryptaloom.migration.report import MigrationReportService
 from cryptaloom.policies.guomi import GuomiAssessmentContext
@@ -61,6 +65,7 @@ from cryptaloom.rules.loader import (
 from cryptaloom.rules.registry import RuleRegistry, build_runtime_registry
 from cryptaloom.services.assets import AssetService
 from cryptaloom.services.guomi import GuomiService
+from cryptaloom.services.guomi_evidence import GuomiEvidenceService
 from cryptaloom.services.inventory import GraphService
 from cryptaloom.services.migration import MigrationService
 from cryptaloom.services.pqc import PQCService
@@ -834,6 +839,73 @@ def cmd_assess_guomi(args: argparse.Namespace) -> int:
         )
         print(f"    note        {evidence['tool_limitation']}")
     print(f"  limitation    {assessment.limitation}")
+    return EXIT_OK
+
+
+def cmd_standards_guomi(args: argparse.Namespace) -> int:
+    catalog = load_standard_catalog()
+    entries = catalog.standards
+    if getattr(args, "role", None):
+        entries = tuple(entry for entry in entries if entry.role == args.role)
+    if args.json:
+        payload = catalog.model_dump(mode="json")
+        payload["standards"] = [entry.model_dump(mode="json") for entry in entries]
+        payload["count"] = len(entries)
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return EXIT_OK
+    print(f"Guomi standards  {catalog.catalog_id} v{catalog.catalog_version}")
+    print(f"  verified       {catalog.verification_date}; entries={len(entries)}")
+    for entry in entries:
+        published = entry.published_at.isoformat() if entry.published_at else "-"
+        print(
+            f"  {entry.standard_id}  {entry.kind}/{entry.role}  {entry.status}  "
+            f"published={published}"
+        )
+        print(f"    {entry.title}")
+    return EXIT_OK
+
+
+def cmd_assess_guomi_evidence(args: argparse.Namespace) -> int:
+    paths = _paths(args)
+    db = Database.for_paths(paths)
+    db.migrate()
+    projects = ProjectRepository(db)
+    findings = FindingRepository(db)
+    assets = AssetService(projects, findings, AssetRepository(db))
+    service = GuomiEvidenceService(projects, assets, GuomiService(projects, assets))
+    try:
+        report = service.evaluate_project(
+            args.project_id,
+            system_level=args.level,
+            certificate_paths=tuple(args.certificate or ()),
+            tlcp_paths=tuple(args.tlcp_config or ()),
+            probe_tools=args.probe_tools,
+        )
+    except GuomiEvidenceError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    if args.json:
+        print(json.dumps(report.model_dump(mode="json"), ensure_ascii=False, indent=2))
+        return EXIT_OK
+    print(f"Guomi evidence  {report.project_id}")
+    print(
+        f"  mapping        {report.mapping_id} v{report.mapping_version}; "
+        f"level={report.context.system_level}; controls={report.total_controls}"
+    )
+    print(f"  compliance     claimed={report.compliance_claimed}; no score/pass/fail")
+    print(
+        "  statuses       "
+        + ", ".join(f"{name}={count}" for name, count in report.status_counts.items())
+    )
+    for item in report.items:
+        print(f"  {item.control_id}  {item.status}  coverage={item.coverage}  level={item.level}")
+        if item.evidence:
+            print(
+                "    evidence    " + "; ".join(f"{ref.kind}:{ref.ref_id}" for ref in item.evidence)
+            )
+        if item.not_assessable_reason:
+            print(f"    reason      {item.not_assessable_reason}")
+        print(f"    limits      {'; '.join(item.limitations)}")
     return EXIT_OK
 
 
@@ -1870,6 +1942,52 @@ def build_parser() -> argparse.ArgumentParser:
         help="explicitly probe local GmSSL/Tongsuo/OpenSSL --version",
     )
     guomi.set_defaults(handler=cmd_assess_guomi)
+
+    guomi_evidence = assess_sub.add_parser(
+        "guomi-evidence",
+        help="map Guomi controls to read-only technical evidence; never compliance",
+    )
+    guomi_evidence.add_argument("project_id")
+    guomi_evidence.add_argument("--json", action="store_true", help="print the JSON report")
+    guomi_evidence.add_argument(
+        "--level",
+        type=int,
+        choices=(3, 4),
+        default=3,
+        help="GB/T 39786 system level (3 or 4; default: 3)",
+    )
+    guomi_evidence.add_argument(
+        "--certificate",
+        action="append",
+        default=None,
+        metavar="PATH",
+        help="SM2 certificate file or PEM bundle to parse; repeatable",
+    )
+    guomi_evidence.add_argument(
+        "--tlcp-config",
+        action="append",
+        default=None,
+        metavar="PATH",
+        help="TLCP/TLS static configuration file to inspect; repeatable, no network",
+    )
+    guomi_evidence.add_argument(
+        "--probe-tools",
+        action="store_true",
+        help="explicitly probe local GmSSL/Tongsuo/OpenSSL --version",
+    )
+    guomi_evidence.set_defaults(handler=cmd_assess_guomi_evidence)
+
+    standards = sub.add_parser("standards", help="inspect the traceable Guomi standard catalog")
+    standards_sub = standards.add_subparsers(dest="standards_command", required=True)
+    standards_guomi = standards_sub.add_parser("guomi", help="list Guomi standards and roles")
+    standards_guomi.add_argument("--json", action="store_true")
+    standards_guomi.add_argument(
+        "--role",
+        choices=("requirements", "testing", "process", "protocol", "certificate", "algorithm"),
+        default=None,
+        help="only list entries with this role",
+    )
+    standards_guomi.set_defaults(handler=cmd_standards_guomi)
 
     plan = sub.add_parser("plan", help="run dual-target migration planning")
     plan_sub = plan.add_subparsers(dest="plan_command", required=True)

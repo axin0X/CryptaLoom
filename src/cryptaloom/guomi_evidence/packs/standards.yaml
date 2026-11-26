@@ -1,0 +1,307 @@
+catalog_id: cryptaloom.guomi.standards
+catalog_version: 1.0.0
+verification_date: 2026-11-27
+description: >
+  国密工程评估使用的标准目录。只收录标准编号、版本、状态、适用范围和官方来源，
+  不复制标准正文；标准正文的适用性仍需由使用者结合受评系统确认。
+
+standards:
+  - standard_id: GB/T 39786-2021
+    title: 信息安全技术 信息系统密码应用基本要求
+    kind: national
+    role: requirements
+    status: current
+    published_at: 2021-03-09
+    effective_at: 2021-10-01
+    replaces: []
+    scope: 规定信息系统第一级到第四级的密码应用基本要求，覆盖四个技术层面和四个管理方面。
+    source_url: https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=53282C88712CE157043B7A2C590278FC
+    verified_at: 2026-11-27
+    notes:
+      - 第五级仅描述通用要求，不在标准中展开具体技术和管理要求。
+      - 本目录的控制项映射只覆盖第三级、第四级的技术层面子集。
+
+  - standard_id: GB/T 43206-2023
+    title: 信息安全技术 信息系统密码应用测评要求
+    kind: national
+    role: testing
+    status: current
+    published_at: 2023-09-07
+    effective_at: 2024-04-01
+    replaces: []
+    scope: 规定信息系统密码应用测评要求，与 GB/T 39786 配套使用。
+    source_url: https://std.samr.gov.cn/gb/search/gbDetailed?id=053404E3EF2D8F91E06397BE0A0A9209
+    verified_at: 2026-11-27
+    notes:
+      - 国家标准层面的测评依据；GM/T 0115 可作为行业参考，不等同于本标准。
+      - 测评还涉及密码产品、密码服务和密钥管理，静态代码证据不能替代。
+
+  - standard_id: GM/T 0115-2021
+    title: 信息系统密码应用测评要求
+    kind: industry
+    role: testing
+    status: current
+    published_at: 2021-10-19
+    effective_at: 2022-05-01
+    replaces: []
+    scope: 行业层面的信息系统密码应用测评要求。
+    source_url: https://www.spc.org.cn/online/1b39bc101d3815efb1a09b9603f54ad3.html
+    verified_at: 2026-11-27
+    notes:
+      - 与 GB/T 43206-2023 并存；控制项语义应优先对齐国家标准，行业标准用于补充。
+
+  - standard_id: GM/T 0116-2021
+    title: 信息系统密码应用测评过程指南
+    kind: industry
+    role: process
+    status: current
+    published_at: 2021-10-19
+    effective_at: 2022-05-01
+    replaces: []
+    scope: 描述信息系统密码应用测评的实施过程。
+    source_url: https://www.spc.org.cn/online/30d1c509e8528450618149c7145c33e9.html
+    verified_at: 2026-11-27
+    notes:
+      - 这是测评过程指南，不是控制项目录，不能直接作为 Control/Evidence 映射来源。
+
+  - standard_id: GB/T 38636-2020
+    title: 信息安全技术 传输层密码协议（TLCP）
+    kind: national
+    role: protocol
+    status: current
+    published_at: 2020-04-28
+    effective_at: 2020-11-01
+    replaces: []
+    scope: 规定传输层密码协议 TLCP 的协议规范。
+    source_url: https://std.samr.gov.cn/gb/search/gbDetailed?id=A47A713B764314ABE05397BE0A0ABB25
+    verified_at: 2026-11-27
+    notes:
+      - TLCP 协议依据；证书格式应使用 GM/T 0015，不应混为 TLCP 协议标准。
+
+  - standard_id: GM/T 0015-2023
+    title: 数字证书格式
+    kind: industry
+    role: certificate
+    status: current
+    published_at: 2023-12-04
+    effective_at: 2024-06-01
+    replaces: [GM/T 0015-2012]
+    scope: 规定数字证书的格式与相关字段。
+    source_url: https://std.samr.gov.cn/hb/search/stdHBDetailed?id=1BF26B7A9FFAFD76E06397BE0A0A81D8
+    verified_at: 2026-11-27
+    notes:
+      - 证书格式依据；证书结构解析不等于信任链、签名、吊销或主机名校验。
+
+  - standard_id: GB/T 32918.1-2016
+    title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第1部分：总则
+    kind: national
+    role: algorithm
+    status: current
+    published_at: 2016-08-29
+    effective_at: 2017-03-01
+    replaces: []
+    scope: SM2 算法总则。
+    source_url: https://std.samr.gov.cn/gb/search/gbQuery?searchText=GB%2FT%2032918.1-2016
+    verified_at: 2026-11-27
+    notes: []
+
+  - standard_id: GB/T 32918.2-2016
+    title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第2部分：数字签名算法
+    kind: national
+    role: algorithm
+    status: current
+    published_at: 2016-08-29
+    effective_at: 2017-03-01
+    replaces: []
+    scope: SM2 数字签名算法。
+    source_url: https://std.samr.gov.cn/gb/search/gbQuery?searchText=GB%2FT%2032918.2-2016
+    verified_at: 2026-11-27
+    notes: []
+
+  - standard_id: GB/T 32918.3-2016
+    title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第3部分：密钥交换协议
+    kind: national
+    role: algorithm
+    status: current
+    published_at: 2016-08-29
+    effective_at: 2017-03-01
+    replaces: []
+    scope: SM2 密钥交换协议。
+    source_url: https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D812C9D3A7E05397BE0A0AB82A
+    verified_at: 2026-11-27
+    notes:
+      - SM2 密钥交换不能由签名或公钥加密条目替代。
+
+  - standard_id: GB/T 32918.4-2016
+    title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第4部分：公钥加密算法
+    kind: national
+    role: algorithm
+    status: current
+    published_at: 2016-08-29
+    effective_at: 2017-03-01
+    replaces: []
+    scope: SM2 公钥加密算法。
+    source_url: https://std.samr.gov.cn/gb/search/gbQuery?searchText=GB%2FT%2032918.4-2016
+    verified_at: 2026-11-27
+    notes: []
+
+  - standard_id: GB/T 32918.5-2017
+    title: 信息安全技术 SM2 椭圆曲线公钥密码算法 第5部分：参数定义
+    kind: national
+    role: algorithm
+    status: current
+    published_at: 2017-05-12
+    effective_at: 2017-12-01
+    replaces: []
+    scope: SM2 参数定义。
+    source_url: https://std.samr.gov.cn/gb/search/gbQuery?searchText=GB%2FT%2032918.5-2017
+    verified_at: 2026-11-27
+    notes:
+      - 参数集条目需要与本部分一起核验。
+
+  - standard_id: GB/T 32905-2016
+    title: 信息安全技术 SM3 密码杂凑算法
+    kind: national
+    role: algorithm
+    status: current
+    published_at: 2016-08-29
+    effective_at: 2017-03-01
+    replaces: []
+    scope: SM3 密码杂凑算法。
+    source_url: https://std.samr.gov.cn/gb/search/gbQuery?searchText=GB%2FT%2032905-2016
+    verified_at: 2026-11-27
+    notes:
+      - SM3 本身不是 MAC；HMAC-SM3 需要单独的构造说明。
+
+  - standard_id: GB/T 32907-2016
+    title: 信息安全技术 SM4 分组密码算法
+    kind: national
+    role: algorithm
+    status: current
+    published_at: 2016-08-29
+    effective_at: 2017-03-01
+    replaces: []
+    scope: SM4 分组密码算法。
+    source_url: https://std.samr.gov.cn/gb/search/gbQuery?searchText=GB%2FT%2032907-2016
+    verified_at: 2026-11-27
+    notes:
+      - 模式、填充和 IV/nonce 不在算法条目中自动确定。
+
+  - standard_id: GM/T 0001.1-2012
+    title: 祖冲之序列密码算法 第1部分：算法描述
+    kind: industry
+    role: algorithm
+    status: current
+    published_at: 2012-03-21
+    effective_at: 2012-03-21
+    replaces: []
+    scope: ZUC 算法描述。
+    source_url: https://std.samr.gov.cn/hb/search/stdHBQuery?searchText=GM%2FT%200001.1-2012
+    verified_at: 2026-11-27
+    notes: []
+
+  - standard_id: GM/T 0001.2-2012
+    title: 祖冲之序列密码算法 第2部分：基于祖冲之算法的机密性算法
+    kind: industry
+    role: algorithm
+    status: current
+    published_at: 2012-03-21
+    effective_at: 2012-03-21
+    replaces: []
+    scope: 基于 ZUC 的机密性算法。
+    source_url: https://std.samr.gov.cn/hb/search/stdHBQuery?searchText=GM%2FT%200001.2-2012
+    verified_at: 2026-11-27
+    notes: []
+
+  - standard_id: GM/T 0001.3-2012
+    title: 祖冲之序列密码算法 第3部分：基于祖冲之算法的完整性算法
+    kind: industry
+    role: algorithm
+    status: current
+    published_at: 2012-03-21
+    effective_at: 2012-03-21
+    replaces: []
+    scope: 基于 ZUC 的完整性算法。
+    source_url: https://std.samr.gov.cn/hb/search/stdHBQuery?searchText=GM%2FT%200001.3-2012
+    verified_at: 2026-11-27
+    notes: []
+
+  - standard_id: GM/T 0001.4-2024
+    title: 祖冲之序列密码算法 第4部分：鉴别式加密机制
+    kind: industry
+    role: algorithm
+    status: current
+    published_at: 2024-12-27
+    effective_at: 2025-07-01
+    replaces: []
+    scope: 基于 ZUC 的鉴别式加密机制。
+    source_url: https://std.samr.gov.cn/hb/search/stdHBDetailed?id=397D60066A530FA6E06397BE0A0AD887
+    verified_at: 2026-11-27
+    notes: []
+
+  - standard_id: GM/T 0044.1-2025
+    title: SM9 标识密码算法 第1部分：总则
+    kind: industry
+    role: algorithm
+    status: current
+    published_at: 2026-01-05
+    effective_at: 2026-07-01
+    replaces: [GM/T 0044.1-2016]
+    scope: SM9 算法总则。
+    source_url: https://www.oscca.gov.cn/sca/xwdt/2026-01/05/content_1061311.shtml
+    verified_at: 2026-11-27
+    notes:
+      - GM/T 0044.1–5-2025 已于 2026-07-01 实施。
+
+  - standard_id: GM/T 0044.2-2025
+    title: SM9 标识密码算法 第2部分：数字签名算法
+    kind: industry
+    role: algorithm
+    status: current
+    published_at: 2026-01-05
+    effective_at: 2026-07-01
+    replaces: [GM/T 0044.2-2016]
+    scope: SM9 数字签名算法。
+    source_url: https://www.oscca.gov.cn/sca/xwdt/2026-01/05/content_1061311.shtml
+    verified_at: 2026-11-27
+    notes: []
+
+  - standard_id: GM/T 0044.3-2025
+    title: SM9 标识密码算法 第3部分：密钥交换协议
+    kind: industry
+    role: algorithm
+    status: current
+    published_at: 2026-01-05
+    effective_at: 2026-07-01
+    replaces: [GM/T 0044.3-2016]
+    scope: SM9 密钥交换协议。
+    source_url: https://www.oscca.gov.cn/sca/xwdt/2026-01/05/content_1061311.shtml
+    verified_at: 2026-11-27
+    notes: []
+
+  - standard_id: GM/T 0044.4-2025
+    title: SM9 标识密码算法 第4部分：密钥封装机制和公钥加密算法
+    kind: industry
+    role: algorithm
+    status: current
+    published_at: 2026-01-05
+    effective_at: 2026-07-01
+    replaces: [GM/T 0044.4-2016]
+    scope: SM9 密钥封装和公钥加密算法。
+    source_url: https://www.oscca.gov.cn/sca/xwdt/2026-01/05/content_1061311.shtml
+    verified_at: 2026-11-27
+    notes: []
+
+  - standard_id: GM/T 0044.5-2025
+    title: SM9 标识密码算法 第5部分：参数定义
+    kind: industry
+    role: algorithm
+    status: current
+    published_at: 2026-01-05
+    effective_at: 2026-07-01
+    replaces: [GM/T 0044.5-2016]
+    scope: SM9 参数定义。
+    source_url: https://www.oscca.gov.cn/sca/xwdt/2026-01/05/content_1061311.shtml
+    verified_at: 2026-11-27
+    notes:
+      - 使用 SM9-GM/T-0044-2025 参数集时应同时引用本部分。

@@ -13,7 +13,7 @@ Cryptographic Discovery, Assessment & Migration Platform
 
 CryptaLoom 在本地扫描源码中的密码 API 与依赖，建立带证据的密码资产图，执行**相互独立**的 PQC 与 Guomi 评估，生成双目标迁移计划，并在受控条件下记录迁移验证证据。源码只留在本机，扫描不执行被扫描项目的代码，结论始终区分"静态命中"与"运行时证明"。
 
-> **当前阶段（2026-11-26）：** 最新 Release 仍为 `v1.1.0`；`main` 是 `v1.2.0` 开发线 + 检测校准 + 本地 API/工作台收口 + **v1.4 Java 支持** + **v1.5 开发者体验**，尚未发布。`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**；v1.4.1–v1.4.8 与 v1.5.1–v1.5.5 已完成。v1.5 不改变 `__version__` 与打包版本（仍为 `1.2.0`），只把开发线推进到 v1.5；详见 [v1.5 汇总](docs/reports/history.md#report-v1.5-summary) 与 [开发指南](docs/development/README.md)。
+> **当前阶段（2026-11-27）：** 最新 Release 仍为 `v1.1.0`；`main` 是 `v1.2.0` 开发线 + 检测校准 + 本地 API/工作台收口 + **v1.4 Java 支持** + **v1.5 开发者体验** + **v1.6 国密标准目录与证据映射（v1.6.1–v1.6.2）**，尚未发布。`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**；v1.4.1–v1.4.8、v1.5.1–v1.5.5 与 v1.6.1–v1.6.2 已完成。v1.5/v1.6 不改变 `__version__` 与打包版本（仍为 `1.2.0`），只把开发线继续推进；详见 [v1.5 汇总](docs/reports/history.md#report-v1.5-summary) 与 [开发指南](docs/development/README.md)。
 
 ---
 
@@ -21,6 +21,7 @@ CryptaLoom 在本地扫描源码中的密码 API 与依赖，建立带证据的�
 
 - **发现密码资产**：C/C++、Python、Java 源码的密码 API、算法、库与用途识别；内置规则覆盖 JCA/JCE（Signature、Cipher、MessageDigest、Mac、KeyAgreement、KeyPairGenerator、KeyFactory、SecretKeyFactory、SecureRandom）与 Provider/Bouncy Castle；`getInstance` 只记配置，真正执行看 `sign`/`verify`/`doFinal`；动态算法保留 unknown。C++ 类型声明（如 `Botan::AutoSeeded_RNG`、`CryptoPP::SHA256`）作为 C1 配置线索记录，不冒充已执行的调用；`auto` 变量的 `new` / `std::make_shared` / `std::make_unique` / 直接构造 / 花括号初始化器类型会参与类型引用匹配，同词法作用域内可证明接收者类型的方法调用按 C2/`AST_CALL` 记录，未知接收者不猜。**方法伪符号目前只有 Botan 包登记 3 条规则（`sign_message`/`verify_message`/`randomize`），不代表其他 C++ 库已被覆盖；`auto` 直接构造/花括号只增加 C1 类型线索。** 当前规则包数、规则数、符号数与逐条状态以 [规则覆盖清单](docs/rules-coverage.md) 为准。
 - **评估两条迁移路线**：PQC（抗量子）与 Guomi（国密）各用独立规则包与策略引擎，从不共享 verdict；输出候选、缺口与前置条件，而不是替换指令。
+- **国密标准目录与证据映射**：22 条可追溯标准 + 12 个 GB/T 39786-2021 第三/四级技术控制项；`standards guomi` 与 `assess guomi-evidence` 只记录 `evidence_observed`/`no_evidence_in_scope`/`manual_review`/`not_assessable`，固定 `compliance_claimed=false`，不把静态证据说成密评结论。
 - **规划与验证迁移**：7 维双目标比较、任务 DAG、不可变计划与人工决定；四类功能模板在受控环境中执行，记录脱敏命令、输入版本与迁移前后扫描差异。
 - **四格式报告 + 标准 CBOM**：JSON、HTML、SARIF 2.1.0 与 **CycloneDX 1.7 CBOM**（随包官方 Schema 离线校验），证据与限制写入 `cryptaloom:` properties。
 - **三种使用方式**：命令行、本机 `127.0.0.1` 的 10 页 Web UI（全局项目上下文、主题首帧、项目级扫描配置与 SQLite 备份），以及可选的 Electron 45.5.0 桌面薄壳（自动拉起本地服务、原生目录选择、关闭即清理）。

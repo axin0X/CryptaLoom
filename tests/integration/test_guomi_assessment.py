@@ -219,3 +219,97 @@ def test_html_report_has_an_independent_guomi_section(
     assert "SM2 用途" in html
     assert "不是国密合规认证" in html
     assert "TLCP 只做静态配置检查" in html
+
+
+def test_guomi_evidence_endpoint_and_catalog_are_read_only(
+    scanned: dict, app_client: TestClient
+) -> None:
+    project_id = scanned["project"]["project_id"]
+    response = app_client.post(
+        f"/api/projects/{project_id}/assessments/guomi-evidence", params={"level": 4}
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["profile"] == "guomi_evidence"
+    assert payload["compliance_claimed"] is False
+    assert payload["context"]["system_level"] == 4
+    assert payload["total_controls"] == 12
+    assert len(payload["items"]) == 12
+    assert sum(payload["status_counts"].values()) == 12
+    assert payload["report_id"].startswith("gmev_")
+    assert payload["scope"]["certificate_status"] == "not_requested"
+    assert payload["scope"]["tlcp_status"] == "not_requested"
+    assert all(item["level"] == 4 for item in payload["items"])
+    assert all(item["clause"].startswith("9.") for item in payload["items"])
+    assert all(item["status"] != "evidence_missing" for item in payload["items"])
+    assert "score" not in payload
+    assert "passed" not in payload
+
+    catalog = app_client.get("/api/standards/guomi")
+    assert catalog.status_code == 200, catalog.text
+    assert len(catalog.json()["standards"]) == 22
+    assert catalog.json()["verification_date"] == "2026-11-27"
+
+
+def test_cli_guomi_standards_and_evidence_json(
+    scanned: dict, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    project_id = scanned["project"]["project_id"]
+    standards_code = main(["--data-dir", str(tmp_path / "data"), "standards", "guomi", "--json"])
+    assert standards_code == 0
+    catalog = json.loads(capsys.readouterr().out)
+    assert len(catalog["standards"]) == 22
+    assert catalog["catalog_id"] == "cryptaloom.guomi.standards"
+
+    evidence_code = main(
+        [
+            "--data-dir",
+            str(tmp_path / "data"),
+            "assess",
+            "guomi-evidence",
+            project_id,
+            "--json",
+        ]
+    )
+    assert evidence_code == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["profile"] == "guomi_evidence"
+    assert report["total_controls"] == 12
+    assert sum(report["status_counts"].values()) == 12
+    assert report["compliance_claimed"] is False
+
+
+def test_cli_guomi_evidence_reports_certificate_and_tlcp_scope(
+    scanned: dict, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    project_id = scanned["project"]["project_id"]
+    bad_pem = tmp_path / "broken.pem"
+    bad_pem.write_text("not a certificate", encoding="utf-8")
+    tlcp = tmp_path / "tlcp.cnf"
+    tlcp.write_text(
+        "protocols = TLCPv1.1\nciphers = ECDHE-SM2-WITH-SM4-SM3\n",
+        encoding="utf-8",
+    )
+    code = main(
+        [
+            "--data-dir",
+            str(tmp_path / "data"),
+            "assess",
+            "guomi-evidence",
+            project_id,
+            "--certificate",
+            str(bad_pem),
+            "--tlcp-config",
+            str(tlcp),
+            "--json",
+        ]
+    )
+    assert code == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["scope"]["certificate_status"] == "partial"
+    assert report["scope"]["certificate_count"] == 0
+    assert report["scope"]["tlcp_status"] == "completed"
+    assert report["scope"]["tlcp_config_count"] == 1
+    network = next(item for item in report["items"] if item["control_id"] == "network.entity_auth")
+    assert network["status"] == "manual_review"
+    assert any(ref["kind"] == "tlcp_config" for ref in network["evidence"])
