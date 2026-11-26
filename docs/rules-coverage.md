@@ -1,14 +1,14 @@
-# 检测规则覆盖清单（v0.3–v1.4.8；2026-11-25 Java 扩展）
+# 检测规则覆盖清单（v0.3–v1.5；2026-11-26 规则开发体验）
 
 | 项目 | 内容 |
 |---|---|
 | 状态 | v0.3–v1.2.0 的 Python/C/C++ 规则之后，**v1.4（2026-11-25）新增 Java 68 条**：JCA/JCE 47 条（`crypto.api.java.jca` 1.4.7）与 Provider/Bouncy Castle 21 条（`crypto.api.java.provider_bc` 1.4.8）。当前 **30 包 / 443 条**（362 检测 / 51 算法 / 30 库，**590 个检测符号**）。v0.6/v0.7 各自新增独立策略规则包，不混入检测注册表；v1.0 未新增内置规则，增加外部规则包运行时加载 |
-| 上游依据 | `docs/archive/PROJECT_PLAN_V1.md` §12 v0.2–v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.4–v1.1.5、§v1.4.1–v1.4.8 |
+| 上游依据 | `docs/archive/PROJECT_PLAN_V1.md` §12 v0.2–v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.4–v1.1.5、§v1.4.1–v1.4.8、§v1.5.3 |
 | 代码映射 | `src/cryptaloom/rules/packs/*.yaml`、`policies/pqc/packs/*.yaml`、`policies/guomi/packs/*.yaml`、`detection/`、`semantic/evaluator.py`、`inventory/` |
 | 机器可读 | `cryptaloom rules list --json`、`GET /api/rules`（检测规则）；`cryptaloom assess pqc --json`（PQC 策略）、`cryptaloom assess guomi --json`（Guomi 策略） |
 | 语义说明 | [`detection-boundaries.md`](./detection-boundaries.md)（§11 与附录 A）、[`pqc-assessment.md`](./pqc-assessment.md)、[`guomi-assessment.md`](./guomi-assessment.md) |
 
-这份文档回答：**检测规则到底能识别什么、语义依据是什么、验证在哪里**。PQC 算法登记和迁移规则、Guomi 国密适配规则是两套独立策略包，分别见 [`pqc-assessment.md`](./pqc-assessment.md) 与 [`guomi-assessment.md`](./guomi-assessment.md)，不计入下表的 443 条检测/登记规则。v1.0 的外部规则包（`CRYPTALOOM_RULE_PACKS` / `CRYPTALOOM_RULE_PACKS`）不计入内置计数，通过 `rules list` 查看实际加载的包与规则；其字段和验收要求见 [`rules-authoring.md`](./rules-authoring.md#6-外部规则包插件)。本文档不回答「系统是否安全」「是否满足国密要求」——那些不是本工具的结论（见 `docs/detection-boundaries.md` §8）。
+这份文档回答：**检测规则到底能识别什么、语义依据是什么、验证在哪里**。PQC 算法登记和迁移规则、Guomi 国密适配规则是两套独立策略包，分别见 [`pqc-assessment.md`](./pqc-assessment.md) 与 [`guomi-assessment.md`](./guomi-assessment.md)，不计入下表的 443 条检测/登记规则。v1.0 的外部规则包（`CRYPTALOOM_RULE_PACKS`）不计入内置计数，通过 `rules list` 查看实际加载的包与规则；其字段和验收要求见 [`rules-authoring.md`](./rules-authoring.md#6-外部规则包插件)。本文档不回答「系统是否安全」「是否满足国密要求」——那些不是本工具的结论（见 `docs/detection-boundaries.md` §8）。
 
 ## 1. 总览
 
@@ -566,7 +566,7 @@ Java 规则使用 `java_method`，按 `Type.method` 精确匹配。**对象创�
 | API 族 | 规则 | 符号 | 语义要点 | 上限 |
 |---|---|---|---|---|
 | Signature | `get_instance` / `init_sign` / `init_verify` / `update` / `sign` / `verify` | `Signature.getInstance`、`initSign`、`initVerify`、`update`、`sign`、`verify` | `getInstance` = configuration；`initSign`/`initVerify` 配置角色；`sign`/`verify` 才执行签名/验签 | C2 |
-| Cipher | `get_instance` / `init` / `update` / `do_final` | `Cipher.getInstance`、`init`、`update`、`doFinal` | transformation 从常量字符串提取；方向只在同变量 `init(ENCRYPT_MODE|DECRYPT_MODE)` 可证明时确定 | C2 |
+| Cipher | `get_instance` / `init` / `update` / `do_final` | `Cipher.getInstance`、`init`、`update`、`doFinal` | transformation 从常量字符串提取；方向只在同变量 `init` 的 `ENCRYPT_MODE` / `DECRYPT_MODE` 可证明时确定 | C2 |
 | MessageDigest | `get_instance` / `update` / `digest` | `MessageDigest.getInstance`、`update`、`digest` | `digest` 才执行摘要；动态算法 unknown | C2 |
 | Mac | `get_instance` / `init` / `update` / `do_final` | `Mac.getInstance`、`init`、`update`、`doFinal` | `doFinal` 才执行 MAC；算法从常量提取 | C2 |
 | KeyAgreement | `get_instance` / `init` / `do_phase` / `generate_secret` | `KeyAgreement.getInstance`、`init`、`doPhase`、`generateSecret` | 协商算法与私钥用法分层；`generateSecret` 为密钥协商 | C2 |
@@ -776,11 +776,11 @@ Java 规则使用 `java_method`，按 `Type.method` 精确匹配。**对象创�
 | `tests/integration/test_parallel_detection.py` | 2 | 串并行结果一致、不可读文件 |
 | `tests/integration/test_cli.py::TestRulesCommand` | 3 | `rules list` 文本 / JSON / verbose |
 
-最近一次完整验证（2026-11-25，Windows 11 / Python 3.14.10）：
+最近一次完整验证（2026-11-26，Windows 11 / Python 3.14.10；Linux 源码复跑见 [v1.5 汇总](reports/v1.5-summary.md)）：
 
 ```text
 pytest -q
-  4293 passed, 2 skipped
+  4505 passed, 2 skipped
 ```
 
 > 历史证据：v1.1.7 收口（2026-11-22）为 1,991 passed / 2 skipped、覆盖率 86%；v1.2.0 运行时更新重跑为 1,989 passed / 2 skipped、覆盖率 86.48%，见 [`development/environment.md`](development/environment.md)。

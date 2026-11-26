@@ -47,13 +47,13 @@ bash scripts/check.sh
 - 不得用示例数据、硬编码数字或演示 fixture 冒充真实结果；
 - 不得将「发现算法」表述为「存在风险」，也不得将「测试通过」表述为「系统安全」。
 
-### 3.3 规则
+### 3.3 规则与规则包
 
-- 每条规则必须有正例、负例和边界例；
-- `api_detection` 规则缺 `symbols` / 正例 / 负例 / 边界例 / 证据要求时，构造即失败（不要绕过）；
+- 新规则从 [`docs/rules-quickstart.md`](docs/rules-quickstart.md) 与 [`rules/_examples/minimal-python-pack`](rules/_examples/minimal-python-pack/) 的完整模板开始；
+- 每条规则必须有正例、负例和边界例；`api_detection` 规则缺 `symbols` / 正例 / 负例 / 边界例 / 证据要求时，构造即失败（不要绕过）；
 - 规则来源必须可核查；不能核实时不得声明为权威标准；
-- 规则版本变更要递增 `rule_version` 并说明原因；
-- 提交前运行 `python -m cryptaloom rules validate --fixtures-root .`，并跑 `pytest tests/integration/test_rule_coverage.py`；`rules validate` 只校验声明、质量门、ID 冲突和夹具存在，行为命中仍由测试证明。
+- 规则版本变更按 [`docs/rules-authoring.md`](docs/rules-authoring.md#5-版本与评审流程) 的四层版本（引擎/规则包/单规则/数据库）分类：递增 `rule_version` 并说明原因；规则包变更同步 `pack_version` / `min_engine_version`；
+- 提交前运行 `python -m cryptaloom rules validate --fixtures-root .`，并跑 `pytest tests/unit/test_rule_plugins.py tests/integration/test_rule_coverage.py`；`rules validate` 只校验声明、质量门、ID 冲突和夹具存在，行为命中仍由测试证明。PR 中给出命中/未命中样例。
 
 ### 3.4 跨平台
 
@@ -70,13 +70,9 @@ bash scripts/check.sh
 
 ### 3.6 规则包与插件
 
-- 新规则从 [`docs/rules-quickstart.md`](docs/rules-quickstart.md) 与 [`rules/_examples/minimal-python-pack`](rules/_examples/minimal-python-pack/) 的完整模板开始；
-- 内置规则改动按 [`docs/rules-authoring.md`](docs/rules-authoring.md#5-版本与评审流程) 的四层版本（引擎/规则包/单规则/数据库）分类；
-- 每条规则必须有正例、负例、边界例；`api_detection` 缺 `symbols`/正例/负例/边界例/证据要求时构造失败；
-- 规则来源必须可核查；不能核实时不得声明为权威标准；
-- 规则版本变更递增 `rule_version` 并说明原因；规则包变更同步 `pack_version`/`min_engine_version`；
+规则包与插件的通用质量门、夹具和版本要求统一见 §3.3；本节只保留外部包与发布流程的特有约束：
+
 - 外部规则包通过 `CRYPTALOOM_RULE_PACKS` 加载，必须复用现有 Pydantic/质量门/重复 ID 校验，不得另开绕过路径；
-- 新增或修改规则 pack 后运行 `python -m cryptaloom rules validate --fixtures-root .`、`pytest tests/unit/test_rule_plugins.py tests/integration/test_rule_coverage.py`，并在 PR 中给出命中/未命中样例；
 - 规则包发布前按 [`docs/rules-authoring.md`](docs/rules-authoring.md#5-版本与评审流程) 的质量门与回滚步骤执行。
 
 ### 3.7 分发与桌面

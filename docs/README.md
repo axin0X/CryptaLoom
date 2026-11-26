@@ -35,7 +35,7 @@
 | [架构总览](architecture/overview.md) | 分层、模块边界、数据流、目录结构 |
 | [数据模型](architecture/data-model.md) | SQLite v8 表、Finding/Asset/Graph 不变量、状态机 |
 | [CBOM 字段映射](architecture/cbom-mapping.md) | CycloneDX 1.7 / ECMA-424 第 2 版的只读映射 |
-| [ADR 索引](adr/README.md) | 21 条不可轻易回退的技术决策（语言基线、SQLite、匹配契约、桌面壳、本地 API 守卫、Java 字节码解析等） |
+| [ADR 索引](adr/README.md) | 22 条不可轻易回退的技术决策（语言基线、SQLite、匹配契约、桌面壳、本地 API 守卫、Java 字节码解析等），另有模板 |
 
 ## 4. 我想改规则
 
@@ -44,7 +44,7 @@
 | [规则开发快速开始](rules-quickstart.md) | 10 分钟复制最小包、写三类夹具、运行 `rules validate`、版本/弃用与提交清单 |
 | [最小规则包模板](../rules/_examples/minimal-python-pack/README.md) | 一条可验证的 Python 规则 + 正/负/边界例，外部包可直接复制 |
 | [规则开发指南](rules-authoring.md) | 规则结构、字段与质量门、夹具要求、本地校验、版本与发布、外部规则包（插件） |
-| [规则覆盖清单](rules-coverage.md) | 443 条规则的包归属、符号数、夹具矩阵与逐条状态 |
+| [规则覆盖清单](rules-coverage.md) | 全部内置规则的包归属、符号数、夹具矩阵与逐条状态（当前计数见正文） |
 
 规则计数与包版本**只以 rules-coverage 为准**；新增或修改规则走 rules-authoring §5 的提交清单。
 
@@ -90,7 +90,7 @@
 |---|---|
 | 规则数量、包版本、符号数 | [rules-coverage.md](rules-coverage.md) |
 | 运行时与平台基线 | [compatibility.md](compatibility.md) |
-| 当前发布状态与桌面壳口径 | [release-process.md](release-process.md) + [ADR-0019](adr/0019-desktop-shell-local-restored.md) |
+| 当前发布状态与桌面壳口径 | [release-process.md](release-process.md) + [ADR-0019](adr/0019-desktop-shell-local-restored.md) + [ADR-0022](adr/0022-electron-support-review-v1.5.md) |
 | 本地 API 请求守卫、备份与桌面生命周期 | [security-boundaries.md](security-boundaries.md) + [ADR-0020](adr/0020-local-api-guard-and-desktop-lifecycle.md) |
 | 开发进度与质量证据 | [development/README.md](development/README.md) |
 | 历史报告的性质与时点 | [reports/README.md](reports/README.md) |
@@ -103,9 +103,21 @@
 | `reports/crypto-oss-summary-2026-11-22.md` | [crypto-oss-remediation-2026-11-22.md](reports/crypto-oss-remediation-2026-11-22.md) §0 | 一页汇总并入修复复扫报告；修复前 69.4% 基线仍留在 [matrix 报告](reports/crypto-oss-matrix-2026-11-22.md) |
 | `PROJECT_PLAN_V1.md`（docs 根） | [archive/PROJECT_PLAN_V1.md](archive/PROJECT_PLAN_V1.md) | 历史任务书移入归档，当前计划只读 PROJECT_PLAN_V2 |
 
+**2026-11-26 整合记录**（不删除文件，统一入口并去掉重复清单；旧链接仍有效）：
+
+| 范围 | 现入口 | 处理 |
+|---|---|---|
+| 根 `README.md` 快速体验 | [首次五分钟](user-guide/first-five-minutes.md)、[CLI 指南](user-guide/cli.md) | 收敛为“源码安装 + Demo + 最小命令”，完整安装/命令/报告步骤不再在根 README 复制 |
+| `CONTRIBUTING.md` 规则要求 | [CONTRIBUTING](../CONTRIBUTING.md) §3.3 | §3.3 与 §3.6 的两套规则清单合并；§3.6 只保留规则包/插件特有流程 |
+| 测试与覆盖率数字 | [v1.5 汇总](reports/v1.5-summary.md)、[开发指南](development/README.md) | compatibility / development / environment / release-process / rules-coverage 只保留必要本页证据，其余改为链接；历史报告不回填 |
+| 发布与桌面状态 | [发布流程](release-process.md)、[ADR-0019](adr/0019-desktop-shell-local-restored.md)、[ADR-0022](adr/0022-electron-support-review-v1.5.md) | install / CLI / Web / compatibility 的状态段合并为一句当前结论 + 链接，避免各页各写一套版本线 |
+| 损坏的 Markdown 表格 | 各原文件 | 修复开发进度表、CLI 规划/验证表、环境脚本表、ADR-0014 影响范围与历史审计报告中的未转义竖线，统一为可渲染表格 |
+
+本轮整合后复核：`python scripts/check_docs_links.py` 检查 **93 个文档 / 441 条相对链接 / 0 broken / 0 anchor warning**；链接数较 v1.5 收口时的 416 增加，原因是新增了入口与单一事实源链接。
+
 **准入规则**：
 
 1. 新内容先判断能否作为现有文档的一节；只有回答“一整类新问题”时才新建文件，并同时在本索引登记。
 2. 一份文档只承担一个职责；跨职责的内容用链接指向单一事实源，不复制数字。
 3. 被取代的文档移入 `archive/` 并在顶部写归档说明，不静默删除；历史报告保留原文，只更新索引。
-4. 提交前在仓库根运行 `python scripts/check_docs_links.py --anchors`，校验相对链接与锚点。
+4. 提交前在仓库根运行 `python scripts/check_docs_links.py`，校验相对链接与锚点。

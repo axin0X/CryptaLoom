@@ -73,10 +73,10 @@ python3.14 -m venv .venv
 首次 Demo：
 
 ```bash
-./examples/demo-project/scan.sh
+CRYPTALOOM_BIN=.venv/bin/cryptaloom ./examples/demo-project/scan.sh
 ```
 
-脚本默认使用 `build/demo-data` 与 `build/demo-report`；若 `cryptaloom` 不在 `PATH`，传入 `CRYPTALOOM_BIN=.venv/bin/cryptaloom`。手工等价步骤：
+脚本默认使用 `build/demo-data` 与 `build/demo-report`；上面的命令显式传入 venv 内的 CLI。若已把 `.venv/bin` 加入 `PATH`，可直接运行 `./examples/demo-project/scan.sh`。手工等价步骤：
 
 ```bash
 export CRYPTALOOM_DATA_DIR="$PWD/build/demo-data"

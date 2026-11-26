@@ -3,7 +3,7 @@
 | 项目 | 内容 |
 |---|---|
 | 状态 | v1.2.0 开发线 + 2026-11-24 检测校准 + 2026-11-25 本地 API/工作台收口 + v1.4 Java 支持 + v1.5 开发者体验。CLI/API/UI/存储/遍历/规则/检测/语义/图/去重资产/PQC 与 Guomi 独立评估/迁移计划/验证闭环/JSON-HTML-SARIF/CBOM/外部规则包/备份恢复/分发包已落地；Java 增加 AST/JCA/JCE/Provider 规则、Maven/Gradle 静态依赖、受控 JAR 与独立 benchmark；本地 API 增加 Host/Origin 请求守卫、服务标识健康检查与 SQLite 备份端点，Web UI 增加全局项目上下文、项目级扫描配置、主题首帧与抽屉焦点管理；Electron 本地运行与本地打包已恢复（ADR-0019，unsigned），托管发布仍暂停；v1.3 暂缓，v1.4 与 v1.5 已完成。详细进度见 [开发指南](../development/README.md)，发布与桌面边界见 [发布、交付与桌面壳](../release-process.md)。 |
-| 上游依据 | `docs/archive/PROJECT_PLAN_V1.md` §6、§10、§11、§12 v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.1–v1.1.7、v1.2.1–v1.2.4、v1.4.1–v1.4.8；v1.3 暂缓、v1.4 与 v1.5 已完成 |
+| 上游依据 | `docs/archive/PROJECT_PLAN_V1.md` §6、§10、§11、§12 v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.1–v1.1.7、v1.2.1–v1.2.4、v1.4.1–v1.4.8、v1.5.1–v1.5.5；v1.3 暂缓，v1.4 与 v1.5 已完成 |
 | 实现映射 | `src/cryptaloom/*`、`apps/web/*`、`apps/desktop/main.js`、`packaging/*`、`action.yml` |
 | 相关文档 | [`data-model.md`](./data-model.md)、[`../detection-boundaries.md`](../detection-boundaries.md)、[`../development/README.md`](../development/README.md)、[`../adr/`](../adr/) |
 
@@ -28,7 +28,7 @@ flowchart TD
         CLI["cli (v0.1)"]
         API["api — FastAPI (v0.1)"]
         WEB["apps/web (React + TS, v0.1)"]
-        DESK["apps/desktop — Electron 45 thin shell (v1.2.0)"]
+        DESK["apps/desktop — Electron 45.5.0 thin shell"]
     end
     subgraph Orchestration["Orchestration Layer"]
         SVC["services: 项目/扫描编排、汇总 (v0.1)"]
@@ -352,7 +352,7 @@ Browser / CLI / Electron
 | 端到端 | `tests/e2e` | 真实 CLI/API 子进程；Playwright 15 条驱动真实 Chromium 完成资产、图、报告、复核、项目上下文与设置主流程；可选 1 条真实 Electron 薄壳验收 |
 | 前端 | `apps/web/src/**/*.test.tsx` | 渲染、空状态、无伪造数据 |
 
-CI 在两个平台运行同一组 fixture；路径展示统一为正斜杠，语义结果必须一致。
+CI 配置在两个平台运行同一组 fixture；当前托管 CI 暂停，本地以 `scripts/check.ps1` / `check.sh` 与 Windows/Linux 实测替代。路径展示统一为正斜杠，语义结果必须一致。
 
 集成与端到端是**两层，不是一层**：集成测试直接调用 `main()`/`create_app()`，快且能覆盖分支；端到端测试只验证"装出来的东西能用"，因此不追求覆盖率（子进程的覆盖率不会回传）。
 

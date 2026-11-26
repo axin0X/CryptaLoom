@@ -4,10 +4,10 @@
 
 | 项目 | 内容 |
 |---|---|
-| 适用版本 | v1.2.0 开发线 + 2026-11-24 检测校准 + v1.4 Java 支持（v1.1.0 为最新 Release；v1.3.1–v1.3.4 因 CI 额度跳过；v1.4 与 v1.5 已完成） |
+| 适用版本 | v1.2.0 开发线 + 2026-11-24 检测校准 + v1.4 Java 支持 + v1.5 开发者体验（v1.1.0 为最新 Release；v1.3.1–v1.3.4 因 CI 额度跳过；v1.4 与 v1.5 已完成） |
 | Windows 基线 | Windows 11 x64 + PowerShell 7.6.4（Windows PowerShell 5.1 亦兼容） |
 | Linux 基线 | Ubuntu LTS x64 |
-| 相关脚本 | `scripts/bootstrap|dev|check|lint|test|clean.{ps1,sh}` |
+| 相关脚本 | `scripts/{bootstrap,dev,check,lint,test,clean}.{ps1,sh}` |
 
 ---
 
@@ -15,7 +15,7 @@
 
 | 组件 | 版本要求 | 验证命令 | 本项目实测 |
 |---|---|---|---|
-| Python | **≥ 3.14**（支持矩阵与 CI 均为 3.14） | `py --version` / `python3 --version` | 3.14.10 |
+| Python | **≥ 3.14**（支持矩阵为 3.14；托管 CI 暂停） | `py --version` / `python3 --version` | 3.14.10 |
 | Node.js | **26 LTS**（`.nvmrc` 固定） | `node --version` | v26.13.1 |
 | npm | 随 Node 提供 | `npm --version` | 11.20.0 |
 | Git | 任意近期版本 | `git --version` | 2.55.0 |
@@ -191,7 +191,7 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 
 | 工具 | 用途 | 说明 |
 |---|---|---|
-| WSL2 | 在 Windows 上验证 Linux 行为 | 可选；CI 已覆盖 Ubuntu |
+| WSL2 | 在 Windows 上验证 Linux 行为 | 可选；托管 CI 暂停，Linux 云主机已做源码完整测试 |
 | Docker | 隔离环境复现 | 可选；不得成为运行前提 |
 | PowerShell 7 | 更现代的 shell | 可选；脚本兼容 5.1 |
 | VS Code | 编辑体验 | 可选；无项目强绑定配置 |
@@ -200,7 +200,7 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 
 ## 9. 实测环境记录
 
-### 9.1 当前工作区（2026-11-24，基于 v1.2.0）
+### 9.1 当前工作区（2026-11-26，基于 v1.2.0 开发线）
 
 | 项 | 值 |
 |---|---|
@@ -210,11 +210,11 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 | Python | **3.14.10**（`.venv`，满足 `>=3.14`；3.15 未纳入支持矩阵） |
 | Node | **v26.13.1**（`.nvmrc` 为 26 LTS） |
 | npm | 11.20.0 |
-| 测试 | **3,836 passed / 2 skipped**；本轮未重跑覆盖率（v1.2.0 发布时为 1,989 passed / 86.48%，仅作历史基线） |
+| 测试 | Windows **4,505 passed / 2 skipped**，覆盖率 **85.86%**；Linux 源码复跑 **4,502 passed / 5 skipped**，覆盖率 **85.84%**（Ubuntu 22.04.5 LTS x86_64） |
 | Python 3.15 评估 | 3.15.2 隔离 venv 安装 `requirements-dev.txt` 失败：`tree-sitter==0.26.1` 无 cp315 wheel，回退源码编译需 MSVC；3.15 暂不纳入支持矩阵 |
-| 前端 | Vitest 27 passed；ESLint、Prettier、tsc、Vite 8.3.8 build 通过 |
-| 静态检查 | ruff check/format 通过；mypy 87 source files 通过 |
-| Electron | 45.5.0；`main.js`/`preload.js` 语法检查与 `electron --version` 通过（未做安装/启动矩阵） |
+| 前端 | Vitest **38 passed**；ESLint、Prettier、tsc、Vite build 通过 |
+| 静态检查 | `ruff check` / `ruff format --check` 287 files 通过；mypy 90 source files 通过 |
+| Electron | **45.5.0**；Windows 真实 E2E 1 passed；Linux 在 Xvfb 下补充启动/设置页/退出冒烟通过 |
 | 规则 | 规则数量、包版本与夹具状态以 [`../rules-coverage.md`](../rules-coverage.md) 为准 |
 | 性能 | 沿用 v1.1.6 基线：600 文件 auto 4.63 s / 91.8 MB，见 [`../reports/v1.1.6-scan-performance.md`](../reports/v1.1.6-scan-performance.md) |
 

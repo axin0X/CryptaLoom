@@ -1,6 +1,6 @@
-# CLI 使用指南（v1.2.0 开发线 + v1.4 Java；命令兼容 v1.1.x）
+# CLI 使用指南（v1.2.0 开发线 + v1.4 Java + v1.5 开发者体验；命令兼容 v1.1.x）
 
-> **当前阶段：** v1.2.0 开发线，v1.2.0 未发布；v1.3 的 GitHub Action/PR 工作流已跳过；v1.4 Java 支持与 v1.5 开发者体验已完成；v1.5 未发布，不创建 tag/Release。CLI 命令本身不依赖 GitHub。
+> **当前阶段：** v1.2.0 开发线，v1.2.0 未发布；v1.3 的 GitHub Action/PR 工作流已跳过；v1.4 Java 支持与 v1.5 开发者体验已完成；v1.5 未发布，不创建 tag/Release。完整进度、验证与发布状态见 [开发指南](../development/README.md)；CLI 命令本身不依赖 GitHub。
 
 `cryptaloom` 有两条等价入口：安装后的控制台脚本，以及 `python -m cryptaloom`（模块路径与命令名一致）。
 
@@ -10,7 +10,7 @@ python -m cryptaloom --version
 ```
 
 > **v1.0 能做什么**：在 v0.9 能力之上增加 SARIF 2.1.0 报告、数据库备份/恢复、外部规则包运行时加载、
-> 含 Web 资源的 wheel、Windows/Linux per-user 安装脚本与 Electron 45 桌面壳（2026-11-24 起恢复本地运行与本地打包；托管打包发布仍暂停）。
+> 含 Web 资源的 wheel、Windows/Linux per-user 安装脚本与 Electron 45.5.0 桌面壳（2026-11-24 起恢复本地运行与本地打包；托管打包发布仍暂停）。
 > **v1.0 不能做什么**：给风险分或合规结论、判断运行时行为、跨函数追踪完整调用链、展开任意 C 宏、
 > 执行 `setup.py` / `conanfile.py`、自动选择 PQC/Guomi 参数集、自动改码或改配置、自动启用混合方案、
 > 验证证书签名/信任/吊销/主机名、未授权探测网络端点、把单次测试通过当作全系统安全结论。
@@ -386,10 +386,10 @@ Migration plan   prj_aefed0c9f883476daa37bd2f · v1
 
 | 子命令 | 说明 |
 |---|---|
-| `plan create PROJECT_ID` | 运行双目标评估并生成计划；`--plan-version`（默认 1）、`--profile pqc|guomi|pqc+guomi`（默认 `pqc+guomi`）、`--json`、`--limit`/`--offset` |
+| `plan create PROJECT_ID` | 运行双目标评估并生成计划；`--plan-version`（默认 1）、`--profile pqc / guomi / pqc+guomi`（默认 `pqc+guomi`）、`--json`、`--limit`/`--offset` |
 | `plan show PROJECT_ID PLAN_VERSION` | 读取已存计划与最新决定；支持 `--json`、分页 |
-| `plan decide PROJECT_ID PLAN_VERSION TASK_ID` | 记录人工决定；`--decision accept|reject`、`--reason`、`--owner` 必填；`--status` 默认拒绝 `not_applicable`、接受 `not_started` |
-| `plan report PROJECT_ID PLAN_VERSION` | 导出路线报告；`--format json|html`，`--output PATH` |
+| `plan decide PROJECT_ID PLAN_VERSION TASK_ID` | 记录人工决定；`--decision accept / reject`、`--reason`、`--owner` 必填；`--status` 默认拒绝 `not_applicable`、接受 `not_started` |
+| `plan report PROJECT_ID PLAN_VERSION` | 导出路线报告；`--format json / html`，`--output PATH` |
 | `plan list PROJECT_ID` | 列出计划版本；`--json` |
 
 `create` 的上下文参数按目标分开：PQC 为 `--pqc-data-years`、`--pqc-migration-years`、`--pqc-protocol`、`--pqc-performance`、`--pqc-max-signature-bytes`、`--pqc-max-public-key-bytes`、`--pqc-max-ciphertext-bytes`；Guomi 为 `--guomi-protocol`、`--target-runtime`、`--key-constraint`、`--data-format`。profile 与上下文必须匹配，例如 `--profile pqc` 不能带 Guomi 上下文。
@@ -424,7 +424,7 @@ $ cryptaloom validation run prj_aefed0c9f883476daa37bd2f \
 |---|---|
 | `validation tools` | 探测 OpenSSL/GmSSL/Tongsuo/liboqs 的版本与能力；`--refresh` 强制重新探测，`--json` |
 | `validation tasks PROJECT_ID` | 列出计划派生的验证任务、六态计数、证据计数与范围；`--plan-version`、`--refresh`、`--json` |
-| `validation run PROJECT_ID --task TASK_ID` | 执行一个任务；`--adapter auto|openssl|gmssl|tongsuo|liboqs`、`--before-scan`、`--after-scan`、`--refresh`、`--json` |
+| `validation run PROJECT_ID --task TASK_ID` | 执行一个任务；`--adapter auto / openssl / gmssl / tongsuo / liboqs`、`--before-scan`、`--after-scan`、`--refresh`、`--json` |
 | `validation runs PROJECT_ID` | 列出已存运行；`--detail` 输出完整证据，`--json` |
 | `validation compare PROJECT_ID --before-scan A --after-scan B` | 比较两次已持久化扫描，输出 `migrated`/`remaining`/`uncovered`/`new`/`removed`；拒绝相同扫描 ID |
 | `validation report PROJECT_ID` | 导出 `cryptaloom.validation-report/v1` JSON；`--output PATH` |

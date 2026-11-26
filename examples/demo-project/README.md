@@ -39,17 +39,19 @@ pwsh -NoProfile -File .\examples\demo-project\scan.ps1
 Linux/macOS:
 
 ```bash
-./examples/demo-project/scan.sh
+# After installing CryptaLoom into .venv, as in docs/user-guide/first-five-minutes.md
+CRYPTALOOM_BIN=.venv/bin/cryptaloom ./examples/demo-project/scan.sh
 ```
 
 Both scripts use `build/demo-data` by default, so they do not overwrite your
 normal CryptaLoom data directory. They print the project/scan IDs and write
 JSON, HTML, SARIF and CBOM reports to `build/demo-report/`. If `cryptaloom` is
-not on `PATH`, set `CRYPTALOOM_BIN` (Linux/macOS) to the executable path.
+already on `PATH`, drop the `CRYPTALOOM_BIN=` prefix.
 
 ## Manual Linux equivalent
 
 ```bash
+export PATH="$PWD/.venv/bin:$PATH"
 export CRYPTALOOM_DATA_DIR="$PWD/build/demo-data"
 cryptaloom doctor
 cryptaloom project add ./examples/demo-project --name cryptaloom-demo
@@ -74,7 +76,8 @@ A fresh scan of this directory is expected to produce:
 The exact asset count is derived from the current built-in rules; changing the
 fixture without updating this baseline can make the demo misleading. The
 `scan.ps1` output includes the same summary so drift is visible, and
-`tests/integration/test_cli.py::TestDemoProject` pins the baseline in CI.
+`tests/integration/test_cli.py::TestDemoProject` pins the baseline in the test
+suite (hosted CI is currently paused).
 
 ## PQC note (honest boundary)
 

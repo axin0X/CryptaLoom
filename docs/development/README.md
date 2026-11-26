@@ -20,14 +20,16 @@
 | v1.2.0 | 运行时基线升级（Python 3.14 / Node 26 / Electron 45.5.0） | ✅ 开发线 |
 | v1.2.1–v1.2.4 | CycloneDX 1.7 CBOM 只读导出（CLI/API/Web + 离线 Schema 校验） | ✅ 开发线 |
 | v1.2 质量加固 | +87 条 Python 规则、绑定/宏/指针语义、真实项目复扫 | ✅ 2026-11-23 |
-| 桌面壳本地能力 | Electron 45 本地运行与本地打包恢复（托管发布暂停） | ✅ 2026-11-24 |
+| 桌面壳本地能力 | Electron 45.5.0 本地运行与本地打包恢复（托管发布暂停） | ✅ 2026-11-24 |
 | v1.2 后检测校准 | C++/Python 接收者与类型模型四项修正 | ✅ 2026-11-24（9 项目 1,183 → 1,207） |
 | 本地 API/工作台收口 | Host/Origin 守卫、备份、项目上下文、主题首帧、桌面 IPC | ✅ 2026-11-25（本地全量验证） |
 | v1.3 | GitHub Action 与 PR 工作流 | ⏸️ 跳过（CI 额度耗尽；v1.3.1–v1.3.4 未执行） |
-| v1.4 | Java/JCA/JCE 密码生态 | ✅ 2026-11-25 完成（v1.4.1–v1.4.8；JAR 为独立 CLI 能力；真实 Java 语料 +248 findings） |\n| v1.5 | 首次体验、官方 Demo、规则开发者体验、Electron 复核、试用模板 | ✅ 2026-11-26 完成（v1.5.1–v1.5.5；不发布 Release） |
+| v1.4 | Java/JCA/JCE 密码生态 | ✅ 2026-11-25 完成（v1.4.1–v1.4.8；JAR 为独立 CLI 能力；真实 Java 语料 +248 findings） |
+| v1.5 | 首次体验、官方 Demo、规则开发者体验、Electron 复核、试用模板 | ✅ 2026-11-26 完成（v1.5.1–v1.5.5；不发布 Release） |
 
 关键里程碑报告：
 
+- [v1.5 开发者体验汇总](../reports/v1.5-summary.md)（首次五分钟、官方 Demo、`rules validate`、Electron 45.5.0 复核、试用模板；含 Windows/Linux 最终验证）
 - [v1.4 Java 支持汇总](../reports/v1.4-summary.md)（Java AST/JCA/BC、Maven/Gradle、JAR、benchmark 与边界）
 - [v1.2 汇总](../reports/v1.2-summary.md)（运行时基线 + CBOM）
 - [v1.2 质量加固汇总](../reports/v1.2-quality-hardening-2026-11-23.md)（规则与语义前后对比，v1.2 质量基线）
@@ -74,10 +76,10 @@ bash scripts/check.sh
 
 验证门禁（`scripts/check.ps1` / `check.sh`）：
 
-- Python：`ruff check`、`ruff format --check`、`mypy`（90 个源文件）、`pytest`（4,489 passed / 9 skipped；覆盖率门槛 85，本轮未重跑覆盖率）；
-- Web：eslint、prettier、tsc、Vitest（37 用例）、`vite build`；
-- 浏览器：Playwright（15 条；真实 API + Vite + SQLite fixture，含 1320、设置、项目增删/配置、主题首帧与抽屉焦点）；
-- 桌面：`node --check main.js/preload.js`；可选 `CRYPTALOOM_E2E_ELECTRON=1` 启动真实 Electron（1 条，验证 1320×880 窗口、页面标记、桌面桥与退出）；
+- Python：`ruff check` / `ruff format --check`（287 files）、`mypy`（90 个源文件）、`pytest`（Windows **4,505 passed / 2 skipped**，覆盖率 **85.86%**；Linux 源码 **4,502 passed / 5 skipped**、覆盖率 **85.84%**；门槛 85）；
+- Web：eslint、prettier、tsc、Vitest（**38 passed / 7 files**）、`vite build`；
+- 浏览器：Playwright（15 条；真实 API + Vite + SQLite fixture，含 1320、设置、项目增删/配置、主题首帧与抽屉焦点）；Linux 复跑 Web E2E **15 passed / 1 skipped**（Electron spec 因 Windows 平台断言跳过）；
+- 桌面：`node --check main.js/preload.js`；Windows 真实 Electron E2E **1 passed**；Linux 在 Xvfb 下补充启动/设置页/退出冒烟（不是仓库内自动化 spec）；
 - 分发：wheel/sdist 往返、CBOM Schema 随包断言、CLI 冒烟。
 
 构建与发布产物见 [发布、交付与桌面壳](../release-process.md)；`npm run dist:win|dist:linux` 的桌面安装包只写入 `release-desktop/`，不进入 Release。

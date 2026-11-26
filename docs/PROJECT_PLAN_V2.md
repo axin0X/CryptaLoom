@@ -577,7 +577,9 @@ CryptaLoom 是唯一正式名称；仓库名、Python 包、CLI、数据库、�
 
 # v1.4 — Java 密码生态支持
 
-> **状态（2026-11-25）：已完成（Windows 本地验证）。** v1.4.1—v1.4.8 已按顺序执行并通过本地验证；Java 源码走统一扫描/API/报告链，JAR 通过独立 `cryptaloom jar inspect` 只读检查，不进入 walker。Linux 与托管 CI 未重跑（GitHub Actions 仍暂停），因此不宣称 Windows/Linux CI 均已通过。最新汇总见 [`reports/v1.4-summary.md`](reports/v1.4-summary.md)。**未开始 v1.5。**
+> **状态（2026-11-25）：已完成（Windows 本地验证）。** v1.4.1—v1.4.8 已按顺序执行并通过本地验证；Java 源码走统一扫描/API/报告链，JAR 通过独立 `cryptaloom jar inspect` 只读检查，不进入 walker。Linux 与托管 CI 未重跑（GitHub Actions 仍暂停），因此不宣称 Windows/Linux CI 均已通过。最新汇总见 [`reports/v1.4-summary.md`](reports/v1.4-summary.md)。**未开始 v1.5（当时状态）。**
+>
+> **后续（2026-11-26）：** v1.5.1–v1.5.5 已完成，见 [`reports/v1.5-summary.md`](reports/v1.5-summary.md)；托管 CI、tag 与 Release 仍未执行。
 
 **目标：** 在现有统一扫描和语义模型中增加 Java，不建立独立的关键词扫描器。Java JAR 分析归本阶段，后续原生二进制分析不得重复实现 JAR 功能。
 

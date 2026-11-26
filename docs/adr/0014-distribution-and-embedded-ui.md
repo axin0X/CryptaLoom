@@ -6,7 +6,7 @@
 | 日期 | 2026-11-22 |
 | 决策者 | CryptaLoom maintainers |
 | 相关阶段 | v1.0 |
-| 影响范围 | `hatch_build.py`、`scripts/package.py`、`packaging/windows|linux`、`apps/desktop/package.json`、`.github/workflows/*`、安装文档 |
+| 影响范围 | `hatch_build.py`、`scripts/package.py`、`packaging/windows`、`packaging/linux`、`apps/desktop/package.json`、`.github/workflows/*`、安装文档 |
 
 ## 背景
 

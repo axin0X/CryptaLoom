@@ -18,7 +18,7 @@ CryptaLoom scans source code locally for cryptographic APIs and dependencies, bu
 
 ## What it does
 
-- **Discover crypto assets**: cryptographic APIs, algorithms, libraries and usages in C/C++, Python and Java; 30 rule packs, 443 rules and 590 symbols, deduplicated across scans into project-level assets. Java covers 68 JCA/JCE and Provider/Bouncy Castle rules (Signature, Cipher, MessageDigest, Mac, KeyAgreement, KeyPairGenerator, KeyFactory, SecretKeyFactory, SecureRandom); `getInstance` is configuration only, while `sign`/`verify`/`doFinal` record execution, and dynamic algorithms stay unknown. C++ type declarations (such as `Botan::AutoSeeded_RNG` or `CryptoPP::SHA256`) are recorded as C1 configuration clues, never as executed calls; `auto` initializer types from `new` / `std::make_shared` / `std::make_unique` / direct construction / brace initialization participate in type-reference matching. Method calls whose receiver type is proven within the same lexical scope are recorded as C2/`AST_CALL`; unknown receivers are not guessed. **Method pseudo-symbols are currently registered only for three Botan rules (`sign_message` / `verify_message` / `randomize`); direct `auto` construction adds C1 type clues only. This is not a claim of general C++ method coverage.**
+- **Discover crypto assets**: cryptographic APIs, algorithms, libraries and usages in C/C++, Python and Java; built-in rules cover JCA/JCE (Signature, Cipher, MessageDigest, Mac, KeyAgreement, KeyPairGenerator, KeyFactory, SecretKeyFactory, SecureRandom) and Provider/Bouncy Castle; `getInstance` is configuration only, while `sign`/`verify`/`doFinal` record execution, and dynamic algorithms stay unknown. C++ type declarations (such as `Botan::AutoSeeded_RNG` or `CryptoPP::SHA256`) are recorded as C1 configuration clues, never as executed calls; `auto` initializer types from `new` / `std::make_shared` / `std::make_unique` / direct construction / brace initialization participate in type-reference matching. Method calls whose receiver type is proven within the same lexical scope are recorded as C2/`AST_CALL`; unknown receivers are not guessed. **Method pseudo-symbols are currently registered only for three Botan rules (`sign_message` / `verify_message` / `randomize`); direct `auto` construction adds C1 type clues only. This is not a claim of general C++ method coverage.** Current pack/rule/symbol counts and per-rule status: [rule coverage](docs/rules-coverage.md).
 - **Assess two migration tracks**: PQC and Guomi use separate rule packs and policy engines and never share a verdict; output candidates, gaps and prerequisites, not rewrite instructions.
 - **Plan and validate migration**: seven-dimension dual-target comparison, task DAG, immutable plans and human decisions; four functional templates run under controlled conditions with redacted argv, input versions and before/after scan diffs.
 - **Four report formats + standard CBOM**: JSON, HTML, SARIF 2.1.0 and **CycloneDX 1.7 CBOM** (bundled official schema, offline validation), with evidence and limitations kept in `cryptaloom:` properties.
@@ -35,7 +35,7 @@ CryptaLoom scans source code locally for cryptographic APIs and dependencies, bu
 
 ### Install
 
-Full steps: [Install, upgrade & uninstall](docs/user-guide/install.md). Building from source requires Python 3.14 (Node.js 26 LTS for Web/desktop builds). The [v1.1.0 release](https://github.com/axin0X/CryptaLoom/releases/tag/v1.1.0) ships the wheel, sdist, install-scripts bundle and `SHA256SUMS`.
+Full steps: [First five minutes](docs/user-guide/first-five-minutes.md) for the current source checkout, or [Install, upgrade & uninstall](docs/user-guide/install.md) for the published release. Building from source requires Python 3.14 (Node.js 26 LTS for Web/desktop builds). The [v1.1.0 release](https://github.com/axin0X/CryptaLoom/releases/tag/v1.1.0) ships the wheel, sdist, install-scripts bundle and `SHA256SUMS`, but **does not include the Java/CBOM/v1.5 improvements**; use the source checkout for current features.
 
 ```powershell
 # Windows
@@ -52,32 +52,18 @@ export PATH="$HOME/.local/bin:$PATH"
 cryptaloom doctor
 ```
 
-### Two-minute tour
+### Core commands
 
 ```powershell
 cryptaloom project add .\your-repo --name my-service
+# copy the printed prj_... ID
 cryptaloom scan prj_xxxxxxxxxxxxxxxxxxxxxxxx
-cryptaloom report scn_xxxxxxxxxxxxxxxxxxxxxxxx
-
-cryptaloom report scn_xxxxxxxxxxxxxxxxxxxxxxxx --format json  --output report.json
-cryptaloom report scn_xxxxxxxxxxxxxxxxxxxxxxxx --format html  --output report.html
-cryptaloom report scn_xxxxxxxxxxxxxxxxxxxxxxxx --format sarif --output report.sarif
-cryptaloom report scn_xxxxxxxxxxxxxxxxxxxxxxxx --format cbom  --output demo.cbom.json
-
-cryptaloom assess pqc   prj_xxxxxxxxxxxxxxxxxxxxxxxx --data-years 10 --migration-years 3 --protocol "TLS 1.3"
-cryptaloom assess guomi prj_xxxxxxxxxxxxxxxxxxxxxxxx --protocol "TLCP 1.1" --target-runtime gmssl
-
-cryptaloom plan create prj_xxxxxxxxxxxxxxxxxxxxxxxx --plan-version 1 --pqc-protocol "TLS 1.3" --guomi-protocol "TLCP 1.1"
-cryptaloom plan report prj_xxxxxxxxxxxxxxxxxxxxxxxx 1 --format html --output migration-plan.html
-
-cryptaloom graph show prj_xxxxxxxxxxxxxxxxxxxxxxxx
+# copy the printed scn_... ID
+cryptaloom report scn_xxxxxxxxxxxxxxxxxxxxxxxx --format html --output report.html
 cryptaloom serve   # http://127.0.0.1:8765/
-
-# Controlled JAR inspection (never loads or executes the JAR)
-cryptaloom jar inspect .\build\libs\app.jar --json --output jar-findings.json
 ```
 
-On Linux use `~/.local/bin/cryptaloom`. Full commands and exit codes: [CLI guide](docs/user-guide/cli.md) and [Web UI guide](docs/user-guide/web-ui.md).
+Linux uses `~/.local/bin/cryptaloom` after the release install, or `.venv/bin/cryptaloom` after a source install. Four report formats (`json` / `html` / `sarif` / `cbom`), PQC/Guomi assessment, dual-target plans, graph output, JAR inspection and full exit codes: [CLI guide](docs/user-guide/cli.md); page semantics: [Web UI guide](docs/user-guide/web-ui.md).
 
 ### Desktop shell (optional)
 
@@ -128,6 +114,8 @@ CryptaLoom will also not claim a system is exploitable merely because an algorit
 | Document | Purpose |
 |---|---|
 | **[Documentation index](docs/README.md)** | **All docs by role: usage / boundaries / implementation / rules / assessment / development / history** |
+| [First five minutes](docs/user-guide/first-five-minutes.md) | Clean install, `doctor`, official demo, scanning your project, common errors |
+| [Official demo](examples/demo-project/README.md) | Reproducible 5-file / 27-finding baseline and negative cases |
 | [Installation](docs/user-guide/install.md) | Windows/Linux CLI and desktop install, upgrade, removal |
 | [CLI guide](docs/user-guide/cli.md) | Commands, exit codes, examples |
 | [Web UI guide](docs/user-guide/web-ui.md) | Ten pages, number semantics, privacy |
@@ -136,6 +124,7 @@ CryptaLoom will also not claim a system is exploitable merely because an algorit
 | [Compatibility](docs/compatibility.md) | Python/OS/Electron/rule/database support boundaries |
 | [Security boundaries](docs/security-boundaries.md) | Capability limits, log redaction, Electron defaults |
 | [CHANGELOG](CHANGELOG.md) | Version history |
+| [v1.5 summary](docs/reports/v1.5-summary.md) | First-use path, official demo, `rules validate`, Electron 45.5.0 review and trial template |
 | [v1.4 Java summary](docs/reports/v1.4-summary.md) | Java AST/JCA/BC, Maven/Gradle, JAR and benchmark boundaries |
 | **[Development guide](docs/development/README.md)** | **Progress, runtime baseline, test gates, quality evidence, release flow** |
 | [Architecture overview](docs/architecture/overview.md) / [ADR](docs/adr/) | Layering and durable technical decisions |

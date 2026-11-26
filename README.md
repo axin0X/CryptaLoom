@@ -19,7 +19,7 @@ CryptaLoom 在本地扫描源码中的密码 API 与依赖，建立带证据的�
 
 ## 能做什么
 
-- **发现密码资产**：C/C++、Python、Java 源码的密码 API、算法、库与用途识别；30 个规则包、443 条规则、590 个符号，跨扫描去重为项目级资产。Java 覆盖 JCA/JCE（Signature、Cipher、MessageDigest、Mac、KeyAgreement、KeyPairGenerator、KeyFactory、SecretKeyFactory、SecureRandom）与 Provider/Bouncy Castle 68 条规则；`getInstance` 只记配置，真正执行看 `sign`/`verify`/`doFinal`；动态算法保留 unknown。C++ 类型声明（如 `Botan::AutoSeeded_RNG`、`CryptoPP::SHA256`）作为 C1 配置线索记录，不冒充已执行的调用；`auto` 变量的 `new` / `std::make_shared` / `std::make_unique` / 直接构造 / 花括号初始化器类型会参与类型引用匹配，同词法作用域内可证明接收者类型的方法调用按 C2/`AST_CALL` 记录，未知接收者不猜。**方法伪符号目前只有 Botan 包登记 3 条规则（`sign_message`/`verify_message`/`randomize`），不代表其他 C++ 库已被覆盖；`auto` 直接构造/花括号只增加 C1 类型线索。**
+- **发现密码资产**：C/C++、Python、Java 源码的密码 API、算法、库与用途识别；内置规则覆盖 JCA/JCE（Signature、Cipher、MessageDigest、Mac、KeyAgreement、KeyPairGenerator、KeyFactory、SecretKeyFactory、SecureRandom）与 Provider/Bouncy Castle；`getInstance` 只记配置，真正执行看 `sign`/`verify`/`doFinal`；动态算法保留 unknown。C++ 类型声明（如 `Botan::AutoSeeded_RNG`、`CryptoPP::SHA256`）作为 C1 配置线索记录，不冒充已执行的调用；`auto` 变量的 `new` / `std::make_shared` / `std::make_unique` / 直接构造 / 花括号初始化器类型会参与类型引用匹配，同词法作用域内可证明接收者类型的方法调用按 C2/`AST_CALL` 记录，未知接收者不猜。**方法伪符号目前只有 Botan 包登记 3 条规则（`sign_message`/`verify_message`/`randomize`），不代表其他 C++ 库已被覆盖；`auto` 直接构造/花括号只增加 C1 类型线索。** 当前规则包数、规则数、符号数与逐条状态以 [规则覆盖清单](docs/rules-coverage.md) 为准。
 - **评估两条迁移路线**：PQC（抗量子）与 Guomi（国密）各用独立规则包与策略引擎，从不共享 verdict；输出候选、缺口与前置条件，而不是替换指令。
 - **规划与验证迁移**：7 维双目标比较、任务 DAG、不可变计划与人工决定；四类功能模板在受控环境中执行，记录脱敏命令、输入版本与迁移前后扫描差异。
 - **四格式报告 + 标准 CBOM**：JSON、HTML、SARIF 2.1.0 与 **CycloneDX 1.7 CBOM**（随包官方 Schema 离线校验），证据与限制写入 `cryptaloom:` properties。
@@ -60,17 +60,15 @@ pwsh -NoProfile -File .\examples\demo-project\scan.ps1
 
 Demo 使用独立数据目录 `build\demo-data`，不会碰日常数据；报告写到 `build\demo-report\`。当前基线为 **5 files / 27 findings（26 confirmed、1 candidate、8 unknown）/ 27 assets**。详见 [Demo 说明](examples/demo-project/README.md)。
 
-Linux 等价步骤：
+Linux 使用同一源码流程；把 `CRYPTALOOM_BIN` 指到 venv 内的 CLI 再跑 Demo：
 
 ```bash
 python3.14 -m venv .venv
 .venv/bin/python -m pip install .
-.venv/bin/cryptaloom doctor
-export CRYPTALOOM_DATA_DIR="$PWD/build/demo-data"
-.venv/bin/cryptaloom project add ./examples/demo-project --name cryptaloom-demo
-.venv/bin/cryptaloom scan prj_...
-.venv/bin/cryptaloom report scn_... --format html --output build/demo-report/demo.html
+CRYPTALOOM_BIN=.venv/bin/cryptaloom bash examples/demo-project/scan.sh
 ```
+
+完整 Linux 步骤（依赖、报告路径与常见错误）见[首次五分钟](docs/user-guide/first-five-minutes.md)。
 
 ### 扫描自己的项目
 
@@ -78,30 +76,17 @@ export CRYPTALOOM_DATA_DIR="$PWD/build/demo-data"
 # 登记一个你有权读取的目录；只登记路径，不读取或上传源码
 .\.venv\Scripts\cryptaloom.exe project add C:\path\to\your-repo --name my-service
 
-# 扫描（本地遍历 + 静态检测）
+# 扫描（本地遍历 + 静态检测），ID 由上一步输出
 .\.venv\Scripts\cryptaloom.exe scan prj_xxxxxxxxxxxxxxxxxxxxxxxx
 
-# 摘要与四种报告
-.\.venv\Scripts\cryptaloom.exe report scn_xxxxxxxxxxxxxxxxxxxxxxxx
-.\.venv\Scripts\cryptaloom.exe report scn_xxxxxxxxxxxxxxxxxxxxxxxx --format json  --output report.json
-.\.venv\Scripts\cryptaloom.exe report scn_xxxxxxxxxxxxxxxxxxxxxxxx --format html  --output report.html
-.\.venv\Scripts\cryptaloom.exe report scn_xxxxxxxxxxxxxxxxxxxxxxxx --format sarif --output report.sarif
-.\.venv\Scripts\cryptaloom.exe report scn_xxxxxxxxxxxxxxxxxxxxxxxx --format cbom  --output demo.cbom.json
+# 生成报告；格式还可选 json / sarif / cbom
+.\.venv\Scripts\cryptaloom.exe report scn_xxxxxxxxxxxxxxxxxxxxxxxx --format html --output report.html
 
-# 独立 PQC / Guomi 评估
-.\.venv\Scripts\cryptaloom.exe assess pqc   prj_xxxxxxxxxxxxxxxxxxxxxxxx --data-years 10 --migration-years 3 --protocol "TLS 1.3"
-.\.venv\Scripts\cryptaloom.exe assess guomi prj_xxxxxxxxxxxxxxxxxxxxxxxx --protocol "TLCP 1.1" --target-runtime gmssl
-
-# 双目标计划与人工决定
-.\.venv\Scripts\cryptaloom.exe plan create prj_xxxxxxxxxxxxxxxxxxxxxxxx --plan-version 1 --pqc-protocol "TLS 1.3" --guomi-protocol "TLCP 1.1"
-.\.venv\Scripts\cryptaloom.exe plan report prj_xxxxxxxxxxxxxxxxxxxxxxxx 1 --format html --output migration-plan.html
-
-# 关系图与本地 UI
-.\.venv\Scripts\cryptaloom.exe graph show prj_xxxxxxxxxxxxxxxxxxxxxxxx
+# 本地 Web UI
 .\.venv\Scripts\cryptaloom.exe serve   # http://127.0.0.1:8765/
 ```
 
-Linux 将 `.\.venv\Scripts\cryptaloom.exe` 换成 `.venv/bin/cryptaloom`。完整命令、退出码与字段见 [CLI 指南](docs/user-guide/cli.md) 与 [Web UI 指南](docs/user-guide/web-ui.md)。
+Linux 将 `.\.venv\Scripts\cryptaloom.exe` 换成 `.venv/bin/cryptaloom`。四种报告格式、PQC/Guomi 评估、双目标计划与完整命令见 [CLI 指南](docs/user-guide/cli.md)；页面说明见 [Web UI 指南](docs/user-guide/web-ui.md)。
 
 已安装 CLI 的用户可用安装文档中的 wheel/安装脚本流程；[v1.1.0 Release](https://github.com/axin0X/CryptaLoom/releases/tag/v1.1.0) 仍是当前已发布产物，安装步骤见 [安装、升级与卸载](docs/user-guide/install.md)。
 
@@ -164,6 +149,7 @@ CryptaLoom 也**不会**：因为发现某算法就宣称系统可被利用；�
 | [兼容性矩阵](docs/compatibility.md) | Python/OS/Electron/规则/数据库版本支持边界 |
 | [安全边界](docs/security-boundaries.md) | 能做什么、不能做什么、Electron 安全默认值 |
 | [CHANGELOG](CHANGELOG.md) | 版本变更 |
+| [v1.5 开发者体验汇总](docs/reports/v1.5-summary.md) | 首次五分钟、官方 Demo、`rules validate`、Electron 45.5.0 复核与最终 Windows/Linux 验证 |
 | [v1.4 Java 支持汇总](docs/reports/v1.4-summary.md) | Java AST/JCA/BC、Maven/Gradle、JAR 与 benchmark 的交付与边界 |
 | **[开发指南](docs/development/README.md)** | **开发进度、运行时基线、测试门禁、质量证据、发布流程** |
 | [架构总览](docs/architecture/overview.md) / [ADR](docs/adr/) | 分层与不可轻易回退的技术决策 |

@@ -18,12 +18,13 @@
 - **doctor**：新增 `optional tools`（Node/Java/OpenSSL，仅提示、不阻塞源码扫描）；默认只显示规则包汇总，`--verbose` 逐包列版本；Web UI 缺失提示改为 Node.js 26 + `npm ci && npm run build`；成功时打印 `project add / scan / report` 下一步。
 - **Electron**：`apps/desktop` 从 45.4.1 升级到 **45.5.0**（同一受支持 45.x major，精确固定，lockfile 同步官方 npm registry）；不改 `appId`/`productName`/AppUserModelId/安装目录/用户数据目录。复核 sandbox、CSP、IPC、导航与进程清理，见 [ADR-0022](docs/adr/0022-electron-support-review-v1.5.md)。
 - **文档状态**：README/docs/compatibility/development/release/CLI/Web/install 同步到 v1.5 完成；新增 [v1.5 汇总](docs/reports/v1.5-summary.md) 与 [ADR-0022](docs/adr/0022-electron-support-review-v1.5.md)。
+- **文档整合（2026-11-26）**：根 README 快速体验收敛为“源码安装 + Demo + 最小命令”，完整步骤统一指向首次五分钟/CLI；CONTRIBUTING §3.3/§3.6 的重复规则清单合并；状态与测试数字统一到开发指南/v1.5 汇总；修正 ADR 计数、损坏的 Markdown 表格与过期门禁数字。整合后链接检查 93 个文档 / 441 条相对链接 / 0 broken。
 
 ### Verification（v1.5，2026-11-26）
 
 - Windows 11 x64 + CPython 3.14.10：`pytest -q` **4,505 passed / 2 skipped**；覆盖率 **85.86%**（阈值 85）；全仓 `ruff check .` / `ruff format --check .`（287 files）、`mypy src`（90 源文件）通过。
 - Web：`npm run lint` / `format:check` / `typecheck` 通过；Vitest **38 passed / 7 files**；`npm run build` 通过。
-- 文档：`scripts/check_docs_links.py` 检查 93 个文档、415 条相对链接，0 broken、0 anchor warning。
+- 文档：v1.5 收口时 `scripts/check_docs_links.py` 检查 93 个文档、416 条相对链接，0 broken、0 anchor warning；2026-11-26 整合后为 441 条，见 [`docs/README.md`](docs/README.md) §8。
 - 规则：`rules validate`（30 包 / 443 条）通过；最小模板 `--fixtures-root .` 通过；缺失边界例、缺失夹具、重复 `rule_id` 均被拒绝。
 - Demo：5 files / 5 parsed；27 findings（26 confirmed、1 candidate、8 unknown）；27 assets；HTML/JSON/SARIF/CBOM 报告可生成。
 - 干净 Windows：独立 venv 安装 wheel；`doctor` 发现内置 Web；Demo 27 findings。
@@ -67,7 +68,7 @@
 - Windows 11 x64 + CPython 3.14.10：`pytest` **4,489 passed / 9 skipped**（9 项为 symlink 权限或 Poco 环境缺失）；`ruff format --check .` 274 文件通过；`ruff check .` 通过；`mypy src` **90 个源文件**通过。
 - Web UI：Vitest **38 passed**（含 Java `java.jca`/`key_generation` 资产页用例）；`npm run build`（`tsc --noEmit` + Vite）通过。
 - Java 定向：`test_java_detector.py` 11 passed、`test_java_manifests.py` 5 passed、`test_java_jar.py` 8 passed、`test_java_e2e.py` 1 passed；Java benchmark development/heldout 的 detection、confirmed、precision、semantic、library、provider 均为满分，avoidable unknown 为 0，但仅限合成单人标注语料。
-- Web/Playwright/Electron 数字沿用 2026-11-25 收口时点（Vitest 37、Playwright 15、真实 Electron 1）；本轮 Java 改动未新增浏览器用例，也未重跑托管 CI。
+- Web/Playwright/Electron 数字沿用 2026-11-25 收口时点（Vitest 38；v1.4 前为 37，新增 Java 用例后 38；Playwright 15、真实 Electron 1）；本轮 Java 改动未新增浏览器用例，也未重跑托管 CI。
 
 ### Fixed（本地 API、桌面壳与工作台收口，2026-11-25）
 
