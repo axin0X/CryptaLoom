@@ -18,13 +18,14 @@
 - **doctor**：新增 `optional tools`（Node/Java/OpenSSL，仅提示、不阻塞源码扫描）；默认只显示规则包汇总，`--verbose` 逐包列版本；Web UI 缺失提示改为 Node.js 26 + `npm ci && npm run build`；成功时打印 `project add / scan / report` 下一步。
 - **Electron**：`apps/desktop` 从 45.4.1 升级到 **45.5.0**（同一受支持 45.x major，精确固定，lockfile 同步官方 npm registry）；不改 `appId`/`productName`/AppUserModelId/安装目录/用户数据目录。复核 sandbox、CSP、IPC、导航与进程清理，见 [ADR-0022](docs/adr/0022-electron-support-review-v1.5.md)。
 - **文档状态**：README/docs/compatibility/development/release/CLI/Web/install 同步到 v1.5 完成；新增 [v1.5 汇总](docs/reports/v1.5-summary.md) 与 [ADR-0022](docs/adr/0022-electron-support-review-v1.5.md)。
-- **文档整合（2026-11-26）**：根 README 快速体验收敛为“源码安装 + Demo + 最小命令”，完整步骤统一指向首次五分钟/CLI；CONTRIBUTING §3.3/§3.6 的重复规则清单合并；状态与测试数字统一到开发指南/v1.5 汇总；修正 ADR 计数、损坏的 Markdown 表格与过期门禁数字。整合后链接检查 93 个文档 / 441 条相对链接 / 0 broken。
+- **文档整合（2026-11-26）**：根 README 快速体验收敛为“源码安装 + Demo + 最小命令”，完整步骤统一指向首次五分钟/CLI；CONTRIBUTING §3.3/§3.6 的重复规则清单合并；状态与测试数字统一到开发指南/v1.5 汇总；修正 ADR 计数、损坏的 Markdown 表格与过期门禁数字。第一次整合后链接检查 93 个文档 / 441 条相对链接 / 0 broken。
+- **文档二次整合（2026-11-26）**：`tests/e2e`、`tests/fixtures`、`tests/integration` 三份 README 合并为 [`tests/README.md`](tests/README.md)；删除重复的 `rules/README.md` 包清单，规则计数统一指向 [`docs/rules-coverage.md`](docs/rules-coverage.md)；`apps/web/README.md` 的技术栈、结构、命令与实现约束并入 [`docs/development/README.md`](docs/development/README.md) §3.1。同步修正现行文档中的 Vitest 37、Electron 45、旧测试计数与 CI 暂停表述。复核 89 个文档 / 456 条相对链接 / 0 broken。
 
 ### Verification（v1.5，2026-11-26）
 
 - Windows 11 x64 + CPython 3.14.10：`pytest -q` **4,505 passed / 2 skipped**；覆盖率 **85.86%**（阈值 85）；全仓 `ruff check .` / `ruff format --check .`（287 files）、`mypy src`（90 源文件）通过。
 - Web：`npm run lint` / `format:check` / `typecheck` 通过；Vitest **38 passed / 7 files**；`npm run build` 通过。
-- 文档：v1.5 收口时 `scripts/check_docs_links.py` 检查 93 个文档、416 条相对链接，0 broken、0 anchor warning；2026-11-26 整合后为 441 条，见 [`docs/README.md`](docs/README.md) §8。
+- 文档：v1.5 收口时 `scripts/check_docs_links.py` 检查 93 个文档、416 条相对链接，0 broken、0 anchor warning；2026-11-26 一次整合后为 441 条，二次整合后为 89 个文档 / 456 条，见 [`docs/README.md`](docs/README.md) §8。
 - 规则：`rules validate`（30 包 / 443 条）通过；最小模板 `--fixtures-root .` 通过；缺失边界例、缺失夹具、重复 `rule_id` 均被拒绝。
 - Demo：5 files / 5 parsed；27 findings（26 confirmed、1 candidate、8 unknown）；27 assets；HTML/JSON/SARIF/CBOM 报告可生成。
 - 干净 Windows：独立 venv 安装 wheel；`doctor` 发现内置 Web；Demo 27 findings。

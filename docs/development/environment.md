@@ -22,7 +22,7 @@
 
 **不需要**：WSL2、Docker、Git Bash、管理员权限、conda、poetry、uv。
 
-> Python 3.14 是本项目声明的最低版本（`requires-python = ">=3.14"`），也是当前唯一纳入支持矩阵与 CI 的版本；本机已有 3.14 时用 `py -3.14 -m venv .venv`。3.11–3.13 不再支持。3.15 虽已发布，但 `tree-sitter==0.26.1` 没有 cp315 wheel，安装会回退到源码编译并要求 MSVC/gcc，因此暂不纳入支持矩阵。
+> Python 3.14 是本项目声明的最低版本（`requires-python = ">=3.14"`），也是当前唯一纳入支持矩阵的版本；托管 CI 暂停，本地以 Windows/Linux 实测替代。本机已有 3.14 时用 `py -3.14 -m venv .venv`。3.11–3.13 不再支持。3.15 虽已发布，但 `tree-sitter==0.26.1` 没有 cp315 wheel，安装会回退到源码编译并要求 MSVC/gcc，因此暂不纳入支持矩阵。
 
 ---
 
@@ -133,7 +133,7 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 | 文件 | 作用 |
 |---|---|
 | `pyproject.toml` | 元数据、运行时依赖（Pydantic）、可选 `dev` 依赖范围、ruff/mypy/pytest 配置 |
-| `requirements-dev.txt` | **全量锁定**的开发工具链；CI 与 `bootstrap` 均从此文件安装 |
+| `requirements-dev.txt` | **全量锁定**的开发工具链；bootstrap、本机验证与恢复后的托管 CI 均从此文件安装 |
 
 安装分两步，确保项目以可编辑方式装上且不重复解析依赖：
 
@@ -152,7 +152,7 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 ### 5.2 Node
 
 - `package.json` 使用 `workspaces: ["apps/web", "apps/desktop"]`，Web 与桌面依赖分别装在 `apps/web/package.json` 与 `apps/desktop/package.json`；
-- `package-lock.json` 必须提交，CI 与本地均使用 `npm ci`；
+- `package-lock.json` 必须提交，本机与恢复后的托管 CI 均使用 `npm ci`；
 - Node 主版本由 `.nvmrc` 固定（26 LTS，当前 26.13.1）。
 
 ---
@@ -167,11 +167,11 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 | `pytest` 报缺少模块 | 未安装可编辑包 | `pip install -e . --no-deps` |
 | 中文路径导致异常 | 终端编码不是 UTF-8 | PowerShell 执行 `[Console]::OutputEncoding = [Text.UTF8Encoding]::new()` |
 | 符号链接相关测试 skipped（`WinError 1314`） | Windows 未开启开发者模式，账户缺少 `SeCreateSymbolicLinkPrivilege` | 管理员 PowerShell 执行一次：`reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock" /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1`，重开终端即可（无需长期以管理员运行） |
-| `test_posix_paths_are_case_sensitive` skipped | Windows 文件系统大小写不敏感 | 属平台语义，非权限问题；由 Linux CI / WSL 覆盖 |
+| `test_posix_paths_are_case_sensitive` skipped | Windows 文件系统大小写不敏感 | 属平台语义，非权限问题；由 Linux 云主机完整测试覆盖，也可用 WSL 复核 |
 | 长路径报错（Windows） | 260 字符限制 | 启用系统长路径支持，或将仓库放在更短路径下 |
-| `pip install -r` 很慢 | 无本地缓存 | 属正常；CI 使用 pip 缓存 |
+| `pip install -r` 很慢 | 无本地缓存 | 属正常；托管 CI 恢复后会使用 pip 缓存 |
 | `pytest` 结束时打印 `ResourceWarning: unclosed scandir iterator` | pytest 清理 `tmp_path` 时被安全软件/沙箱中断，不是本项目的句柄泄漏 | 用 `--basetemp=build/pytest-tmp` 把临时目录放在仓库内 |
-| `tests/e2e` 很慢（约 40 秒） | 每例都要启动真实 Python 子进程与服务 | 开发时用 `pytest -m "not e2e"` 快速循环，提交前跑全量（CI 跑全量） |
+| `tests/e2e` 很慢（约 40 秒） | 每例都要启动真实 Python 子进程与服务 | 开发时用 `pytest -m "not e2e"` 快速循环；提交前跑全量，托管 CI 恢复后也跑全量 |
 | `serve` 报端口占用 | 8765 已被占用 | `--port` 换端口；但 Vite 代理固定指向 8765，开发时请保持默认 |
 
 ---

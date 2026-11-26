@@ -9,7 +9,7 @@
 **技术栈：** Python 3.14 + FastAPI + React + TypeScript + Vite + Tree-sitter + SQLite；Node.js 26 LTS（构建）  
 **适用对象：** 项目所有者本人及其本地 AI Agent
 
-> **2026-11-22 运行时基线更新（ADR-0017）：** Python 最低版本为 **3.14**（CI 覆盖 3.14），Node 为 **26 LTS**，Electron 为 **45.5.0**（v1.5.4 起；此前后为 45.4.1）；Windows 7/8/8.1 与老 glibc 发行版不再支持。下文 §2.1/§2.2 中出现的“Electron 22”“Python 3.11+”属于 v1.0/v1.1 历史基线；当前实现与支持范围以本文顶部、`docs/compatibility.md` 和 ADR-0017 为准。
+> **2026-11-22 运行时基线更新（ADR-0017）：** Python 最低版本为 **3.14**（支持矩阵为 3.14；托管 CI 暂停），Node 为 **26 LTS**，Electron 为 **45.5.0**（v1.5.4 起；此前后为 45.4.1）；Windows 7/8/8.1 与老 glibc 发行版不再支持。下文 §2.1/§2.2 中出现的“Electron 22”“Python 3.11+”属于 v1.0/v1.1 历史基线；当前实现与支持范围以本文顶部、`docs/compatibility.md` 和 ADR-0017 为准。
 
 > **2026-11-26 阶段状态：** v1.2.0 开发线已完成 CBOM 与质量加固，并完成四项检测校准（9 个真实项目 1,183 → 1,207，confirmed +14、C1 +10、0 删除）；v1.4.1–v1.4.8 Java 支持、v1.5.1–v1.5.5 开发者体验均已完成。由于托管 GitHub Actions 额度耗尽，**v1.3.1–v1.3.4 仍暂时跳过**；v1.5 不改变 `__version__` 与打包版本（仍为 `1.2.0`），不创建 tag/Release。不要执行、提交或触发任何 v1.3/v1.4/v1.5 workflow，除非项目所有者明确恢复并给出额度。
 

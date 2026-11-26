@@ -366,7 +366,7 @@ CI 配置在两个平台运行同一组 fixture；当前托管 CI 暂停，本�
 - 同一次扫描内按文件并行（进程池），但同一项目仍不支持并发扫描（服务层按调用排队），也没有跨进程任务队列；
 - 扫描进程被杀后，遗留运行要等**下一次 API 或 CLI 启动**才被标记为 `failed`；CLI 的每个命令都会调用 `recover_interrupted()`；
 - 累积统计（累计扫描文件/字节）按"工作量"语义重复计数，同一文件扫两次算两次，界面有注释说明；
-- 符号链接相关测试需要主机具备创建符号链接的能力：Windows 未开启开发者模式时会跳过并给出修复命令，Linux CI 无此限制；
+- 符号链接相关测试需要主机具备创建符号链接的能力：Windows 未开启开发者模式时会跳过并给出修复命令，Linux 环境无此限制；
 - POSIX 大小写敏感语义只能在 Linux 验证，Windows 上该用例按平台跳过；
 - macOS 未纳入验证矩阵；
 - **Java 覆盖是源码规则 + 独立 JAR 检查，不是完整运行时证明**：树解析只覆盖已登记 JCA/JCE 与 Provider/BC 符号，不建跨函数调用图、不展开反射/动态代理；Maven/Gradle 只读声明与可读 lockfile，不执行构建、不下载依赖；`cryptaloom jar inspect` 只读 Manifest 与 class 字节码，JAR 不进入 `scan` walker、不建 `CALLS_API` 边，字节码命中固定 C1 candidate；JAR 无源码行号，动态分派/复杂别名不建模。Go/Rust/JS/TS 仍只发现、不解析。

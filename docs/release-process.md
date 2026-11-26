@@ -51,7 +51,7 @@ tag 必须严格等于 `v` + `__version__`。`release.yml` 会在发布前校验
 
 桌面壳的托管打包发布自 v1.1.1 起**暂停**，v1.2.0 维持（[ADR-0019](adr/0019-desktop-shell-local-restored.md)）：`release.yml` 的 `desktop` job 以 `if: ${{ false }}` 关闭，`publish` 也不依赖它；`ci.yml` 的 `desktop` job 只做源码语法检查与运行时解析检查，不构建安装包。本地开发可用 `npm run start --workspace cryptaloom-desktop` 运行、`npm run dist:win|dist:linux` 打包，但产物**不进入 Release**。恢复托管发布需用户明确指令、解决 CI 额度并完成签名/校验和策略。
 
-wheel 必须包含 `cryptaloom/web/index.html` 和 assets；CI 在打包后解压 wheel 校验，否则发布失败。构建时 `hatch_build.py` 把 `apps/web/dist` 强制包含为 `cryptaloom/web`。运行时 `default_static_dir()` 先找源码树 `apps/web/dist`，再找安装包内 `cryptaloom/web`，并要求存在 `index.html`；这避免发布一个只有 API、打开后 404 的 wheel。
+wheel 必须包含 `cryptaloom/web/index.html` 和 assets；发布 workflow 的 `distribution` job 在打包后解压 wheel 校验，否则发布失败。当前托管 CI 暂停，恢复后才执行该校验；本地打包仍需做同等检查。构建时 `hatch_build.py` 把 `apps/web/dist` 强制包含为 `cryptaloom/web`。运行时 `default_static_dir()` 先找源码树 `apps/web/dist`，再找安装包内 `cryptaloom/web`，并要求存在 `index.html`；这避免发布一个只有 API、打开后 404 的 wheel。
 
 `scripts/package.py` 的输出：
 

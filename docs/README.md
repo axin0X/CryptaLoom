@@ -65,6 +65,7 @@
 |---|---|
 | [开发指南](development/README.md) | 当前进度、运行时基线、仓库结构、本地门禁、质量证据、发布状态 |
 | [开发环境](development/environment.md) | Windows / Linux 工具链、脚本、路径、常见问题 |
+| [测试指南](../tests/README.md) | 测试分层、夹具约定、CLI/浏览器/Electron E2E 与运行方式 |
 | [发布、交付与桌面壳](release-process.md) | 发布闸门、版本与标签、wheel/安装脚本/Electron 产物、回滚（v1.2.0 未发布，打包发布暂停） |
 | [CONTRIBUTING](../CONTRIBUTING.md) | 分支、提交、评审、测试与安全要求 |
 | [SECURITY](../SECURITY.md) | 漏洞私下报告渠道与披露边界 |
@@ -103,7 +104,7 @@
 | `reports/crypto-oss-summary-2026-11-22.md` | [crypto-oss-remediation-2026-11-22.md](reports/crypto-oss-remediation-2026-11-22.md) §0 | 一页汇总并入修复复扫报告；修复前 69.4% 基线仍留在 [matrix 报告](reports/crypto-oss-matrix-2026-11-22.md) |
 | `PROJECT_PLAN_V1.md`（docs 根） | [archive/PROJECT_PLAN_V1.md](archive/PROJECT_PLAN_V1.md) | 历史任务书移入归档，当前计划只读 PROJECT_PLAN_V2 |
 
-**2026-11-26 整合记录**（不删除文件，统一入口并去掉重复清单；旧链接仍有效）：
+**2026-11-26 一次整合记录**（不删除文件，统一入口并去掉重复清单；旧链接仍有效）：
 
 | 范围 | 现入口 | 处理 |
 |---|---|---|
@@ -113,7 +114,15 @@
 | 发布与桌面状态 | [发布流程](release-process.md)、[ADR-0019](adr/0019-desktop-shell-local-restored.md)、[ADR-0022](adr/0022-electron-support-review-v1.5.md) | install / CLI / Web / compatibility 的状态段合并为一句当前结论 + 链接，避免各页各写一套版本线 |
 | 损坏的 Markdown 表格 | 各原文件 | 修复开发进度表、CLI 规划/验证表、环境脚本表、ADR-0014 影响范围与历史审计报告中的未转义竖线，统一为可渲染表格 |
 
-本轮整合后复核：`python scripts/check_docs_links.py` 检查 **93 个文档 / 441 条相对链接 / 0 broken / 0 anchor warning**；链接数较 v1.5 收口时的 416 增加，原因是新增了入口与单一事实源链接。
+**2026-11-26 二次整合记录**（测试、规则与 Web 组件目录内的重复入口合并删除；已在此登记，历史报告/ADR 不删）：
+
+| 原文档 | 现位置 | 处理 |
+|---|---|---|
+| `tests/e2e/README.md`、`tests/fixtures/README.md`、`tests/integration/README.md` | [测试指南](../tests/README.md) | 三层测试说明合并为一份：分层、夹具、集成重点、CLI/浏览器/Electron E2E 与平台约定集中维护，不再各写一套测试数量 |
+| `rules/README.md` | [规则覆盖清单](rules-coverage.md)、[规则开发指南](rules-authoring.md) | 删除重复的 30 包文件清单与已漂移的 421/568 计数；包归属、版本与符号数统一以 rules-coverage 为准 |
+| `apps/web/README.md` | [开发指南](development/README.md) §3.1 | Web 工作台的技术栈、命令、目录结构与实现约束并入开发指南，页面使用说明仍指向 [网页界面](user-guide/web-ui.md) |
+
+二次整合后复核：`python scripts/check_docs_links.py` 检查 **89 个文档 / 456 条相对链接 / 0 broken / 0 anchor warning**。文档数较一次整合的 93 减少 4：三份测试 README 合并为一份 tests/README，rules/README 的重复包清单并入 rules-coverage，apps/web/README 的 Web 工作台说明并入开发指南 §3.1；链接数由 441 增至 456，主要是测试指南新增的分层/夹具链接、Web 工作台的页面入口与合并记录。
 
 **准入规则**：
 

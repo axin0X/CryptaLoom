@@ -92,7 +92,7 @@ bash scripts/check.sh
 2. 小步提交，提交信息用祈使句，例如 `add evidence digest normalisation`；
 3. 补充或更新测试；规则变更同时更新 fixture 与 `docs/rules-authoring.md`；
 4. 更新 `CHANGELOG.md` 的 `Unreleased` 段；
-5. 开 PR，填写模板中的检查清单，说明 Windows 实测情况与 Linux CI 依赖；
+5. 开 PR，填写模板中的检查清单，说明 Windows 实测情况与 Linux 本地/云主机验证情况；托管 CI 暂停时不要声称 CI 已通过；
 6. 评审关注点：证据链完整性、误报边界、跨平台差异、隐私默认值。
 
 ## 5. 文档要求

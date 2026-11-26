@@ -12,7 +12,7 @@
 
 ---
 
-> **当前状态（2026-11-25）：** 本文件保留 P0—v1.0 的历史规划，不作为当前开发进度。v1.1/v1.2 已完成，`v1.3.1–v1.3.4` 因托管 CI 额度耗尽暂时跳过，v1.4 Java 支持已完成，当前停在 **v1.5 之前**。当前阶段与验收口径以 [`../PROJECT_PLAN_V2.md`](../PROJECT_PLAN_V2.md) 和 [`../development/README.md`](../development/README.md) 为准。
+> **当前状态（2026-11-26）：** 本文件保留 P0—v1.0 的历史规划，不作为当前开发进度。v1.1/v1.2 已完成，`v1.3.1–v1.3.4` 因托管 CI 额度耗尽暂时跳过，v1.4 Java 支持与 v1.5 开发者体验已完成。当前阶段与验收口径以 [`../PROJECT_PLAN_V2.md`](../PROJECT_PLAN_V2.md) 和 [`../development/README.md`](../development/README.md) 为准。
 
 ## 文档修订记录
 

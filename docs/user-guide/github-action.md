@@ -108,4 +108,4 @@ python scripts/ci_scan.py --path . --output-dir out --data-dir .\cc-data
 python scripts/ci_scan.py --path . --output-dir out --data-dir ./cc-data
 ```
 
-它接受扫描退出码 0 和 3；只有传入 `--fail-on-scan-failure` 时，`failed`/`cancelled` 才以非零退出。CI 的 `distribution` job 会真实执行该 helper 并校验三份工件。
+它接受扫描退出码 0 和 3；只有传入 `--fail-on-scan-failure` 时，`failed`/`cancelled` 才以非零退出。仓库的 `distribution` job 会真实执行该 helper 并校验三份工件；托管 CI 暂停期间需在本机复现同等检查。

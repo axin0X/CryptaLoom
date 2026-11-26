@@ -83,7 +83,7 @@ cryptaloom data backup --output ./cryptaloom-before-upgrade.db
 - **Python 3.15** 暂不纳入支持矩阵：`tree-sitter==0.26.1` 未发布 cp315 wheel，Windows 上会回退到源码编译并要求 MSVC Build Tools；`requires-python >=3.14` 不会主动阻止安装，但该组合未经 CI 验证。待上游发布 cp315 wheel 后再评估。
 - **Node 22 及以下**不再作为源码构建基线；`.nvmrc` 固定 26，`package.json` 声明 `engines.node >= 26`。安装 wheel 的用户不受影响。
 - **Windows 7/8/8.1** 不再支持。Electron 45 与 CPython 3.14 均不在这些系统上提供运行时；v1.0 的 Electron 22 历史安装包不属于当前支持范围。
-- **老 Linux（glibc < 2.35 左右）** 不再支持。Electron 45 与 CI 的目标发行版为 Ubuntu 22.04+ / Debian 12+；v1.0 的 Electron 22 历史包不再更新。
+- **老 Linux（glibc < 2.35 左右）** 不再支持。Electron 45 与支持矩阵的目标发行版为 Ubuntu 22.04+ / Debian 12+；v1.0 的 Electron 22 历史包不再更新。
 - **Electron 22–44** 不在支持范围；桌面壳只声明 Electron 45.5.0。Electron 45 于 2027-04-27 结束上游支持，届时需要再次升级或移除。
 - 32 位 Windows 未构建安装包；electron-builder 目标固定为 x64。
 - 未签名的 Windows 安装包会触发 SmartScreen；当前不提供代码签名证书（v1.2.0 仍未签名）。

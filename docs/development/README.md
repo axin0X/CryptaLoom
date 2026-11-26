@@ -50,13 +50,62 @@
 src/cryptaloom/        # core/storage/discovery/rules/detection/semantic/inventory/
                         # policies/migration/validation/adapters/api/cli/services/cbom
 apps/web/               # React + TypeScript + Vite 本地 UI（10 页）
-apps/desktop/           # Electron 45 薄壳（main.js / preload.js）
+apps/desktop/           # Electron 45.5.0 薄壳（main.js / preload.js）
 packaging/              # Windows/Linux per-user 安装与卸载脚本
 scripts/                # 打包、Action helper、benchmark、校验和、发布说明
 tests/                  # unit / integration / e2e / cross_platform / fixtures
 docs/                   # 架构、用户指南、ADR、开发、验收、性能与试点
 action.yml              # GitHub composite Action
 ```
+
+### 3.1 Web 工作台（`apps/web`）
+
+技术栈：React 19 + TypeScript（strict、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`）、Vite、Vitest + Testing Library、Playwright、ESLint flat config + Prettier。所有数据来自本地 API，没有 mock 数据、示例数据或占位图表；历史报告、资产详情、PQC/Guomi 评估、扫描覆盖统计与关系图都能追溯到具体扫描或规则版本。页面用途与操作见 [网页界面使用指南](../user-guide/web-ui.md)。
+
+常用命令（完整环境搭建见 [开发环境](environment.md)）：
+
+```powershell
+npm ci                 # 仓库根
+npm run dev            # API 8765 + Vite 5173，/api 代理到真实服务
+npm run lint
+npm run format:check
+npm run typecheck
+npm run test           # Vitest
+npm run build          # tsc --noEmit && vite build -> apps/web/dist
+npm run test:e2e:install
+npm run test:e2e       # Playwright；Electron 用例默认跳过
+```
+
+主要结构：
+
+```text
+apps/web/src/
+├── App.tsx                  # Provider 外壳 + hash 路由 + 顶栏/侧栏/项目上下文
+├── project-scope.tsx        # 全局项目选择与持久化
+├── api.ts                   # 类型化 fetch 客户端
+├── desktop.ts               # Electron preload 桥类型与访问器
+├── hooks/                   # useAsync、useDialogFocus
+├── pages/                   # Dashboard、Projects、ScanHistory、Settings、Assets、
+│                            # Pqc、Guomi、Migration、Validation、Graph
+├── components/              # AssetDrawer、ScanConfigFields、StageNotice、StatusBadge、StateBlock
+└── test/setup.ts
+```
+
+实现约束（后续版本继续适用）：
+
+1. 禁止硬编码统计；任何数字必须来自真实 API 查询，并显示统计范围。
+2. 必须实现空状态、加载状态、错误状态与部分扫描状态。
+3. 不得引入示例数据与真实数据混入的视图；fixture 项目必须有 `is_fixture` 标记与 `[FIXTURE]` 提示。
+4. 图表必须可解释（数值 + 来源），不允许只给“风险分数”。
+5. 本地服务默认绑定 `127.0.0.1`，远程访问需显式配置并提示风险。
+6. 不引用任何外部资源（CDN、字体、图标服务）——页面必须离线可用。
+7. 浏览器首屏只取 400 节点/800 边，聚焦后取邻域；API 上限 2,000/5,000，报告/图服务仍可能有 4,000/8,000 上限；超过 4,000 节点的浏览器压力尚未验证，不能宣称无限规模可用。
+8. 资产页没有“筛选后 CSV”；导出按钮生成的是所选扫描/项目的全量 JSON/HTML 报告。
+9. PQC/Guomi 页面只展示引擎返回的候选与未知项，不自动选择参数集、不生成迁移完成状态，也不把证据强度转换成风险等级。
+10. 1320×880 是桌面默认窗口；资产表按 986px 最小宽度保证不横向滚动，改变列结构时必须保留该 E2E 断言。
+11. 所有弹窗/抽屉必须支持 Escape 关闭与焦点恢复；新增交互控件必须有可访问名称。
+
+`public/theme-bootstrap.js` 在 React 挂载前读取 `localStorage['cryptaloom.theme']` 或系统偏好并写入 `data-theme`，避免刷新时浅色闪帧；`index.html` 同时带 `<meta name="cryptaloom-ui" content="1">`，供桌面壳校验页面身份。
 
 分层约束：`cli` 与 `api` 都不得绕过 `services` 直接读写数据库；`services` 是唯一能力实现。架构细节见 [架构总览](../architecture/overview.md) 与 [发布、交付与桌面壳](../release-process.md)。
 
@@ -111,6 +160,7 @@ bash scripts/check.sh
 |---|---|
 | [文档总索引](../README.md) | 全部文档的角色入口与单一事实源 |
 | [开发环境](environment.md) | 工具链、路径、常见问题 |
+| [测试指南](../../tests/README.md) | 测试分层、夹具、E2E 与运行约定 |
 | [架构总览](../architecture/overview.md) / [发布、交付与桌面壳](../release-process.md) | 分层、模块边界、分发链路 |
 | [ADR](../adr/README.md) | 不可轻易回退的技术决策 |
 | [规则开发指南](../rules-authoring.md) | 规则 Schema、质量门、版本与回滚、外部规则包 |

@@ -26,7 +26,7 @@
 ## Windows / Linux
 
 - [ ] Verified on Windows PowerShell (state the version)
-- [ ] Relies on the Linux CI matrix for POSIX verification (state if not run locally)
+- [ ] States whether POSIX checks ran on a Linux host or cloud VM; hosted CI is currently paused
 - [ ] No new dependency on WSL, Docker, Git Bash or admin rights
 
 ## Known limitations
