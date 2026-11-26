@@ -217,6 +217,12 @@ def test_builtin_jca_rules_cover_core_classes_with_semantics() -> None:
     assert decryptor.usage is UsageType.PUBLIC_KEY_DECRYPTION
     assert decryptor.operation.value == "decrypt"
 
+    rsa_factory = findings[("Cipher.getInstance", "JcaPositive.decryptRsa")]
+    assert any(
+        parameter.name == "padding" and parameter.value == "oaep"
+        for parameter in rsa_factory.parameters
+    )
+
     digest = findings[("MessageDigest.digest", "JcaPositive.digest")]
     assert digest.algorithm == "sha256"
     assert digest.usage is UsageType.MESSAGE_DIGEST
@@ -333,6 +339,11 @@ def test_high_frequency_jca_and_bc_rules_have_semantics() -> None:
     ed25519 = bc_findings[("Ed25519Signer.generateSignature", "JavaHighFrequencyBcPositive.use")]
     assert ed25519.algorithm == "ed25519"
     assert ed25519.operation.value == "sign"
+
+    oaep = bc_findings[("OAEPEncoding.<init>", "JavaHighFrequencyBcPositive.use")]
+    assert any(
+        parameter.name == "padding" and parameter.value == "oaep" for parameter in oaep.parameters
+    )
 
 
 def _by_rule(report: DetectionReport, rule_id: str) -> list[Finding]:

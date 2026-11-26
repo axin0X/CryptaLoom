@@ -120,6 +120,17 @@ CertificateFactory cf = CertificateFactory.getInstance("X.509", "BC");
 
 前端资产页不硬编码 Java 枚举，新增 Java `java.jca` / `key_generation` 行渲染与筛选测试；`vitest` 38 passed，`npm run build` 通过。上述修复不改变 finding 数：真实语料复跑仍为 872 → 1,120（+248），0 删除、0 candidate。
 
+## CBOM algorithmFamily 优化（2026-11-26）
+
+针对 Java 夹具的 19 条 `unmapped_algorithm_family` warning，补齐“有方案证据的 EC/RSA”映射，并把“裸密钥族”从 mapping gap 改为明确的 ambiguous 状态：
+
+- `Signature.getInstance("SHA256withECDSA"/"SHA256withRSA")` 的 `digest` 可证明 ECDSA / RSASSA-PKCS1；
+- `Cipher.getInstance("RSA/ECB/OAEP...")` 与 BC `OAEPEncoding` 写入 `padding=oaep`，映射 RSAES-OAEP；
+- `RSA/ECB/PKCS1Padding` 在 `mode=ecb` + `padding=pkcs1v15` 时映射 RSAES-PKCS1；
+- 裸 `ec`/`rsa` keygen、KeyFactory、无 padding/digest 的配置，以及仅有加密用途但 padding 缺失的旧资产省略 `algorithmFamily`，组件带 `cryptaloom:algorithm_family_status=ambiguous`，导出摘要报 `ambiguous_algorithm_families`，不再伪装成“未登记算法”。
+
+复扫 Java 夹具（`scn_90b2e0377b2a44cc87ddae60`）仍为 128 assets / 128 findings；CBOM warning 608 → **589**，`unmapped_algorithm_family` 19 → **0**，全部 29 个 EC/RSA 资产中 16 个获得标准族、13 个保留为 ambiguous。原 19 条 warning 的收敛为：10 条 `ec` ambiguous、1 条 `ec`→ECDSA、2 条 `rsa` ambiguous、3 条 `rsa`→RSAES-OAEP、3 条 `rsa`→RSASSA-PKCS1；另有 1 条缺 padding 的 RSA 配置从旧的默认 RSAES-PKCS1 改为 ambiguous。旧扫描 `scn_a18...` 使用新适配器导出 589 warnings / 17 ambiguous，无 `unknown_mode`，且缺 padding 的旧 `mode=ecb` 不会被猜成 RSAES-PKCS1。真实 5 项目复跑仍为 **1,120 findings**（confirmed 1,120 / candidate 0 / parse coverage 100%），映射优化未改变检测命中。
+
 ## 有效性边界
 
 可以说的：

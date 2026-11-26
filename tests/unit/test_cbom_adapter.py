@@ -280,10 +280,120 @@ class TestAssetMapping:
         )
         sm4 = components["ast_sm4"]["cryptoProperties"]["algorithmProperties"]
         assert sm4["algorithmFamily"] == "SM4"
+        assert sm4["mode"] == "cbc"
         assert sm4["primitive"] == "block-cipher"
         sm2 = components["ast_sm2"]["cryptoProperties"]["algorithmProperties"]
         assert sm2["algorithmFamily"] == "SM2"
         assert sm2["ellipticCurve"] == "oscaa/SM2"
+
+    def test_ec_and_rsa_scheme_parameters_disambiguate_family(self) -> None:
+        payload = _payload(
+            assets=[
+                _asset(
+                    "ast_ec_signature",
+                    "ec",
+                    "unknown",
+                    "configuration",
+                    parameters={"digest": "sha256"},
+                ),
+                _asset(
+                    "ast_rsa_signature",
+                    "rsa",
+                    "unknown",
+                    "configuration",
+                    parameters={"digest": "sha256"},
+                ),
+                _asset(
+                    "ast_rsa_cipher",
+                    "rsa",
+                    "unknown",
+                    "configuration",
+                    parameters={"mode": "ecb", "padding": "oaep"},
+                ),
+                _asset(
+                    "ast_rsa_oaep",
+                    "rsa",
+                    "unknown",
+                    "configuration",
+                    parameters={"padding": "oaep"},
+                ),
+                _asset(
+                    "ast_rsa_pkcs1",
+                    "rsa",
+                    "unknown",
+                    "configuration",
+                    parameters={"mode": "ecb", "padding": "pkcs1v15"},
+                ),
+            ]
+        )
+        components = _components(build_cbom(payload).bom)
+        assert (
+            components["ast_ec_signature"]["cryptoProperties"]["algorithmProperties"][
+                "algorithmFamily"
+            ]
+            == "ECDSA"
+        )
+        assert (
+            components["ast_rsa_signature"]["cryptoProperties"]["algorithmProperties"][
+                "algorithmFamily"
+            ]
+            == "RSASSA-PKCS1"
+        )
+        for asset_id in ("ast_rsa_cipher", "ast_rsa_oaep"):
+            assert (
+                components[asset_id]["cryptoProperties"]["algorithmProperties"]["algorithmFamily"]
+                == "RSAES-OAEP"
+            )
+        assert (
+            components["ast_rsa_pkcs1"]["cryptoProperties"]["algorithmProperties"][
+                "algorithmFamily"
+            ]
+            == "RSAES-PKCS1"
+        )
+
+    def test_rsa_encryption_without_padding_is_not_defaulted(self) -> None:
+        export = build_cbom(
+            _payload(
+                assets=[
+                    _asset(
+                        "ast_rsa_legacy_decrypt",
+                        "rsa",
+                        "public_key_decryption",
+                        "decrypt",
+                        parameters={"mode": "ecb", "direction": "decrypt"},
+                    )
+                ]
+            )
+        )
+        algo = _components(export.bom)["ast_rsa_legacy_decrypt"]["cryptoProperties"][
+            "algorithmProperties"
+        ]
+        assert "algorithmFamily" not in algo
+        assert export.summary["ambiguous_algorithm_families"] == 1
+        assert "unmapped_algorithm_family" not in {warning.code for warning in export.warnings}
+
+    def test_generic_ec_rsa_key_family_is_ambiguous_not_unmapped(self) -> None:
+        payload = _payload(
+            assets=[
+                _asset("ast_ec_keygen", "ec", "key_generation", "key_generation"),
+                _asset("ast_rsa_config", "rsa", "unknown", "configuration"),
+                _asset(
+                    "ast_rsa_legacy_mode",
+                    "rsa",
+                    "unknown",
+                    "configuration",
+                    parameters={"mode": "ecb"},
+                ),
+            ]
+        )
+        export = build_cbom(payload)
+        components = _components(export.bom)
+        for asset_id in ("ast_ec_keygen", "ast_rsa_config", "ast_rsa_legacy_mode"):
+            algo = components[asset_id]["cryptoProperties"]["algorithmProperties"]
+            assert "algorithmFamily" not in algo
+            assert _props(components[asset_id])["cryptaloom:algorithm_family_status"] == "ambiguous"
+        assert "unmapped_algorithm_family" not in {warning.code for warning in export.warnings}
+        assert export.summary["ambiguous_algorithm_families"] == 3
 
     def test_unmapped_family_and_curve_warn_not_fabricate(self) -> None:
         payload = _payload(

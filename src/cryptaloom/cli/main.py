@@ -838,7 +838,9 @@ def cmd_report(args: argparse.Namespace) -> int:
                 f"{summary['cryptographic_assets']} cryptographic assets, "
                 f"{summary['library_components']} library components, "
                 f"completeness={summary['completeness']}, "
-                f"{summary['warnings_total']} warnings"
+                f"{summary['warnings_total']} warnings, "
+                f"{summary.get('ambiguous_algorithm_families', 0)} "
+                "ambiguous algorithm-family omissions"
             )
             if args.output:
                 print(note)

@@ -150,7 +150,10 @@ def test_java_scan_findings_graph_and_reports(java_client: TestClient, tmp_path:
     assert cbom.status_code == 200
     cbom_payload = cbom.json()
     assert cbom_payload["bom"]["bomFormat"] == "CycloneDX"
-    assert "unknown_mode" not in {warning["code"] for warning in cbom_payload["warnings"]}
+    warning_codes = {warning["code"] for warning in cbom_payload["warnings"]}
+    assert "unknown_mode" not in warning_codes
+    assert "unmapped_algorithm_family" not in warning_codes
+    assert cbom_payload["summary"]["ambiguous_algorithm_families"] > 0
     keygen_component = next(
         component
         for component in cbom_payload["bom"]["components"]

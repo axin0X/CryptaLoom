@@ -72,7 +72,7 @@
 | 标准字段 | 内部来源 | 映射规则 / 损失处理 |
 |---|---|---|
 | `primitive` | `usage_type` + 算法族 | 固定表：digital_signature/signature_verification→`signature`；public_key_encryption/decryption→`pke`；key_exchange→`key-agree`；key_encapsulation→`kem`；key_generation→`other`（标准无 keygen primitive）；symmetric_encryption/decryption→`block-cipher` 或 `stream-cipher`（按算法族，未知→`other`）；message_digest→`hash`；mac→`mac`；aead→`ae`；kdf→`kdf`；random→`drbg`；certificate/protocol/unknown→`unknown` |
-| `algorithmFamily` | `algorithm_id` | **仅当命中官方 94 族枚举**才填（aes→AES、sha256/sha384/sha512→SHA-2、sha3*→SHA-3、sm2→SM2、sm3→SM3、sm4→SM4、sm9→SM9、zuc→ZUC、ecdh→ECDH、ecdsa→ECDSA、hkdf→HKDF、hmac→HMAC、pbkdf2→PBKDF2、rsa→RSAES-PKCS1/RSASSA-PKCS1 等按用途细分、ml-kem→ML-KEM、ml-dsa→ML-DSA、slh-dsa→SLH-DSA…）。未命中→省略 + 内部值留 `cryptaloom:algorithm_id` |
+| `algorithmFamily` | `algorithm_id` | **仅当命中官方 94 族枚举**才填（aes→AES、sha256/sha384/sha512→SHA-2、sha3*→SHA-3、sm2→SM2、sm3→SM3、sm4→SM4、sm9→SM9、zuc→ZUC、ecdh→ECDH、ecdsa→ECDSA、hkdf→HKDF、hmac→HMAC、pbkdf2→PBKDF2、ml-kem→ML-KEM、ml-dsa→ML-DSA、slh-dsa→SLH-DSA…）。`ec`/`rsa` 按可用证据细分：签名用途或 `digest`→ECDSA/RSASSA-PKCS1、`padding=pss`→RSASSA-PSS、`padding=oaep`→RSAES-OAEP、`mode`+`padding=pkcs1v15`→RSAES-PKCS1；仅有加密用途、但 padding 缺失（旧扫描可能丢参数）时不默认 PKCS#1，裸 EC/RSA keygen/KeyFactory 无法唯一确定时同样省略，并标 `cryptaloom:algorithm_family_status=ambiguous` |
 | `parameterSetIdentifier` | `parameters` | 仅当可无歧义构造时填（如 AES + key_size + mode → `AES-128-GCM`）；否则省略 |
 | `curve` | `parameters.curve` | 自由 string，原样保留内部曲线名 |
 | `ellipticCurve` | `parameters.curve` | **仅当命中官方 246 曲线枚举**（P-256→`nist/P-256`、P-384→`nist/P-384`、P-521→`nist/P-521`、SM2 曲线→`oscaa/SM2`、secp256k1→`secg/secp256k1`…）；未命中→省略 + warning |
@@ -93,6 +93,7 @@
 |---|---|---|
 | `cryptaloom:asset_id` | string | `asset_id` |
 | `cryptaloom:algorithm_id` | string | 内部算法 ID（未命中官方族时的唯一算法标识） |
+| `cryptaloom:algorithm_family_status` | `ambiguous` | 仅当算法族已知（`ec`/`rsa`）但证据不足以唯一细分时出现；省略 `algorithmFamily`，不计入 `unmapped_algorithm_family` warning |
 | `cryptaloom:usage_type` | string | `usage_type` |
 | `cryptaloom:operation` | string | `operation` |
 | `cryptaloom:confidence_level` | string | C0–C4（证据强度，非风险） |
@@ -149,7 +150,7 @@ candidate/unknown 资产**照常导出**并带完整状态标识，不降级也�
 
 | code | 触发 |
 |---|---|
-| `unmapped_algorithm_family` | algorithm_id 未命中官方族枚举 |
+| `unmapped_algorithm_family` | algorithm_id 未命中官方族枚举，且**不是** `ec`/`rsa` 这种已知但无法唯一细分的通用密钥族 |
 | `unmapped_curve` | curve 未命中官方曲线枚举 |
 | `unknown_mode` | mode 参数存在但无法归一化（`encrypt`/`decrypt` 方向不触发） |
 | `security_level_not_derived` | 省略 classical/nistQuantumSecurityLevel（每 BOM 一条汇总） |
@@ -158,6 +159,8 @@ candidate/unknown 资产**照常导出**并带完整状态标识，不降级也�
 | `reserved_asset_types_not_emitted` | certificate/protocol/related-crypto-material 保留未产出（汇总） |
 | `legacy_scan_missing_counters` | 旧扫描缺 v1.1.7/审计修复计数键，properties 中为 null |
 | `findings_truncated` | 报告导出上限截断 findings |
+
+`ec`/`rsa` 的通用密钥族（keygen、KeyFactory、无 padding/digest 的裸配置）如果无法唯一映射到 ECDSA/ECDH 或 RSAES/RSASSA，**不计入 `unmapped_algorithm_family` warning**：组件会带 `cryptaloom:algorithm_family_status=ambiguous`，CLI/API 导出摘要另报 `ambiguous_algorithm_families`。这是有意省略，不是未知映射缺口；真正未登记的算法 ID 仍产生 warning。
 
 ## 8. 稳定排序与确定性
 
@@ -180,3 +183,4 @@ candidate/unknown 资产**照常导出**并带完整状态标识，不降级也�
 4. 证书/协议/密钥材料对象 v1.2 不产出（§6）。
 5. PQC/Guomi 评估 verdict 不映射为 CBOM 字段（无对应标准语义）；如需消费，走内部 JSON。
 6. 旧扫描缺失计数键以 null 表达「未记录」，不是 0。
+7. 裸 EC/RSA 密钥族的 `algorithmFamily` 不猜测；以 `cryptaloom:algorithm_family_status=ambiguous` 和导出摘要计数披露。

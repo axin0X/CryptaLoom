@@ -30,6 +30,13 @@
 - **前端回归**：新增 Java `key_generation`/`java.jca` 资产页测试，确认新用途、操作和库名按 API 原值渲染、筛选不依赖硬编码枚举；前端 `vitest` 38 passed，`npm run build`（tsc + vite）通过。
 - **真实语料不变**：修复只改变参数命名和 CBOM 映射，真实 5 项目复跑仍为 872 → 1,120 findings（+248，0 删除，0 candidate），parse coverage 100%。
 
+### Changed（CBOM algorithmFamily 优化，2026-11-26）
+
+- **EC/RSA 方案族识别**：Java `Signature.getInstance("SHA256withECDSA"/"SHA256withRSA")` 的配置资产现在可由 `digest` 识别为 ECDSA / RSASSA-PKCS1；`Cipher` 的 `RSA/ECB/OAEP...` 与 Bouncy Castle `OAEPEncoding` 写入 `padding=oaep`，映射为 RSAES-OAEP；`RSA/ECB/PKCS1Padding` 在 `mode=ecb` + `padding=pkcs1v15` 时映射为 RSAES-PKCS1。仅有加密用途、padding 缺失的旧资产不默认 PKCS#1。
+- **通用密钥族不再误报 mapping gap**：裸 `ec`/`rsa` keygen、KeyFactory、无 padding/digest 的配置无法唯一确定 ECDSA/ECDH 或 RSAES/RSASSA，CBOM 省略 `algorithmFamily` 并写 `cryptaloom:algorithm_family_status=ambiguous`；summary 新增 `ambiguous_algorithm_families`。这类有意省略不再计入 `unmapped_algorithm_family`，真正未登记的算法 ID 仍会产生 warning。
+- **Java 夹具结果**：新扫描 `scn_90b2e0377b2a44cc87ddae60` 仍为 128 assets / 128 findings；CBOM warning 608 → **589**，`unmapped_algorithm_family` 19 → **0**。全部 29 个 EC/RSA 资产中 16 个获得标准族、13 个保留为 ambiguous；旧扫描 `scn_a18...` 也能导出 589 warnings / 17 ambiguous，无 `unknown_mode`，且不会把缺 padding 的旧 `mode=ecb` 猜成 RSAES-PKCS1。
+- **验证**：全量 `pytest -q` **4,492 passed / 9 skipped**；`ruff format --check .` 274 文件、`ruff check .`、`mypy src` 90 源文件、`check_docs_links.py` 371 链接均通过；JSON/HTML/SARIF/CBOM 四格式与 CBOM Schema 校验通过。
+
 ### Verification（v1.4 完成后本地全量，2026-11-25）
 
 - Windows 11 x64 + CPython 3.14.10：`pytest` **4,489 passed / 9 skipped**（9 项为 symlink 权限或 Poco 环境缺失）；`ruff format --check .` 274 文件通过；`ruff check .` 通过；`mypy src` **90 个源文件**通过。

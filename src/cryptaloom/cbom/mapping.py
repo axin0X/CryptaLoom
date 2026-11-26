@@ -8,8 +8,18 @@ and ADR-0018); nothing is guessed.
 
 from __future__ import annotations
 
+from typing import Literal
+
 #: CycloneDX spec version this adapter targets (ADR-0018).
 SPEC_VERSION = "1.7"
+
+#: Internal ids that name a *generic* key family, not a standard scheme. When
+#: usage and parameters do not disambiguate ECDSA/ECDH or RSAES/RSASSA, the
+#: family is intentionally omitted and reported as an ambiguity, not as an
+#: unknown mapping gap.
+_AMBIGUOUS_FAMILY_IDS = frozenset({"ec", "rsa"})
+
+FamilyStatus = Literal["mapped", "ambiguous", "unmapped", "not_applicable"]
 
 #: Official algorithm families (cryptography-defs.schema.json, tag 1.7.2) that
 #: internal algorithm ids map to. Ids absent from this table are *not* emitted
@@ -160,13 +170,37 @@ def algorithm_family(algorithm_id: str, usage: str, parameters: dict[str, object
             return "ECDSA"
         if usage == "key_exchange":
             return "ECDH"
+        # JCA Signature.getInstance("SHA256withECDSA") yields an ``ec`` asset
+        # with a digest but no sign/verify call yet. ECDH never carries a
+        # digest, so this context is unambiguously ECDSA.
+        if parameters.get("digest"):
+            return "ECDSA"
         return None
     if algorithm_id == "rsa":
         padding = str(parameters.get("padding", "")).lower()
         if usage in _RSA_SIGNATURE_USAGES:
             return "RSASSA-PSS" if padding == "pss" else "RSASSA-PKCS1"
         if usage in _RSA_ENCRYPTION_USAGES:
-            return "RSAES-OAEP" if padding == "oaep" else "RSAES-PKCS1"
+            if padding == "oaep":
+                return "RSAES-OAEP"
+            if padding == "pkcs1v15":
+                return "RSAES-PKCS1"
+            # Usage alone proves public-key encryption/decryption, not whether
+            # OAEP or PKCS#1 v1.5 was selected. Legacy rows may have lost the
+            # padding parameter; do not default them to PKCS#1.
+            return None
+        # Scheme-bearing parameters can disambiguate a configuration asset
+        # before init/sign/decrypt evidence exists. ``mode`` is a Cipher
+        # context (RSAES); ``digest`` without mode is a Signature context
+        # (RSASSA). A bare RSA/EC key stays None instead of being guessed.
+        if padding == "oaep":
+            return "RSAES-OAEP"
+        if padding == "pss":
+            return "RSASSA-PSS"
+        if parameters.get("mode") and padding == "pkcs1v15":
+            return "RSAES-PKCS1"
+        if parameters.get("digest"):
+            return "RSASSA-PKCS1"
         return None
     if algorithm_id.startswith("sha3-"):
         return "SHA-3"
@@ -175,6 +209,24 @@ def algorithm_family(algorithm_id: str, usage: str, parameters: dict[str, object
         # in cryptaloom:algorithm_id and the parameters.
         return "HMAC"
     return _ALGORITHM_FAMILY.get(algorithm_id)
+
+
+def algorithm_family_status(
+    algorithm_id: str, usage: str, parameters: dict[str, object]
+) -> FamilyStatus:
+    """Classify why ``algorithmFamily`` is present or omitted.
+
+    ``ambiguous`` is a deliberate omission: ``ec``/``rsa`` name a key family,
+    not a standard signature/encryption scheme, and the evidence does not
+    identify one. It must not be reported as an unknown mapping gap.
+    """
+    if algorithm_family(algorithm_id, usage, parameters) is not None:
+        return "mapped"
+    if algorithm_id in {"unknown", "not_applicable"}:
+        return "not_applicable"
+    if algorithm_id in _AMBIGUOUS_FAMILY_IDS:
+        return "ambiguous"
+    return "unmapped"
 
 
 def primitive(usage: str, internal_family: str | None) -> str:

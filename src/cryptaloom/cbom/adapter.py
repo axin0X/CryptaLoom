@@ -159,6 +159,7 @@ def build_cbom(payload: dict[str, Any]) -> CbomExport:
     # -- cryptographic asset components --------------------------------------
     asset_count = 0
     unmapped_families = 0
+    ambiguous_families = 0
     for item in inventory.get("items", []):
         ref = item["asset_id"]
         if ref in seen_refs:
@@ -167,12 +168,15 @@ def build_cbom(payload: dict[str, Any]) -> CbomExport:
         seen_refs.add(ref)
         asset_count += 1
         components.append(_asset_component(item, warnings))
-        if mapping.algorithm_family(
+        family_status = mapping.algorithm_family_status(
             item.get("algorithm_id", "unknown"),
             item.get("usage_type", "unknown"),
             item.get("parameters", {}),
-        ) is None and item.get("algorithm_id") not in {"unknown", "not_applicable"}:
+        )
+        if family_status == "unmapped":
             unmapped_families += 1
+        elif family_status == "ambiguous":
+            ambiguous_families += 1
 
     if unmapped_families:
         warnings.add(
@@ -297,6 +301,7 @@ def build_cbom(payload: dict[str, Any]) -> CbomExport:
         "completeness": aggregate,
         "warnings_total": sum(w.count for w in ordered_warnings),
         "warning_codes": [w.code for w in ordered_warnings],
+        "ambiguous_algorithm_families": ambiguous_families,
         "reserved_asset_types_not_emitted": [
             "certificate",
             "protocol",
@@ -345,6 +350,7 @@ def _asset_component(item: dict[str, Any], warnings: _Warnings) -> dict[str, Any
         "primitive": mapping.primitive(usage, mapping.internal_family(algorithm_id)),
         "cryptoFunctions": mapping.crypto_functions(operation),
     }
+    family_status = mapping.algorithm_family_status(algorithm_id, usage, parameters)
     family = mapping.algorithm_family(algorithm_id, usage, parameters)
     if family is not None:
         algo_props["algorithmFamily"] = family
@@ -397,6 +403,8 @@ def _asset_component(item: dict[str, Any], warnings: _Warnings) -> dict[str, Any
         props.append(_prop("first_seen_scan_id", item["first_seen_scan_id"]))
     if item.get("last_seen_scan_id"):
         props.append(_prop("last_seen_scan_id", item["last_seen_scan_id"]))
+    if family_status == "ambiguous":
+        props.append(_prop("algorithm_family_status", "ambiguous"))
     if direction not in {None, ""}:
         props.append(_prop("direction", str(direction).lower()))
     if representative.get("excerpt_digest"):

@@ -265,6 +265,16 @@ def _cipher(arg: CallArgument | None) -> dict[str, str | int]:
     mode = _mode(text)
     if mode:
         result["mode"] = mode
+    if "oaep" in text:
+        result["padding"] = "oaep"
+    elif "pss" in text:
+        result["padding"] = "pss"
+    elif "pkcs1padding" in text or "pkcs1" in text:
+        result["padding"] = "pkcs1v15"
+    elif "pkcs5padding" in text or "pkcs5" in text:
+        result["padding"] = "pkcs5"
+    elif "pkcs7padding" in text or "pkcs7" in text:
+        result["padding"] = "pkcs7"
     return result
 
 
@@ -1262,9 +1272,27 @@ def _java_context_algorithm(cls: str, raw: object) -> str | None:
     return None
 
 
-def _judge_java(_rule: RuleDefinition, hit: Hit, judgement: _Judgement) -> None:
+def _judge_java(rule: RuleDefinition, hit: Hit, judgement: _Judgement) -> None:
     target = hit.symbol.split(".", 1)[-1]
     cls, _, _method = hit.symbol.partition(".")
+    if (
+        rule.rule_id
+        in {
+            "crypto.api.java.bouncycastle.oaep_encoding.constructor",
+            "crypto.api.java.bouncycastle.oaep_encoding.process_block",
+        }
+        and judgement.algorithm == "rsa"
+    ):
+        if not any(parameter.name == "padding" for parameter in judgement.parameters):
+            judgement.parameters.append(
+                ExtractedParameter(
+                    name="padding",
+                    value="oaep",
+                    kind=ArgumentKind.CONSTANT,
+                    expression=hit.symbol,
+                )
+            )
+        judgement.note("OAEPEncoding 是 RSAES-OAEP 方案包装，padding 由 API 名称确定")
     if target == "<init>":
         if cls == "SecretKeySpec":
             algorithm_arg = _argument(hit, len(hit.arguments) - 1) if hit.arguments else None
