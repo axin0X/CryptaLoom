@@ -27,7 +27,7 @@ benchmarks/
 .\.venv\Scripts\python.exe scripts\benchmark_java_real.py --output docs\reports\benchmarks\java-real-after.json
 ```
 
-当前结果见 [`docs/reports/java-real-corpus-2026-11-25.md`](../docs/reports/java-real-corpus-2026-11-25.md)：872 → 1,120 findings（+248），0 删除，0 candidate，parse coverage 100%，新增命中抽样 40/40。常量传播单独消融在这批语料上为 0 增量，报告已如实记录。
+当前结果见 [`docs/reports/java-real-corpus-2026-11-25.md`](../docs/reports/history.md#report-java-real-corpus-2026-11-25)：872 → 1,120 findings（+248），0 删除，0 candidate，parse coverage 100%，新增命中抽样 40/40。常量传播单独消融在这批语料上为 0 增量，报告已如实记录。
 
 ## 2. 标注格式
 
@@ -121,7 +121,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run_java_benchmark.p
 bash scripts/run_java_benchmark.sh
 ```
 
-Java benchmark 使用 schema `cryptaloom.java-detection-benchmark/v1`，当前归档见 `docs/reports/benchmarks/java-latest.json` 与 [`docs/reports/v1.4-summary.md`](../docs/reports/v1.4-summary.md)。样本仍是合成、`single_review`，每个分区 1 个 Java 文件；满分只说明该批语料行为，不外推为 Java 生态总体准确率。
+Java benchmark 使用 schema `cryptaloom.java-detection-benchmark/v1`，当前归档见 `docs/reports/benchmarks/java-latest.json` 与 [`docs/reports/v1.4-summary.md`](../docs/reports/history.md#report-v1.4-summary)。样本仍是合成、`single_review`，每个分区 1 个 Java 文件；满分只说明该批语料行为，不外推为 Java 生态总体准确率。
 
 运行器是**度量入口，不是 pass/fail 门禁**；它串行分析每个标注文件（确定性），不写数据库、不执行样本代码。
 

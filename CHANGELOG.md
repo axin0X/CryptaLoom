@@ -2,30 +2,31 @@
 
 本文件记录所有值得注意的变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased] - 2026-11-26
+## [Unreleased] - 2026-11-27
 
 > **阶段状态：** `v1.2.0` 开发线 + 检测校准 + 2026-11-25 本地 API/工作台收口 + **v1.4 Java 支持** + **v1.5 开发者体验**（v1.5.1–v1.5.5 已完成）。最新 Release 为 `v1.1.0`，`v1.2.0` 未发布；`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**；v1.5 不改变 `__version__`/打包版本，不创建 tag/Release。本段只记录本地提交，未触发托管 workflow。
 
 ### Added（v1.5 开发者体验，2026-11-26）
 
-- **首次五分钟**：[`docs/user-guide/first-five-minutes.md`](docs/user-guide/first-five-minutes.md) 覆盖 Windows/Linux 源码安装、`doctor`、官方 Demo、扫描自有项目、常见错误与结果解读；README 快速体验改为源码安装 + Demo 入口。
-- **官方 Demo**：[`examples/demo-project`](examples/demo-project/) 提供 AES-GCM、RSA-OAEP、RSA PKCS#1 签名、ECDH、ECDSA、SM2/SM3/SM4、C++ `Botan::SHA_256` C1 candidate 与动态 `Cipher.getInstance` unknown；负例覆盖注释、字符串、同名函数、依赖未调用。Windows `scan.ps1` 与 Linux/macOS `scan.sh` 一条命令运行，基线固定为 **5 files / 27 findings（26 confirmed、1 candidate、8 unknown）/ 27 assets**。ML-KEM/ML-DSA 当前无调用规则，不伪造 API，改走 PQC 评估路径。
-- **规则开发体验**：`cryptaloom rules validate [paths...]` 复用运行时 Pydantic 模型、质量门与全局 ID 冲突校验；`--fixtures-root` 校验正/负/边界夹具存在，`--json` 机读输出，失败退出码 2。新增 [`rules/_examples/minimal-python-pack`](rules/_examples/minimal-python-pack/) 与 [`docs/rules-quickstart.md`](docs/rules-quickstart.md)；修正 Issue/PR 模板中失效的规则文档与测试名。
-- **试用与反馈**：[`docs/trial/README.md`](docs/trial/README.md) 与 [`docs/trial/feedback-template.md`](docs/trial/feedback-template.md) 提供 30–45 分钟试用、五类反馈与隐私边界；**尚无外部反馈**，未生成模拟用户数据。
+- **首次五分钟**：[`docs/user-guide/first-five-minutes.md`](docs/user-guide/install.md#first-five) 覆盖 Windows/Linux 源码安装、`doctor`、官方 Demo、扫描自有项目、常见错误与结果解读；README 快速体验改为源码安装 + Demo 入口。
+- **官方 Demo**：[`examples/demo-project`](examples/README.md#example-demo) 提供 AES-GCM、RSA-OAEP、RSA PKCS#1 签名、ECDH、ECDSA、SM2/SM3/SM4、C++ `Botan::SHA_256` C1 candidate 与动态 `Cipher.getInstance` unknown；负例覆盖注释、字符串、同名函数、依赖未调用。Windows `scan.ps1` 与 Linux/macOS `scan.sh` 一条命令运行，基线固定为 **5 files / 27 findings（26 confirmed、1 candidate、8 unknown）/ 27 assets**。ML-KEM/ML-DSA 当前无调用规则，不伪造 API，改走 PQC 评估路径。
+- **规则开发体验**：`cryptaloom rules validate [paths...]` 复用运行时 Pydantic 模型、质量门与全局 ID 冲突校验；`--fixtures-root` 校验正/负/边界夹具存在，`--json` 机读输出，失败退出码 2。新增 [`rules/_examples/minimal-python-pack`](rules/_examples/minimal-python-pack) 与 [`docs/rules-quickstart.md`](docs/rules-authoring.md#quickstart)；修正 Issue/PR 模板中失效的规则文档与测试名。
+- **试用与反馈**：[`docs/trial/README.md`](docs/trial/README.md) 与 [`docs/trial/feedback-template.md`](docs/trial/README.md#feedback) 提供 30–45 分钟试用、五类反馈与隐私边界；**尚无外部反馈**，未生成模拟用户数据。
 
 ### Changed（v1.5 开发者体验，2026-11-26）
 
 - **doctor**：新增 `optional tools`（Node/Java/OpenSSL，仅提示、不阻塞源码扫描）；默认只显示规则包汇总，`--verbose` 逐包列版本；Web UI 缺失提示改为 Node.js 26 + `npm ci && npm run build`；成功时打印 `project add / scan / report` 下一步。
-- **Electron**：`apps/desktop` 从 45.4.1 升级到 **45.5.0**（同一受支持 45.x major，精确固定，lockfile 同步官方 npm registry）；不改 `appId`/`productName`/AppUserModelId/安装目录/用户数据目录。复核 sandbox、CSP、IPC、导航与进程清理，见 [ADR-0022](docs/adr/0022-electron-support-review-v1.5.md)。
-- **文档状态**：README/docs/compatibility/development/release/CLI/Web/install 同步到 v1.5 完成；新增 [v1.5 汇总](docs/reports/v1.5-summary.md) 与 [ADR-0022](docs/adr/0022-electron-support-review-v1.5.md)。
+- **Electron**：`apps/desktop` 从 45.4.1 升级到 **45.5.0**（同一受支持 45.x major，精确固定，lockfile 同步官方 npm registry）；不改 `appId`/`productName`/AppUserModelId/安装目录/用户数据目录。复核 sandbox、CSP、IPC、导航与进程清理，见 [ADR-0022](docs/decisions.md#adr-0022)。
+- **文档状态**：README/docs/compatibility/development/release/CLI/Web/install 同步到 v1.5 完成；新增 [v1.5 汇总](docs/reports/history.md#report-v1.5-summary) 与 [ADR-0022](docs/decisions.md#adr-0022)。
 - **文档整合（2026-11-26）**：根 README 快速体验收敛为“源码安装 + Demo + 最小命令”，完整步骤统一指向首次五分钟/CLI；CONTRIBUTING §3.3/§3.6 的重复规则清单合并；状态与测试数字统一到开发指南/v1.5 汇总；修正 ADR 计数、损坏的 Markdown 表格与过期门禁数字。第一次整合后链接检查 93 个文档 / 441 条相对链接 / 0 broken。
 - **文档二次整合（2026-11-26）**：`tests/e2e`、`tests/fixtures`、`tests/integration` 三份 README 合并为 [`tests/README.md`](tests/README.md)；删除重复的 `rules/README.md` 包清单，规则计数统一指向 [`docs/rules-coverage.md`](docs/rules-coverage.md)；`apps/web/README.md` 的技术栈、结构、命令与实现约束并入 [`docs/development/README.md`](docs/development/README.md) §3.1。同步修正现行文档中的 Vitest 37、Electron 45、旧测试计数与 CI 暂停表述。复核 89 个文档 / 456 条相对链接 / 0 broken。
+- **文档深度整合（2026-11-27）**：跟踪 Markdown 由 89 压到 32。24 个 ADR 文件合并为 [`docs/decisions.md`](docs/decisions.md)；23 份历史报告合并为 [`docs/reports/history.md`](docs/reports/history.md)，报告索引保留；3 份归档合并为 [`docs/archive/history.md`](docs/archive/history.md)；环境、规则快速开始、试用模板、首次五分钟、数据模型、CBOM 字段映射并入各自职责主文档；PQC/Guomi/迁移/验证合并为 [`docs/assessments.md`](docs/assessments.md)；两个示例说明合并为 [`examples/README.md`](examples/README.md)。历史全文、原数字与锚点保留，不静默删除史实。
 
-### Verification（v1.5，2026-11-26）
+### Verification（v1.5 与文档收口）
 
 - Windows 11 x64 + CPython 3.14.10：`pytest -q` **4,505 passed / 2 skipped**；覆盖率 **85.86%**（阈值 85）；全仓 `ruff check .` / `ruff format --check .`（287 files）、`mypy src`（90 源文件）通过。
 - Web：`npm run lint` / `format:check` / `typecheck` 通过；Vitest **38 passed / 7 files**；`npm run build` 通过。
-- 文档：v1.5 收口时 `scripts/check_docs_links.py` 检查 93 个文档、416 条相对链接，0 broken、0 anchor warning；2026-11-26 一次整合后为 441 条，二次整合后为 89 个文档 / 456 条，见 [`docs/README.md`](docs/README.md) §8。
+- 文档：v1.5 收口时 `scripts/check_docs_links.py` 检查 93 个文档、416 条相对链接，0 broken、0 anchor warning；2026-11-26 一次整合后为 441 条，二次整合后为 89 个文档 / 456 条；2026-11-27 深度整合后为 **32 个文档 / 408 条相对链接 / 0 broken / 0 anchor warning**，见 [`docs/README.md`](docs/README.md) §8。2026-11-27 只改文档，未重跑 pytest。
 - 规则：`rules validate`（30 包 / 443 条）通过；最小模板 `--fixtures-root .` 通过；缺失边界例、缺失夹具、重复 `rule_id` 均被拒绝。
 - Demo：5 files / 5 parsed；27 findings（26 confirmed、1 candidate、8 unknown）；27 assets；HTML/JSON/SARIF/CBOM 报告可生成。
 - 干净 Windows：独立 venv 安装 wheel；`doctor` 发现内置 Web；Demo 27 findings。
@@ -39,7 +40,7 @@
 - **JCA/JCE 规则**：v1.4.2 首版新增 `crypto.api.java.jca.yaml` 33 条，覆盖 Signature、Cipher、MessageDigest、Mac、KeyAgreement、KeyPairGenerator、KeyFactory、SecretKeyFactory、SecureRandom；`getInstance` 只记配置，`sign`/`verify`/`doFinal` 才记执行，`Cipher` 方向需同变量 `init` 证明，动态算法保持 unknown。
 - **Provider 与 Bouncy Castle**：v1.4.3 首版新增 `crypto.api.java.provider_bc.yaml` 13 条，覆盖 Provider 注册/查询、BC/PQC Provider 构造、SM2Signer、SM3Digest、SM4Engine、AESEngine；Provider 来源与算法调用分层，依赖存在不等于算法使用。v1.4.8 扩充后内置规则为 30 包 / 443 条 / 590 符号，Java 68 条（JCA 47 + Provider/BC 21）。
 - **Maven/Gradle 静态依赖**：`inventory/manifests.py` 解析 `pom.xml`、`build.gradle(.kts)`、`gradle.lockfile`/`*.lockfile`，区分 direct/transitive、scope/configuration、optional、profile 条件与动态版本；拒绝 Maven DTD/ENTITY，使用 `defusedxml`；不执行构建、不下载依赖、不运行插件。
-- **受控 JAR 分析**：新增 `inventory/jar.py` 与 `cryptaloom jar inspect`。只读 Manifest、`pom.properties` 与 class 字节码，不加载/执行/落盘解压；限制 archive/entry/class/解压总量/压缩比/entry 数，拒绝 Zip Slip、symlink、重复 entry、加密 entry 与异常压缩比；字节码命中使用独立 `BYTECODE_CALL`、固定 C1 candidate，不进入 `CALLS_API` 图边。解析依赖与安全边界见 [ADR-0021](docs/adr/0021-java-bytecode-parser.md)。
+- **受控 JAR 分析**：新增 `inventory/jar.py` 与 `cryptaloom jar inspect`。只读 Manifest、`pom.properties` 与 class 字节码，不加载/执行/落盘解压；限制 archive/entry/class/解压总量/压缩比/entry 数，拒绝 Zip Slip、symlink、重复 entry、加密 entry 与异常压缩比；字节码命中使用独立 `BYTECODE_CALL`、固定 C1 candidate，不进入 `CALLS_API` 图边。解析依赖与安全边界见 [ADR-0021](docs/decisions.md#adr-0021)。
 - **Java benchmark 与端到端**：新增 `scripts/benchmark_java.py`、Java development/heldout 合成样本与标注、`docs/reports/benchmarks/java-latest.json` 和 `tests/integration/test_java_e2e.py`；Java 指标独立展示，不并入 Python/C/C++ 平均。
 
 ### Changed（Java 真实语料加固，2026-11-25）
@@ -79,7 +80,7 @@
 - **工作台项目上下文**：新增 `ProjectScopeProvider`，顶栏“当前项目”与资产/PQC/Guomi/迁移/验证/图页面共享选择；选择写入 hash `project` 查询参数，刷新可恢复。资产页严格使用全局选择，评估类页面保留页面本地回退；PQC/Guomi/Migration/Validation 切换项目后不再展示旧项目结果。
 - **项目配置与数据安全 UI**：项目行增加“选择目录”“配置”“删除”；配置弹窗复用扫描字段并调用 `PUT /api/projects/{id}/scan-config`；设置页增加“下载数据备份”、清理前明确不自动备份、桌面端“退出桌面应用”走 IPC；新建/删除项目联动全局选择。
 - **布局、主题与无障碍**：资产表压到 8 列 / 986px 最小宽度，1320×880 桌面窗口无横向滚动；每页大小可选 10/25/50/100（默认 10）；`theme-bootstrap.js` 在 React 前写入 `data-theme`；在线状态每 15 秒轮询 `/api/health`；资产抽屉与项目配置弹窗使用 `useDialogFocus`（Tab 循环、Escape、焦点恢复）。
-- **测试与文档**：API 集成测试新增 Host/Origin、备份、活动扫描删除与 helper 用例；Web 新增页面大小、项目配置、设置备份/桌面退出、抽屉焦点用例；Playwright 新增 `v12.spec.ts`（1320、全局上下文、项目配置/增删、备份、主题首帧、抽屉键盘）与可选真实 Electron 验收；新增 [ADR-0020](docs/adr/0020-local-api-guard-and-desktop-lifecycle.md)，同步 Web UI、安全边界、架构、开发、兼容、发布、E2E/集成说明与 README。
+- **测试与文档**：API 集成测试新增 Host/Origin、备份、活动扫描删除与 helper 用例；Web 新增页面大小、项目配置、设置备份/桌面退出、抽屉焦点用例；Playwright 新增 `v12.spec.ts`（1320、全局上下文、项目配置/增删、备份、主题首帧、抽屉键盘）与可选真实 Electron 验收；新增 [ADR-0020](docs/decisions.md#adr-0020)，同步 Web UI、安全边界、架构、开发、兼容、发布、E2E/集成说明与 README。
 
 ### Verification（API/UI 收口时点，Java 前基线；当前基线见上）
 
@@ -99,7 +100,7 @@
 - **Python 显式参数注解绑定**（`detection/python_detector.py`）：函数参数注解（含 `Optional[...]` 单一目标）可证明接收者类型，参数无注解时仍占位以阻止外层同名绑定泄漏；`Union` 多目标、重赋值后失配仍保守静默。7 项目 549 → 554：PyJWT +5 confirmed C2（`jwt/algorithms.py` 683/688/761/914/926，RSA/ECDSA 签名验签，均为生产代码），其余 6 项目零变化，0 删除；全量 3836 passed / 2 skipped。
 - **夹具与验证口径**：新增 `test_enclosing_namespace_qualifies_local_receiver_type`、`test_multistage_fluent_builder_receiver`、`test_using_declaration_qualifies_type_reference_and_receiver`、`test_ambiguous_using_declarations_stay_unresolved`、参数注解正/负/失效用例；每项均以真实语料全量 SQLite 对比，增量逐条人工核验，局部语料结论不外推为普遍能力。
 - **规则与包版本**：`crypto.api.python.cryptography` 1.4.0 新增 `certificate_builder_sign`（`crypto.x509.certificate_builder.sign`，C2/`AST_CALL`）；`crypto.api.python.pyopenssl` 1.2.0 为 `pyopenssl.sign` 增加 `crypto.pyopenssl.x509.sign`；`crypto.api.cpp.botan` 1.1.0 新增 `pk_signer_sign`（`Botan::PK_Signer::sign_message`）、`pk_verifier_verify`（`Botan::PK_Verifier::verify_message`）、`rng_randomize`（`Botan::AutoSeeded_RNG::randomize`）三条 C2/`AST_CALL` 方法规则。注册表 **28 包 / 373 条 / 294 `api_detection` / 522 符号**。
-- **夹具与报告**：新增 `auto make_shared` / `auto new` / `auto` 直接构造 / `auto` 花括号 / 任意工厂负例测试，以及类型化接收者、未知接收者、range-for、lambda 捕获/遮蔽、`FakeSigner::sign_message` 负例；Python 正例增加多行 `Cipher(...).decryptor()` 与 builder fluent 链，边界增加跨函数 builder 不命中。报告 [`docs/reports/algorithm-benchmark-2026-11-24.md`](docs/reports/algorithm-benchmark-2026-11-24.md) 增加“有效性与通用性复核”章节。
+- **夹具与报告**：新增 `auto make_shared` / `auto new` / `auto` 直接构造 / `auto` 花括号 / 任意工厂负例测试，以及类型化接收者、未知接收者、range-for、lambda 捕获/遮蔽、`FakeSigner::sign_message` 负例；Python 正例增加多行 `Cipher(...).decryptor()` 与 builder fluent 链，边界增加跨函数 builder 不命中。报告 [`docs/reports/algorithm-benchmark-2026-11-24.md`](docs/reports/history.md#report-algorithm-benchmark-2026-11-24) 增加“有效性与通用性复核”章节。
 
 ### Evaluated（未采纳）
 
@@ -132,19 +133,19 @@ v1.2「运行时基线升级 + CBOM 标准化输出」：**Python 最低版本�
 - **libsodium 口令哈希拆分**（包 `1.2.0`）：原 `argon2id_pwhash` 一条拆为 `argon2id_pwhash` / `argon2i_pwhash` / `pwhash_generic`，修正 `pwhash_argon2i.c` 调用被错误归为 Argon2id 的问题，并补上三个 `crypto_pwhash_argon2i*` 符号。`crypto_pwhash` 的第八参数为 `crypto_pwhash_ALG_ARGON2ID13/ARGON2I13` 宏或 `crypto_pwhash_alg_argon2id13()/argon2i13()` 访问函数时，evaluator 写入明确变体；变量与 `alg_default` 保持 unknown。PyNaCl 语料 algorithm unknown 34 → 27。
 - **PyNaCl 公开 API 规则**（新包 `crypto.api.python.pynacl` `1.0.0`，5 条 / 9 符号）：`SecretBox`（XSalsa20-Poly1305/AEAD）、`SigningKey`/`VerifyKey`（Ed25519）、`PrivateKey`/`PublicKey`/`Box`（X25519 密钥交换）、`SealedBox`（X25519 公钥加密）。只匹配公开类构造，不按方法名猜方向；消费者样本 9 条 finding、unknown 0。
 - **注册表与策略**：规则注册表 11 包 / 264 条 / 201 `api_detection` / 380 符号 / 50 算法 / 13 库；新增 `argon2id`、`argon2i`（RFC 9106）、`xsalsa20` 算法登记与 `pynacl` 库登记；PQC 策略 `1.3.0` 将 Argon2/XSalsa20 显式路由，避免静默落入 fallback unknown。
-- **真实库反馈报告**：[`docs/reports/real-library-rule-feedback-2026-11-24.md`](docs/reports/real-library-rule-feedback-2026-11-24.md)。pyOpenSSL（15 findings/7 unknown）与 paramiko（55/22）的未知逐条核对为诚实未知，未新增规则；benchmark heldout 55/60、candidate 60/60、precision 1.0 与改动前一致，全量 2969 passed / 2 skipped。
+- **真实库反馈报告**：[`docs/reports/real-library-rule-feedback-2026-11-24.md`](docs/reports/history.md#report-real-library-rule-feedback-2026-11-24)。pyOpenSSL（15 findings/7 unknown）与 paramiko（55/22）的未知逐条核对为诚实未知，未新增规则；benchmark heldout 55/60、candidate 60/60、precision 1.0 与改动前一致，全量 2969 passed / 2 skipped。
 
 ### Changed（桌面壳本地能力恢复，2026-11-24）
 
 - **桌面端工作台 UI 重构（2026-11-24）**：Web UI 从横向导航改为左侧分组侧边栏 + 顶部上下文栏，增加显式浅色/深色主题与桌面端视觉体系；统一卡片、表单、表格、状态和焦点样式；总览增加“添加项目/查看扫描”主操作与首次使用引导，项目页改为双列表单和项目面板，设置页增加主题选择与数据目录复制，资产表合并发现/复核状态并固定操作列；Electron 壳启用 `autoHideMenuBar`、应用名与 Windows AppUserModelID、最小菜单，并更新启动/错误页与过期 `1.0.0 wheel` 文案。Web 单测 32 项、Playwright E2E 8 项、`typecheck`/`lint`/`build` 通过；未触发托管 CI。
-- **Electron 桌面壳恢复本地运行与本地打包**（[ADR-0019](docs/adr/0019-desktop-shell-local-restored.md)）：`npm run start --workspace cryptaloom-desktop` 可实机启动（查找已装 CLI → `cryptaloom serve` → 健康检查 → 同源加载 Web UI → 退出清理自启进程）；`npm run dist:win|dist:linux --workspace cryptaloom-desktop` 可在本机产出 NSIS/AppImage/deb，写入 `release-desktop/`（gitignore，仅自用/演示）。
+- **Electron 桌面壳恢复本地运行与本地打包**（[ADR-0019](docs/decisions.md#adr-0019)）：`npm run start --workspace cryptaloom-desktop` 可实机启动（查找已装 CLI → `cryptaloom serve` → 健康检查 → 同源加载 Web UI → 退出清理自启进程）；`npm run dist:win|dist:linux --workspace cryptaloom-desktop` 可在本机产出 NSIS/AppImage/deb，写入 `release-desktop/`（gitignore，仅自用/演示）。
 - **托管 CI 与 Release 的打包发布继续暂停**：`ci.yml` 的 `desktop` job 仍只做 `main.js`/`preload.js` 语法检查与 `electron --version` 解析；`release.yml` 的 `desktop` job 保持 `if: false` 与 `(PAUSED)`，`publish.needs` 仍只含 `python-dist`；不提交新的 Release。暂停约束为 CI 额度与安装包 unsigned。
 - 文档同步：README/README.en、CONTRIBUTING、兼容矩阵、架构总览/分发、安装页、发布流程、安全边界、CLI 指南与 ADR-0013/0015/0017 注记统一到“本地可用、托管发布仍暂停、unsigned 显式披露”的口径。
-- **文档结构整理（2026-11-24）**：新增 [`docs/README.md`](docs/README.md) 作为按角色/场景的文档总索引与单一事实源清单；规则编写、外部包与版本发布三篇合并为 [`docs/rules-authoring.md`](docs/rules-authoring.md)；语义说明并入 [`docs/detection-boundaries.md`](docs/detection-boundaries.md) 附录 A；PRD 与 v0.5 依赖分析移入 [`docs/archive/`](docs/archive/)；[`docs/reports/README.md`](docs/reports/README.md) 按“当前基线 / 里程碑 / 试点矩阵 / 性能”重排；新增 [`scripts/check_docs_links.py`](scripts/check_docs_links.py) 校验全仓相对链接与锚点。
+- **文档结构整理（2026-11-24）**：新增 [`docs/README.md`](docs/README.md) 作为按角色/场景的文档总索引与单一事实源清单；规则编写、外部包与版本发布三篇合并为 [`docs/rules-authoring.md`](docs/rules-authoring.md)；语义说明并入 [`docs/detection-boundaries.md`](docs/detection-boundaries.md) 附录 A；PRD 与 v0.5 依赖分析移入 [`docs/archive/`](docs/archive)；[`docs/reports/README.md`](docs/reports/README.md) 按“当前基线 / 里程碑 / 试点矩阵 / 性能”重排；新增 [`scripts/check_docs_links.py`](scripts/check_docs_links.py) 校验全仓相对链接与锚点。
 
 ### Added（v1.2 CBOM 标准化输出，2026-11-23）
 
-- **v1.2.1 规范核验与字段映射**：确认 CycloneDX **1.7**（2025-10-21 发布，1.x 最终版）为默认目标，对应 **ECMA-424 第 2 版（2025-12）**；Schema 固定官方 tag **1.7.2**（2026-09-17）。新增 [CBOM 字段映射](docs/architecture/cbom-mapping.md) 与 [ADR-0018](docs/adr/0018-cbom-spec-version-and-mapping.md)：原生字段只填有证据支撑的值，标准没有的语义走 `cryptaloom:` properties，映射不出省略 + warning，不猜测。
+- **v1.2.1 规范核验与字段映射**：确认 CycloneDX **1.7**（2025-10-21 发布，1.x 最终版）为默认目标，对应 **ECMA-424 第 2 版（2025-12）**；Schema 固定官方 tag **1.7.2**（2026-09-17）。新增 [CBOM 字段映射](docs/user-guide/cbom.md#cbom-mapping) 与 [ADR-0018](docs/decisions.md#adr-0018)：原生字段只填有证据支撑的值，标准没有的语义走 `cryptaloom:` properties，映射不出省略 + warning，不猜测。
 - **v1.2.2 只读适配器**：新增 `cryptaloom.cbom`（`mapping.py`/`adapter.py`），消费 `ReportService.build()` 同一事实源 payload，输出 `(bom, warnings, summary)`；不写库、不改内部 JSON。多用途不合并、unknown/candidate 保留标识、重复资产去重、多版本库保留多组件、稳定排序（serialNumber UUIDv5 派生，timestamp 为唯一非确定字段）。新增 `tests/unit/test_cbom_adapter.py`（18 用例，含内部族表与注册表一致性守护）。
 - **v1.2.3 CLI/API 导出与离线校验**：`report --format cbom`（stdout 纯 JSON、摘要走 stderr；`--output` 写文件并列出 warning）；API `GET /api/scans/{id}/report?format=cbom` 下载与 `GET /api/scans/{id}/cbom` 信封（BOM+warnings+summary+schema 来源），与 CLI 同一 adapter。随包 `src/cryptaloom/cbom/schema/`（bom-1.7 + cryptography-defs，draft-07，`referencing.Registry` 解析相对 `$ref`，离线可用）；`jsonschema>=4.23,<5` 升为运行时依赖。校验失败给出 JSON Pointer 路径、原因、Schema tag 与导出器版本。新增 `tests/unit/test_cbom_schema.py`（7）、`tests/integration/test_cbom_export.py`（8）与 [CBOM 使用指南](docs/user-guide/cbom.md)（PowerShell 示例）。
 - **v1.2.4 展示与互操作**：Web 扫描详情新增「CBOM 导出」面板（下载入口 + 规范/Schema tag/资产数/完整性/warning 列表，全部来自 API 信封，不硬编码统计）；新增公开 demo fixture `examples/cbom-demo/`（真实扫描导出 `demo.cbom.json`，`scripts/export_cbom_demo.py` 可再生）；`tests/integration/test_cbom_interop.py`（5）断言实际导出通过官方 Schema、证据扩展逐项保留、产物是含 `cryptoProperties` 的 CBOM 而非普通 SBOM。CI distribution job 的 sdist→wheel round-trip 增加 CBOM Schema 随包断言；`tests/unit/test_packaging_config.py` +3。
@@ -156,7 +157,7 @@ v1.2「运行时基线升级 + CBOM 标准化输出」：**Python 最低版本�
 - **检测器语义**：Python 绑定失效（哨兵重赋值/歧义保守静默/纯标注 AnnAssign 跳过）、内联构造接收者（`AESGCM(key).encrypt(...)`）、描述符引用证据；C 函数式宏单层可证明展开 + 局部可证明函数指针追踪（命中保留书写被调名，目标写入 provenance）。
 - **evaluator/CBOM**：AEAD/KDF/Cipher/Fernet/Ed448/X448 语义分支；ARIA 描述符不再误判为 AES；`hmac-sm3` 归一化为 `sm3-hmac`；CBOM 新算法族与 Ed448/Curve448 曲线，Fernet/ConcatKDF 无官方族诚实省略。
 - **夹具与测试**：12 个新夹具（Python 9 + C 3），夹具总数 64；`tests/unit/test_v12_quality_hardening.py`（65 用例）；rule_coverage 1176 / semantic_rules 595 用例。
-- **真实项目实测工具与证据**：`scripts/benchmark_python_oss.py`（jwcrypto/PyJWT/python-ecdsa 只读扫描）；benchmark 归档 `docs/reports/benchmarks/v1.2-quality-after.json`、Python/C 矩阵快照 `docs/reports/pilots/{python-oss,crypto-oss}-20261123/summary.json`、汇总报告 [`docs/reports/v1.2-quality-hardening-2026-11-23.md`](docs/reports/v1.2-quality-hardening-2026-11-23.md)。
+- **真实项目实测工具与证据**：`scripts/benchmark_python_oss.py`（jwcrypto/PyJWT/python-ecdsa 只读扫描）；benchmark 归档 `docs/reports/benchmarks/v1.2-quality-after.json`、Python/C 矩阵快照 `docs/reports/pilots/{python-oss,crypto-oss}-20261123/summary.json`、汇总报告 [`docs/reports/v1.2-quality-hardening-2026-11-23.md`](docs/reports/history.md#report-v1.2-quality-hardening-2026-11-23)。
 
 ### Changed（v1.2 质量加固，2026-11-23）
 
@@ -309,4 +310,4 @@ v1.0「稳定版与可分发」：**在 v0.9 验证闭环之上完成打包、pe
 
 ### Validation
 
-- 详细证据、实测范围与未达标项见 [`docs/reports/v1.0-acceptance-report.md`](docs/reports/v1.0-acceptance-report.md)。Windows 安装/启动/卸载与 Electron 窗口已实测；Linux 脚本与 Electron 构建由 CI 覆盖，本地未实机验证；Windows 7 完整功能不在支持范围。
+- 详细证据、实测范围与未达标项见 [`docs/reports/v1.0-acceptance-report.md`](docs/reports/history.md#report-v1.0-acceptance-report)。Windows 安装/启动/卸载与 Electron 窗口已实测；Linux 脚本与 Electron 构建由 CI 覆盖，本地未实机验证；Windows 7 完整功能不在支持范围。

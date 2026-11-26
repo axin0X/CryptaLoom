@@ -526,7 +526,7 @@ Python 检测器在同一作用域内追踪两类绑定：
 
 `_qualify` 在遮蔽名上直接返回 `None`；绑定表按行、按函数作用域解析，A 函数的工厂绑定不会污染 B 函数的同名参数。参数若带显式类型注解，注解作为该参数的“类型证据”占用同名绑定；未注解参数仍以空绑定占位，阻止外层同名绑定泄漏。模块级重绑定对函数内的调用也生效（函数可能在重绑定之后才执行），这是保守取舍：宁可少报，也不把本地同名对象当成库调用。模型不做控制流推断；类型只读取显式参数注解与已知工厂，不做一般类型推断或 `global`/`nonlocal` 语义，相关漏报在 `detection-boundaries.md` 登记。
 
-详见 [ADR-0007](./adr/0007-semantic-evidence-and-c3.md)。
+详见 [ADR-0007](decisions.md#adr-0007)。
 
 ### A.4 参数提取目录
 
@@ -607,13 +607,13 @@ SQLite 迁移 v3 为 `findings` 增加：
 | UI 展示算法、用途、参数、证据、限制 | `apps/web/src/pages/ScanHistory.tsx`、前端测试 |
 | 明示静态分析不能证明运行时 | 固定 `STATIC_RUNTIME_LIMITATION`，写入每条 finding |
 
-完整测试与命令输出见 [`reports/v1.0-acceptance-report.md`](./reports/v1.0-acceptance-report.md)。
+完整测试与命令输出见 [`reports/v1.0-acceptance-report.md`](reports/history.md#report-v1.0-acceptance-report)。
 
 ### A.8 本版仍有的边界
 
 - 跨函数封装链、全局变量、未注解的函数参数、类实例字段和返回值传播均不追踪；显式参数注解只证明接收者类型，不建立 C3 数据流；
 - C/C++ 只对常量 `#if 0` / `#if 1` 求值；v1.2 起同文件函数式单层宏可证明展开、局部可证明函数指针可追踪（命中带 provenance），对象式别名/复杂宏/未赋值指针仍漏报；未知条件保持活跃可能带来额外命中；`#include` 只作为线索记录，不做链接期来源判断；
 - Python 遮蔽模型按 AST 作用域与行号近似，不做控制流、类型推断或 `global`/`nonlocal` 语义；被遮蔽的名字一律不解析（保守漏报）；
-- 语义层本身不解析依赖清单、配置文件和证书内容；依赖图、资产去重、PQC/国密评估与迁移规划由 v0.4–v0.9 的独立层实现（见 `architecture/data-model.md`、`pqc-assessment.md`、`guomi-assessment.md`、`migration-planning.md`、`validation.md`）；
+- 语义层本身不解析依赖清单、配置文件和证书内容；依赖图、资产去重、PQC/国密评估与迁移规划由 v0.4–v0.9 的独立层实现（见 [数据模型](architecture/overview.md#data-model)、[PQC 评估](assessments.md#assessment-pqc)、[Guomi 评估](assessments.md#assessment-guomi)、[迁移计划](assessments.md#assessment-migration)、[迁移验证](assessments.md#assessment-validation)）；
 - 没有运行时追踪，因此没有 C4；
 - 参数提取只覆盖附录 A.4 列出的调用形态；其他写法返回 `unknown`，不扩展宽泛规则来「提高覆盖率」。

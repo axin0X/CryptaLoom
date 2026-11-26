@@ -4,21 +4,21 @@
 
 > **命名约定：** 仓库名、Python 包名、CLI、数据库与数据目录、`CRYPTALOOM_*` 环境变量统一使用 CryptaLoom；提交时请保持这些标识一致。
 
-> 当前主线**完成 v1.2.0 开发线**（运行时基线 3.14/26/45.5.0、CBOM 标准化输出、v1.2 质量加固、2026-11-24 检测校准）并完成 **v1.4 Java 支持**（AST/JCA/BC、Maven/Gradle、受控 JAR、独立 benchmark）与 **v1.5 开发者体验**（首次五分钟、官方 Demo、规则校验 CLI、Electron 45.5.0 复核、试用模板）。v1.5 不改变 `__version__`（仍为 `1.2.0`），未发布。发行版本为 `1.1.0`，tag/Release `v1.1.0` 已发布；`v1.2.0` 尚未发布，`v1.3.1–v1.3.4` 因托管 CI 额度耗尽**暂时跳过**；`v1.4` 与 `v1.5` 已完成。Electron 桌面壳的本地运行与本地打包已于 2026-11-24 恢复（[ADR-0019](docs/adr/0019-desktop-shell-local-restored.md)），但托管 CI 与 Release 的打包发布仍暂停，不提交新的 Release。工具能登记项目、执行真实静态扫描、建立资产图、运行独立的 PQC/Guomi 评估、生成双目标迁移计划、在受控条件下记录验证证据，并支持 wheel/安装脚本/GitHub Action/SARIF、外部规则包和数据库备份恢复。**静态资产不等于运行时执行，PQC/Guomi 候选不等于替换指令，单次验证不等于系统安全，计划接受不等于迁移完成，Guomi 候选不等于合规认证。** 请不要提交「看起来能检测」但实际没有证据链的实现，也不要在任何输出中暗示已迁移、已通过合规认证或传统算法当前已被攻破。
+> 当前主线**完成 v1.2.0 开发线**（运行时基线 3.14/26/45.5.0、CBOM 标准化输出、v1.2 质量加固、2026-11-24 检测校准）并完成 **v1.4 Java 支持**（AST/JCA/BC、Maven/Gradle、受控 JAR、独立 benchmark）与 **v1.5 开发者体验**（首次五分钟、官方 Demo、规则校验 CLI、Electron 45.5.0 复核、试用模板）。v1.5 不改变 `__version__`（仍为 `1.2.0`），未发布。发行版本为 `1.1.0`，tag/Release `v1.1.0` 已发布；`v1.2.0` 尚未发布，`v1.3.1–v1.3.4` 因托管 CI 额度耗尽**暂时跳过**；`v1.4` 与 `v1.5` 已完成。Electron 桌面壳的本地运行与本地打包已于 2026-11-24 恢复（[ADR-0019](docs/decisions.md#adr-0019)），但托管 CI 与 Release 的打包发布仍暂停，不提交新的 Release。工具能登记项目、执行真实静态扫描、建立资产图、运行独立的 PQC/Guomi 评估、生成双目标迁移计划、在受控条件下记录验证证据，并支持 wheel/安装脚本/GitHub Action/SARIF、外部规则包和数据库备份恢复。**静态资产不等于运行时执行，PQC/Guomi 候选不等于替换指令，单次验证不等于系统安全，计划接受不等于迁移完成，Guomi 候选不等于合规认证。** 请不要提交「看起来能检测」但实际没有证据链的实现，也不要在任何输出中暗示已迁移、已通过合规认证或传统算法当前已被攻破。
 
 ---
 
 ## 1. 开始之前
 
 1. 阅读 [`docs/development/README.md`](docs/development/README.md)（当前进度、运行时基线、验证门禁与质量证据）；
-2. 阅读 [`docs/archive/PROJECT_PLAN_V1.md`](docs/archive/PROJECT_PLAN_V1.md)（历史基准）与 [`docs/PROJECT_PLAN_V2.md`](docs/PROJECT_PLAN_V2.md)（当前阶段）；
+2. 阅读 [`docs/archive/PROJECT_PLAN_V1.md`](docs/archive/history.md#archive-plan-v1)（历史基准）与 [`docs/PROJECT_PLAN_V2.md`](docs/PROJECT_PLAN_V2.md)（当前阶段）；
 3. 阅读 [`docs/README.md`](docs/README.md)（按角色选文档入口）与 [`docs/detection-boundaries.md`](docs/detection-boundaries.md)（可以说什麼）；
-4. 按 [`docs/development/environment.md`](docs/development/environment.md) 搭建环境；
-5. 查看 [`docs/adr/`](docs/adr/) 了解已定的技术决策，避免重复讨论。
+4. 按 [开发环境](docs/development/README.md#env) 搭建环境；
+5. 查看 [技术决策记录](docs/decisions.md) 了解已定的技术决策，避免重复讨论。
 
 ## 2. 环境与命令
 
-完整工具链、脚本开关、执行策略与故障排查见 [`docs/development/environment.md`](docs/development/environment.md)。最短路径：
+完整工具链、脚本开关、执行策略与故障排查见 [开发环境](docs/development/README.md#env)。最短路径：
 
 ```powershell
 .\scripts\bootstrap.ps1
@@ -49,7 +49,7 @@ bash scripts/check.sh
 
 ### 3.3 规则与规则包
 
-- 新规则从 [`docs/rules-quickstart.md`](docs/rules-quickstart.md) 与 [`rules/_examples/minimal-python-pack`](rules/_examples/minimal-python-pack/) 的完整模板开始；
+- 新规则从 [规则开发快速开始](docs/rules-authoring.md#quickstart) 与 [`rules/_examples/minimal-python-pack`](rules/_examples/minimal-python-pack) 的完整模板开始；
 - 每条规则必须有正例、负例和边界例；`api_detection` 规则缺 `symbols` / 正例 / 负例 / 边界例 / 证据要求时，构造即失败（不要绕过）；
 - 规则来源必须可核查；不能核实时不得声明为权威标准；
 - 规则版本变更按 [`docs/rules-authoring.md`](docs/rules-authoring.md#5-版本与评审流程) 的四层版本（引擎/规则包/单规则/数据库）分类：递增 `rule_version` 并说明原因；规则包变更同步 `pack_version` / `min_engine_version`；
@@ -57,7 +57,7 @@ bash scripts/check.sh
 
 ### 3.4 跨平台
 
-跨平台编码约定以 [`docs/development/environment.md`](docs/development/environment.md#7-跨平台约定开发时需遵守) §7 为准。PR 中至少确认：路径用 `pathlib`；外部命令用参数数组、`shell=False`；文本 I/O 显式 `encoding="utf-8"`、写入 `newline="\n"`；不新增 WSL/Docker/Git Bash/管理员权限硬依赖；新增行为同时考虑 Windows 与 Linux。
+跨平台编码约定以 [开发环境](docs/development/README.md#env) §7 为准。PR 中至少确认：路径用 `pathlib`；外部命令用参数数组、`shell=False`；文本 I/O 显式 `encoding="utf-8"`、写入 `newline="\n"`；不新增 WSL/Docker/Git Bash/管理员权限硬依赖；新增行为同时考虑 Windows 与 Linux。
 
 ### 3.5 安全与隐私
 

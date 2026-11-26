@@ -55,13 +55,13 @@ CryptaLoom 是静态密码资产发现与迁移辅助工具，不是渗透测试
 - 单次扫描条目上限 `MAX_ENTRIES_PER_SCAN`；
 - 不跟随符号链接；权限错误、编码错误、超大文件、解析失败显式计入 skipped/partial；
 - 扫描资源耗尽或取消时落为 `failed`/`cancelled`，不伪造 completed；
-- 性能基线见 [`reports/performance-baseline-v1.0.md`](reports/performance-baseline-v1.0.md)。
+- 性能基线见 [`reports/performance-baseline-v1.0.md`](reports/history.md#report-performance-baseline-v1.0)。
 
 这些限制是可用性边界，不是安全沙箱。不要在未隔离的宿主上扫描不可信的大型仓库而不监控资源。
 
 ### 4.1 Java JAR 读取限制
 
-`cryptaloom jar inspect` 只读 JAR，不加载 JVM、不执行 class、不落盘解压，也不读取私钥或密钥库。默认上限：archive 64 MiB、20,000 entries、总解压 256 MiB、单 entry 32 MiB、单 class 16 MiB、5,000 classes、压缩比 100、manifest 1 MiB；拒绝绝对路径/盘符/`..`/NUL、symlink、重复 entry、加密 entry 与异常压缩比。高压缩比拒绝整个 archive。字节码命中固定 C1 `BYTECODE_CALL`，不冒充源码 confirmed，也不进入 `scan`/图/报告。解析使用纯 Python `javainspect==1.1.0`，不需要本机 JDK，也不调用 `javap`；选型与威胁模型见 [ADR-0021](adr/0021-java-bytecode-parser.md)。
+`cryptaloom jar inspect` 只读 JAR，不加载 JVM、不执行 class、不落盘解压，也不读取私钥或密钥库。默认上限：archive 64 MiB、20,000 entries、总解压 256 MiB、单 entry 32 MiB、单 class 16 MiB、5,000 classes、压缩比 100、manifest 1 MiB；拒绝绝对路径/盘符/`..`/NUL、symlink、重复 entry、加密 entry 与异常压缩比。高压缩比拒绝整个 archive。字节码命中固定 C1 `BYTECODE_CALL`，不冒充源码 confirmed，也不进入 `scan`/图/报告。解析使用纯 Python `javainspect==1.1.0`，不需要本机 JDK，也不调用 `javap`；选型与威胁模型见 [ADR-0021](decisions.md#adr-0021)。
 
 Maven/Gradle 只读 `pom.xml`、Gradle 声明与可读 lockfile；不执行构建、不下载依赖、不运行插件。Java 源码扫描同样不建跨函数调用图、不展开反射/动态代理。
 
@@ -92,8 +92,8 @@ Maven/Gradle 只读 `pom.xml`、Gradle 声明与可读 lockfile；不执行构�
 必须披露：
 
 - Electron 运行时为 **45.5.0**（Chromium 156 / Node 24），上游安全维护至 **2027-04-27**；仓库在 `apps/desktop/package.json` 中固定该版本，升级 major 需重新验证桌面壳；
-- 本地 API 的 Host/Origin 守卫、健康服务标识、备份与运行中项目删除保护记录在 [ADR-0020](adr/0020-local-api-guard-and-desktop-lifecycle.md)；CORS 头缺失不再是完整读保护的同义词；
-- **桌面壳本地能力已恢复、托管打包发布仍暂停**（[ADR-0019](adr/0019-desktop-shell-local-restored.md)，2026-11-24）：`npm run start --workspace cryptaloom-desktop` 可运行；`npm run dist:win|dist:linux` 可本地产出安装包，但产物仅供自用/演示，不进入 Release。`release.yml` 的 `desktop` job 仍以 `if: false` 关闭，`ci.yml` 的 `desktop` job 只做源码语法检查与 `electron --version` 解析；不提交新 Release。托管发布暂停的约束是 CI 额度与安装包未签名，本地构建同样必须披露 unsigned；
+- 本地 API 的 Host/Origin 守卫、健康服务标识、备份与运行中项目删除保护记录在 [ADR-0020](decisions.md#adr-0020)；CORS 头缺失不再是完整读保护的同义词；
+- **桌面壳本地能力已恢复、托管打包发布仍暂停**（[ADR-0019](decisions.md#adr-0019)，2026-11-24）：`npm run start --workspace cryptaloom-desktop` 可运行；`npm run dist:win|dist:linux` 可本地产出安装包，但产物仅供自用/演示，不进入 Release。`release.yml` 的 `desktop` job 仍以 `if: false` 关闭，`ci.yml` 的 `desktop` job 只做源码语法检查与 `electron --version` 解析；不提交新 Release。托管发布暂停的约束是 CI 额度与安装包未签名，本地构建同样必须披露 unsigned；
 - `npm audit` 全量审计仍可能报告 Electron/构建链的中高危公告；升级到 45.5.0 已消除 Electron 22 的 EOL 公告，但不能保证审计为零；
 - Chromium 的已知漏洞由上游补丁覆盖；用户应保持在 45.x 安全更新线上，或在 2027-04-27 前完成下一次 major 升级/移除决策；
 - 官方 CLI 要求 Python 3.14，仅支持 Windows 10/11 x64 与 Ubuntu 22.04+/Debian 12+；Windows 7/8/8.1 与老 glibc 发行版不在支持范围；

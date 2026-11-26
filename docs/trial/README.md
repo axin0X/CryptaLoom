@@ -10,7 +10,7 @@
 2. 官方 Demo 的 27 条 findings 是否可复现，未知/候选/已确认是否被正确区分？
 3. 报告和错误提示是否足以让人判断“下一步做什么”，而不是只看到一个数字？
 
-不要求试用者提供真实源码。优先使用 [`examples/demo-project`](../../examples/demo-project/)，或自己构造的合成项目。
+不要求试用者提供真实源码。优先使用 [`examples/demo-project`](../../examples/README.md#example-demo)，或自己构造的合成项目。
 
 ## 2. 环境与前置
 
@@ -19,7 +19,7 @@
 - 从源码安装时，构建 Web UI 需要 Node.js **26 LTS**；
 - 可选桌面壳需要 Electron 45.5.0（仅本地构建，当前不发布桌面包）。
 
-安装与首次扫描步骤以 [`first-five-minutes.md`](../user-guide/first-five-minutes.md) 为准。不要依赖开发机的全局包、未声明环境变量或已有数据库。
+安装与首次扫描步骤以 [首次五分钟](../user-guide/install.md#first-five) 为准。不要依赖开发机的全局包、未声明环境变量或已有数据库。
 
 ## 3. 试用步骤
 
@@ -114,3 +114,119 @@ pwsh -NoProfile -File .\examples\demo-project\scan.ps1
 - **外部反馈：尚无外部反馈（截至 2026-11-26）。**
 - 内部自测：Windows 干净 venv 安装 + Demo 复现 + Electron 45.5.0 E2E 已完成；Ubuntu 22.04.5 LTS 干净环境按 `requirements-dev.txt` + editable 源码安装，完整 pytest **4,502 passed / 5 skipped**、覆盖率 85.84%，Web Vitest 38 passed、Playwright 15 passed，Demo（5 files / 27 findings / 27 assets）与 `serve` 健康检查通过，Electron 45.5.0 在 Xvfb 下补充启动/设置页/退出冒烟通过。这些是内部自测，不替代外部试用证据；Linux 安装包与升级/卸载矩阵仍未验证。
 - 试用不是 v1.6 的启动条件；本文件只用于收集真实可用性证据。
+
+---
+
+<a id="feedback"></a>
+
+## 反馈模板
+
+复制本文件，按实际内容填写。不要提交真实密钥、生产证书、客户源码或未脱敏扫描输出。能用合成 fixture 复现时，优先附最小复现，而不是整个仓库。
+
+---
+
+### 1. 元信息
+
+| 项目 | 填写 |
+|---|---|
+| 反馈日期 | YYYY-MM-DD |
+| CryptaLoom 版本 | `cryptaloom --version` 输出 |
+| Python / 平台 | 例如 3.14.10 / Windows 11 x64；或 3.14.x / Ubuntu 24.04 |
+| 安装方式 | 源码 venv / wheel / 安装脚本 / 桌面壳 |
+| 数据目录 | 默认或自定义（不要贴含用户名的完整路径，可写 `<data-dir>`） |
+| 项目类型 | Python / C / C++ / Java / 混合 / Demo |
+| 扫描 ID（可选） | `scn_...`（仅在你愿意公开时填写） |
+
+### 2. 反馈类别（单选）
+
+- [ ] 安装/环境问题
+- [ ] 检测问题（漏报/误报/未解析/规则未命中）
+- [ ] 语义问题（算法/用途/操作/证据/unknown 判断）
+- [ ] 报告问题（JSON/HTML/SARIF/CBOM/可读性）
+- [ ] 功能建议
+
+### 3. 问题描述
+
+**一句话结论：**
+
+```text
+例如：Python 项目里调用 hashlib.md5 没有产生 finding。
+```
+
+**预期行为：**
+
+```text
+
+```
+
+**实际行为：**
+
+```text
+
+```
+
+### 4. 复现
+
+**最小命令/步骤：**
+
+```powershell
+
+```
+
+```bash
+
+```
+
+**最小合成复现（不要贴真实源码）：**
+
+```text
+文件路径：
+关键片段（脱敏）：
+```
+
+**报告/截图（脱敏）：**
+
+```text
+
+```
+
+### 5. 影响与严重度
+
+- [ ] 阻塞：无法安装/无法启动/扫描直接失败
+- [ ] 高：核心检测明显漏报或误报，影响结论
+- [ ] 中：语义/报告字段错误，但有 workaround
+- [ ] 低：文案、排序、体验或建议
+
+**是否影响你做出迁移/审计决定：**
+
+```text
+
+```
+
+### 6. 环境自检
+
+请附上脱敏后的 `doctor` 摘要（至少保留版本、平台、data dir、schema、rule packs、optional tools）：
+
+```text
+
+```
+
+### 7. 建议与补充
+
+```text
+
+```
+
+---
+
+#### 维护者处理记录（反馈者无需填写）
+
+| 项目 | 内容 |
+|---|---|
+| Triage 类别 | install / detection / semantic / report / feature |
+| 是否可复现 | yes / no / needs-info |
+| 关联规则/包 | `rule_id` / `rule_pack_id` |
+| 关联扫描/报告 | `scn_...` / report path |
+| 结论 | accepted / duplicate / by-design / needs-more-evidence / fixed |
+| 修复版本/提交 |  |
+| 隐私检查 | 已确认无密钥、客户源码、未脱敏输出 |

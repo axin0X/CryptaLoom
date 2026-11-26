@@ -1,4 +1,194 @@
-# CryptaLoom 项目规划与 Agent 分阶段开发执行规范
+# 历史归档（PRD、PROJECT_PLAN_V1、依赖分析）
+
+> **合并说明（2026-11-27）：** 原 `docs/archive/` 下的 PRD、P0–v1.0 任务书与 v0.5 依赖分析全文保留在本文件；历史结论、时点基线与验收口径不回填。当前计划与进度见 [PROJECT_PLAN_V2](../PROJECT_PLAN_V2.md) 与 [开发指南](../development/README.md)。
+
+<a id="archive-prd"></a>
+
+## CryptaLoom 产品需求文档（PRD，2026-11 归档）
+
+> **归档说明**：本文件是被 `docs/archive/PROJECT_PLAN_V1.md` 与 `docs/PROJECT_PLAN_V2.md` 取代的历史产品需求。产品定义、用户场景与 P0 验收仍可作为背景阅读；当前范围与执行要求以 PROJECT_PLAN_V2 为准。原文中的“唯一最高优先级基准”等优先级声明是 2026-11 时点口径。保留原文以维持历史决策可追溯，不再单独维护。
+
+| 项目 | 内容 |
+|---|---|
+| 文档版本 | 1.0（P0 冻结） |
+| 日期 | 2026-11-20 |
+| 状态 | P0 需求冻结；后续版本需求按阶段追加 |
+| 上游依据 | [`PROJECT_PLAN_V1.md`](#archive-plan-v1)（唯一最高优先级基准） |
+| 适用范围 | 本文档界定 P0 交付范围，并冻结后续阶段的需求边界，不替代 PROJECT_PLAN |
+
+> **范围说明**：本文档是 P0 冻结时的产品需求快照，其中“P0 尚未实现/全部不可用”描述的是当时点。v0.1–v1.1.7 已交付扫描、语义、图、去重资产、PQC 迁移评估、Guomi 适配评估、双目标迁移计划、迁移验证闭环、十页 UI 与 JSON/HTML 报告；当前能力与边界见 [`README.md`](../../README.md) 与 [`v1.1 汇总报告`](../reports/history.md#report-v1.1-summary)。自动改码/改配置仍未实现；v1.0 安装、升级与打包流程已交付。
+
+> 冲突处理规则：本文档与 `PROJECT_PLAN_V1.md` 冲突时，以 `PROJECT_PLAN_V1.md` 为准；用户后续明确指令优先于两者，并须在本文档「变更记录」中登记。
+
+---
+
+### 1. 产品定义
+
+#### 1.1 一句话目标
+
+让软件开发者知道自己的系统使用了什么密码算法、用在什么地方、依赖哪些库和协议，以及如何规划后量子密码（PQC）迁移和国密（Guomi）迁移，并留下可验证的证据。
+
+#### 1.2 产品定位
+
+CryptaLoom 是面向开发者、安全工程师、密码工程团队与企业架构团队的开源密码资产发现与分析平台。它以**本地优先**的方式读取项目源码、依赖清单、配置与证书，建立统一的密码资产模型，在该模型上分别执行 PQC 与 Guomi 两套独立评估，最终输出可解释、可追溯的迁移建议与验证记录。
+
+产品不是：关键词搜索器、合规认证工具、渗透测试替代品、自动改码机器人。
+
+#### 1.3 成功标准
+
+不以「扫描出多少算法名」衡量，而以以下六项衡量（对应 PROJECT_PLAN §A.3）：
+
+1. 语义发现是否准确、可解释、可追溯；
+2. 资产依赖关系是否可信；
+3. 迁移建议是否上下文相关、拒绝机械替换；
+4. 验证闭环是否有测试与证据支撑；
+5. Windows / Linux 是否都能被真实用户安装、使用、集成；
+6. 外部开发者能否扩展语言、密码库、算法与策略规则。
+
+---
+
+### 2. 用户与场景
+
+| 用户角色 | 核心问题 | 典型入口 | 关心的输出 |
+|---|---|---|---|
+| 应用开发者 | 我的项目里用了哪些密码算法和库？ | 本地 CLI | 资产清单、源码位置 |
+| 安全工程师 | 哪些用法不符合目标策略、需要优先处理？ | CLI + Web UI | 证据、置信度、待复核项 |
+| 密码工程师 | 这个算法在这里到底做什么用？迁移影响面多大？ | Web UI 资产详情 + 依赖图 | 用途语义、调用上下文、依赖范围 |
+| 企业架构/平台团队 | 跨项目资产清单与迁移优先级是什么？ | 报告导出 + CI 集成 | 汇总报告、迁移计划、SARIF/JSON |
+| 研究者/学生 | 识别规则如何工作、误报边界在哪？ | 规则包 + 测试 fixture | 规则定义、正负例、置信度模型 |
+
+#### 2.1 目标用户旅程（P0 冻结时的未来态；v0.9 已实现第 1–6 步的验证记录与扫描比较）
+
+1. 添加项目路径与排除规则；
+2. 扫描源码、依赖清单、配置与证书；
+3. 查看密码资产清单与证据；
+4. 分别运行 PQC 与 Guomi 评估；
+5. 生成双目标迁移计划、影响范围与人工决策项；
+6. 实施改造后重新扫描，比较前后差异并留下验证证据。
+
+> **历史描述（P0 时点）**：P0 阶段上述旅程全部不可用。v0.9–v1.1.7 已实现第 1–3 步（添加项目、扫描、查看资产与证据）、第 4 步的 PQC 与 Guomi 两个独立 profile、第 5 步的双目标比较与迁移任务 DAG（含人工接受/拒绝记录），以及第 6 步的验证任务、功能测试、前后扫描比较与六态证据记录。Guomi 还支持显式传入 SM2 证书、TLCP 静态配置和本机工具探测。验证记录不自动修改代码或配置：实际迁移仍由用户实施，自动改码仍未实现；v1.0 的安装/升级流程已交付。任何界面、文档或演示不得暗示未实现步骤已经可用，也不得把 PQC/Guomi 候选、混合方案评审任务、“已记录决定”或单次测试通过表述为迁移完成、合规、全系统安全或当前可被攻破。
+
+---
+
+### 3. 功能范围
+
+#### 3.1 P0 范围内（必须交付）
+
+| 编号 | 需求 | 验收方式 |
+|---|---|---|
+| P0-1 | 仓库工程骨架：可安装 Python 包 + npm workspace，模块边界与分层一一对应 | 目录结构与 `src/cryptaloom/*` 导入测试 |
+| P0-2 | 需求与架构文档：PRD、架构总览、数据模型草案、检测边界、规则编写指南、ADR | 文档存在且与代码一致 |
+| P0-3 | 领域数据契约：Project / ScanRun / CryptoAsset / Evidence / RuleDefinition 等 Pydantic 模型与枚举 | 单元测试覆盖不变量 |
+| P0-4 | 证据与状态分离：C0–C4、finding_status、review_status、evidence_type 互不混用 | 反例测试（不兼容组合被拒绝） |
+| P0-5 | 跨平台路径安全：根目录逃逸、符号链接逃逸、Windows 盘符/大小写、中文与空格路径、报告统一正斜杠 | Windows + Linux 测试 |
+| P0-6 | 依赖可复现：`requirements-dev.txt` 全量锁定 + `package-lock.json` | `npm ci` 与 `pip install -r` 可重复执行 |
+| P0-7 | 代码质量基线：ruff（lint+format）、mypy strict、pytest+coverage、ESLint、Prettier、tsc strict | 全部通过 |
+| P0-8 | 跨平台 CI：`ubuntu-latest` + `windows-latest`，Python 3.11/3.13 矩阵，前端双平台 | CI 配置与本地脚本等价 |
+| P0-9 | 治理文件：README、CONTRIBUTING、SECURITY、CODE_OF_CONDUCT、CHANGELOG、LICENSE（Apache-2.0） | 文件存在且无占位空壳 |
+| P0-10 | 规则包 Schema（JSON Schema 2020-12）+ 模板 + 质量闸门（正/负例必填） | Schema 校验测试 + 契约测试 |
+
+#### 3.2 P0 明确不做（禁止提前实现）
+
+- 密码算法 / API 检测、规则执行、正则扫描；
+- 依赖清单解析、资产关系图构建；
+- PQC / Guomi 评估、迁移计划、验证任务；
+- CLI 业务命令（`doctor`、`project add`、`scan`、`report`）；
+- Web Dashboard、资产表格、图表、任何统计数据；
+- FastAPI 服务与 SQLite 持久化（接口层仅保留空包边界）；
+- 任何形式的示例数据、演示数据、假阳性统计。
+
+#### 3.3 后续阶段范围（引用，不在此重复）
+
+P0→v1.0 的阶段目标、实施内容、不做事项与验收标准见 `PROJECT_PLAN_V1.md` §12。每个阶段单独授权，不得跳阶段。
+
+---
+
+### 4. 非功能需求
+
+#### 4.1 平台支持
+
+| 平台 | 级别 | 验证方式 |
+|---|---|---|
+| Windows 10/11 x64 | 一等支持；PowerShell 5.1+ / 7+ 均可 | 本机脚本 + windows-latest CI |
+| Linux x64（Ubuntu LTS 优先） | 一等支持 | ubuntu-latest CI |
+| macOS | 不承诺（社区可验证） | 无 CI |
+
+- 不得要求用户为了开发或使用而安装 WSL2、Docker 或 Git Bash；
+- 不得假定管理员权限；
+- 不得把 `Activate.ps1` 成功激活作为任何流程的前置条件。
+
+#### 4.2 安全与隐私默认值
+
+| 项 | 默认 | 说明 |
+|---|---|---|
+| 数据存放 | 本地 | 不上传源码、依赖文件或扫描结果 |
+| 遥测 | 关闭 | 无遥测代码 |
+| 网络绑定 | `127.0.0.1` | Web/API 默认仅回环 |
+| 执行被扫描代码 | 禁止 | 静态分析不执行目标脚本、构建或安装钩子 |
+| 证据存储 | 摘要（sha256） | 不存明文源码片段、密钥、口令 |
+| 依赖安装脚本 | 受控 | CI 使用 `npm ci --ignore-scripts` 于审计作业 |
+
+#### 4.3 可信度要求（强制）
+
+每条发现必须能回答：证据类型、证据来源与位置、扫描范围、规则 ID 与版本、置信度、发现状态、复核状态、限制说明。缺失任一维度时输出 `unknown` / `candidate` / `needs_review`，不得猜测。详见 [`detection-boundaries.md`](../detection-boundaries.md)。
+
+#### 4.4 可维护性
+
+- 单一后端语言（Python 3.11+）与单一前端语言（TypeScript），v1.0 前不引入第二套后端语言；
+- 规则与策略以版本化规则包管理，不硬编码在业务逻辑中；
+- 每条新增规则必须附带正例、负例（必要时边界例）测试；
+- 提交前必须通过 `scripts/check.ps1`（或 `scripts/check.sh`）全部闸门。
+
+---
+
+### 5. P0 验收标准（逐条可验证）
+
+| # | 验收项 | 判定方式 |
+|---|---|---|
+| A1 | Windows 原生 PowerShell 环境可完成依赖安装 | `.\scripts\bootstrap.ps1` 退出码 0 |
+| A2 | 可在 PowerShell 完成格式检查 | `ruff format --check .` 退出码 0 |
+| A3 | 可在 PowerShell 完成静态检查 | `ruff check .` + `mypy` 退出码 0 |
+| A4 | 测试套件可运行并通过（允许空套件，但本项目应非空） | `pytest` 退出码 0，覆盖率 ≥ 85% |
+| A5 | README 提供可直接复制的 PowerShell 命令 | 人工核对 + 实际执行 |
+| A6 | Windows 与 Linux CI 执行相同基础检查并均通过 | GitHub Actions 运行记录 |
+| A7 | 不依赖 WSL / Docker / Git Bash | 脚本与文档中无强制依赖 |
+| A8 | 不存在伪装的扫描功能或伪造数据 | 代码与 UI 文本审查 |
+| A9 | 依赖可复现（lockfile 提交，`npm ci` 可用） | lockfile 存在且 CI 使用 |
+| A10 | 文档与代码一致（数据模型、目录结构、命令） | 交叉核对 + 测试引用 |
+
+---
+
+### 6. 风险与未决问题
+
+| 风险 | 影响 | 当前处置 |
+|---|---|---|
+| 规则标准来源的合法性与准确性 | 错误结论、合规误用 | 规则必须携带版本化 `references`，无来源不得声明权威（v0.2 起强制） |
+| Tree-sitter 语言包版本与 Windows 预编译轮子可用性 | 解析能力受限或安装失败 | v0.2 引入前先做安装验证与可选降级（ADR 待补） |
+| 外部工具（OpenSSL/GmSSL/Tongsuo/liboqs）缺失 | 功能不可用 | 设计为可选适配器，缺失时明确降级提示 |
+| 大仓库扫描资源消耗 | 内存/时间失控 | v0.1 起设文件大小、深度、数量上限并记录截断 |
+| Windows 未开启开发者模式时无法创建符号链接 | 相关测试跳过（`WinError 1314`） | 开启开发者模式即可解除；skip 信息内含修复命令，覆盖另由 Linux CI 保证；POSIX 大小写用例仅 Linux 可验 |
+| 前端依赖主版本更新快（Vite 8 / TS 6） | 升级成本 | lockfile 锁定；Dependabot 仅提 PR，不自动合并 |
+
+**未决问题（需项目所有者决策，不阻塞 P0）：**
+
+1. 是否将 macOS 纳入正式支持矩阵（当前不承诺）；
+2. 推送/发布是否纳入 GitHub Actions 的 release 工作流（v1.0 议题）；
+3. 是否接受以 `uv` 替代 `pip + requirements-dev.txt`（当前选择见 ADR-0003）。
+
+---
+
+### 7. 变更记录
+
+| 版本 | 日期 | 变更 |
+|---|---|---|
+| 1.0 | 2026-11-20 | P0 需求冻结：确定平台矩阵、P0 范围与不做事项、验收标准、风险清单；许可证确认为 Apache-2.0；依赖锁定策略确认为 pip + 全量锁定文件 |
+| 1.1 | 2026-11-21 | v0.7 交付状态登记：Guomi 独立评估、SM2 证书/TLCP 静态证据、显式工具探测、八页 UI 与 112/80/24/8 规则统计；不改变 P0 范围冻结 |
+
+---
+
+<a id="archive-plan-v1"></a>
+
+## CryptaLoom 项目规划与 Agent 分阶段开发执行规范
 
 > **归档说明（2026-11-24）：** 本文件是 P0–v1.0 的历史任务书，已被 [`../PROJECT_PLAN_V2.md`](../PROJECT_PLAN_V2.md) 取代。当前进度、运行时基线、质量证据与发布状态见 [`../development/README.md`](../development/README.md)；本文件保留原文，用于追溯早期架构与验收决策，不再更新。
 
@@ -14,7 +204,7 @@
 
 > **当前状态（2026-11-26）：** 本文件保留 P0—v1.0 的历史规划，不作为当前开发进度。v1.1/v1.2 已完成，`v1.3.1–v1.3.4` 因托管 CI 额度耗尽暂时跳过，v1.4 Java 支持与 v1.5 开发者体验已完成。当前阶段与验收口径以 [`../PROJECT_PLAN_V2.md`](../PROJECT_PLAN_V2.md) 和 [`../development/README.md`](../development/README.md) 为准。
 
-## 文档修订记录
+### 文档修订记录
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
@@ -24,7 +214,7 @@
 
 ---
 
-## 0. 给开发 Agent 的首要说明
+### 0. 给开发 Agent 的首要说明
 
 本文档是 CryptaLoom 的产品需求、技术架构、质量标准和版本路线的统一依据。Agent 必须按本文档分阶段实施，不得一次性跳过版本、不得用静态演示数据冒充真实扫描结果，也不得把项目简化成关键词搜索器。
 
@@ -45,30 +235,30 @@
 
 ---
 
-# 第一部分：项目定义
+## 第一部分：项目定义
 
-## 1. 项目概述
+### 1. 项目概述
 
-### 1.1 项目名称
+#### 1.1 项目名称
 
 **CryptaLoom**
 
 全称：**Cryptographic Discovery, Assessment & Migration Platform**  
 中文名称：密码资产发现、分析与迁移平台。
 
-### 1.2 项目定位
+#### 1.2 项目定位
 
 CryptaLoom 是一个面向软件开发者、安全工程师、密码工程团队和组织安全团队的开源平台。它通过源代码静态分析、软件依赖分析、配置与证书检查，以及可选的二进制/运行时证据采集，识别软件系统中的密码算法、密码 API、密码库、协议和密码资产依赖关系；在统一资产模型上分别进行后量子密码（PQC）迁移评估与国密（Guomi）适配评估；最终提供可解释的迁移建议、验证任务和证据报告。
 
-### 1.3 一句话目标
+#### 1.3 一句话目标
 
 **让软件开发者知道自己的系统使用了什么密码算法，以及应该如何规划后量子密码迁移和国密密码迁移。**
 
-### 1.4 英文简介
+#### 1.4 英文简介
 
 > Discover the cryptography in your software. Understand its context and dependencies. Plan and validate migration paths for Post-Quantum Cryptography and Chinese Commercial Cryptography.
 
-### 1.5 核心设计原则
+#### 1.5 核心设计原则
 
 - **One Discovery Engine, Multiple Migration Paths：** 一个统一发现引擎，多条独立迁移分析路径。
 - **Evidence before conclusions：** 先保存证据，再生成判断；所有结论均可追溯。
@@ -78,7 +268,7 @@ CryptaLoom 是一个面向软件开发者、安全工程师、密码工程团队
 - **Cross-platform by design：** Windows 和 Linux 从第一阶段开始纳入设计和持续集成。
 - **Incremental and testable：** 每个版本都可以独立运行、验证和演示。
 
-## 2. 目标用户与主要使用场景
+### 2. 目标用户与主要使用场景
 
 | 用户 | 主要需求 | 典型使用方式 |
 |---|---|---|
@@ -98,9 +288,9 @@ CryptaLoom 是一个面向软件开发者、安全工程师、密码工程团队
 6. 系统生成迁移候选方案、影响范围、未决问题和验证任务。
 7. 用户实施改造后，重新扫描并运行验证，保留迁移前后证据。
 
-## 3. 平台与交付要求
+### 3. 平台与交付要求
 
-### 3.1 必须支持的操作系统
+#### 3.1 必须支持的操作系统
 
 | 平台 | 支持要求 | 验收方式 |
 |---|---|---|
@@ -110,7 +300,7 @@ CryptaLoom 是一个面向软件开发者、安全工程师、密码工程团队
 
 建议初始开发基线：Python 3.11+；Node.js 采用项目启动时仍受支持的 LTS 版本。Agent 必须在 P0 阶段核对实际安装版本和官方支持状态，将 Python、Node.js、包管理器及关键工具版本写入项目配置/开发文档并通过 lockfile 或等效机制固定依赖。不得未经验证地把某个旧版本号永久写死。Windows 是 Agent 的主要原生开发环境；Linux 是同等重要的交付平台，必须由 CI 验证。
 
-### 3.1.1 Windows 原生 AI Agent 开发环境
+#### 3.1.1 Windows 原生 AI Agent 开发环境
 
 本项目的实际开发和 Agent 执行环境为 Windows 10/11 x64。除非用户另行指定，Agent 应按以下约束工作：
 
@@ -143,7 +333,7 @@ npm ci
 
 Linux 用户文档仍须提供对应的 venv、依赖安装和启动命令。
 
-### 3.2 交付形态
+#### 3.2 交付形态
 
 - **CLI：** 核心能力入口，支持自动化和 CI 场景。
 - **本地 Web UI：** 通过本机浏览器访问，展示仪表盘、密码资产、依赖图、迁移评估和报告。
@@ -152,7 +342,7 @@ Linux 用户文档仍须提供对应的 venv、依赖安装和启动命令。
 - **CI 集成：** 稳定版提供 GitHub Actions 示例或 Action；其他 CI 可通过 CLI 接入。
 - **桌面封装：** v1.0 使用 Electron 22 构建轻量级 Web 应用桌面外壳，启动已安装的本地 CLI 并加载回环 UI；不内置 Python 运行时，不以桌面壳替代核心引擎质量。
 
-### 3.3 可视化要求
+#### 3.3 可视化要求
 
 Web UI 至少包含以下页面：
 
@@ -171,11 +361,11 @@ UI 必须支持空状态、加载状态、错误状态和部分扫描状态。�
 
 ---
 
-# 第二部分：功能边界与技术目标
+## 第二部分：功能边界与技术目标
 
-## 4. 四项长期技术目标
+### 4. 四项长期技术目标
 
-### 目标一：密码学语义识别（Cryptographic Semantic Recognition）
+#### 目标一：密码学语义识别（Cryptographic Semantic Recognition）
 
 **目标：** 不只识别算法名称，还要识别密码操作在代码和系统中的用途、上下文和参数。
 
@@ -198,7 +388,7 @@ UI 必须支持空状态、加载状态、错误状态和部分扫描状态。�
 
 **禁止行为：** 仅凭变量名、注释、字符串或文件名就断言实际使用某算法；仅凭算法出现就猜测其用途。
 
-### 目标二：密码资产依赖图（Cryptographic Asset Dependency Graph）
+#### 目标二：密码资产依赖图（Cryptographic Asset Dependency Graph）
 
 **目标：** 追踪密码 API 到密码库、业务模块、第三方依赖和协议，形成可解释的关系图。
 
@@ -226,11 +416,11 @@ UI 必须支持空状态、加载状态、错误状态和部分扫描状态。�
 
 **必须支持：** 从算法反查调用位置；从业务模块查看密码依赖；查看依赖库影响范围；区分直接依赖、传递依赖、静态链接证据和实际运行证据。
 
-### 目标三：多标准迁移决策引擎（Multi-Profile Migration Decision Engine）
+#### 目标三：多标准迁移决策引擎（Multi-Profile Migration Decision Engine）
 
 **目标：** 同一密码资产可以分别接受 PQC 与 Guomi 两套策略评估，并识别多目标迁移时的冲突、前置条件和兼容性约束。
 
-#### 4.3.1 PQC 分析范围
+##### 4.3.1 PQC 分析范围
 
 初期算法知识库至少覆盖：
 
@@ -249,7 +439,7 @@ UI 必须支持空状态、加载状态、错误状态和部分扫描状态。�
 
 必须考虑数据保密期限、迁移周期、Harvest-Now-Decrypt-Later 风险、协议兼容性、密钥/密文尺寸和部署约束。
 
-#### 4.3.2 Guomi 分析范围
+##### 4.3.2 Guomi 分析范围
 
 初期算法知识库至少覆盖：
 
@@ -269,7 +459,7 @@ UI 必须支持空状态、加载状态、错误状态和部分扫描状态。�
 - SHA-2：根据具体用途评估 SM3；
 - AES：根据具体用途、模式、认证机制和业务要求评估 SM4。
 
-#### 4.3.3 双目标分析
+##### 4.3.3 双目标分析
 
 同一资产可生成：
 
@@ -282,7 +472,7 @@ UI 必须支持空状态、加载状态、错误状态和部分扫描状态。�
 
 不得假设 PQC 与 Guomi 方案天然兼容，也不得把两种算法同时启用就称为安全的混合方案。混合密钥建立、复合签名或多证书方案必须有明确协议依据、组合定义和验证记录。
 
-### 目标四：迁移验证闭环（Migration Validation Loop）
+#### 目标四：迁移验证闭环（Migration Validation Loop）
 
 **目标：** 将发现、分析、规划、实施跟踪、测试和验证连成可审计闭环。
 
@@ -300,11 +490,11 @@ v1.0 之前，默认只生成建议和验证任务，不自动修改业务代码
 
 ---
 
-## 5. 检测边界、证据模型与置信度
+### 5. 检测边界、证据模型与置信度
 
 这一部分属于项目可信度的强制要求，不得删减。
 
-### 5.1 必须区分的事实层次
+#### 5.1 必须区分的事实层次
 
 静态分析发现的依赖不一定代表运行时实际启用；二进制存在某种算法实现不一定代表应用正在使用它；配置文件出现某算法也不一定代表实际连接会协商到该算法。
 
@@ -319,7 +509,7 @@ v1.0 之前，默认只生成建议和验证任务，不自动修改业务代码
 - **Test validated：** 在定义的测试条件下通过验证，不代表所有生产场景都已验证；
 - **Unknown / Needs review：** 当前工具无法可靠判断。
 
-### 5.2 证据来源类型
+#### 5.2 证据来源类型
 
 每条证据使用明确类型，至少支持：
 
@@ -339,7 +529,7 @@ v1.0 之前，默认只生成建议和验证任务，不自动修改业务代码
 
 证据必须带有来源路径/对象、采集时间、扫描器版本、规则版本、相关位置或摘要、适用场景和完整性信息。敏感材料不得直接明文写入报告。
 
-### 5.3 置信度分级
+#### 5.3 置信度分级
 
 置信度用于表达“检测结论被现有证据支持的程度”，不是算法安全等级，也不是合规等级。
 
@@ -353,7 +543,7 @@ v1.0 之前，默认只生成建议和验证任务，不自动修改业务代码
 
 C4 不能被解释为“全系统已证明使用”或“生产环境所有路径均已验证”。置信度计算方法和各规则要求必须文档化。
 
-### 5.4 资产状态与置信度必须分离
+#### 5.4 资产状态与置信度必须分离
 
 建议分别保存：
 
@@ -365,7 +555,7 @@ C4 不能被解释为“全系统已证明使用”或“生产环境所有路�
 
 不得把置信度简单转换为风险等级。例如，C4 表示观测证据充分，不代表风险高；C0 表示证据弱，也不代表风险低。
 
-### 5.5 风险与合规结论边界
+#### 5.5 风险与合规结论边界
 
 - “发现 RSA”不等于“系统当前可被攻击”。
 - “发现传统公钥算法”可以触发 PQC 暴露分析，但需要结合用途、数据寿命、部署范围和威胁模型。
@@ -375,13 +565,13 @@ C4 不能被解释为“全系统已证明使用”或“生产环境所有路�
 
 ---
 
-# 第三部分：系统架构与数据设计
+## 第三部分：系统架构与数据设计
 
-## 6. 推荐技术架构
+### 6. 推荐技术架构
 
 采用单体仓库（Monorepo）和分层模块化设计。v1.0 前优先模块化单体，不急于拆微服务。
 
-### 6.1 建议技术栈
+#### 6.1 建议技术栈
 
 | 子系统 | 推荐方案 | 说明 |
 |---|---|---|
@@ -402,7 +592,7 @@ C4 不能被解释为“全系统已证明使用”或“生产环境所有路�
 
 **首选语言组合固定为 Python（后端/扫描引擎）+ TypeScript（前端）。** 不要在 v1.0 前无必要地引入 Rust、Go、Java 等第二套后端语言；被扫描目标项目支持多种语言，不代表 CryptaLoom 本身需要用这些语言编写。技术栈中的具体框架和工具属于推荐方案。Agent 如需替换核心语言、框架或数据库，必须先给出 ADR（Architecture Decision Record），说明替代原因、Windows/Linux 兼容性、维护成本、依赖风险和迁移成本，不能无故频繁换框架。
 
-### 6.2 逻辑分层
+#### 6.2 逻辑分层
 
 1. **Interface Layer：** CLI、Web UI、REST API、CI 入口。
 2. **Orchestration Layer：** 项目管理、扫描任务、进度、取消、错误处理。
@@ -413,7 +603,7 @@ C4 不能被解释为“全系统已证明使用”或“生产环境所有路�
 7. **Migration & Validation Layer：** 迁移计划、测试适配器、验证记录和差异分析。
 8. **Storage & Reporting Layer：** SQLite、JSON、HTML、SARIF 和审计报告。
 
-### 6.3 建议仓库结构
+#### 6.3 建议仓库结构
 
 ```text
 cryptaloom/
@@ -459,11 +649,11 @@ cryptaloom/
 
 Agent 可以根据工具链调整细节，但必须保持清晰的模块边界，禁止将所有逻辑堆进单个 `main.py` 或前端组件。
 
-## 7. 核心数据模型
+### 7. 核心数据模型
 
 至少建立以下领域对象。可按实现需要增补字段，但不得丢失证据、来源和范围信息。
 
-### 7.1 `Project`
+#### 7.1 `Project`
 
 - `project_id`：稳定唯一标识；
 - `name`；
@@ -472,7 +662,7 @@ Agent 可以根据工具链调整细节，但必须保持清晰的模块边界�
 - `scan_config`：包含排除目录、语言和分析器开关；
 - `platform_info`：采集平台信息。
 
-### 7.2 `ScanRun`
+#### 7.2 `ScanRun`
 
 - `scan_id`、`project_id`；
 - `started_at`、`finished_at`；
@@ -482,7 +672,7 @@ Agent 可以根据工具链调整细节，但必须保持清晰的模块边界�
 - `summary`：真实统计；
 - `errors` / `warnings`。
 
-### 7.3 `CryptoAsset`
+#### 7.3 `CryptoAsset`
 
 表示归一化后的密码资产实例，而不只是算法名称。
 
@@ -501,7 +691,7 @@ Agent 可以根据工具链调整细节，但必须保持清晰的模块边界�
 - `review_status`；
 - `first_seen_scan_id` / `last_seen_scan_id`。
 
-### 7.4 `Evidence`
+#### 7.4 `Evidence`
 
 - `evidence_id`；
 - `evidence_type`；
@@ -515,7 +705,7 @@ Agent 可以根据工具链调整细节，但必须保持清晰的模块边界�
 
 不得为了可追溯而默认把密钥、口令、私有证书材料或完整敏感源代码片段写入数据库和报告。
 
-### 7.5 其他对象
+#### 7.5 其他对象
 
 - `AlgorithmDefinition`：算法名称、类别、用途、标准来源、参数与安全属性；
 - `ApiDefinition`：函数/类/常量、所属库、支持版本、用途语义；
@@ -527,7 +717,7 @@ Agent 可以根据工具链调整细节，但必须保持清晰的模块边界�
 - `ValidationRun`：测试类型、环境、输入版本、结果和日志摘要；
 - `RuleDefinition`：规则 ID、版本、来源、适用范围和测试。
 
-## 8. 规则库设计
+### 8. 规则库设计
 
 所有算法、API、密码库和迁移策略应通过规则库管理，避免将大量规则写死在业务代码中。
 
@@ -564,21 +754,21 @@ tests:
 
 ---
 
-# 第四部分：可视化、跨平台与安全要求
+## 第四部分：可视化、跨平台与安全要求
 
-## 9. 可视化交互规范
+### 9. 可视化交互规范
 
-### 9.1 Dashboard
+#### 9.1 Dashboard
 
 展示：扫描项目数、最近扫描、资产总数、按算法/用途分类统计、待复核结果和迁移计划状态。统计范围和时间应可查看。
 
-### 9.2 资产清单
+#### 9.2 资产清单
 
 表格至少包含：算法、用途、文件/模块、密码库、检测证据、置信度、发现状态、PQC 评估、Guomi 评估、复核状态。
 
 支持：搜索、筛选、排序、分页、导出、批量标记复核。点击资产进入详情。
 
-### 9.3 资产详情
+#### 9.3 资产详情
 
 采用“结论—证据—上下文—限制”的结构：
 
@@ -588,19 +778,19 @@ tests:
 - 限制：没有证明什么、扫描覆盖范围和置信度含义；
 - 迁移：PQC/Guomi 两套独立建议及依据。
 
-### 9.4 依赖关系图
+#### 9.4 依赖关系图
 
 图中节点可按项目、模块、API、密码库、算法、协议和证书分类。边必须有明确语义；点击节点可定位到资产详情或源码位置。大图应支持折叠、过滤和局部展开，避免一次性渲染全部节点造成卡顿。
 
-### 9.5 迁移工作区
+#### 9.5 迁移工作区
 
 分别展示 PQC 与 Guomi 目标；支持比较候选方案、查看影响范围、记录人工决策、拆解迁移任务、标注阻塞项和验证状态。系统不得自动把“建议”改成“已迁移”。
 
-## 10. Windows/Linux 跨平台工程要求
+### 10. Windows/Linux 跨平台工程要求
 
 本项目采用 **Windows-first development, Windows/Linux parity**：开发 Agent 在 Windows 原生环境中工作，但产品不能形成 Windows 专属实现。Windows 与 Linux 都是正式交付平台。
 
-### 10.1 Windows 原生开发约束
+#### 10.1 Windows 原生开发约束
 
 - 所有 Agent 在本机执行的命令默认使用 PowerShell 语法；不得假设 Bash、`source`、`grep`、`sed`、`chmod` 等 Unix 命令存在。若确实需要 Unix 工具，必须先检测其是否安装，并提供不依赖该工具的替代方案。
 - 不得要求用户为了运行 CryptaLoom 而必须安装 WSL2、Docker 或 Git Bash。需要这些工具的特殊测试必须标注为可选。
@@ -609,7 +799,7 @@ tests:
 - 本地服务启动和停止要能在 Windows 正确处理进程、端口占用和 Ctrl+C；不得仅依赖 Unix 信号行为。
 - SQLite 文件、日志、缓存和临时文件必须放在用户可写目录；需考虑 Windows 文件锁和文件占用导致的数据库迁移/清理失败。
 
-### 10.2 跨平台代码要求
+#### 10.2 跨平台代码要求
 
 - 使用跨平台路径 API（Python `pathlib` 等），禁止硬编码 `/`、盘符或用户目录。
 - 外部命令通过参数数组调用，默认 `shell=False`；避免 shell 字符串拼接和命令注入。
@@ -620,14 +810,14 @@ tests:
 - 数据库迁移、缓存路径、临时文件和日志位置必须跨平台。
 - 文件编码和换行符要有统一策略；测试时覆盖 UTF-8、含中文/空格的路径以及 Windows 常见路径形式。
 
-### 10.3 命令和脚本要求
+#### 10.3 命令和脚本要求
 
 - 文档必须分别提供 PowerShell 与 Bash 命令示例；PowerShell 示例放在前面。
 - 推荐维护 `scripts/dev.ps1`、`scripts/test.ps1`、`scripts/lint.ps1` 等 PowerShell 入口；如需要 Linux 便捷入口，再提供相应 `.sh` 脚本。
 - Python 子进程通过 `subprocess.run([...], shell=False, ...)` 等安全形式执行；不得将用户输入拼入命令字符串。
 - 检测外部程序时使用跨平台方式（如 Python `shutil.which`），并清晰报告缺失依赖。
 
-### 10.4 CI 与验收矩阵
+#### 10.4 CI 与验收矩阵
 
 - GitHub Actions 至少包含 `windows-latest` 和 `ubuntu-latest`。
 - 同一组核心 fixture、规则测试和 API 测试必须在 Windows 与 Linux 执行。
@@ -635,11 +825,11 @@ tests:
 - PR 和发布前都必须运行跨平台测试；不能把 Linux CI 失败标成非阻塞而直接发布。
 - 本地 Windows 测试通过不能替代 Linux CI；Linux CI 通过也不能替代 Windows 原生验收。
 
-## 11. 安全、隐私和供应链要求
+### 11. 安全、隐私和供应链要求
 
 CryptaLoom 本身会读取用户源代码和项目文件，因此必须将被扫描仓库视为不可信输入。
 
-### 11.1 隐私默认值
+#### 11.1 隐私默认值
 
 - 默认本地运行和本地存储；
 - 默认不上传源代码、依赖文件或扫描结果；
@@ -648,7 +838,7 @@ CryptaLoom 本身会读取用户源代码和项目文件，因此必须将被扫
 - 报告对密钥、口令、Token、私钥内容和敏感路径提供脱敏策略；
 - 用户可删除项目数据、扫描历史和报告。
 
-### 11.2 输入安全
+#### 11.2 输入安全
 
 - 不执行被扫描项目代码、构建脚本或安装钩子；
 - 对文件大小、目录深度、扫描时间、递归次数和解析资源设置限制；
@@ -657,7 +847,7 @@ CryptaLoom 本身会读取用户源代码和项目文件，因此必须将被扫
 - 二进制分析和证书解析应设置资源上限；
 - 网络探测必须由用户明确触发，限制目标范围和速率，不做隐蔽扫描。
 
-### 11.3 软件供应链
+#### 11.3 软件供应链
 
 - 锁定依赖版本并维护 lockfile；
 - 记录核心依赖及许可证；
@@ -667,9 +857,9 @@ CryptaLoom 本身会读取用户源代码和项目文件，因此必须将被扫
 
 ---
 
-# 第五部分：分版本实施路线
+## 第五部分：分版本实施路线
 
-## 12. 版本总览
+### 12. 版本总览
 
 | 阶段 | 主题 | 主要成果 | 阶段边界 |
 |---|---|---|---|
@@ -685,7 +875,7 @@ CryptaLoom 本身会读取用户源代码和项目文件，因此必须将被扫
 | v0.9 | 迁移验证闭环 | 验证任务、适配器、前后差异和证据链 | 测试范围必须披露 |
 | v1.0 | 稳定版与生态集成 | 安装包、GitHub Action、文档、安全与性能验收 | 可公开发布和维护 |
 
-### P0：需求冻结与工程底座
+#### P0：需求冻结与工程底座
 
 **目标：** 在不急于写扫描功能的前提下，建立可维护的项目结构和跨平台开发基础。
 
@@ -708,7 +898,7 @@ CryptaLoom 本身会读取用户源代码和项目文件，因此必须将被扫
 请只实施 CryptaLoom 的 P0 阶段。当前 AI Agent 在 Windows 10/11 x64 原生环境中运行，默认使用 PowerShell；不要假定 WSL2、Docker、Bash 或 Git Bash 已安装，也不要要求我迁移开发环境。先检查仓库、PowerShell、Python、Node.js、npm 和 Git 的实际版本，保留已有有效内容；输出实施计划后完成项目结构、需求/架构文档、开发配置和 Windows/Linux CI。首选 Python 后端 + TypeScript/React 前端。此阶段不实现密码算法扫描，不创建虚假检测数据。提供 PowerShell 原生命令和 Linux CI 命令。完成后运行 Windows 本地可执行的检查以及 CI 所需配置，逐项对照 P0 验收标准，提交文件清单、命令、测试结果、未解决问题和风险，然后停止，不要开始 v0.1。
 ```
 
-### v0.1：可运行应用骨架（CLI + 本地 Web UI）
+#### v0.1：可运行应用骨架（CLI + 本地 Web UI）
 
 **目标：** 建立端到端可运行的产品骨架，使用户能添加项目、启动扫描任务、查看任务状态和基础扫描范围。
 
@@ -732,7 +922,7 @@ CryptaLoom 本身会读取用户源代码和项目文件，因此必须将被扫
 请只实施 v0.1。基于 P0 已有结构完成 CLI、本地 API、本地 Web UI、项目管理、扫描任务生命周期、文件发现和 SQLite 持久化。UI 必须呈现真实项目和扫描状态；没有算法检测时明确显示“当前版本尚未启用密码资产识别”，不得使用演示数据冒充结果。完成 Windows/Linux 测试和端到端验收后停止，不要开始 v0.2。
 ```
 
-### v0.2：规则注册表与基础密码资产发现
+#### v0.2：规则注册表与基础密码资产发现
 
 **目标：** 建立可扩展规则框架，并实现第一批真实、可测试的 API/算法发现。
 
@@ -756,7 +946,7 @@ CryptaLoom 本身会读取用户源代码和项目文件，因此必须将被扫
 请只实施 v0.2。重点是规则注册表、规则 Schema、Python 与 C/C++ 的第一批真实 API/算法发现。所有规则必须有正例、负例和边界测试；仅字符串线索只能标为 candidate，不能算作已确认调用。不要为了扩大命中数量而写宽泛正则。输出规则覆盖清单、已知误报/漏报边界和测试结果，然后停止，不要开始 v0.3。
 ```
 
-### v0.3：密码学语义识别
+#### v0.3：密码学语义识别
 
 **目标：** 将“识别到 API”推进到“理解该密码操作的用途和上下文”。
 
@@ -778,7 +968,7 @@ CryptaLoom 本身会读取用户源代码和项目文件，因此必须将被扫
 请只实施 v0.3。将现有 API 发现升级为密码学语义识别，建立用途枚举、算法参数提取、C0-C4 证据置信度体系和状态模型。优先保证 RSA 签名/加密、ECDSA/ECDH、SM2 不同用途等关键语义不混淆。无法判断时返回 unknown，并记录限制。为所有语义规则提供正负例和边界测试，完成后停止，不要开始 v0.4。
 ```
 
-### v0.4：依赖分析与密码资产图模型
+#### v0.4：依赖分析与密码资产图模型
 
 **目标：** 关联密码 API、代码模块、密码库和软件包依赖，建立图数据基础。
 
@@ -799,7 +989,7 @@ CryptaLoom 本身会读取用户源代码和项目文件，因此必须将被扫
 请只实施 v0.4。建立 Crypto Asset Graph 数据模型，并实现第一批包管理清单解析与 API—库—模块关系关联。务必区分依赖存在、源码调用、静态链接线索和运行时观测；没有证据不得建立确定关系。加入图完整性、循环、重复边和跨平台路径测试，完成后停止，不要开始 v0.5。
 ```
 
-### v0.5：可视化资产分析与报告
+#### v0.5：可视化资产分析与报告
 
 **目标：** 将可信扫描结果呈现为可用的分析界面。
 
@@ -820,7 +1010,7 @@ CryptaLoom 本身会读取用户源代码和项目文件，因此必须将被扫
 请只实施 v0.5。完成密码资产可视化：资产清单、详情、依赖关系图、Dashboard 和 JSON/HTML 报告。禁止硬编码生产统计；测试 fixture 必须显式标记。证据与置信度必须在 UI 中可见，报告必须披露扫描范围和未覆盖能力。运行前后端测试及 Playwright 端到端测试，完成后停止，不要开始 v0.6。
 ```
 
-### v0.6：PQC 迁移评估引擎
+#### v0.6：PQC 迁移评估引擎
 
 **目标：** 基于资产语义和版本化规则，提供后量子密码就绪度分析。
 
@@ -842,9 +1032,9 @@ CryptaLoom 本身会读取用户源代码和项目文件，因此必须将被扫
 请只实施 v0.6。增加独立 PQC 策略引擎和规则包，先覆盖 ML-KEM、ML-DSA、SLH-DSA，并基于资产用途生成上下文相关的迁移评估。严格区分签名、密钥建立/传输、哈希和对称加密；禁止一对一机械替换，禁止把发现传统算法直接等同于当前可被攻破。所有规则必须有来源、版本、理由和测试。完成后停止，不要开始 v0.7。
 ```
 
-### v0.7：Guomi 国密适配评估引擎
+#### v0.7：Guomi 国密适配评估引擎
 
-**交付状态（2026-11-21）：已完成。** 独立 `policies/guomi` 规则包（8 个算法/协议族、23 条规则）、SM2 证书 DER/PEM 解析与名称链、TLCP 静态配置检查、显式工具探测、`GuomiService`、`POST /api/projects/{id}/assessments/guomi`、`assess guomi`、JSON/HTML 报告与 `#/guomi` 页面均已落地；固定 `compliance_claimed=false`，网络探测未实现且仅 `--probe-tools` 执行本机版本查询。验收记录见 [`reports/v1.0-acceptance-report.md`](../reports/v1.0-acceptance-report.md)。
+**交付状态（2026-11-21）：已完成。** 独立 `policies/guomi` 规则包（8 个算法/协议族、23 条规则）、SM2 证书 DER/PEM 解析与名称链、TLCP 静态配置检查、显式工具探测、`GuomiService`、`POST /api/projects/{id}/assessments/guomi`、`assess guomi`、JSON/HTML 报告与 `#/guomi` 页面均已落地；固定 `compliance_claimed=false`，网络探测未实现且仅 `--probe-tools` 执行本机版本查询。验收记录见 [`v1.0 验收报告`](../reports/history.md#report-v1.0-acceptance-report)。
 
 **目标：** 增加独立国密策略体系，与 PQC 共用资产模型但不共用错误的迁移结论。
 
@@ -866,9 +1056,9 @@ CryptaLoom 本身会读取用户源代码和项目文件，因此必须将被扫
 请只实施 v0.7。增加 Guomi 策略引擎和规则包，覆盖 SM2、SM3、SM4、SM9、ZUC，并优先实现密码库识别、SM2 证书基础解析和可解释的适配评估。SM2 签名、公钥加密、密钥交换必须分开处理；不得宣称静态扫描结果等于国密合规。所有标准来源和规则版本必须可追溯，完成后停止，不要开始 v0.8。
 ```
 
-### v0.8：双目标迁移决策与计划编排
+#### v0.8：双目标迁移决策与计划编排
 
-**交付状态（2026-11-21）：已完成。** 独立 `migration` 编排层、`pqc+guomi` profile、7 维比较、共享前置/冲突、3 条混合方案规则包、迁移任务 DAG、SQLite v7 计划与人工决定、JSON/HTML 路线报告、`#/migration` 页面均已落地；全量验证见 [`reports/v1.0-acceptance-report.md`](../reports/v1.0-acceptance-report.md)。未进入 v0.9。
+**交付状态（2026-11-21）：已完成。** 独立 `migration` 编排层、`pqc+guomi` profile、7 维比较、共享前置/冲突、3 条混合方案规则包、迁移任务 DAG、SQLite v7 计划与人工决定、JSON/HTML 路线报告、`#/migration` 页面均已落地；全量验证见 [`v1.0 验收报告`](../reports/history.md#report-v1.0-acceptance-report)。未进入 v0.9。
 
 **目标：** 在同一资产上联合分析 PQC 与 Guomi 两个目标，并给出可解释的计划。
 
@@ -890,7 +1080,7 @@ CryptaLoom 本身会读取用户源代码和项目文件，因此必须将被扫
 请只实施 v0.8。实现 PQC 与 Guomi 双目标决策和迁移任务编排。要求同一资产可分别评估、比较差异、形成依赖 DAG，并记录人工接受/拒绝理由。对混合方案不得仅凭算法并列启用就判断安全；必须有协议依据和限制说明。完成双目标场景测试后停止，不要开始 v0.9。
 ```
 
-### v0.9：迁移验证闭环
+#### v0.9：迁移验证闭环
 
 **目标：** 为迁移前后资产提供可复现的测试与证据闭环。
 
@@ -913,7 +1103,7 @@ CryptaLoom 本身会读取用户源代码和项目文件，因此必须将被扫
 请只实施 v0.9。建立迁移验证闭环，包括验证任务、外部工具适配器、功能/互操作测试结果、迁移前后扫描差异和审计证据。不得执行未授权的远程探测，不得把单个测试通过解释为全系统安全。外部工具缺失时提供降级状态。完成 Windows/Linux 测试和失败场景测试后停止，不要开始 v1.0。
 ```
 
-### v1.0：稳定版、打包与开源发布
+#### v1.0：稳定版、打包与开源发布
 
 **目标：** 将平台打磨为可供外部开发者安装、理解、使用和贡献的稳定开源产品。
 
@@ -938,11 +1128,11 @@ CryptaLoom 本身会读取用户源代码和项目文件，因此必须将被扫
 
 ---
 
-# 第六部分：质量标准与项目治理
+## 第六部分：质量标准与项目治理
 
-## 13. 测试策略
+### 13. 测试策略
 
-### 13.1 测试层次
+#### 13.1 测试层次
 
 - **单元测试：** 规则解析、API 匹配、用途分类、置信度计算、图关系、策略决策。
 - **集成测试：** 源码解析到资产入库、依赖解析到图构建、策略评估到报告。
@@ -951,7 +1141,7 @@ CryptaLoom 本身会读取用户源代码和项目文件，因此必须将被扫
 - **安全测试：** 恶意路径、符号链接、超大文件、编码异常、畸形证书/配置和资源耗尽。
 - **回归测试：** 每次规则库更新运行完整正负例集合。
 
-### 13.2 规则质量指标
+#### 13.2 规则质量指标
 
 每个规则至少统计：
 
@@ -963,11 +1153,11 @@ CryptaLoom 本身会读取用户源代码和项目文件，因此必须将被扫
 
 不允许为了宣传而发布未经数据支持的“准确率 99%”等指标。可以在固定公开测试集上报告 precision、recall 和 F1，但必须同时公开测试集定义、样本数量和边界。
 
-### 13.3 性能要求
+#### 13.3 性能要求
 
 v0.x 阶段先建立真实基准，不提前承诺不切实际的速度数字。至少测量：扫描文件数、扫描耗时、峰值内存、图节点/边数量、报告生成时间。所有性能报告注明硬件、操作系统、版本和项目规模。
 
-## 14. 项目完成定义（Definition of Done）
+### 14. 项目完成定义（Definition of Done）
 
 一个版本只有同时满足以下条件才能标记完成：
 
@@ -982,7 +1172,7 @@ v0.x 阶段先建立真实基准，不提前承诺不切实际的速度数字。
 9. README/CHANGELOG/架构文档与实际代码一致；
 10. Agent 提交清晰的完成报告和未解决问题。
 
-## 15. Agent 每阶段固定工作流程
+### 15. Agent 每阶段固定工作流程
 
 Agent 每次接到一个阶段任务，必须按以下顺序工作：
 
@@ -995,7 +1185,7 @@ Agent 每次接到一个阶段任务，必须按以下顺序工作：
 7. **Report：** 汇报完成项、测试命令与结果、截图/演示方式、未完成项和技术债。
 8. **Stop：** 完成当前阶段即停止，等待用户明确授权下一阶段。
 
-## 16. 可复制的总控提示词（建议放在 Agent 项目的系统说明中）
+### 16. 可复制的总控提示词（建议放在 Agent 项目的系统说明中）
 
 ```text
 你是 CryptaLoom 项目的技术负责人和主开发 Agent。请将仓库中的 `docs/PROJECT_PLAN_V1.md` 视为产品需求、技术架构、质量标准和版本范围的唯一基准；如用户后续明确修改需求，以用户最新指令为准，并记录变更。当前开发 Agent 运行在 Windows 10/11 x64 原生环境，默认使用 PowerShell；Windows 是主要开发环境，Linux 是必须通过 CI 验证的正式目标平台。
@@ -1017,7 +1207,7 @@ Agent 每次接到一个阶段任务，必须按以下顺序工作：
 每次开始阶段任务时：先检查当前仓库，再给出阶段计划；按阶段范围实现；运行测试；更新文档；对照验收清单；最后报告改动文件、关键设计、运行命令、测试结果、已知限制和未完成项。当前阶段验收通过后停止，等待下一条用户指令。
 ```
 
-## 17. 每次向 Agent 下达阶段任务的通用模板
+### 17. 每次向 Agent 下达阶段任务的通用模板
 
 ```text
 现在只执行 CryptaLoom 规划文档中的【阶段编号/版本号】。
@@ -1035,9 +1225,9 @@ Agent 每次接到一个阶段任务，必须按以下顺序工作：
 
 ---
 
-# 第七部分：首个开发任务与阶段推进方式
+## 第七部分：首个开发任务与阶段推进方式
 
-## 18. 建议的 Agent 启动顺序
+### 18. 建议的 Agent 启动顺序
 
 将本文件保存为仓库中的 `docs/PROJECT_PLAN_V1.md`。本文件名 `PROJECT_PLAN_V1.md` 是 Agent 应读取的项目主规划文件；如仓库中已有旧版规划，先比较差异并保留有效内容，再以用户提供的最新版为准。
 
@@ -1049,7 +1239,7 @@ Agent 每次接到一个阶段任务，必须按以下顺序工作：
 4. 如果某一阶段未通过验收，先要求 Agent 修复当前阶段，不要带着未解决问题进入下一阶段。
 5. 重大技术选型变化、规则来源变化、数据模型破坏性变化必须先记录 ADR 并说明迁移方案。
 
-## 19. 首次可直接发送给 Agent 的指令
+### 19. 首次可直接发送给 Agent 的指令
 
 ```text
 请先完整阅读仓库中的 `docs/PROJECT_PLAN_V1.md`，并将其作为项目开发的基准。
@@ -1063,9 +1253,9 @@ Agent 每次接到一个阶段任务，必须按以下顺序工作：
 
 ---
 
-# 附录 A：首版明确支持范围与非目标
+## 附录 A：首版明确支持范围与非目标
 
-## A.0 Windows 本地开发快速命令
+### A.0 Windows 本地开发快速命令
 
 以下命令适用于 Windows PowerShell。Agent 应根据实际项目配置调整文件名，但必须保持等价的可复现步骤。
 
@@ -1097,7 +1287,7 @@ npm run test
 
 如 PowerShell 环境不允许执行某些 `.ps1` 脚本，Agent 应说明原因并提供不要求用户全局降低执行策略的替代运行方式；不得指导用户无差别地设置 `ExecutionPolicy Bypass`。
 
-## A.1 v1.0 预期支持能力
+### A.1 v1.0 预期支持能力
 
 - Windows 10/11 x64 与 Linux x64；
 - CLI 与本地 Web UI；
@@ -1110,7 +1300,7 @@ npm run test
 - 基础迁移验证适配器；
 - GitHub Actions 集成。
 
-## A.2 v1.0 不承诺
+### A.2 v1.0 不承诺
 
 - 对所有语言、所有密码库和所有协议实现 100% 覆盖；
 - 仅凭静态分析证明运行时实际使用；
@@ -1120,7 +1310,7 @@ npm run test
 - 官方国密认证或监管合规结论；
 - 在没有实际基准测试时承诺固定扫描速度或识别准确率。
 
-## A.3 项目成功标准
+### A.3 项目成功标准
 
 CryptaLoom 的成功不以扫描出多少算法名称作为唯一标准，而以以下能力衡量：
 
@@ -1132,3 +1322,159 @@ CryptaLoom 的成功不以扫描出多少算法名称作为唯一标准，而以
 6. 能否让外部开发者新增语言、密码库、算法与策略规则。
 
 **最终产品原则：CryptaLoom 不只是告诉用户“发现了什么算法”，而是帮助用户理解“它在哪里、用于什么、依赖什么、有什么风险、如何迁移，以及迁移结果是否经过验证”。**
+
+---
+
+<a id="archive-dependency"></a>
+
+## 依赖分析与 Crypto Asset Graph（v0.4–v0.5，已归档）
+
+> **归档说明**：图节点/关系契约已并入 `docs/architecture/data-model.md` 与 `docs/architecture/overview.md`；本文件保留 v0.4–v0.5 的首批清单覆盖、库归属映射与查询入口细节，作为历史实现记录。当前实现以 data-model 为准。
+
+| 项目 | 内容 |
+|---|---|
+| 状态 | v0.4 已实现清单解析、图节点/边、增量更新、CLI/API 查询；v0.5 增加 `asset` 节点与图页面 |
+| 代码 | `src/cryptaloom/inventory/`、`storage/repositories.py`、`services/inventory.py`、`apps/web/src/pages/Graph.tsx` |
+| 上游依据 | `docs/archive/PROJECT_PLAN_V1.md` §12 v0.4、v0.5 与 §9.4 |
+| 配套文档 | `docs/architecture/data-model.md`、`docs/adr/0008-crypto-asset-graph.md`、`docs/detection-boundaries.md` |
+
+本文件回答三个问题：**图里有什么**、**每条边证明什么**、**哪些格式还不支持**。
+
+---
+
+### 1. 八类落库节点
+
+| kind | key | 来源 | 不证明什么 |
+|---|---|---|---|
+| `project` | `prj_...` | 项目登记 | — |
+| `module` | `module:src/app` | 扫描源码路径的父目录 | 不是构建系统模块，不证明编译/打包边界 |
+| `source_file` | `file:src/app/sign.py` | 被发现并扫描的源码文件 | 不证明文件被构建产物包含 |
+| `package` | `package:python:cryptography` | 清单/锁文件 | 不证明已安装、已导入、已调用 |
+| `library` | `library:openssl` | 规则注册表 + 调用点/包名关联 | 包名同名不证明实际链接或版本 |
+| `api` | `api:openssl:EVP_DigestInit_ex` | 已确认的 API 调用 | 不证明运行时执行 |
+| `asset` | `asset:<asset_id>` | 跨扫描去重后的确认调用点 | 不证明运行时执行；同一算法在不同文件/用途仍是不同资产 |
+| `algorithm` | `algorithm:sha256` | 已确认调用的语义结论 | 不证明强度、配置或运行时行为 |
+
+v0.4 已有 project、module、source_file、package、library、api、algorithm 七类端点；v0.5 增加
+`asset` 为第八类，通过 `source_file --contains--> asset` 与
+`asset --implements_algorithm--> algorithm` 关联。
+`protocol` 枚举为 v0.8 运行时证据预留，v0.5 不产出节点；图节点与去重资产不是同一张表的行，
+不能把“同一算法在多个文件出现”直接读成一个资产。
+
+### 2. 七类关系与证据
+
+| relation | 证据类型 | 产生条件 | 限制 |
+|---|---|---|---|
+| `contains` | `SOURCE_TEXT` | 扫描路径的目录/文件归属；v0.5 也连接 `source_file → asset` | 路径推导，不是构建图 |
+| `depends_on` | `DEPENDENCY_MANIFEST` | `DependencyRecord` 的 `direct` / `transitive` | 声明或锁条目；不证明加载 |
+| `link_hint` | `DEPENDENCY_MANIFEST` | CMake `target_link_libraries`、Makefile `-l...` | 链接目标名；不证明链接成功 |
+| `provides_library` | `DEPENDENCY_MANIFEST` | 包名与登记库同名的映射 | 版本、实际加载、符号来源未验证 |
+| `calls_api` | `AST_CALL` | `Finding.is_confirmed` | 静态调用点；不证明运行时 |
+| `uses_library` | `AST_CALL` | 确认 finding 带 `library` | 规则声明归属；不证明链接来源 |
+| `implements_algorithm` | `AST_CALL` | 确认 finding 的 `algorithm` 非 `unknown` / `not_applicable`；v0.5 允许 `asset → algorithm` | 语义结论；不证明强度/执行 |
+
+**硬性负向断言**：`depends_on` / `link_hint` 不产生 `algorithm` 节点，也没有 `rule_id`；
+`candidate` / `degraded` finding 不产生任何 API 边。测试见
+`tests/integration/test_graph_build.py::test_scan_builds_evidence_backed_graph`。
+
+#### 2.1 直接依赖 vs 传递依赖
+
+- `direct`：项目清单明确声明（`pyproject.toml`、`package.json`、`conanfile.txt`、`vcpkg.json` 等）。
+- `transitive`：只出现在锁文件（`poetry.lock`、`Pipfile.lock`、`package-lock.json`、`pnpm-lock.yaml`、classic/Berry `yarn.lock`）。
+- `static_link`：构建文件的链接线索，落到 `link_hint`，**不计入包依赖数**。
+
+同一包既被直接声明又出现在锁文件时，图仍保留两条带不同来源的边；``graph show`` 的
+`direct_dependencies` 只统计「至少被直接声明一次」的唯一包，`transitive_dependencies` 只统计
+「仅出现在锁文件」的唯一包。二者不是记录条数。
+
+锁文件通常不提供父依赖，因此 v0.4 **不创建 package → package 的传递边**；宁可不画，也不编造
+依赖树。这是任务书「没有证据不得建立确定关系」的直接结果。
+
+### 3. 首批清单覆盖
+
+| 生态 | 格式 | 读取方式 | 记录类型 |
+|---|---|---|---|
+| Python | `pyproject.toml`（PEP 621 / Poetry） | `tomllib` | direct |
+| Python | `requirements*.txt` | 逐行解析，跳过 `-r` / URL / editable 并告警 | direct |
+| Python | `poetry.lock` | `tomllib` `[[package]]` | transitive |
+| Python | `Pipfile` / `Pipfile.lock` | TOML / JSON | direct / transitive |
+| Python | `setup.cfg` | `configparser` `install_requires` | direct |
+| Python | `setup.py` | **不执行** | warning |
+| Node | `package.json` | JSON 四类依赖 | direct |
+| Node | `package-lock.json` / `npm-shrinkwrap.json` | v3 `packages` 与 v1 嵌套 `dependencies` | direct root / transitive |
+| Node | `pnpm-lock.yaml` | YAML `importers` / `packages` | direct / transitive |
+| Node | `yarn.lock`（classic v1） | 解析 descriptor + `version`，workspace link 跳过 | transitive |
+| Node | `yarn.lock`（Berry v2+） | `__metadata` YAML，解析 `npm:` descriptor + `version`，workspace link 跳过 | transitive |
+| C/C++ | `CMakeLists.txt` | `find_package` / `target_link_libraries` | direct / static_link |
+| C/C++ | `conanfile.txt` | `[requires]` 字面读取 | direct |
+| C/C++ | `vcpkg.json` | JSON `dependencies` | direct |
+| C/C++ | `meson.build` | `dependency('...')` | direct |
+| C/C++ | `Makefile` / `GNUmakefile` | `-lssl` / `-lcrypto` / `-lgmssl` | static_link |
+| C/C++ | `conanfile.py` | **不执行** | warning |
+
+不支持格式不会静默成功：`ManifestParseResult.warnings` 记录 `manifest format not parsed by the current manifest parser`。
+格式损坏记录 `errors`，扫描状态降为 `partial`。
+
+### 4. 库归属映射
+
+只把**生态明确且名称不歧义**的包映射到登记库：
+
+| 生态 | 包名 | 登记库 |
+|---|---|---|
+| Python | `cryptography` | `cryptography` |
+| Python | `pycryptodome` / `pycryptodomex` | `pycryptodome` |
+| C | `openssl` / `libssl` / `libcrypto` / `tongsuo` | `openssl` |
+| C | `gmssl` | `gmssl` |
+| Node | 无 | 不映射 |
+
+PyPI 包 `gmssl` 是 Python 实现，与 GmSSL C 库不是同一对象，因此**不做 Python 映射**。`crypto-js`
+等 Node 包未登记为库，仍可作为 package 节点存在。
+
+### 5. 图完整性
+
+| 检查 | 行为 |
+|---|---|
+| 节点/边 ID | `stable_id` 以项目、类型、自然键、证据位置派生；同一关系重扫得到同一 ID |
+| 去重 | 相同 `edge_id` 只保留第一条；重复计数写入 warnings |
+| 悬空端点 | `validate_graph` 丢弃并记 error；仓储层再次拒绝（`ConflictError`） |
+| 端点类型 | 每种 relation 只允许固定 source/target kind（如 `contains` 只能 project/module→module/file）；错配丢弃并记 error |
+| 循环 | DFS 找环，丢弃闭环边并记 warning；不允许循环进入 UI/遍历 |
+| 规模 | `max_nodes=4000`、`max_edges=8000`；超限截断并记 warning |
+| 增量更新 | 仓储 upsert 新节点/边，删除本次未出现的旧行，保留 `first_seen_scan_id` |
+| 级联删除 | 删除项目时 `graph_nodes` / `graph_edges` / `graph_builds` 一并删除 |
+
+### 6. 查询入口
+
+```powershell
+# 全部节点/边（默认 100 节点、200 边）
+.\.venv\Scripts\cryptaloom.exe graph show prj_xxx
+
+# 只看包节点
+.\.venv\Scripts\cryptaloom.exe graph show prj_xxx --kind package
+
+# 只看已确认调用
+.\.venv\Scripts\cryptaloom.exe graph show prj_xxx --relation calls_api
+
+# 从一个算法节点向两侧追踪最多 3 跳：API、源码文件、库
+.\.venv\Scripts\cryptaloom.exe graph trace prj_xxx nod_xxx --depth 3
+
+# 机器可读
+.\.venv\Scripts\cryptaloom.exe graph show prj_xxx --json
+.\.venv\Scripts\cryptaloom.exe graph trace prj_xxx nod_xxx --depth 3 --json
+```
+
+HTTP：`GET /api/projects/{project_id}/graph?kind=package&node_limit=...&edge_limit=...`；
+邻域追踪用 `?focus=nod_xxx&depth=3`，此时不能再同时传 `kind` / `relation`。
+
+`kind` / `relation` 过滤后，`counts.by_kind` / `counts.by_relation` 只统计**本次匹配**的行，不再回显全项目总数；`counts.nodes` / `counts.edges` 仍是全项目总数。`trace` 返回的是诱导子图：所有返回边的两端都在返回节点集合内，避免出现悬空边。
+
+不存在的项目或 `focus` 节点返回 404；非法 `kind` / `relation`、`focus` 与过滤器并用返回 400；尚无扫描的项目返回空图而不是错误。
+
+### 7. 明确边界
+
+1. 图不推断「依赖已使用」；`depends_on` / `link_hint` 只是声明/线索。
+2. 图不证明运行时执行、动态导入、反射调用或宏展开后的符号。
+3. 图不建立 package → package 传递树；锁文件没有父关系。
+4. 图节点中的 `asset` 只是去重资产的图端点；资产清单本身由 `inventory.assets` 计算，不能从图节点数推断资产总数。
+5. 图不做 PQC / 国密合规判断，也不给风险分。
+6. v0.4 只有 CLI/API 查询；v0.5 已提供 `Graph.tsx` 图页面（项目/类型/关系过滤、局部展开、资产深链）。

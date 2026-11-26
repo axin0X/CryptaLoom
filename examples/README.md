@@ -1,4 +1,10 @@
-# CryptaLoom official demo (static analysis only)
+# 示例项目
+
+> **合并说明（2026-11-27）：** 官方 Demo 与 CBOM demo 的说明合并到本文件；示例源码、脚本与 JSON 产物仍保留在原目录。Demo 基线是 5 files / 27 findings / 27 assets；CBOM demo 由真实扫描导出，不是手写样例。
+
+<a id="example-demo"></a>
+
+## 官方 Demo（静态分析基线）
 
 This directory is a deliberately small, mixed-language fixture for the
 CryptaLoom first-run experience. It contains **no real keys, certificates or
@@ -26,7 +32,7 @@ The demo also keeps evidence states separate:
 - `src/python/negative.py` contains comments, strings, same-name user functions
   and an unused import; those are **not** API findings.
 
-## One command
+### One command
 
 From the repository root.
 
@@ -39,7 +45,7 @@ pwsh -NoProfile -File .\examples\demo-project\scan.ps1
 Linux/macOS:
 
 ```bash
-# After installing CryptaLoom into .venv, as in docs/user-guide/first-five-minutes.md
+# After installing CryptaLoom into .venv, as in docs/user-guide/install.md#first-five
 CRYPTALOOM_BIN=.venv/bin/cryptaloom ./examples/demo-project/scan.sh
 ```
 
@@ -48,7 +54,7 @@ normal CryptaLoom data directory. They print the project/scan IDs and write
 JSON, HTML, SARIF and CBOM reports to `build/demo-report/`. If `cryptaloom` is
 already on `PATH`, drop the `CRYPTALOOM_BIN=` prefix.
 
-## Manual Linux equivalent
+### Manual Linux equivalent
 
 ```bash
 export PATH="$PWD/.venv/bin:$PATH"
@@ -63,7 +69,7 @@ cryptaloom report scn_... --format html --output build/demo-report/demo.html
 The report semantics are identical across platforms: the same finding status,
 algorithm, usage and operation are emitted; only paths and IDs differ.
 
-## Reproducible baseline
+### Reproducible baseline
 
 A fresh scan of this directory is expected to produce:
 
@@ -79,7 +85,7 @@ fixture without updating this baseline can make the demo misleading. The
 `tests/integration/test_cli.py::TestDemoProject` pins the baseline in the test
 suite (hosted CI is currently paused).
 
-## PQC note (honest boundary)
+### PQC note (honest boundary)
 
 The current built-in **call-detection** rules do not register ML-KEM or ML-DSA
 APIs. The demo therefore does not invent a fake `MLKEM` call. It demonstrates
@@ -91,3 +97,36 @@ cryptaloom assess pqc prj_... --data-years 10 --migration-years 3 --protocol "TL
 
 Assessment candidates are migration considerations, not proof that a
 replacement API is already present.
+
+---
+
+<a id="example-cbom"></a>
+
+## CBOM 公开 demo
+
+最小、自包含、可公开分发的 CBOM 示例（Apache-2.0，与仓库同许可）。
+
+- `src/`：三个自编写的小 Python 文件——SHA-256 摘要、AES-GCM 加密（内联
+  `AESGCM(key).encrypt(...)` 链：v1.2 质量加固后构造与加密方向分别命中）、EC 密钥生成
+  （后者用途按设计为 `unknown`，演示未知用途资产如何保留标识导出）。
+- `demo.cbom.json`：由 `scripts/export_cbom_demo.py` 对 `src/` 做**真实扫描**后导出的
+  CycloneDX 1.7 CBOM，已通过随包官方 Schema（tag 1.7.2）本地校验。不是手写示例，
+  不含硬编码统计。
+
+### 重新生成
+
+```powershell
+python scripts/export_cbom_demo.py
+```
+
+脚本使用一次性临时数据目录，不触碰用户真实数据。修改 demo 源码或适配器后应重跑并提交新文件。
+
+### 验证
+
+```powershell
+python -c "import json; from cryptaloom.cbom import validate_cbom; validate_cbom(json.load(open('examples/cbom-demo/demo.cbom.json', encoding='utf-8'))); print('OK')"
+```
+
+互操作回归见 `tests/integration/test_cbom_interop.py`：真实扫描导出通过官方 Schema、
+证据扩展（`cryptaloom:` properties）逐项保留、且产物是含 `cryptoProperties` 的 CBOM
+而非普通 SBOM。字段契约见 `docs/user-guide/cbom.md#cbom-mapping`。

@@ -313,7 +313,7 @@ PQC assessment  prj_aefed0c9f883476daa37bd2f
 | `--max-public-key-bytes N` | 编码后公钥尺寸上限 |
 | `--max-ciphertext-bytes N` | 密钥建立密文尺寸上限；只作用于密钥建立规则 |
 
-同一个 `rsa` 资产在签名与公钥加密/密钥传输用途下会得到不同规则和不同候选；Ed25519 走签名迁移路径；SHA-2/SHA-3、HKDF/PBKDF2/BLAKE2、AES、ChaCha20 与 `not_applicable` 不产生 PQC 替换候选。`context_scope` 会标明本次使用的是 `default` 还是 `provided`。完整规则和边界见 [`docs/pqc-assessment.md`](../pqc-assessment.md)。
+同一个 `rsa` 资产在签名与公钥加密/密钥传输用途下会得到不同规则和不同候选；Ed25519 走签名迁移路径；SHA-2/SHA-3、HKDF/PBKDF2/BLAKE2、AES、ChaCha20 与 `not_applicable` 不产生 PQC 替换候选。`context_scope` 会标明本次使用的是 `default` 还是 `provided`。完整规则和边界见 [PQC 评估](../assessments.md#assessment-pqc)。
 
 HTTP：`POST /api/projects/{project_id}/assessments/pqc?limit=50&offset=0`，请求体为可选上下文对象（未知字段和负数返回 422）。响应保留完整 `total` 与结论计数，只对 `items` 分页。
 
@@ -361,7 +361,7 @@ SM2 的签名、公钥加密、密钥交换和证书用途通过 `sm2_role` 分�
 
 HTTP：`POST /api/projects/{project_id}/assessments/guomi?limit=50&offset=0`，请求体为可选 Guomi 上下文；响应为可重新校验的 `GuomiProjectAssessmentPage`。证书/TLCP/工具证据目前只通过 CLI 显式提供，不进入项目级 API 响应。
 
-完整规则和边界见 [`docs/guomi-assessment.md`](../guomi-assessment.md)。
+完整规则和边界见 [Guomi 评估](../assessments.md#assessment-guomi)。
 
 ---
 
@@ -396,7 +396,7 @@ Migration plan   prj_aefed0c9f883476daa37bd2f · v1
 
 同版本同输入会返回原计划（digest 相同）；同版本不同输入会被拒绝，需要新 `--plan-version`。计划的 `plan_status` 只取 `needs_decision`/`decision_in_progress`/`decisions_recorded`/`blocked_by_evidence`，没有“迁移完成”。拒绝会固定任务为 `not_applicable`，且不会自动推进后继任务。
 
-HTTP 对应 `POST /api/projects/{id}/assessments/combined`、`POST/GET /api/projects/{id}/migration-plans`、`GET .../{version}/snapshot`、`PUT .../tasks/{task_id}/decision`、`GET .../{version}/report`。完整契约、混合方案限制与 DAG 规则见 [`docs/migration-planning.md`](../migration-planning.md)。
+HTTP 对应 `POST /api/projects/{id}/assessments/combined`、`POST/GET /api/projects/{id}/migration-plans`、`GET .../{version}/snapshot`、`PUT .../tasks/{task_id}/decision`、`GET .../{version}/report`。完整契约、混合方案限制与 DAG 规则见 [迁移计划](../assessments.md#assessment-migration)。
 
 ---
 
@@ -440,7 +440,7 @@ cryptaloom validation run prj_... --plan-version 1 --task vtask_... `
 
 程序化退出码：测试失败返回 5；功能测试通过但证据仅 `partial`（缺少完整迁移后扫描或目标未迁移）返回 6；`not_applicable` 返回 0 但仍输出缺失原因。`--adapter` 显式指定不可用工具会返回用法/配置错误，不会静默换工具。
 
-完整模板、证据规则、扫描差异语义与已知限制见 [`docs/validation.md`](../validation.md)。
+完整模板、证据规则、扫描差异语义与已知限制见 [迁移验证](../assessments.md#assessment-validation)。
 
 ---
 
@@ -622,7 +622,7 @@ validated 30 rule packs (443 rules: 362 api_detection, 51 algorithms, 30 librari
 | `--fixtures-root` | 同时检查 `tests.positive/negative/boundary` 路径是否存在；相对路径按该目录解析 |
 | `--json` | 输出 `valid`、包数、规则数、文件列表与错误列表；失败退出码为 `2` |
 
-`rules validate` 做结构、质量门、ID 冲突和夹具存在性检查，不运行检测器。正例是否命中、负例是否零命中、边界命中数是否符合登记，仍由 `test_rule_coverage.py` 与 `test_semantic_rules.py` 证明。完整规则开发流程见 [`rules-quickstart.md`](../rules-quickstart.md) 与 [`rules-authoring.md`](../rules-authoring.md)。
+`rules validate` 做结构、质量门、ID 冲突和夹具存在性检查，不运行检测器。正例是否命中、负例是否零命中、边界命中数是否符合登记，仍由 `test_rule_coverage.py` 与 `test_semantic_rules.py` 证明。完整规则开发流程见 [规则开发快速开始](../rules-authoring.md#quickstart) 与 [`rules-authoring.md`](../rules-authoring.md)。
 
 ### 外部规则包
 

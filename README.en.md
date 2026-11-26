@@ -12,7 +12,7 @@
 
 CryptaLoom scans source code locally for cryptographic APIs and dependencies, builds an evidence-backed asset graph, runs **independent** PQC and Guomi assessments, produces dual-target migration plans, and records validation evidence under controlled conditions. Source never leaves the machine, scanning never executes the scanned project's code, and conclusions always separate "static hit" from "runtime proof".
 
-> **Current stage (2026-11-26):** the latest Release is still `v1.1.0`; `main` is the `v1.2.0` development line plus detection calibration, local API/workbench hardening, **v1.4 Java support** and **v1.5 developer experience**, unpublished. `v1.3.1–v1.3.4` are **temporarily skipped** because the hosted GitHub Actions quota is exhausted. v1.4.1–v1.4.8 and v1.5.1–v1.5.5 are complete. v1.5 does not change `__version__` or the packaging version (still `1.2.0`); it advances the development line to v1.5. See the [v1.5 summary](docs/reports/v1.5-summary.md) and the [development guide](docs/development/README.md).
+> **Current stage (2026-11-26):** the latest Release is still `v1.1.0`; `main` is the `v1.2.0` development line plus detection calibration, local API/workbench hardening, **v1.4 Java support** and **v1.5 developer experience**, unpublished. `v1.3.1–v1.3.4` are **temporarily skipped** because the hosted GitHub Actions quota is exhausted. v1.4.1–v1.4.8 and v1.5.1–v1.5.5 are complete. v1.5 does not change `__version__` or the packaging version (still `1.2.0`); it advances the development line to v1.5. See the [v1.5 summary](docs/reports/history.md#report-v1.5-summary) and the [development guide](docs/development/README.md).
 
 ---
 
@@ -35,7 +35,7 @@ CryptaLoom scans source code locally for cryptographic APIs and dependencies, bu
 
 ### Install
 
-Full steps: [First five minutes](docs/user-guide/first-five-minutes.md) for the current source checkout, or [Install, upgrade & uninstall](docs/user-guide/install.md) for the published release. Building from source requires Python 3.14 (Node.js 26 LTS for Web/desktop builds). The [v1.1.0 release](https://github.com/axin0X/CryptaLoom/releases/tag/v1.1.0) ships the wheel, sdist, install-scripts bundle and `SHA256SUMS`, but **does not include the Java/CBOM/v1.5 improvements**; use the source checkout for current features.
+Full steps: [First five minutes](docs/user-guide/install.md#first-five) for the current source checkout, or [Install, upgrade & uninstall](docs/user-guide/install.md) for the published release. Building from source requires Python 3.14 (Node.js 26 LTS for Web/desktop builds). The [v1.1.0 release](https://github.com/axin0X/CryptaLoom/releases/tag/v1.1.0) ships the wheel, sdist, install-scripts bundle and `SHA256SUMS`, but **does not include the Java/CBOM/v1.5 improvements**; use the source checkout for current features.
 
 ```powershell
 # Windows
@@ -114,8 +114,8 @@ CryptaLoom will also not claim a system is exploitable merely because an algorit
 | Document | Purpose |
 |---|---|
 | **[Documentation index](docs/README.md)** | **All docs by role: usage / boundaries / implementation / rules / assessment / development / history** |
-| [First five minutes](docs/user-guide/first-five-minutes.md) | Clean install, `doctor`, official demo, scanning your project, common errors |
-| [Official demo](examples/demo-project/README.md) | Reproducible 5-file / 27-finding baseline and negative cases |
+| [First five minutes](docs/user-guide/install.md#first-five) | Clean install, `doctor`, official demo, scanning your project, common errors |
+| [Official demo](examples/README.md#example-demo) | Reproducible 5-file / 27-finding baseline and negative cases |
 | [Installation](docs/user-guide/install.md) | Windows/Linux CLI and desktop install, upgrade, removal |
 | [CLI guide](docs/user-guide/cli.md) | Commands, exit codes, examples |
 | [Web UI guide](docs/user-guide/web-ui.md) | Ten pages, number semantics, privacy |
@@ -124,10 +124,10 @@ CryptaLoom will also not claim a system is exploitable merely because an algorit
 | [Compatibility](docs/compatibility.md) | Python/OS/Electron/rule/database support boundaries |
 | [Security boundaries](docs/security-boundaries.md) | Capability limits, log redaction, Electron defaults |
 | [CHANGELOG](CHANGELOG.md) | Version history |
-| [v1.5 summary](docs/reports/v1.5-summary.md) | First-use path, official demo, `rules validate`, Electron 45.5.0 review and trial template |
-| [v1.4 Java summary](docs/reports/v1.4-summary.md) | Java AST/JCA/BC, Maven/Gradle, JAR and benchmark boundaries |
+| [v1.5 summary](docs/reports/history.md#report-v1.5-summary) | First-use path, official demo, `rules validate`, Electron 45.5.0 review and trial template |
+| [v1.4 Java summary](docs/reports/history.md#report-v1.4-summary) | Java AST/JCA/BC, Maven/Gradle, JAR and benchmark boundaries |
 | **[Development guide](docs/development/README.md)** | **Progress, runtime baseline, test gates, quality evidence, release flow** |
-| [Architecture overview](docs/architecture/overview.md) / [ADR](docs/adr/) | Layering and durable technical decisions |
+| [Architecture overview](docs/architecture/overview.md) / [Decision log](docs/decisions.md) | Layering, data model and durable technical decisions |
 
 ---
 

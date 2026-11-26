@@ -49,7 +49,7 @@ tag 必须严格等于 `v` + `__version__`。`release.yml` 会在发布前校验
 | `desktop` Linux | **不发布（ADR-0019）**：历史 1.0.0 为 AppImage、deb（Electron 22）；当前 Electron 45.5.0 可由开发者本地构建，仅供自用/演示 |
 | `publish` | GitHub Release、release notes、wheel/sdist/安装脚本 zip 与顶层 `SHA256SUMS`（安装脚本保留 `install/...` 目录结构） |
 
-桌面壳的托管打包发布自 v1.1.1 起**暂停**，v1.2.0 维持（[ADR-0019](adr/0019-desktop-shell-local-restored.md)）：`release.yml` 的 `desktop` job 以 `if: ${{ false }}` 关闭，`publish` 也不依赖它；`ci.yml` 的 `desktop` job 只做源码语法检查与运行时解析检查，不构建安装包。本地开发可用 `npm run start --workspace cryptaloom-desktop` 运行、`npm run dist:win|dist:linux` 打包，但产物**不进入 Release**。恢复托管发布需用户明确指令、解决 CI 额度并完成签名/校验和策略。
+桌面壳的托管打包发布自 v1.1.1 起**暂停**，v1.2.0 维持（[ADR-0019](decisions.md#adr-0019)）：`release.yml` 的 `desktop` job 以 `if: ${{ false }}` 关闭，`publish` 也不依赖它；`ci.yml` 的 `desktop` job 只做源码语法检查与运行时解析检查，不构建安装包。本地开发可用 `npm run start --workspace cryptaloom-desktop` 运行、`npm run dist:win|dist:linux` 打包，但产物**不进入 Release**。恢复托管发布需用户明确指令、解决 CI 额度并完成签名/校验和策略。
 
 wheel 必须包含 `cryptaloom/web/index.html` 和 assets；发布 workflow 的 `distribution` job 在打包后解压 wheel 校验，否则发布失败。当前托管 CI 暂停，恢复后才执行该校验；本地打包仍需做同等检查。构建时 `hatch_build.py` 把 `apps/web/dist` 强制包含为 `cryptaloom/web`。运行时 `default_static_dir()` 先找源码树 `apps/web/dist`，再找安装包内 `cryptaloom/web`，并要求存在 `index.html`；这避免发布一个只有 API、打开后 404 的 wheel。
 
@@ -101,13 +101,13 @@ Electron NSIS 安装目录故意命名为 `CryptaLoom Desktop`，避免和 CLI �
 
 关键决策：
 
-- **同源加载**：UI 从 CLI 的 loopback 服务加载，API 与页面同源。API 不发送 CORS 头，但这只限制跨源读取；写请求由 Host/Origin 守卫拦截，非回环 Host、外部 Origin 或 `Sec-Fetch-Site: cross-site` 返回 403（[ADR-0020](adr/0020-local-api-guard-and-desktop-lifecycle.md)）。
+- **同源加载**：UI 从 CLI 的 loopback 服务加载，API 与页面同源。API 不发送 CORS 头，但这只限制跨源读取；写请求由 Host/Origin 守卫拦截，非回环 Host、外部 Origin 或 `Sec-Fetch-Site: cross-site` 返回 403（[ADR-0020](decisions.md#adr-0020)）。
 - **无 Node 渲染器**：`nodeIntegration=false`、`contextIsolation=true`、`sandbox=true`。preload 只暴露只读的 `apiBaseUrl`、平台和版本，以及受限的 `chooseDirectory()`/`quit()`；主进程只接受回环页面帧调用。
 - **启动契约**：健康检查解析 JSON，要求 HTTP 200、`status=ok`、`service=cryptaloom` 与非空 `version`；加载后校验页面 `<meta name="cryptaloom-ui">`，避免端口被其他服务占用时误展示。
 - **导航锁定**：只允许回环 origin 与本地状态页；外部 `https` 链接交给系统浏览器，不在窗口内导航。
 - **CSP**：本地 HTTP 响应注入 `default-src 'self'`、`object-src 'none'`、`frame-ancestors 'none'`。
 - **进程所有权**：只终止自己 spawn 的子进程树；复用已有服务时退出不杀它。
-- **平台基线**：Electron 45.5.0（Chromium 156 / Node 24）只支持 Windows 10/11 x64 与 Ubuntu 22.04+/Debian 12+ 一类现代 glibc 发行版；Windows 7/8/8.1 与更老的 Linux 已移出支持范围。**桌面壳本地运行与本地打包已恢复**（[ADR-0019](adr/0019-desktop-shell-local-restored.md)）：`npm run start` 可实机运行，`npm run dist:win|dist:linux` 可本地产出安装包；托管 `ci.yml` 只做语法检查，`release.yml` 的 desktop job 保持关闭，不发布桌面包。安装包 unsigned，SmartScreen 可能提示未知发布者；CLI 与本地 Web 继续维护。
+- **平台基线**：Electron 45.5.0（Chromium 156 / Node 24）只支持 Windows 10/11 x64 与 Ubuntu 22.04+/Debian 12+ 一类现代 glibc 发行版；Windows 7/8/8.1 与更老的 Linux 已移出支持范围。**桌面壳本地运行与本地打包已恢复**（[ADR-0019](decisions.md#adr-0019)）：`npm run start` 可实机运行，`npm run dist:win|dist:linux` 可本地产出安装包；托管 `ci.yml` 只做语法检查，`release.yml` 的 desktop job 保持关闭，不发布桌面包。安装包 unsigned，SmartScreen 可能提示未知发布者；CLI 与本地 Web 继续维护。
 
 若 UI 资源缺失（例如安装了不含 Web 的旧 wheel），或 8765 被其他服务占用、页面没有 `cryptaloom-ui` 标记，外壳显示“Web UI 资源缺失或端口被占用”，而不是空窗口或错误页面。若找不到 CLI，外壳提示安装命令与 `CRYPTALOOM_BIN`。
 

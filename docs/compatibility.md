@@ -19,7 +19,7 @@
 ## 2. 版本兼容规则
 
 - **Python 包**：当前开发线 `__version__ = "1.2.0"`，最新已发布 Release 为 `v1.1.0`；是否发布 v1.2.0 以 [发布流程](release-process.md) 为准，本文不重复发布状态。v1.4 的 Java 规则包 `min_engine_version` 固定 `1.2.0`，旧引擎会拒绝加载。
-- **Java 运行时**：CryptaLoom **不需要安装 JDK** 即可扫描 Java 源码和 JAR；JAR 字节码由纯 Python `javainspect==1.1.0` 解析，不加载 JVM、不执行 JAR。JDK 24 编译的 class 文件已实测可读；其他 class 版本按字节码库能力为准，解析失败会记录 warning/error 而不中断其他 entry。选型与边界见 [ADR-0021](adr/0021-java-bytecode-parser.md)。
+- **Java 运行时**：CryptaLoom **不需要安装 JDK** 即可扫描 Java 源码和 JAR；JAR 字节码由纯 Python `javainspect==1.1.0` 解析，不加载 JVM、不执行 JAR。JDK 24 编译的 class 文件已实测可读；其他 class 版本按字节码库能力为准，解析失败会记录 warning/error 而不中断其他 entry。选型与边界见 [ADR-0021](decisions.md#adr-0021)。
 - **Web 与 API**：Web 资源打包在同一个 wheel 内，必须与同版本 API 一起发布。不要把旧 `dist/` 复制到新 wheel。
 - **规则包**：`min_engine_version` 高于当前引擎时拒绝加载；外部规则包与内置包使用同一套 Pydantic 校验和质量门。
 - **SQLite**：v1.0 起使用 schema v8，v1.1.x/v1.2.0 未变更。启动时执行前向迁移；数据库 schema 高于当前构建时拒绝打开。降级需要先备份，不能把新库直接交给旧版本。
@@ -60,7 +60,7 @@ cryptaloom data backup --output ./cryptaloom-before-upgrade.db
 | 外部规则包加载、缺失目录、重复 pack id 拒绝 | `tests/unit/test_rule_plugins.py` | 通过 |
 | wheel 内含 Web UI | `distribution` CI job | CI 暂停；本地 wheel 已实测包含 `cryptaloom/web` |
 | Linux/Windows 安装脚本往返 | `distribution` CI job | CI 暂停；Windows 已实测 per-user 安装；Linux 安装脚本升级/卸载矩阵未完成 |
-| Python 3.14 × Windows/Linux 全量测试 | `python` CI job | CI 暂停；本地 Windows **4,505 passed / 2 skipped**、Linux **4,502 passed / 5 skipped**（覆盖率 85.86% / 85.84%），见 [v1.5 汇总](reports/v1.5-summary.md) |
+| Python 3.14 × Windows/Linux 全量测试 | `python` CI job | CI 暂停；本地 Windows **4,505 passed / 2 skipped**、Linux **4,502 passed / 5 skipped**（覆盖率 85.86% / 85.84%），见 [v1.5 汇总](reports/history.md#report-v1.5-summary) |
 | Node 26 LTS 下的 Web/Playwright/Electron 语法检查 | `web` / `playwright` / `desktop` CI job | CI 暂停；本地 Vitest 38、Playwright 15、Windows Electron E2E 1、Linux Electron Xvfb 冒烟通过 |
 | Java 源码扫描、Maven/Gradle 依赖与 API/报告端到端 | `tests/integration/test_java_e2e.py`、`tests/unit/test_java_*` | 通过 |
 | 受控 JAR 元数据/字节码与恶意 archive 负例 | `tests/unit/test_java_jar.py` | 通过（8 用例） |

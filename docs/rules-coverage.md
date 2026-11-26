@@ -6,9 +6,9 @@
 | 上游依据 | `docs/archive/PROJECT_PLAN_V1.md` §12 v0.2–v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.4–v1.1.5、§v1.4.1–v1.4.8、§v1.5.3 |
 | 代码映射 | `src/cryptaloom/rules/packs/*.yaml`、`policies/pqc/packs/*.yaml`、`policies/guomi/packs/*.yaml`、`detection/`、`semantic/evaluator.py`、`inventory/` |
 | 机器可读 | `cryptaloom rules list --json`、`GET /api/rules`（检测规则）；`cryptaloom assess pqc --json`（PQC 策略）、`cryptaloom assess guomi --json`（Guomi 策略） |
-| 语义说明 | [`detection-boundaries.md`](./detection-boundaries.md)（§11 与附录 A）、[`pqc-assessment.md`](./pqc-assessment.md)、[`guomi-assessment.md`](./guomi-assessment.md) |
+| 语义说明 | [`detection-boundaries.md`](detection-boundaries.md)（§11 与附录 A）、[PQC 评估](assessments.md#assessment-pqc)、[Guomi 评估](assessments.md#assessment-guomi) |
 
-这份文档回答：**检测规则到底能识别什么、语义依据是什么、验证在哪里**。PQC 算法登记和迁移规则、Guomi 国密适配规则是两套独立策略包，分别见 [`pqc-assessment.md`](./pqc-assessment.md) 与 [`guomi-assessment.md`](./guomi-assessment.md)，不计入下表的 443 条检测/登记规则。v1.0 的外部规则包（`CRYPTALOOM_RULE_PACKS`）不计入内置计数，通过 `rules list` 查看实际加载的包与规则；其字段和验收要求见 [`rules-authoring.md`](./rules-authoring.md#6-外部规则包插件)。本文档不回答「系统是否安全」「是否满足国密要求」——那些不是本工具的结论（见 `docs/detection-boundaries.md` §8）。
+这份文档回答：**检测规则到底能识别什么、语义依据是什么、验证在哪里**。PQC 算法登记和迁移规则、Guomi 国密适配规则是两套独立策略包，分别见 [PQC 评估](assessments.md#assessment-pqc) 与 [Guomi 评估](assessments.md#assessment-guomi)，不计入下表的 443 条检测/登记规则。v1.0 的外部规则包（`CRYPTALOOM_RULE_PACKS`）不计入内置计数，通过 `rules list` 查看实际加载的包与规则；其字段和验收要求见 [`rules-authoring.md`](rules-authoring.md#6-外部规则包插件)。本文档不回答「系统是否安全」「是否满足国密要求」——那些不是本工具的结论（见 `docs/detection-boundaries.md` §8）。
 
 ## 1. 总览
 
@@ -776,14 +776,14 @@ Java 规则使用 `java_method`，按 `Type.method` 精确匹配。**对象创�
 | `tests/integration/test_parallel_detection.py` | 2 | 串并行结果一致、不可读文件 |
 | `tests/integration/test_cli.py::TestRulesCommand` | 3 | `rules list` 文本 / JSON / verbose |
 
-最近一次完整验证（2026-11-26，Windows 11 / Python 3.14.10；Linux 源码复跑见 [v1.5 汇总](reports/v1.5-summary.md)）：
+最近一次完整验证（2026-11-26，Windows 11 / Python 3.14.10；Linux 源码复跑见 [v1.5 汇总](reports/history.md#report-v1.5-summary)）：
 
 ```text
 pytest -q
   4505 passed, 2 skipped
 ```
 
-> 历史证据：v1.1.7 收口（2026-11-22）为 1,991 passed / 2 skipped、覆盖率 86%；v1.2.0 运行时更新重跑为 1,989 passed / 2 skipped、覆盖率 86.48%，见 [`development/environment.md`](development/environment.md)。
+> 历史证据：v1.1.7 收口（2026-11-22）为 1,991 passed / 2 skipped、覆盖率 86%；v1.2.0 运行时更新重跑为 1,989 passed / 2 skipped、覆盖率 86.48%，见 [开发环境](development/README.md#env)。
 
 ---
 

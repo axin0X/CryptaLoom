@@ -13,7 +13,7 @@ Cryptographic Discovery, Assessment & Migration Platform
 
 CryptaLoom 在本地扫描源码中的密码 API 与依赖，建立带证据的密码资产图，执行**相互独立**的 PQC 与 Guomi 评估，生成双目标迁移计划，并在受控条件下记录迁移验证证据。源码只留在本机，扫描不执行被扫描项目的代码，结论始终区分"静态命中"与"运行时证明"。
 
-> **当前阶段（2026-11-26）：** 最新 Release 仍为 `v1.1.0`；`main` 是 `v1.2.0` 开发线 + 检测校准 + 本地 API/工作台收口 + **v1.4 Java 支持** + **v1.5 开发者体验**，尚未发布。`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**；v1.4.1–v1.4.8 与 v1.5.1–v1.5.5 已完成。v1.5 不改变 `__version__` 与打包版本（仍为 `1.2.0`），只把开发线推进到 v1.5；详见 [v1.5 汇总](docs/reports/v1.5-summary.md) 与 [开发指南](docs/development/README.md)。
+> **当前阶段（2026-11-26）：** 最新 Release 仍为 `v1.1.0`；`main` 是 `v1.2.0` 开发线 + 检测校准 + 本地 API/工作台收口 + **v1.4 Java 支持** + **v1.5 开发者体验**，尚未发布。`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**；v1.4.1–v1.4.8 与 v1.5.1–v1.5.5 已完成。v1.5 不改变 `__version__` 与打包版本（仍为 `1.2.0`），只把开发线推进到 v1.5；详见 [v1.5 汇总](docs/reports/history.md#report-v1.5-summary) 与 [开发指南](docs/development/README.md)。
 
 ---
 
@@ -34,7 +34,7 @@ CryptaLoom 在本地扫描源码中的密码 API 与依赖，建立带证据的�
 
 ## 快速体验
 
-完整走查见 **[首次五分钟](docs/user-guide/first-five-minutes.md)**。v1.5 已完成但尚未发布 Release；已发布的 v1.1.0 不包含 Java/CBOM/v1.5 的后续改进。当前请从源码 checkout 运行，或等项目所有者发布新版本后使用 wheel。
+完整走查见 **[首次五分钟](docs/user-guide/install.md#first-five)**。v1.5 已完成但尚未发布 Release；已发布的 v1.1.0 不包含 Java/CBOM/v1.5 的后续改进。当前请从源码 checkout 运行，或等项目所有者发布新版本后使用 wheel。
 
 ### 从源码安装（Windows）
 
@@ -58,7 +58,7 @@ py -3.14 -m venv .venv
 pwsh -NoProfile -File .\examples\demo-project\scan.ps1
 ```
 
-Demo 使用独立数据目录 `build\demo-data`，不会碰日常数据；报告写到 `build\demo-report\`。当前基线为 **5 files / 27 findings（26 confirmed、1 candidate、8 unknown）/ 27 assets**。详见 [Demo 说明](examples/demo-project/README.md)。
+Demo 使用独立数据目录 `build\demo-data`，不会碰日常数据；报告写到 `build\demo-report\`。当前基线为 **5 files / 27 findings（26 confirmed、1 candidate、8 unknown）/ 27 assets**。详见 [Demo 说明](examples/README.md#example-demo)。
 
 Linux 使用同一源码流程；把 `CRYPTALOOM_BIN` 指到 venv 内的 CLI 再跑 Demo：
 
@@ -68,7 +68,7 @@ python3.14 -m venv .venv
 CRYPTALOOM_BIN=.venv/bin/cryptaloom bash examples/demo-project/scan.sh
 ```
 
-完整 Linux 步骤（依赖、报告路径与常见错误）见[首次五分钟](docs/user-guide/first-five-minutes.md)。
+完整 Linux 步骤（依赖、报告路径与常见错误）见[首次五分钟](docs/user-guide/install.md#first-five)。
 
 ### 扫描自己的项目
 
@@ -149,10 +149,10 @@ CryptaLoom 也**不会**：因为发现某算法就宣称系统可被利用；�
 | [兼容性矩阵](docs/compatibility.md) | Python/OS/Electron/规则/数据库版本支持边界 |
 | [安全边界](docs/security-boundaries.md) | 能做什么、不能做什么、Electron 安全默认值 |
 | [CHANGELOG](CHANGELOG.md) | 版本变更 |
-| [v1.5 开发者体验汇总](docs/reports/v1.5-summary.md) | 首次五分钟、官方 Demo、`rules validate`、Electron 45.5.0 复核与最终 Windows/Linux 验证 |
-| [v1.4 Java 支持汇总](docs/reports/v1.4-summary.md) | Java AST/JCA/BC、Maven/Gradle、JAR 与 benchmark 的交付与边界 |
+| [v1.5 开发者体验汇总](docs/reports/history.md#report-v1.5-summary) | 首次五分钟、官方 Demo、`rules validate`、Electron 45.5.0 复核与最终 Windows/Linux 验证 |
+| [v1.4 Java 支持汇总](docs/reports/history.md#report-v1.4-summary) | Java AST/JCA/BC、Maven/Gradle、JAR 与 benchmark 的交付与边界 |
 | **[开发指南](docs/development/README.md)** | **开发进度、运行时基线、测试门禁、质量证据、发布流程** |
-| [架构总览](docs/architecture/overview.md) / [ADR](docs/adr/) | 分层与不可轻易回退的技术决策 |
+| [架构总览](docs/architecture/overview.md) / [技术决策记录](docs/decisions.md) | 分层、数据模型与不可轻易回退的技术决策 |
 
 ---
 
