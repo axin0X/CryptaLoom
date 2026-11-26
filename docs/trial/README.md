@@ -112,5 +112,5 @@ pwsh -NoProfile -File .\examples\demo-project\scan.ps1
 ## 7. 状态
 
 - **外部反馈：尚无外部反馈（截至 2026-11-26）。**
-- 内部自测：Windows 干净 venv 安装 + Demo 复现 + Electron 45.5.0 E2E 已完成；Ubuntu 22.04.5 LTS 干净环境按 `requirements-dev.txt` + editable 源码安装，完整 pytest **4,502 passed / 5 skipped**、覆盖率 85.82%，Web Vitest 38 passed、Playwright 15 passed，Demo（5 files / 27 findings / 27 assets）与 `serve` 健康检查通过，Electron 45.5.0 在 Xvfb 下补充启动/设置页/退出冒烟通过。这些是内部自测，不替代外部试用证据；Linux 安装包与升级/卸载矩阵仍未验证。
+- 内部自测：Windows 干净 venv 安装 + Demo 复现 + Electron 45.5.0 E2E 已完成；Ubuntu 22.04.5 LTS 干净环境按 `requirements-dev.txt` + editable 源码安装，完整 pytest **4,502 passed / 5 skipped**、覆盖率 85.84%，Web Vitest 38 passed、Playwright 15 passed，Demo（5 files / 27 findings / 27 assets）与 `serve` 健康检查通过，Electron 45.5.0 在 Xvfb 下补充启动/设置页/退出冒烟通过。这些是内部自测，不替代外部试用证据；Linux 安装包与升级/卸载矩阵仍未验证。
 - 试用不是 v1.6 的启动条件；本文件只用于收集真实可用性证据。

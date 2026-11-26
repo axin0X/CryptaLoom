@@ -21,14 +21,14 @@
 
 ### Verification（v1.5，2026-11-26）
 
-- Windows 11 x64 + CPython 3.14.10：`pytest -q` **4,505 passed / 2 skipped**；覆盖率 **85.86%**（阈值 85）；`ruff check`、`ruff format --check`、`mypy src`（90 源文件）通过。
+- Windows 11 x64 + CPython 3.14.10：`pytest -q` **4,505 passed / 2 skipped**；覆盖率 **85.86%**（阈值 85）；全仓 `ruff check .` / `ruff format --check .`（287 files）、`mypy src`（90 源文件）通过。
 - Web：`npm run lint` / `format:check` / `typecheck` 通过；Vitest **38 passed / 7 files**；`npm run build` 通过。
 - 文档：`scripts/check_docs_links.py` 检查 93 个文档、415 条相对链接，0 broken、0 anchor warning。
 - 规则：`rules validate`（30 包 / 443 条）通过；最小模板 `--fixtures-root .` 通过；缺失边界例、缺失夹具、重复 `rule_id` 均被拒绝。
 - Demo：5 files / 5 parsed；27 findings（26 confirmed、1 candidate、8 unknown）；27 assets；HTML/JSON/SARIF/CBOM 报告可生成。
 - 干净 Windows：独立 venv 安装 wheel；`doctor` 发现内置 Web；Demo 27 findings。
 - Electron 45.5.0：`electron --version`、`node --check` 通过；真实 E2E **1 passed**（1320×880、页面标记、健康服务标识、preload 桥、设置页、退出 IPC）。
-- **Linux 全量源码验证**（Ubuntu 22.04.5 LTS x86_64，CPython 3.14.10，Node 26.13.1）：`requirements-dev.txt` + `pip install -e . --no-deps`；`pytest --cov=cryptaloom --cov-fail-under=85 -q` **4,502 passed / 5 skipped / 372.38s**，覆盖率 **85.82%**；`ruff check`、`ruff format --check`、`mypy src`、文档链接通过；Web lint/format/typecheck、Vitest **38 passed**、`npm run build` 通过；Playwright Web E2E **15 passed / 1 skipped**。Linux Electron 45.5.0 在 Xvfb 下补充冒烟：1320×880、页面标记、preload 桥（`platform=linux`）、设置页与退出 IPC 通过（仓库内 Electron spec 仍为 Windows 断言）。
+- **Linux 全量源码验证**（Ubuntu 22.04.5 LTS x86_64，CPython 3.14.10，Node 26.13.1）：`requirements-dev.txt` + `pip install -e . --no-deps`；`pytest --cov=cryptaloom --cov-fail-under=85 -q` **4,502 passed / 5 skipped / 294.29s**，覆盖率 **85.84%**；全仓 `ruff check .` / `ruff format --check .`（287 files）、`mypy src`、文档链接通过；Web lint/format/typecheck、Vitest **38 passed**、`npm run build` 通过；Playwright Web E2E **15 passed / 1 skipped**。Linux Electron 45.5.0 在 Xvfb 下补充冒烟：1320×880、页面标记、preload 桥（`platform=linux`）、设置页与退出 IPC 通过（仓库内 Electron spec 仍为 Windows 断言）。
 - 托管 CI、tag、Release、桌面安装包均未执行。
 
 ### Added（v1.4 Java/JCA/JCE，2026-11-25）
