@@ -28,7 +28,7 @@
 - Demo：5 files / 5 parsed；27 findings（26 confirmed、1 candidate、8 unknown）；27 assets；HTML/JSON/SARIF/CBOM 报告可生成。
 - 干净 Windows：独立 venv 安装 wheel；`doctor` 发现内置 Web；Demo 27 findings。
 - Electron 45.5.0：`electron --version`、`node --check` 通过；真实 E2E **1 passed**（1320×880、页面标记、健康服务标识、preload 桥、设置页、退出 IPC）。
-- Linux 干净环境（Ubuntu 22.04.5 LTS x86_64）：Python 3.14.10 独立 venv 安装本地 wheel；`doctor` 识别内置 Web 与 Node/Java/OpenSSL；`rules validate` 30 包/443 条通过；`scan.sh` 得到 5 files / 27 findings（26 confirmed、1 candidate、8 unknown）/ 27 assets，JSON/HTML/SARIF/CBOM 四格式报告生成；`serve` 首页 200、健康接口 `service=cryptaloom`。Linux GUI 与安装包签名未验证。
+- **Linux 全量源码验证**（Ubuntu 22.04.5 LTS x86_64，CPython 3.14.10，Node 26.13.1）：`requirements-dev.txt` + `pip install -e . --no-deps`；`pytest --cov=cryptaloom --cov-fail-under=85 -q` **4,502 passed / 5 skipped / 372.38s**，覆盖率 **85.82%**；`ruff check`、`ruff format --check`、`mypy src`、文档链接通过；Web lint/format/typecheck、Vitest **38 passed**、`npm run build` 通过；Playwright Web E2E **15 passed / 1 skipped**。Linux Electron 45.5.0 在 Xvfb 下补充冒烟：1320×880、页面标记、preload 桥（`platform=linux`）、设置页与退出 IPC 通过（仓库内 Electron spec 仍为 Windows 断言）。
 - 托管 CI、tag、Release、桌面安装包均未执行。
 
 ### Added（v1.4 Java/JCA/JCE，2026-11-25）

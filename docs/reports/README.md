@@ -8,7 +8,7 @@
 
 | 报告 | 时点 | 说明 |
 |---|---|---|
-| [`v1.5-summary.md`](v1.5-summary.md) | 2026-11-26 | **v1.5 开发者体验收口**：首次五分钟、官方 Demo 27 findings 基线、`rules validate`、Electron 45.5.0 复核与试用模板；4,505 passed / 2 skipped（Windows）；无外部反馈、无 tag/Release |
+| [`v1.5-summary.md`](v1.5-summary.md) | 2026-11-26 | **v1.5 开发者体验收口**：首次五分钟、官方 Demo 27 findings 基线、`rules validate`、Electron 45.5.0 复核与试用模板；Windows 4,505 passed / 2 skipped，Linux 源码 4,502 passed / 5 skipped / 85.82%；无外部反馈、无 tag/Release |
 | [`java-real-corpus-2026-11-25.md`](java-real-corpus-2026-11-25.md) | 2026-11-25 | **真实 Java 密码项目语料实测**：5 个固定版本项目、3,645 文件；872 → 1,120 findings（+248），0 删除、0 candidate；含常量/类型解析消融（真实语料 0 增量）、40 条抽样核验与 CBOM `algorithmFamily` 优化（warning 608 → 589、`unmapped_algorithm_family` 19 → 0、ambiguous 13） |
 | [`v1.4-summary.md`](v1.4-summary.md) | 2026-11-25 | **v1.4 Java 支持收口**：Java AST、68 条 JCA/BC 规则、Maven/Gradle 依赖、受控 JAR 字节码、独立 benchmark 与端到端；4,489 passed / 9 skipped（Windows；symlink 权限相关跳过）；明确 JAR 未接入 walker/API 等边界 |
 | [`v1.2-quality-hardening-2026-11-23.md`](v1.2-quality-hardening-2026-11-23.md) | 2026-11-23 | **11-24 扩展前的检测质量基线**：+87 规则、绑定失效/内联接收者/宏展开/指针追踪、扫描上限 20000；benchmark 前后对比、jwcrypto/PyJWT/python-ecdsa 与 9 仓库 C/C++ 矩阵实测。后续 C++ 接收者/`auto` 与 Python 接收者链复核见下一行 |
