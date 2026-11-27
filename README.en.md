@@ -134,6 +134,6 @@ Most documentation is written in Chinese.
 
 ## Contributing and license
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Rule changes follow the [rule development guide](docs/rules-authoring.md). Report security issues privately through the repository Security tab.
+Read the [roadmap](docs/PROJECT_PLAN_V2.md) and [development guide](docs/development/README.md) before changing code; rule changes follow the [rule development guide](docs/rules-authoring.md). Keep the local gates green and update CHANGELOG.md in the same change. Report security issues privately through the repository Security tab.
 
 [Apache-2.0](LICENSE) © 2026 The CryptaLoom Authors.

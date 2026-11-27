@@ -66,7 +66,6 @@
 | [开发路线图](PROJECT_PLAN_V2.md) | 各版本的目标、范围与验收标准 |
 | [测试指南](../tests/README.md) | 测试分层、夹具约定、CLI/浏览器/Electron E2E |
 | [发布、交付与桌面壳](release-process.md) | 发布闸门、版本与标签、wheel/安装脚本/Electron 产物、回滚 |
-| [CONTRIBUTING](../CONTRIBUTING.md) | 分支、提交、评审、测试与安全要求 |
 
 ## 7. 历史与证据
 

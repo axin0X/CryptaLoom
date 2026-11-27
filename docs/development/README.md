@@ -169,11 +169,10 @@ bash scripts/check.sh
 | [检测边界与语义](../detection-boundaries.md) | C0–C4、误报漏报、证据强度、语义词表与参数目录 |
 | [PQC](../assessments.md#assessment-pqc) / [Guomi](../assessments.md#assessment-guomi) / [迁移计划](../assessments.md#assessment-migration) / [验证](../assessments.md#assessment-validation) | 各引擎契约与限制 |
 | [安全边界](../security-boundaries.md) | 能做什么、不能做什么、本地 API 守卫、Electron 安全默认值 |
-| [CONTRIBUTING](../../CONTRIBUTING.md) | 分支、提交、评审与测试要求 |
 
 ## 8. 贡献
 
-先读 [CONTRIBUTING.md](../../CONTRIBUTING.md)。安全漏洞用仓库 Security 标签页的私下报告功能提交；不要在 Issue/PR 中粘贴真实密钥或完整源码。
+改动前先看[开发路线图](../PROJECT_PLAN_V2.md)的版本范围与验收标准；提交前本地门禁必须全绿，文档与代码不一致视为缺陷，需在同一次提交里修好。安全漏洞用仓库 Security 标签页的私下报告功能提交，不要在 Issue/PR 中粘贴真实密钥或完整源码。
 
 ---
 
