@@ -14,6 +14,15 @@
 - **入口与校验**：新增 `cryptaloom assess guomi-evidence <project_id> [--level 3|4] [--certificate] [--tlcp-config] [--probe-tools] [--json]` 与 `POST /api/projects/{project_id}/assessments/guomi-evidence?level=3`；HTTP 不接收文件路径，证书/TLCP 范围明确为 `not_requested`。报告 `report_id` 以 `gmev_` 开头，`input_digest` 为 `sha256:` 规范摘要；状态计数、证据引用与 `not_assessable` 理由由模型校验。
 - **测试**：新增 `tests/unit/test_guomi_evidence.py` 与集成/CLI/API 用例，覆盖目录/映射交叉校验、SM2/SM9/TLCP 引用、四级条款、传统算法仅作支持性证据、证书/TLCP 静态证据、状态计数与只读契约。定向测试 **18 passed**；全量 `pytest --cov=cryptaloom --cov-fail-under=85 -q` **4,517 passed / 2 skipped**，覆盖率 **85.70%**（门槛 85%）；全仓 `ruff check` / `ruff format --check`、`mypy src`（95 个源文件）与文档链接检查通过。未触发托管 CI。
 
+### Fixed（v1.6.1/v1.6.2 审查修正，2026-11-27）
+
+- **证据范围**：`GuomiEvidenceEngine` 现在排除 `review_status=rejected` 和 `finding_status=suppressed` 的资产，`source_asset_count` 与证据选择使用同一口径；已拒绝的误报不再把控制项推高到 `evidence_observed`。
+- **证据角色**：`GuomiEvidenceReference` 新增必填 `evidence_role`（`direct` / `supporting` / `ambiguous` / `traditional`）；`evidence_observed` 在模型层要求至少一条 `direct` 引用，JSON 消费方不再需要从 `rationale` 文本推断角色。
+- **目录追溯**：9 条 `searchText=` 检索页来源替换为官方详情页/公告页；`source_url` 校验拒绝 `searchText=`/`gbQuery`/`stdHBQuery` 检索式链接；`status=current` 必须有 `effective_at` 且不晚于目录 `verification_date`。
+- **报告身份**：`report_id` 组成加入 `catalog_id` 与 `mapping_id`，避免未来多目录/多映射同版本碰撞。
+- **验证**：定向 **22 passed**；本轮 Windows 全量 **4,514 passed / 9 skipped**（其中 7 项为当前主机缺少 symlink 权限的额外跳过），覆盖率 **85.57%**；`ruff check`/`ruff format --check`、`mypy src`、`compileall`、文档链接/表格检查通过；wheel 构建成功且包含 `guomi_evidence/packs/*.yaml`。未触发托管 CI。
+
+
 
 ### Added（v1.5 开发者体验，2026-11-26）
 

@@ -101,7 +101,7 @@ standards:
     effective_at: 2017-03-01
     replaces: []
     scope: SM2 算法总则。
-    source_url: https://std.samr.gov.cn/gb/search/gbQuery?searchText=GB%2FT%2032918.1-2016
+    source_url: https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=3EE2FD47B962578070541ED468497C5B
     verified_at: 2026-11-27
     notes: []
 
@@ -114,7 +114,7 @@ standards:
     effective_at: 2017-03-01
     replaces: []
     scope: SM2 数字签名算法。
-    source_url: https://std.samr.gov.cn/gb/search/gbQuery?searchText=GB%2FT%2032918.2-2016
+    source_url: https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D811F7D3A7E05397BE0A0AB82A
     verified_at: 2026-11-27
     notes: []
 
@@ -141,7 +141,7 @@ standards:
     effective_at: 2017-03-01
     replaces: []
     scope: SM2 公钥加密算法。
-    source_url: https://std.samr.gov.cn/gb/search/gbQuery?searchText=GB%2FT%2032918.4-2016
+    source_url: https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D81348D3A7E05397BE0A0AB82A
     verified_at: 2026-11-27
     notes: []
 
@@ -154,7 +154,7 @@ standards:
     effective_at: 2017-12-01
     replaces: []
     scope: SM2 参数定义。
-    source_url: https://std.samr.gov.cn/gb/search/gbQuery?searchText=GB%2FT%2032918.5-2017
+    source_url: https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=728DEA8B8BB32ACFB6EF4BF449BC3077
     verified_at: 2026-11-27
     notes:
       - 参数集条目需要与本部分一起核验。
@@ -168,7 +168,7 @@ standards:
     effective_at: 2017-03-01
     replaces: []
     scope: SM3 密码杂凑算法。
-    source_url: https://std.samr.gov.cn/gb/search/gbQuery?searchText=GB%2FT%2032905-2016
+    source_url: https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D8119BD3A7E05397BE0A0AB82A
     verified_at: 2026-11-27
     notes:
       - SM3 本身不是 MAC；HMAC-SM3 需要单独的构造说明。
@@ -182,7 +182,7 @@ standards:
     effective_at: 2017-03-01
     replaces: []
     scope: SM4 分组密码算法。
-    source_url: https://std.samr.gov.cn/gb/search/gbQuery?searchText=GB%2FT%2032907-2016
+    source_url: https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D81199D3A7E05397BE0A0AB82A
     verified_at: 2026-11-27
     notes:
       - 模式、填充和 IV/nonce 不在算法条目中自动确定。
@@ -196,7 +196,7 @@ standards:
     effective_at: 2012-03-21
     replaces: []
     scope: ZUC 算法描述。
-    source_url: https://std.samr.gov.cn/hb/search/stdHBQuery?searchText=GM%2FT%200001.1-2012
+    source_url: https://std.samr.gov.cn/hb/search/stdHBDetailed?id=8B1827F1E807BB19E05397BE0A0AB44A
     verified_at: 2026-11-27
     notes: []
 
@@ -209,7 +209,7 @@ standards:
     effective_at: 2012-03-21
     replaces: []
     scope: 基于 ZUC 的机密性算法。
-    source_url: https://std.samr.gov.cn/hb/search/stdHBQuery?searchText=GM%2FT%200001.2-2012
+    source_url: https://www.oscca.gov.cn/sca/xxgk/2012-03/21/content_1002392.shtml
     verified_at: 2026-11-27
     notes: []
 
@@ -222,7 +222,7 @@ standards:
     effective_at: 2012-03-21
     replaces: []
     scope: 基于 ZUC 的完整性算法。
-    source_url: https://std.samr.gov.cn/hb/search/stdHBQuery?searchText=GM%2FT%200001.3-2012
+    source_url: https://www.oscca.gov.cn/sca/xxgk/2012-03/21/content_1002392.shtml
     verified_at: 2026-11-27
     notes: []
 

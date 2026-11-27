@@ -6,7 +6,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from cryptaloom.certificates import CertificateSummary
-from cryptaloom.core.enums import FindingStatus
+from cryptaloom.core.enums import FindingStatus, ReviewStatus
 from cryptaloom.core.models import CryptoAsset
 from cryptaloom.guomi_evidence.catalog import (
     load_evidence_mapping,
@@ -14,6 +14,7 @@ from cryptaloom.guomi_evidence.catalog import (
 )
 from cryptaloom.guomi_evidence.models import (
     ControlClause,
+    EvidenceRole,
     EvidenceSelector,
     EvidenceStatus,
     GuomiControlEvidence,
@@ -78,7 +79,13 @@ class GuomiEvidenceEngine:
         if assessment.project_id != project_id:
             raise ValueError("project_id does not match the embedded Guomi assessment")
 
-        asset_list = tuple(asset for asset in assets if asset.is_current)
+        asset_list = tuple(
+            asset
+            for asset in assets
+            if asset.is_current
+            and asset.review_status is not ReviewStatus.REJECTED
+            and asset.finding_status is not FindingStatus.SUPPRESSED
+        )
         assessment_by_asset = {item.asset_id: item for item in assessment.items}
         scope = self._build_scope(
             context=context,
@@ -120,7 +127,9 @@ class GuomiEvidenceEngine:
         context_digest = context.digest
         report_id = make_report_id(
             project_id=project_id,
+            catalog_id=self._catalog.catalog_id,
             catalog_version=self._catalog.catalog_version,
+            mapping_id=self._mapping.mapping_id,
             mapping_version=self._mapping.mapping_version,
             context_digest=context_digest,
             input_digest=input_digest,
@@ -189,7 +198,7 @@ class GuomiEvidenceEngine:
             for reference in references:
                 evidence.append(reference)
                 key = (reference.kind, reference.ref_id)
-                if selector.directness == "direct":
+                if reference.evidence_role == "direct":
                     direct_ids.add(key)
                 else:
                     supporting_ids.add(key)
@@ -278,11 +287,11 @@ class GuomiEvidenceEngine:
                 item = assessment_by_asset.get(asset.asset_id)
                 if item is None or item.exposure != "guomi_algorithm":
                     continue
-                reference = _asset_reference(asset)
+                reference = _asset_reference(asset, evidence_role=selector.directness)
                 if asset.is_confirmed and item.verdict == "already_guomi":
                     references.append(reference)
                 else:
-                    ambiguous.append(reference)
+                    ambiguous.append(_asset_reference(asset, evidence_role="ambiguous"))
             for asset in assets:
                 if asset.finding_status is FindingStatus.SUPPRESSED:
                     continue
@@ -310,6 +319,7 @@ class GuomiEvidenceEngine:
                         f"SM2 证书 subject={record.subject} curve={record.curve_name}; "
                         "仅解析结构，未验证信任链"
                     ),
+                    evidence_role=selector.directness,
                 )
                 for record in sm2_certificates
             )
@@ -328,6 +338,7 @@ class GuomiEvidenceEngine:
                     kind="tlcp_config",
                     ref_id=str(config.get("report_id", "unknown")),
                     summary="TLCP/TLS 静态配置证据；未建立网络连接，未验证运行时生效",
+                    evidence_role=selector.directness,
                 )
                 for config in tlcp_configs
                 if bool(config.get("has_tlcp_evidence"))
@@ -431,6 +442,7 @@ class GuomiEvidenceEngine:
         tlcp_errors: Sequence[str],
         tools: Mapping[str, Any] | None,
     ) -> str:
+        eligible_asset_ids = {asset.asset_id for asset in assets}
         payload: dict[str, Any] = {
             "catalog_id": self._catalog.catalog_id,
             "catalog_version": self._catalog.catalog_version,
@@ -448,7 +460,11 @@ class GuomiEvidenceEngine:
                 )
                 for asset in assets
             ),
-            "assessments": sorted((item.asset_id, item.assessment_id) for item in assessment.items),
+            "assessments": sorted(
+                (item.asset_id, item.assessment_id)
+                for item in assessment.items
+                if item.asset_id in eligible_asset_ids
+            ),
             "certificates": (
                 []
                 if certificate_summary is None
@@ -488,14 +504,16 @@ class GuomiEvidenceEngine:
         return canonical_digest(payload)
 
 
-def _asset_reference(asset: CryptoAsset) -> GuomiEvidenceReference:
+def _asset_reference(asset: CryptoAsset, *, evidence_role: EvidenceRole) -> GuomiEvidenceReference:
     return GuomiEvidenceReference(
         kind="asset",
         ref_id=asset.asset_id,
         summary=(
             f"{asset.algorithm_id}/{asset.usage_type.value}；"
-            f"{asset.finding_status.value}；confidence={asset.confidence_level.value}"
+            f"{asset.finding_status.value}；review={asset.review_status.value}；"
+            f"confidence={asset.confidence_level.value}"
         ),
+        evidence_role=evidence_role,
         confidence=asset.confidence_level.value,
     )
 
@@ -508,6 +526,7 @@ def _traditional_reference(asset: CryptoAsset) -> GuomiEvidenceReference:
             f"传统算法 {asset.algorithm_id}/{asset.usage_type.value}；"
             "属于迁移候选，不是国密技术证据"
         ),
+        evidence_role="traditional",
         confidence=asset.confidence_level.value,
     )
 
@@ -515,10 +534,21 @@ def _traditional_reference(asset: CryptoAsset) -> GuomiEvidenceReference:
 def _dedupe_references(
     references: Iterable[GuomiEvidenceReference],
 ) -> list[GuomiEvidenceReference]:
+    role_priority: dict[EvidenceRole, int] = {
+        "traditional": 0,
+        "ambiguous": 1,
+        "supporting": 2,
+        "direct": 3,
+    }
     seen: dict[tuple[str, str], GuomiEvidenceReference] = {}
     for reference in references:
         key = (reference.kind, reference.ref_id)
-        seen.setdefault(key, reference)
+        previous = seen.get(key)
+        if (
+            previous is None
+            or role_priority[reference.evidence_role] > role_priority[previous.evidence_role]
+        ):
+            seen[key] = reference
     return list(seen.values())
 
 

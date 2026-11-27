@@ -11,6 +11,7 @@ from cryptaloom.guomi_evidence.catalog import (
 )
 from cryptaloom.guomi_evidence.engine import GuomiEvidenceEngine
 from cryptaloom.guomi_evidence.models import (
+    EvidenceRole,
     EvidenceStatus,
     GuomiControlEvidence,
     GuomiEvidenceContext,
@@ -26,6 +27,7 @@ from cryptaloom.guomi_evidence.models import (
 __all__ = [
     "BUILTIN_EVIDENCE_MAPPING",
     "BUILTIN_STANDARD_CATALOG",
+    "EvidenceRole",
     "EvidenceStatus",
     "GuomiControlEvidence",
     "GuomiEvidenceContext",

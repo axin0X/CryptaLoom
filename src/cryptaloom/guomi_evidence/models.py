@@ -35,6 +35,7 @@ EvidenceStatus = Literal[
 Coverage = Literal["full", "partial", "none"]
 EvidenceKind = Literal["asset", "certificate", "tlcp_config"]
 Directness = Literal["direct", "supporting"]
+EvidenceRole = Literal["direct", "supporting", "ambiguous", "traditional"]
 ControlLayer = Literal["application_data", "network_communication", "device_compute"]
 
 
@@ -63,6 +64,10 @@ class GuomiStandardEntry(DomainModel):
     def _check_source_url(cls, value: str) -> str:
         if not value.startswith(("https://", "http://")):
             raise ValueError("standard source_url must be http(s)")
+        if any(marker in value for marker in ("searchText=", "gbQuery", "stdHBQuery")):
+            raise ValueError(
+                "standard source_url must reference a stable detail page, not a search query"
+            )
         return value
 
     @model_validator(mode="after")
@@ -89,6 +94,17 @@ class GuomiStandardCatalog(DomainModel):
         if any(entry.verified_at > self.verification_date for entry in self.standards):
             raise ValueError(
                 "standard verified_at must not be later than catalog verification_date"
+            )
+        current_without_effective = [
+            entry.standard_id
+            for entry in self.standards
+            if entry.status == "current"
+            and (entry.effective_at is None or entry.effective_at > self.verification_date)
+        ]
+        if current_without_effective:
+            raise ValueError(
+                "current standards must have effective_at on or before verification_date: "
+                + ", ".join(sorted(current_without_effective))
             )
         return self
 
@@ -247,6 +263,7 @@ class GuomiEvidenceReference(DomainModel):
     kind: EvidenceKind
     ref_id: ShortText
     summary: ShortText
+    evidence_role: EvidenceRole
     confidence: str | None = None
 
 
@@ -274,6 +291,10 @@ class GuomiControlEvidence(DomainModel):
     def _check_status_evidence(self) -> Self:
         if self.status == "evidence_observed" and not self.evidence:
             raise ValueError("evidence_observed requires at least one evidence reference")
+        if self.status == "evidence_observed" and not any(
+            reference.evidence_role == "direct" for reference in self.evidence
+        ):
+            raise ValueError("evidence_observed requires at least one direct evidence reference")
         if self.status in {"no_evidence_in_scope", "not_assessable"} and self.evidence:
             raise ValueError(f"{self.status} must not carry evidence references")
         if self.status == "not_assessable" and not self.not_assessable_reason:
@@ -332,7 +353,9 @@ class GuomiEvidenceReport(DomainModel):
         expected = stable_id(
             "gmev",
             self.project_id,
+            self.catalog_id,
             self.catalog_version,
+            self.mapping_id,
             self.mapping_version,
             self.context.digest,
             self.input_digest,
@@ -345,7 +368,9 @@ class GuomiEvidenceReport(DomainModel):
 def make_report_id(
     *,
     project_id: str,
+    catalog_id: str,
     catalog_version: str,
+    mapping_id: str,
     mapping_version: str,
     context_digest: str,
     input_digest: str,
@@ -353,7 +378,9 @@ def make_report_id(
     return stable_id(
         "gmev",
         project_id,
+        catalog_id,
         catalog_version,
+        mapping_id,
         mapping_version,
         context_digest,
         input_digest,

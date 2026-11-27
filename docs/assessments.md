@@ -792,6 +792,7 @@ v1.6 新增独立包 `cryptaloom.guomi_evidence`，把“标准条目”和“�
 
 - `packs/standards.yaml`：22 条标准，覆盖 GB/T 39786-2021、GB/T 43206-2023、GM/T 0115-2021、GM/T 0116-2021、GB/T 38636-2020、GM/T 0015-2023、GB/T 32918.1–5、GB/T 32905-2016、GB/T 32907-2016、GM/T 0001.1–4、GM/T 0044.1–5-2025。
 - 每条记录包含 `standard_id`、标题、`kind`、`role`、状态、发布/实施日期、被替代标准、范围、官方来源 URL、核验日期和备注；`verification_date` 为 `2026-11-27`。
+- 官方来源必须是标准条目详情页或官方公告页，不接受 `searchText=`/`gbQuery`/`stdHBQuery` 形式的检索页；`status=current` 的标准必须有 `effective_at` 且不晚于目录 `verification_date`，避免未来生效标准被标成现行。
 - `role` 明确区分要求、测评、过程、协议、证书和算法标准。`GM/T 0116-2021` 只作为测评过程指南，不作为 Control/Evidence 来源；`GM/T 0015-2023` 只作为证书格式依据，不作为 TLCP 协议依据。
 - 修正现有 Guomi 规则包引用：SM2 补齐第 3 部分密钥交换和第 5 部分参数定义；SM9 补齐第 5 部分；TLCP 只引用 GB/T 38636-2020，证书规则改用独立的证书格式引用。
 
@@ -799,10 +800,10 @@ v1.6 新增独立包 `cryptaloom.guomi_evidence`，把“标准条目”和“�
 
 - `packs/mapping.yaml`：`cryptaloom.guomi.evidence_mapping` 1.0.0，12 个控制项，只覆盖 GB/T 39786-2021 第三级/第四级技术子集（应用与数据安全、网络与通信安全、设备和计算安全）。
 - 控制项上限：6 个 `evidence_observed`、5 个 `manual_review`、1 个 `not_assessable`；`device.executable_integrity` 明确不可评估，因为需要签名、发布链、安装包或运行时校验证据。
-- 证据来源只允许项目资产、SM2 证书结构和 TLCP 静态配置。工具探测只写入范围，不作为控制项证据；不发起网络连接。
+- 证据来源只允许项目资产、SM2 证书结构和 TLCP 静态配置。`review_status=rejected` 或 `finding_status=suppressed` 的资产不进入证据范围，也不计入 `scope.source_asset_count`；工具探测只写入范围，不作为控制项证据；不发起网络连接。
 - 状态只有 `evidence_observed`、`no_evidence_in_scope`、`manual_review`、`not_assessable`；`evidence_observed` 只表示观察到直接技术证据，不表示控制项符合。`no_evidence_in_scope` 不能写成“证据缺失/控制项未实施”。
-- 每条控制项的 `rationale` 分别统计直接国密、支持性/候选和传统算法证据；传统算法列在证据上下文中，但不计入直接国密数量。
-- 报告固定 `compliance_claimed=false`，没有 score、pass、fail 字段；`report_id` 由项目、目录版本、映射版本、上下文摘要和输入摘要确定，`input_digest` 不包含文件路径正文。
+- 每条控制项的 `rationale` 分别统计直接国密、支持性/候选和传统算法证据；逐条 `evidence` 引用新增 `evidence_role`（`direct` / `supporting` / `ambiguous` / `traditional`），使 JSON 消费方可机读区分证据角色。传统算法列在证据上下文中，但不计入直接国密数量。
+- 报告固定 `compliance_claimed=false`，没有 score、pass、fail 字段；`report_id` 由项目、目录 ID/版本、映射 ID/版本、上下文摘要和输入摘要确定，`input_digest` 不包含文件路径正文。
 
 **入口**
 

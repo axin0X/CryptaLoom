@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
+import pytest
+
 from cryptaloom.certificates import CertificateFileReport, CertificateRecord, CertificateSummary
-from cryptaloom.core.enums import UsageType
+from cryptaloom.core.enums import FindingStatus, ReviewStatus, UsageType
 from cryptaloom.guomi_evidence import (
     GuomiEvidenceContext,
     GuomiEvidenceEngine,
     GuomiEvidenceMapping,
     GuomiStandardCatalog,
+    GuomiStandardEntry,
     load_evidence_mapping,
     load_standard_catalog,
 )
@@ -120,6 +123,33 @@ def test_catalog_and_mapping_are_traceable_and_crosschecked() -> None:
     assert "不是控制项目录" in " ".join(entry.notes)
 
 
+def test_catalog_sources_are_stable_and_current_status_matches_dates() -> None:
+    catalog = load_standard_catalog()
+    assert all("searchText=" not in entry.source_url for entry in catalog.standards)
+    with pytest.raises(ValueError, match="stable detail page"):
+        GuomiStandardEntry.model_validate(
+            catalog.standards[0].model_dump()
+            | {"source_url": "https://std.samr.gov.cn/gb/search/gbQuery?keyword=x"}
+        )
+
+    future_entry = catalog.standards[0].model_copy(
+        update={
+            "standard_id": "GB/T TEST-2099",
+            "status": "current",
+            "published_at": date(2099, 1, 1),
+            "effective_at": date(2099, 6, 1),
+        }
+    )
+    with pytest.raises(ValueError, match="current standards must have effective_at"):
+        GuomiStandardCatalog(
+            catalog_id="test.catalog",
+            catalog_version="1.0.0",
+            verification_date=date(2026, 11, 27),
+            description="test",
+            standards=(future_entry,),
+        )
+
+
 def test_policy_references_cover_all_sm2_sm9_parts_and_separate_tlcp() -> None:
     pack = load_guomi_pack()
     sm2 = next(item for item in pack.algorithms if item.algorithm_id == "sm2")
@@ -183,6 +213,91 @@ def test_report_is_read_only_and_status_counts_are_consistent(
         if item.status == "not_assessable":
             assert item.not_assessable_reason
     assert report.status_counts["evidence_observed"] >= 1
+
+
+def test_rejected_and_suppressed_assets_are_outside_evidence_scope(
+    make_asset: Any,
+) -> None:
+    rejected = make_asset(
+        asset_id="ast_000000000000000000000010",
+        algorithm_id="sm2",
+        usage_type=UsageType.DIGITAL_SIGNATURE,
+        review_status=ReviewStatus.REJECTED,
+    )
+    suppressed = make_asset(
+        asset_id="ast_000000000000000000000011",
+        algorithm_id="sm4",
+        usage_type=UsageType.SYMMETRIC_ENCRYPTION,
+        finding_status=FindingStatus.SUPPRESSED,
+    )
+    report = _evaluate((rejected, suppressed))
+    assert report.scope.source_asset_count == 0
+    auth = next(item for item in report.items if item.control_id == "app.user_auth")
+    assert auth.status != "evidence_observed"
+    assert auth.evidence == ()
+
+    accepted = make_asset(
+        asset_id="ast_000000000000000000000012",
+        algorithm_id="sm2",
+        usage_type=UsageType.DIGITAL_SIGNATURE,
+        review_status=ReviewStatus.ACCEPTED,
+    )
+    accepted_report = _evaluate((accepted,))
+    accepted_auth = next(
+        item for item in accepted_report.items if item.control_id == "app.user_auth"
+    )
+    assert accepted_auth.status == "evidence_observed"
+    assert any(reference.ref_id == accepted.asset_id for reference in accepted_auth.evidence)
+
+
+def test_evidence_references_expose_machine_readable_roles(make_asset: Any) -> None:
+    assets = (
+        make_asset(
+            asset_id="ast_000000000000000000000013",
+            algorithm_id="sm2",
+            usage_type=UsageType.DIGITAL_SIGNATURE,
+        ),
+        make_asset(
+            asset_id="ast_000000000000000000000014",
+            algorithm_id="rsa",
+            usage_type=UsageType.DIGITAL_SIGNATURE,
+        ),
+    )
+    report = _evaluate(assets)
+    auth = next(item for item in report.items if item.control_id == "app.user_auth")
+    roles = {reference.ref_id: reference.evidence_role for reference in auth.evidence}
+    assert roles["ast_000000000000000000000013"] == "direct"
+    assert roles["ast_000000000000000000000014"] == "traditional"
+
+    certificate_report = _evaluate(
+        (),
+        certificate=_sm2_certificate(),
+        tlcp_configs=({"report_id": "tlcp_test", "has_tlcp_evidence": True},),
+        tlcp_input=True,
+    )
+    network = next(
+        item for item in certificate_report.items if item.control_id == "network.entity_auth"
+    )
+    assert all(reference.evidence_role == "supporting" for reference in network.evidence)
+
+
+def test_report_identity_includes_catalog_and_mapping_ids(make_asset: Any) -> None:
+    catalog = load_standard_catalog()
+    mapping = load_evidence_mapping(catalog=catalog)
+    asset = make_asset(
+        asset_id="ast_000000000000000000000015",
+        algorithm_id="sm4",
+        usage_type=UsageType.SYMMETRIC_ENCRYPTION,
+    )
+    original = _evaluate((asset,))
+    catalog_alias = catalog.model_copy(update={"catalog_id": "cryptaloom.guomi.standards.alias"})
+    alias_report = GuomiEvidenceEngine(catalog=catalog_alias, mapping=mapping).evaluate(
+        project_id="prj_evidence",
+        context=GuomiEvidenceContext(),
+        assets=(asset,),
+        assessment=_project_assessment((asset,)),
+    )
+    assert original.report_id != alias_report.report_id
 
 
 def test_level_four_uses_level_four_clauses(make_asset: Any) -> None:
