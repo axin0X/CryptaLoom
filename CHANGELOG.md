@@ -4,7 +4,22 @@
 
 ## [Unreleased]
 
-1.2.0 正在收尾，尚未发版；下面的 Unreleased 条目会与 [1.2.0] 段一起作为 1.2.0 发布。已发布的最新版本是 1.1.0。
+无。
+
+## [1.2.0] - 2026-11-27
+
+运行时基线升级、Java 支持、CBOM 标准输出与国密证据映射。
+
+### 不兼容变更
+
+- **运行时**：Python 最低版本提升到 3.14、Node.js 到 26 LTS、Electron 到受支持的 45.x；Windows 7/8/8.1 与老 glibc 发行版不再支持。仍在使用 Python 3.11–3.13 或 Node 22 的环境应继续固定 `v1.1.0`。
+
+### 变更
+
+- **CBOM**：新增 CycloneDX 1.7 只读导出（CLI `report --format cbom`、API、Web 面板），随包官方 Schema 可离线校验。原生字段只填有证据支撑的值，标准没有的语义走 `cryptaloom:` properties，映射不出时省略并给 warning。
+- **质量加固**：新增 87 条 Python 规则，补绑定、宏与指针语义；真实项目复扫 jwcrypto 45 → 101 条全 confirmed。
+- **规则规模**：30 包 / 443 条，相对 1.1.0 补齐常见库覆盖。
+- **桌面**：安装包继续暂停发布，原因是未签名。
 
 ### 国密标准目录与证据映射（2026-11-27）
 
@@ -38,22 +53,9 @@
 
 ### Verification
 
-2026-11-27，Windows 11 x64，CPython 3.14.10：`pytest --cov=cryptaloom --cov-fail-under=85` 4,521 passed / 2 skipped，覆盖率 85.71%；`ruff check`、`ruff format --check`、`mypy src`（95 个源文件）通过。2026-11-26，Ubuntu 22.04.5：全量 4,502 passed / 5 skipped，覆盖率 85.84%；Vitest 38、Playwright 15 通过。检测基准（合成语料，单人标注）：development confirmed 110/118、candidate-inclusive 117/118；heldout 55/60、60/60；precision 1.0。Java development 22/22，heldout 14/14。
+2026-11-27，Windows 11 x64，CPython 3.14.10：`pytest --cov=cryptaloom --cov-fail-under=85` 4,521 passed / 2 skipped，覆盖率 85.71%；`ruff check`、`ruff format --check`、`mypy src`（95 个源文件）通过；Vitest 38、`tsc --noEmit` 通过。检测基准（合成语料，单人标注）：development confirmed 110/118、candidate-inclusive 117/118；heldout 55/60、60/60；precision 1.0。Java development 22/22，heldout 14/14。
 
-## [1.2.0] - 待发布
-
-运行时基线升级与 CBOM 标准输出。
-
-### 不兼容变更
-
-- **运行时**：Python 最低版本提升到 3.14、Node.js 到 26 LTS、Electron 到受支持的 45.x；Windows 7/8/8.1 与老 glibc 发行版不再支持。仍在使用 Python 3.11–3.13 或 Node 22 的环境应继续固定 `v1.1.0`。
-
-### 变更
-
-- **CBOM**：新增 CycloneDX 1.7 只读导出（CLI `report --format cbom`、API、Web 面板），随包官方 Schema 可离线校验。原生字段只填有证据支撑的值，标准没有的语义走 `cryptaloom:` properties，映射不出时省略并给 warning。
-- **质量加固**：新增 87 条 Python 规则，补绑定、宏与指针语义；真实项目复扫 jwcrypto 45 → 101 条全 confirmed。
-- **规则规模**：30 包 / 443 条，相对 1.1.0 补齐常见库覆盖。
-- **桌面**：安装包继续暂停发布，原因是未签名。
+本次发布由本地构建与校验，未由托管 CI 验证（GitHub Actions 未启用，Release 工作流保持暂停）：wheel、sdist、安装脚本与 `SHA256SUMS` 由 `scripts/package.py` 在本机产出，产物在干净 venv 中安装并跑过 `cryptaloom doctor` 与官方 Demo 扫描。
 
 ## [1.1.0] - 2026-11-22
 

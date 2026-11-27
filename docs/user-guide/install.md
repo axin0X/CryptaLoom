@@ -1,11 +1,11 @@
 # 安装、升级与卸载
 
-本页有两条路径：用已发布的 **1.1.0** wheel 安装（§1–§2），或从源码安装 **1.2.0**（文末「首次五分钟」）。1.2.0 的 Java 支持、CBOM 导出与国密证据映射只在源码路径里可用。发布目录包含：
+本页有两条路径：用已发布的 **1.2.0** wheel 安装（§1–§2），或从源码安装（文末「首次五分钟」）。Java 支持、CBOM 导出与国密证据映射都包含在 1.2.0 里。发布目录包含：
 
 ```text
-cryptaloom-1.1.0-py3-none-any.whl
-cryptaloom-1.1.0.tar.gz
-cryptaloom-1.1.0-install-scripts.zip
+cryptaloom-1.2.0-py3-none-any.whl
+cryptaloom-1.2.0.tar.gz
+cryptaloom-1.2.0-install-scripts.zip
 SHA256SUMS
 ```
 
@@ -17,7 +17,7 @@ SHA256SUMS
 
 桌面壳是可选前端，依赖同一台机器上已安装的 CLI。只安装 Electron 包不会自动安装 Python 引擎。
 
-> **版本与运行时。** 已发布的 wheel 是 1.1.0，可在 Python 3.14 上安装；1.2.0 尚未发版，只能用源码。两条路径都要求 **Python 3.14**（3.15 因 `tree-sitter` 尚无 cp315 wheel，暂不纳入支持矩阵）；从源码构建 Web UI 还需要 **Node.js 26 LTS**。不支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1。
+> **版本与运行时。** 最新发布的 wheel 是 1.2.0，可在 Python 3.14 上安装；也可从源码安装。两条路径都要求 **Python 3.14**（3.15 因 `tree-sitter` 尚无 cp315 wheel，暂不纳入支持矩阵）；从源码构建 Web UI 还需要 **Node.js 26 LTS**。不支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1。
 >
 > 桌面壳运行在 **Electron 45.5.0**（Chromium 156 / Node 24，上游支持至 2027-04-27）上，可以本地运行与本地打包（[ADR-0019](../decisions.md#adr-0019)）；安装包不随 Release 发布。本地构建产物未签名，Windows SmartScreen 可能提示未知发布者，校验和只证明完整性。
 
@@ -30,7 +30,7 @@ SHA256SUMS
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass `
   -File .\install\windows\install.ps1 `
-  -Wheel .\cryptaloom-1.1.0-py3-none-any.whl
+  -Wheel .\cryptaloom-1.2.0-py3-none-any.whl
 ```
 
 安装位置为 `%LOCALAPPDATA%\Programs\CryptaLoom`，不会请求管理员权限。默认会把 `bin` 目录加入当前用户的 `PATH`；不想改 PATH 时加 `-NoPath`。安装脚本会写入启动器：`cryptaloom.cmd`（唯一入口）。
@@ -102,7 +102,7 @@ powershell -NoProfile -ExecutionPolicy Bypass `
 ### 2.1 安装 CLI
 
 ```bash
-bash install/linux/install.sh cryptaloom-1.1.0-py3-none-any.whl
+bash install/linux/install.sh cryptaloom-1.2.0-py3-none-any.whl
 ```
 
 安装到 `~/.local/opt/cryptaloom`，并在 `~/.local/bin/cryptaloom` 创建符号链接。确认 `~/.local/bin` 在 `PATH` 中：
@@ -193,7 +193,7 @@ CLI 安装脚本会复用已有 venv 并升级 wheel；用户数据不变。数�
 
 目标：在一台没有 CryptaLoom 全局安装的 Windows 或 Linux 机器上完成 **安装 → doctor → 添加项目 → 扫描 → 查看报告**。本节只使用仓库内文件和本机 Python 虚拟环境，不要求预先安装开发者全局包，也不要求 Java、OpenSSL 或 Node 才能扫描源码。
 
-> 本节的 Java、CBOM 与国密证据演示需要 1.2.0，而 1.2.0 尚未发版，所以用源码 checkout；等发版后再改用 wheel。
+> 本节演示的 Java、CBOM 与国密证据都包含在 1.2.0 里，wheel 与源码 checkout 均可；下面用源码路径，便于改动代码或本地构建。
 
 ### Windows 10/11
 

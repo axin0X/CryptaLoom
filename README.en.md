@@ -93,7 +93,7 @@ permissions:
 
 steps:
   - uses: actions/checkout@v4
-  - uses: axin0X/CryptaLoom@v1.1.0
+  - uses: axin0X/CryptaLoom@v1.2.0
     id: cryptaloom
     with:
       output-dir: cryptaloom-artifacts
@@ -106,7 +106,7 @@ The Action uploads reports, not source code. SARIF results are `note` level and 
 
 ## Version
 
-The current version is 1.2.0, which has no release yet; the latest published version is [v1.1.0](https://github.com/axin0X/CryptaLoom/releases/tag/v1.1.0). Java support, CBOM export and Guomi evidence mapping live in 1.2.0 and require a source install. See [CHANGELOG](CHANGELOG.md) for changes.
+The current version is 1.2.0, published as [v1.2.0](https://github.com/axin0X/CryptaLoom/releases/tag/v1.2.0). Java support, CBOM export and Guomi evidence mapping ship in this version. See [CHANGELOG](CHANGELOG.md) for changes.
 
 ## Boundaries
 

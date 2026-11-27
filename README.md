@@ -94,7 +94,7 @@ permissions:
 
 steps:
   - uses: actions/checkout@v4
-  - uses: axin0X/CryptaLoom@v1.1.0
+  - uses: axin0X/CryptaLoom@v1.2.0
     id: cryptaloom
     with:
       output-dir: cryptaloom-artifacts
@@ -107,7 +107,7 @@ Action 只上传报告，不上传源码；SARIF 结果为 `note` 级并标明�
 
 ## 版本
 
-当前版本 1.2.0，还没有对应的 Release；最新的已发布版本是 [v1.1.0](https://github.com/axin0X/CryptaLoom/releases/tag/v1.1.0)。Java 支持、CBOM 导出和国密证据映射都在 1.2.0 里，需要从源码安装；变更记录见 [CHANGELOG](CHANGELOG.md)。
+当前版本 1.2.0，已发布 [v1.2.0](https://github.com/axin0X/CryptaLoom/releases/tag/v1.2.0)。Java 支持、CBOM 导出和国密证据映射都在这个版本里；变更记录见 [CHANGELOG](CHANGELOG.md)。
 
 ## 边界
 

@@ -18,12 +18,12 @@
 
 ## 2. 版本兼容规则
 
-- **Python 包**：`__version__ = "1.2.0"`，最新已发布 Release 为 `v1.1.0`；是否发版以 [发布流程](release-process.md) 为准。Java 规则包的 `min_engine_version` 固定 `1.2.0`，旧引擎会拒绝加载。
+- **Python 包**：`__version__ = "1.2.0"`，已发布 Release 为 `v1.2.0`。Java 规则包的 `min_engine_version` 固定 `1.2.0`，旧引擎会拒绝加载。
 - **Java 运行时**：CryptaLoom **不需要安装 JDK** 即可扫描 Java 源码和 JAR；JAR 字节码由纯 Python `javainspect==1.1.0` 解析，不加载 JVM、不执行 JAR。JDK 24 编译的 class 文件已实测可读；其他 class 版本按字节码库能力为准，解析失败会记录 warning/error 而不中断其他 entry。选型与边界见 [ADR-0021](decisions.md#adr-0021)。
 - **Web 与 API**：Web 资源打包在同一个 wheel 内，必须与同版本 API 一起发布。不要把旧 `dist/` 复制到新 wheel。
 - **规则包**：`min_engine_version` 高于当前引擎时拒绝加载；外部规则包与内置包使用同一套 Pydantic 校验和质量门。
 - **SQLite**：schema v8，从 1.0 到 1.2.0 未变更。启动时执行前向迁移；数据库 schema 高于当前构建时拒绝打开。降级需要先备份，不能把新库直接交给旧版本。
-- **GitHub Action**：`v1.1.0` tag 已发布，生产工作流固定到 `@v1.1.0` 或 commit SHA；`@main` 只用于开发测试。1.2.0 发版后再给对应 tag。按 tag 运行时 Action 只调用已发布版本的能力，1.2.0 的新功能要等新 tag。SARIF 自动上传、PR 基线比较与资产差异尚未实现。
+- **GitHub Action**：`v1.2.0` tag 已发布，生产工作流固定到 `@v1.2.0` 或 commit SHA；`@main` 只用于开发测试。按 tag 运行时 Action 只调用该 tag 里的能力。SARIF 自动上传、PR 基线比较与资产差异尚未实现。
 
 ## 3. 数据库升级与降级
 
