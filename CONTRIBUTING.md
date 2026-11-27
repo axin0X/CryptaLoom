@@ -2,16 +2,16 @@
 
 感谢参与。本项目对**结论可信度**的要求高于对功能数量的要求：一个可解释的小功能，胜过十个无法追溯的检测规则。
 
-> **命名约定：** 仓库名、Python 包名、CLI、数据库与数据目录、`CRYPTALOOM_*` 环境变量统一使用 CryptaLoom；提交时请保持这些标识一致。
+仓库名、Python 包名、CLI、数据库与数据目录、`CRYPTALOOM_*` 环境变量统一使用 CryptaLoom，提交时保持这些标识一致。
 
-> 当前主线**完成 v1.2.0 开发线**（运行时基线 3.14/26/45.5.0、CBOM 标准化输出、v1.2 质量加固、2026-11-24 检测校准）并完成 **v1.4 Java 支持**（AST/JCA/BC、Maven/Gradle、受控 JAR、独立 benchmark）与 **v1.5 开发者体验**（首次五分钟、官方 Demo、规则校验 CLI、Electron 45.5.0 复核、试用模板）。v1.5 不改变 `__version__`（仍为 `1.2.0`），未发布。发行版本为 `1.1.0`，tag/Release `v1.1.0` 已发布；`v1.2.0` 尚未发布，`v1.3.1–v1.3.4` 因托管 CI 额度耗尽**暂时跳过**；`v1.4` 与 `v1.5` 已完成。Electron 桌面壳的本地运行与本地打包已于 2026-11-24 恢复（[ADR-0019](docs/decisions.md#adr-0019)），但托管 CI 与 Release 的打包发布仍暂停，不提交新的 Release。工具能登记项目、执行真实静态扫描、建立资产图、运行独立的 PQC/Guomi 评估、生成双目标迁移计划、在受控条件下记录验证证据，并支持 wheel/安装脚本/GitHub Action/SARIF、外部规则包和数据库备份恢复。**静态资产不等于运行时执行，PQC/Guomi 候选不等于替换指令，单次验证不等于系统安全，计划接受不等于迁移完成，Guomi 候选不等于合规认证。** 请不要提交「看起来能检测」但实际没有证据链的实现，也不要在任何输出中暗示已迁移、已通过合规认证或传统算法当前已被攻破。
+主线是未发布的 1.2.0 开发线（最新 Release 为 v1.1.0）。工具能登记项目、执行静态扫描、建立资产图、运行独立的 PQC/Guomi 评估、生成双目标迁移计划、在受控条件下记录验证证据，并支持 wheel/安装脚本/GitHub Action/SARIF、外部规则包和数据库备份恢复。**静态资产不等于运行时执行，PQC/Guomi 候选不等于替换指令，单次验证不等于系统安全，计划接受不等于迁移完成，Guomi 候选不等于合规认证。** 请不要提交「看起来能检测」但实际没有证据链的实现，也不要在任何输出中暗示已迁移、已通过合规认证或传统算法当前已被攻破。
 
 ---
 
 ## 1. 开始之前
 
 1. 阅读 [`docs/development/README.md`](docs/development/README.md)（当前进度、运行时基线、验证门禁与质量证据）；
-2. 阅读 [`docs/archive/PROJECT_PLAN_V1.md`](docs/archive/history.md#archive-plan-v1)（历史基准）与 [`docs/PROJECT_PLAN_V2.md`](docs/PROJECT_PLAN_V2.md)（当前阶段）；
+2. 阅读 [`docs/PROJECT_PLAN_V2.md`](docs/PROJECT_PLAN_V2.md)（路线图与各版本验收标准）；P0–v1.0 的 [`docs/archive/PROJECT_PLAN_V1.md`](docs/archive/history.md#archive-plan-v1) 只作历史参考；
 3. 阅读 [`docs/README.md`](docs/README.md)（按角色选文档入口）与 [`docs/detection-boundaries.md`](docs/detection-boundaries.md)（可以说什麼）；
 4. 按 [开发环境](docs/development/README.md#env) 搭建环境；
 5. 查看 [技术决策记录](docs/decisions.md) 了解已定的技术决策，避免重复讨论。
@@ -79,8 +79,8 @@ bash scripts/check.sh
 
 发布闸门、产物清单与桌面壳边界以 [`docs/release-process.md`](docs/release-process.md) 为准。贡献者必须遵守：
 
-- 桌面壳本地运行/本地打包已恢复，但产物写入 `release-desktop/`（gitignore），不得提交入库；
-- **托管打包发布维持暂停**：不要恢复 `release.yml` 的 desktop job、不要依赖它发布，也不要提交新 Release，除非用户明确指令并解决 CI 额度；
+- 桌面壳可以在本地运行和打包，产物写入 `release-desktop/`（gitignore），不得提交入库；
+- 安装包目前不随 Release 发布：不要启用 `release.yml` 的 desktop job，也不要自行提交新 Release；
 - Electron 固定 **45.5.0**；升级 major 必须先更新兼容矩阵/ADR 并做本地实机启动验证；
 - 安装包 **unsigned**，`SHA256SUMS` 只描述完整性，不得暗示已签名；
 - 桌面壳不得内置或下载 Python 运行时；CLI 发现顺序为 `CRYPTALOOM_BIN` → 平台 venv → PATH；
@@ -92,7 +92,7 @@ bash scripts/check.sh
 2. 小步提交，提交信息用祈使句，例如 `add evidence digest normalisation`；
 3. 补充或更新测试；规则变更同时更新 fixture 与 `docs/rules-authoring.md`；
 4. 更新 `CHANGELOG.md` 的 `Unreleased` 段；
-5. 开 PR，填写模板中的检查清单，说明 Windows 实测情况与 Linux 本地/云主机验证情况；托管 CI 暂停时不要声称 CI 已通过；
+5. 开 PR，填写模板中的检查清单，说明 Windows 实测情况与 Linux 验证情况；GitHub Actions 目前未启用，不要声称 CI 已通过；
 6. 评审关注点：证据链完整性、误报边界、跨平台差异、隐私默认值。
 
 ## 5. 文档要求

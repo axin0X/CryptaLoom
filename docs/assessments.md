@@ -566,7 +566,7 @@ cryptaloom plan list PROJECT_ID [--json]
 
 ### 11. 验收映射
 
-| 任务书要求 | 实现与证据 |
+| 要求 | 实现与证据 |
 |---|---|
 | 支持 `pqc`/`guomi`/`pqc+guomi` | `DualAssetAssessment` 形状校验；集成测试覆盖 profile 错配 422 |
 | 同资产并列两套独立评估 | 嵌入原始 `PQCAssessment`/`GuomiAssessment`；测试断言两套 verdict 与候选都存在 |

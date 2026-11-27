@@ -396,7 +396,7 @@ JAR 读取有独立资源上限与恶意 archive 负例；不加载 JVM、不执
 4. **PQC 与 Guomi 是独立策略层**：PQC 从 v0.6 起按用途生成迁移评估，但不等于迁移完成、参数集选定、合规或当前可被攻破；Guomi 从 v0.7 起是独立 profile，`compliance_claimed` 固定为 `false`，候选不等于改造完成。
 5. **协议/证书/调用链的采集边界**：项目级扫描不采集运行时协议，协议过滤为空态、证书无图节点、详情显示“未采集”；依赖清单只证明声明。v0.7 的 SM2 证书与 TLCP 配置只在 CLI 显式传参时做静态检查，且不验证签名、信任、吊销或主机名。
 6. **导出范围**：资产页导出的是全量 JSON/HTML 报告；没有“当前筛选结果 CSV”。
-7. **最终状态最后写**：扫描先以 `running` 完成 entries、findings、图和资产投影，再写 `completed/partial/cancelled`；finalisation 任何异常都落为 `failed`，资产投影替换失败时旧资产基线保留。最终状态写入与资产投影仍是独立事务，跨表原子性不在本轮承诺内（见优化记录 L2）。
+7. **最终状态最后写**：扫描先以 `running` 完成 entries、findings、图和资产投影，再写 `completed/partial/cancelled`；finalisation 任何异常都落为 `failed`，资产投影替换失败时旧资产基线保留。最终状态写入与资产投影仍是独立事务，跨表原子性不在当前承诺内（见优化记录 L2）。
 
 ## 14. v0.7 Guomi 适配评估边界
 
@@ -596,7 +596,7 @@ SQLite 迁移 v3 为 `findings` 增加：
 
 ### A.7 验收映射
 
-| 任务书要求 | 落点 |
+| 要求 | 落点 |
 |---|---|
 | 统一用途枚举 | `UsageType` + `OperationType`；`test_semantic_models.py` |
 | 用途语义、参数、方向 | `semantic/evaluator.py`；`test_semantic_rules.py` 逐规则断言 |

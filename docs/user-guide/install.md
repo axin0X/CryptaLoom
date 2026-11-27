@@ -1,6 +1,6 @@
-# 安装、升级与卸载（v1.1.0 Release；v1.2.0 开发线未发布；桌面壳已恢复本地运行与本地打包）
+# 安装、升级与卸载
 
-本页面向第一次使用 CryptaLoom 的外部用户。v1.1.0 Release 提供 wheel、Windows/Linux 安装脚本与 `SHA256SUMS`；也可用 `scripts/package.py` 本地构建。当前版本、运行时与桌面状态见下方状态说明。发布目录至少包含：
+本页面向第一次使用 CryptaLoom 的用户。v1.1.0 Release 提供 wheel、Windows/Linux 安装脚本与 `SHA256SUMS`；也可用 `scripts/package.py` 本地构建。发布目录包含：
 
 ```text
 cryptaloom-1.1.0-py3-none-any.whl
@@ -11,15 +11,15 @@ SHA256SUMS
 
 `install-scripts.zip` 解压后包含 `install/windows/{install.ps1,uninstall.ps1}` 与 `install/linux/{install.sh,uninstall.sh}`，下文命令按该目录结构执行。
 
-本机自行构建的桌面文件命名为 `CryptaLoom-1.2.0-win-x64.exe`、`CryptaLoom-1.2.0-linux-x86_64.AppImage`、`CryptaLoom-1.2.0-linux-amd64.deb`（`npm run dist:win|dist:linux --workspace cryptaloom-desktop`），仅供本地自用与演示，不进入 Release。1.0.0 桌面文件（`CryptaLoom-1.0.0-*`）只是本地保留的历史产物，不属于任何 Release。
+本机自行构建的桌面文件命名为 `CryptaLoom-1.2.0-win-x64.exe`、`CryptaLoom-1.2.0-linux-x86_64.AppImage`、`CryptaLoom-1.2.0-linux-amd64.deb`（`npm run dist:win|dist:linux --workspace cryptaloom-desktop`），不进入 Release。
 
 > **命名与安装标识。** 命令为 `cryptaloom`；wheel 文件名为 `cryptaloom-*.whl`，Python 包与 `python -m cryptaloom`、数据库文件 `cryptaloom.sqlite3`、默认数据目录（Windows `%LOCALAPPDATA%\CryptaLoom`、Linux `~/.local/share/cryptaloom`）、安装目录（`%LOCALAPPDATA%\Programs\CryptaLoom`、`~/.local/opt/cryptaloom`）与 `CRYPTALOOM_*` 环境变量统一使用 CryptaLoom。
 
 桌面壳是可选前端，依赖同一台机器上已安装的 CLI。只安装 Electron 包不会自动安装 Python 引擎。
 
-> **版本、运行时与桌面状态。** v1.1.1–v1.1.7 已收口为 **v1.1.0 Release**，最新已发布 tag/Release 仍为 `v1.1.0`；当前 `main` 是 `1.2.0` 开发线，尚未发布。`v1.3.1–v1.3.4` 因托管 CI 额度耗尽**暂时跳过**；v1.4 Java 支持与 v1.5 开发者体验已完成，但**不创建 v1.4/v1.5 tag 或 Release**。从源码安装/开发要求 **Python 3.14**（支持矩阵为 3.14，托管 CI 暂停；3.15 因 `tree-sitter` 尚无 cp315 wheel，暂不纳入支持矩阵）与 **Node.js 26 LTS**；不再支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1。下文 1.1.0 wheel 是已发布产物，仍可在 Python 3.14 上安装。
+> **版本与运行时。** 最新已发布 Release 是 `v1.1.0`；`main` 是 `1.2.0` 开发线，尚未发布，包含 Java 支持、CBOM 导出、国密证据映射等后续工作，这些功能目前只能从源码安装。从源码安装/开发要求 **Python 3.14**（支持矩阵为 3.14；3.15 因 `tree-sitter` 尚无 cp315 wheel，暂不纳入支持矩阵）与 **Node.js 26 LTS**；不再支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1。下文 1.1.0 wheel 是已发布产物，仍可在 Python 3.14 上安装。
 >
-> 桌面壳运行在受支持的 **Electron 45.5.0**（Chromium 156 / Node 24，上游支持至 2027-04-27）上；本地运行与本地打包已于 2026-11-24 恢复（[ADR-0019](../decisions.md#adr-0019)），但托管 CI/Release 打包发布仍暂停：`release.yml` 的 desktop job 保持关闭，**不发布桌面包、不提交新 Release**。本地构建产物为 **unsigned**，Windows SmartScreen 可能提示未知发布者，校验和只证明完整性。
+> 桌面壳运行在 **Electron 45.5.0**（Chromium 156 / Node 24，上游支持至 2027-04-27）上，可以本地运行与本地打包（[ADR-0019](../decisions.md#adr-0019)）；安装包不随 Release 发布。本地构建产物未签名，Windows SmartScreen 可能提示未知发布者，校验和只证明完整性。
 
 ## 1. Windows（正式支持）
 
@@ -97,7 +97,7 @@ powershell -NoProfile -ExecutionPolicy Bypass `
 
 ## 2. Linux（正式支持）
 
-要求：x86-64 Linux；Ubuntu 22.04+ / Debian 12+；Python 3.14（3.15 暂不纳入支持矩阵）；`python3-venv`。托管 CI 已暂停；2026-11-26 已在 Ubuntu 22.04.5 LTS x86_64 完成源码 editable 安装与完整测试（**4,502 passed / 5 skipped**、覆盖率 **85.84%**），Linux 安装脚本仍**未**完成升级/卸载矩阵与安装包签名验证。更老的 glibc 发行版不再支持。
+要求：x86-64 Linux；Ubuntu 22.04+ / Debian 12+；Python 3.14（3.15 暂不纳入支持矩阵）；`python3-venv`。2026-11-26 已在 Ubuntu 22.04.5 LTS x86_64 完成源码 editable 安装与完整测试（**4,502 passed / 5 skipped**、覆盖率 **85.84%**），Linux 安装脚本仍**未**完成升级/卸载矩阵与安装包签名验证。更老的 glibc 发行版不再支持。
 
 ### 2.1 安装 CLI
 
@@ -193,7 +193,7 @@ CLI 安装脚本会复用已有 venv 并升级 wheel；用户数据不变。数�
 
 目标：在一台没有 CryptaLoom 全局安装的 Windows 或 Linux 机器上完成 **安装 → doctor → 添加项目 → 扫描 → 查看报告**。本节只使用仓库内文件和本机 Python 虚拟环境，不要求预先安装开发者全局包，也不要求 Java、OpenSSL 或 Node 才能扫描源码。
 
-> v1.5 已完成但尚未发布 Release；已发布的 v1.1.0 不包含本节演示的 Java/CBOM/v1.5 改进。请使用当前源码 checkout，或在项目所有者发布新版本后改用 wheel。
+> 1.2.0 尚未发布；已发布的 v1.1.0 不包含本节演示的 Java/CBOM/国密证据等改进。请使用当前源码 checkout，等新版本发布后再改用 wheel。
 
 ### Windows 10/11
 

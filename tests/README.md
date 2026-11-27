@@ -46,7 +46,7 @@ $env:CRYPTALOOM_E2E_CLI = (Resolve-Path ".\.venv\Scripts\cryptaloom.exe").Path
 npm run test:e2e -- tests/e2e/electron.spec.ts
 ```
 
-托管 CI 当前暂停；合并前以本地 Windows / Linux 完整测试、`scripts/check.ps1` / `check.sh` 和手工冒烟为准。恢复托管 CI 需项目所有者明确指令。
+GitHub Actions 目前未启用；合并前以本地 Windows / Linux 完整测试、`scripts/check.ps1` / `check.sh` 和手工冒烟为准。
 
 ## 3. 夹具
 
@@ -121,7 +121,7 @@ Maven/Gradle 清单夹具由 `tests/unit/test_java_manifests.py` 在 `tmp_path` 
 
 - `v05.spec.ts`：真实 FastAPI/SQLite + Vite，夹具含 25 个 SHA-256 调用点；覆盖搜索、算法/操作筛选、分页、详情抽屉、批量复核、JSON/HTML 下载、图过滤/局部展开、深链接、Dashboard 刷新、PQC 上下文与逐资产评估。HTML 必须可离线打开且不含脚本。
 - `v12.spec.ts`：1320×880 下资产表不横向溢出、全局项目选择跨页面生效、项目级扫描配置、项目增删、SQLite 备份下载、主题首帧、抽屉焦点陷阱/Escape/焦点恢复。
-- `electron.spec.ts`：默认 `test.skip`；设置 `CRYPTALOOM_E2E_ELECTRON=1` 后启动真实 Electron 45.5.0 薄壳，断言 1320×880 窗口、页面标记、健康服务标识、preload 桥与退出 IPC。托管/无头 CI 不启用。
+- `electron.spec.ts`：默认 `test.skip`；设置 `CRYPTALOOM_E2E_ELECTRON=1` 后启动真实 Electron 45.5.0 薄壳，断言 1320×880 窗口、页面标记、健康服务标识、preload 桥与退出 IPC。无头 CI 不启用。
 
 运行器只操作临时目录，结束后清理自己启动的进程；不读写用户默认数据库。
 

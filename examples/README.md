@@ -1,6 +1,6 @@
 # 示例项目
 
-> **合并说明（2026-11-27）：** 官方 Demo 与 CBOM demo 的说明合并到本文件；示例源码、脚本与 JSON 产物仍在 `demo-project/` 与 `cbom-demo/`。Demo 基线是 5 files / 27 findings / 27 assets；CBOM demo 由真实扫描导出，不是手写样例。
+本目录包含官方 Demo 与 CBOM demo：示例源码、脚本与 JSON 产物在 `demo-project/` 与 `cbom-demo/`。Demo 基线是 5 files / 27 findings / 27 assets；CBOM demo 由真实扫描导出，不是手写样例。
 
 <a id="example-demo"></a>
 

@@ -1,17 +1,17 @@
-# 兼容性与升级矩阵（v1.2.0 运行时基线；v1.3 暂缓，v1.4 与 v1.5 已完成）
+# 兼容性与升级矩阵
 
-本页说明当前开发线 v1.2.0 明确支持、明确不支持，以及“外壳可用但引擎受限”的组合。没有在表中列出的组合不因“理论上可以”而被视为已验证。v1.2.0 只调整运行时与平台基线，未改变 DB schema、API 路径或报告契约；v1.4 新增 Java 规则、Java 清单解析与独立 JAR CLI，不改变 DB schema，新增字段与规则包均为附加式；v1.5 增加首次体验、官方 Demo、规则校验 CLI 与 Electron 45.5.0 补丁升级，不改变 DB schema 或安装标识。**v1.3.1–v1.3.4 因托管 CI 额度耗尽暂时跳过，未实现；v1.4.1–v1.4.8 与 v1.5.1–v1.5.5 已完成。**
+本页说明 1.2.0 开发线明确支持、明确不支持，以及「外壳可用但引擎受限」的组合。没有在表中列出的组合不因「理论上可以」而被视为已验证。v1.2.0 只调整运行时与平台基线，未改变 DB schema、API 路径或报告契约；v1.4 新增 Java 规则、Java 清单解析与独立 JAR CLI，v1.5 增加首次体验、官方 Demo、规则校验 CLI 与 Electron 45.5.0 补丁升级，v1.6 增加国密标准目录与证据映射，三者都不改变 DB schema，新增字段与规则包均为附加式。
 
 ## 1. 运行时支持
 
 | 组件 | 支持 | 说明 |
 |---|---|---|
-| Python CLI/API | **CPython 3.14**，x86-64 | `requires-python = ">=3.14"`；本地 Windows/Linux 均已实测 3.14；托管 CI 暂停。3.15 暂未纳入支持矩阵（`tree-sitter` 尚无 cp315 wheel，源码安装需 C/C++ 工具链） |
+| Python CLI/API | **CPython 3.14**，x86-64 | `requires-python = ">=3.14"`；Windows/Linux 均已实测 3.14。3.15 暂未纳入支持矩阵（`tree-sitter` 尚无 cp315 wheel，源码安装需 C/C++ 工具链） |
 | Web UI | 由 `cryptaloom serve` 提供的同源页面 | 不需要单独 Node 运行时；浏览器只访问 `127.0.0.1` |
 | 源码构建工具链 | **Node.js 26 LTS**、npm 11 | `.nvmrc` = 26；仅 `npm ci` / Vite / Vitest / Playwright / Electron 构建需要 |
-| Windows | **Windows 10/11 x64** | CLI 已实测 per-user 安装、扫描、备份恢复；Electron 45.5.0 桌面壳本地构建与实机启动已验证，托管打包仍暂停 |
-| Linux | **Ubuntu 22.04+ / Debian 12+ x86-64** | 2026-11-26 已在 Ubuntu 22.04.5 x86_64 完成源码安装、完整测试与 Electron Xvfb 冒烟；Linux 安装脚本的升级/卸载矩阵未完成。Electron 45.5.0 的 AppImage/deb 可本地构建，托管构建暂停 |
-| Electron 桌面壳 | **45.5.0**（Chromium 156 / Node 24） | 可选前端；上游支持至 2027-04-27。本地运行与本地打包已于 2026-11-24 恢复（ADR-0019）；托管 CI/Release 打包发布仍暂停，安装包 unsigned，双平台安装矩阵未做 |
+| Windows | **Windows 10/11 x64** | CLI 已实测 per-user 安装、扫描、备份恢复；Electron 45.5.0 桌面壳本地构建与实机启动已验证 |
+| Linux | **Ubuntu 22.04+ / Debian 12+ x86-64** | 2026-11-26 已在 Ubuntu 22.04.5 x86_64 完成源码安装、完整测试与 Electron Xvfb 冒烟；Linux 安装脚本的升级/卸载矩阵未完成。Electron 45.5.0 的 AppImage/deb 可本地构建 |
+| Electron 桌面壳 | **45.5.0**（Chromium 156 / Node 24） | 可选前端；上游支持至 2027-04-27。可本地运行与本地打包（ADR-0019）；安装包不随 Release 发布，未签名，双平台安装矩阵未做 |
 | macOS | 非正式目标 | 未纳入 CI，不承诺安装包 |
 
 **不要把“外壳可启动”理解为“完整产品已兼容”。** 桌面壳必须找到已安装的 CLI 才能扫描；找不到时窗口会显示明确错误和安装说明。
@@ -58,14 +58,14 @@ cryptaloom data backup --output ./cryptaloom-before-upgrade.db
 | Tauri→Electron 变更后 API 不声明 CORS，且由 Host/Origin 守卫补足写保护 | `tests/integration/test_api.py` | 通过 |
 | `min_engine_version` 过高拒绝加载 | `tests/unit/test_rule_loader.py` | 通过 |
 | 外部规则包加载、缺失目录、重复 pack id 拒绝 | `tests/unit/test_rule_plugins.py` | 通过 |
-| wheel 内含 Web UI | `distribution` CI job | CI 暂停；本地 wheel 已实测包含 `cryptaloom/web` |
-| Linux/Windows 安装脚本往返 | `distribution` CI job | CI 暂停；Windows 已实测 per-user 安装；Linux 安装脚本升级/卸载矩阵未完成 |
-| Python 3.14 × Windows/Linux 全量测试 | `python` CI job | CI 暂停；本地 Windows **4,505 passed / 2 skipped**、Linux **4,502 passed / 5 skipped**（覆盖率 85.86% / 85.84%），见 [v1.5 汇总](reports/history.md#report-v1.5-summary) |
-| Node 26 LTS 下的 Web/Playwright/Electron 语法检查 | `web` / `playwright` / `desktop` CI job | CI 暂停；本地 Vitest 38、Playwright 15、Windows Electron E2E 1、Linux Electron Xvfb 冒烟通过 |
+| wheel 内含 Web UI | `distribution` CI job | CI 未启用；本地 wheel 已实测包含 `cryptaloom/web` |
+| Linux/Windows 安装脚本往返 | `distribution` CI job | CI 未启用；Windows 已实测 per-user 安装；Linux 安装脚本升级/卸载矩阵未完成 |
+| Python 3.14 × Windows/Linux 全量测试 | `python` CI job | CI 未启用；本地 Windows **4,521 passed / 2 skipped**（2026-11-27）、Linux **4,502 passed / 5 skipped**（2026-11-26），覆盖率 85.71% / 85.84%，见[开发指南](development/README.md) |
+| Node 26 LTS 下的 Web/Playwright/Electron 语法检查 | `web` / `playwright` / `desktop` CI job | CI 未启用；本地 Vitest 38、Playwright 15、Windows Electron E2E 1、Linux Electron Xvfb 冒烟通过 |
 | Java 源码扫描、Maven/Gradle 依赖与 API/报告端到端 | `tests/integration/test_java_e2e.py`、`tests/unit/test_java_*` | 通过 |
 | 受控 JAR 元数据/字节码与恶意 archive 负例 | `tests/unit/test_java_jar.py` | 通过（8 用例） |
 
-> **当前托管 CI 状态：** GitHub Actions 额度耗尽，表中标注 CI 的检查当前**暂停**，不能当作已执行证据；v1.3.1–v1.3.4 也因此跳过。合并前以本地 `scripts/check.ps1` / `check.sh`、全量 pytest 与手工兼容验证为准。恢复 CI 需项目所有者明确指令。
+> GitHub Actions 目前未启用，表中标注 CI 的检查以本地 `scripts/check.ps1` / `check.sh`、全量 pytest 和手工兼容验证为准。
 
 ## 5. Java 支持边界
 

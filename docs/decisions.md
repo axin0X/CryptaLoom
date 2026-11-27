@@ -22,11 +22,11 @@
 | [ADR-0012](#adr-0012) | ADR-0012：验证结果与迁移证据分层 | Accepted |
 | [ADR-0013](#adr-0013) | ADR-0013：以 Electron 22 薄壳替代 Tauri 桌面端 | Accepted（部分被 ADR-0015/0017/0022 更新） |
 | [ADR-0014](#adr-0014) | ADR-0014：wheel 内嵌 Web、per-user 安装脚本与独立桌面安装包 | Accepted |
-| [ADR-0015](#adr-0015) | ADR-0015：Electron 运行时已 EOL 的处置（升级 / 保持可选 / 移除桌面壳） | **Accepted（部分）**（2026-11-22 用户批准“暂停新桌面包发布 + 取消 CI 版本硬断言”；同日按 ADR-0017 升级到 Electron 45.4.1，打包仍暂停） |
-| [ADR-0016](#adr-0016) | ADR-0016：v1.0 发布溯源——tag/Release 缺失的处理与分发物绑定 | **Proposed**（草案，等待用户批准；未实施） |
+| [ADR-0015](#adr-0015) | ADR-0015：Electron 运行时已 EOL 的处置（升级 / 保持可选 / 移除桌面壳） | **Accepted（部分）**（2026-11-22 批准“暂停新桌面包发布 + 取消 CI 版本硬断言”；同日按 ADR-0017 升级到 Electron 45.4.1，打包仍暂停） |
+| [ADR-0016](#adr-0016) | ADR-0016：v1.0 发布溯源——tag/Release 缺失的处理与分发物绑定 | **Proposed**（草案，待决定；未实施） |
 | [ADR-0017](#adr-0017) | ADR-0017：2026-11 运行时基线（Python 3.14 / Node 26 / Electron 45） | Accepted（Electron 补丁基线由 ADR-0022 更新） |
 | [ADR-0018](#adr-0018) | ADR-0018：CBOM 目标规范版本与只读映射策略 | Accepted |
-| [ADR-0019](#adr-0019) | ADR-0019：恢复 Electron 桌面壳的本地构建与运行（托管打包发布维持暂停） | Accepted（2026-11-24 用户指示恢复桌面壳；同日明确托管 CI/Release 打包发布继续暂停） |
+| [ADR-0019](#adr-0019) | ADR-0019：恢复 Electron 桌面壳的本地构建与运行（托管打包发布维持暂停） | Accepted（2026-11-24） |
 | [ADR-0020](#adr-0020) | ADR-0020：本地 API 请求守卫、备份与桌面生命周期 | Accepted |
 | [ADR-0021](#adr-0021) | ADR-0021：Java 字节码解析依赖与无 JVM 的 JAR 读取边界 | Accepted（2026-11-25，v1.4.5） |
 | [ADR-0022](#adr-0022) | ADR-0022：v1.5 的 Electron 支持复核与 45.5.0 升级 | Accepted |
@@ -147,7 +147,7 @@
 - 跨包类型检查需要配置 `mypy_path` 与 `PYTHONPATH`，否则 IDE 与 CI 行为不一致；
 - 版本发布时要同步九个包的版本号。
 
-同时，规划 §6.3 明确允许「Agent 可以根据工具链调整细节，但必须保持清晰的模块边界」。
+工具链细节可以调整，但模块边界必须保持清晰。
 
 ### 备选方案
 
@@ -237,7 +237,7 @@ src/cryptaloom/
 2. Linux CI 可复现；
 3. 依赖升级可审计、不静默漂移。
 
-项目所有者确认：使用 **pip + 全量锁定文件**（不使用 uv / pip-tools）。
+决定使用 **pip + 全量锁定文件**（不使用 uv / pip-tools）。
 
 ### 备选方案
 
@@ -1196,13 +1196,13 @@ v0.9 之前，Web UI 需要用户自行 `npm run build`；wheel 只含 Python �
 
 > **2026-11-24 更新：** 本 ADR 的“暂停新桌面包发布”决定被 [ADR-0019](#adr-0019) **部分调整**：桌面壳的本地运行与本地打包已恢复，但托管 CI/Release 的打包与发布**继续暂停**（CI 额度用尽、安装包 unsigned、不提交新 Release）。本 ADR 中“打包仍暂停”表述对托管发布仍然成立，作为历史记录保留。
 
-> **2026-11-22 更新：** 中期方向 A（升级）已由 [ADR-0017](#adr-0017) 部分实施——Electron 从 22.3.27 升到受支持的 **45.4.1**；按用户决定，桌面安装包**继续暂停发布**（原因从 EOL 变为 unsigned）。本 ADR 中“中期方向待定”的表述已过时，历史决策与验证记录保留。
+> **2026-11-22 更新：** 中期方向 A（升级）已由 [ADR-0017](#adr-0017) 部分实施——Electron 从 22.3.27 升到受支持的 **45.4.1**；桌面安装包**继续暂停发布**（原因从 EOL 变为 unsigned）。本 ADR 中“中期方向待定”的表述已过时，历史决策与验证记录保留。
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | **Accepted（部分）**（2026-11-22 用户批准“暂停新桌面包发布 + 取消 CI 版本硬断言”；同日按 ADR-0017 升级到 Electron 45.4.1，打包仍暂停） |
+| 状态 | **Accepted（部分）**（2026-11-22 批准“暂停新桌面包发布 + 取消 CI 版本硬断言”；同日按 ADR-0017 升级到 Electron 45.4.1，打包仍暂停） |
 | 日期 | 2026-11-22 |
-| 决策者 | 项目所有者（用户） |
+| 决策者 | 项目维护者 |
 | 相关阶段 | v1.1.1（审计提出并已实施即时处置）/ v1.1.2 及之后（中期方向） |
 | 影响范围 | `apps/desktop/*`、`.github/workflows/ci.yml`（desktop job）、`.github/workflows/release.yml`（desktop/publish job）、`docs/release-process.md`、`docs/compatibility.md`、`docs/security-boundaries.md`、`docs/user-guide/install.md`、`CONTRIBUTING.md`、`CHANGELOG.md`、安装/升级路径 |
 
@@ -1220,7 +1220,7 @@ v1.1.1 审计（`docs/reports/v1.1.1-baseline-audit.md` §10）独立确认：
 
 约束：
 
-- 任务书 §v1.1.1 原本要求 Agent 在审计阶段**不得**自行修改 Release workflow、发布渠道或远端设置，只报告“建议暂停新的桌面包发布”；**2026-11-22 用户明确授权**“暂停新的桌面包发布 + 取消 CI 版本硬断言”后，本 ADR 的即时处置部分才被实施（未打 tag、未创建 Release、未改远端）。
+- v1.1.1 的审计阶段只报告“建议暂停新的桌面包发布”，不动 Release workflow、发布渠道或远端设置；2026-11-22 决定“暂停新的桌面包发布 + 取消 CI 版本硬断言”后，本 ADR 的即时处置部分才实施（未打 tag、未创建 Release、未改远端）。
 - 桌面壳是**可选交付物**，CLI 与本地 Web 是主路径；桌面壳的处置不应阻塞 v1.1.2 品牌迁移。
 - 任何影响既有安装升级身份（appId、安装目录、快捷方式、卸载项）的变更都需要单独 ADR。
 
@@ -1234,7 +1234,7 @@ v1.1.1 审计（`docs/reports/v1.1.1-baseline-audit.md` §10）独立确认：
 
 ### 决策
 
-**用户已批准“即时处置 + 取消版本锁定”，中期方向（A 升级 / C 移除）仍未定。**
+**“即时处置 + 取消版本锁定”已批准，中期方向（A 升级 / C 移除）仍未定。**
 
 **已实施（2026-11-22，v1.1.1 授权范围内）**：
 
@@ -1253,7 +1253,7 @@ v1.1.1 审计（`docs/reports/v1.1.1-baseline-audit.md` §10）独立确认：
 - `apps/desktop/package.json` 仍声明 `electron: "22.3.27"`（本地自测与将来构建的可解析基线），但**不再由 CI 强制**；任何升级都不需要先改 CI 断言。
 - 之所以选“保留但关闭”而不是删除 job：删除等于实施方案 C（移除桌面壳），超出本次授权；关闭是可逆的，重启只需删掉 `if` 行并把 `desktop` 加回 `publish.needs`。
 
-**已排除“保持现状继续发布”**：那等于持续分发无补丁浏览器内核且无发布者身份。方案 B 的 CI 部分已按用户授权实施（见“决策”），中期只需在 A / C 之间选择。
+**已排除“保持现状继续发布”**：那等于持续分发无补丁浏览器内核且无发布者身份。方案 B 的 CI 部分已实施（见“决策”），中期只需在 A / C 之间选择。
 
 ### 后果
 
@@ -1272,7 +1272,7 @@ v1.1.1 审计（`docs/reports/v1.1.1-baseline-audit.md` §10）独立确认：
 
 #### 已完成 / 待处理
 
-- [x] 用户批准即时处置（暂停发布 + 取消版本硬断言）→ 2026-11-22
+- [x] 批准即时处置（暂停发布 + 取消版本硬断言）→ 2026-11-22
 - [x] `release.yml`：`desktop` job 关闭并改名 `(PAUSED)`；`publish.needs` 去掉 `desktop`
 - [x] `ci.yml`：删除 Electron 版本硬断言与安装包构建/断言/上传，保留语法与运行时检查
 - [x] 文档同步：`docs/release-process.md`、`docs/security-boundaries.md` §6、`docs/compatibility.md`、`docs/user-guide/install.md`、`CONTRIBUTING.md`、`CHANGELOG.md`
@@ -1305,9 +1305,9 @@ v1.1.1 审计（`docs/reports/v1.1.1-baseline-audit.md` §10）独立确认：
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | **Proposed**（草案，等待用户批准；未实施） |
+| 状态 | **Proposed**（草案，待决定；未实施） |
 | 日期 | 2026-11-22 |
-| 决策者 | 项目所有者（用户） |
+| 决策者 | 项目维护者 |
 | 相关阶段 | v1.1.1（审计提出）/ v1.1.2 及之后 |
 | 影响范围 | Git tag、GitHub Release、`release/`、`release-desktop/`、`docs/release-process.md`、`docs/reports/v1.0-acceptance-report.md` 措辞、`docs/user-guide/github-action.md`、`docs/user-guide/install.md`、README |
 
@@ -1328,9 +1328,9 @@ v1.1.1 审计（`docs/reports/v1.1.1-baseline-audit.md` §2、§11、§14 C-01�
 - 外部任何“从 Release 下载并核对 SHA256SUMS”的路径都不成立（没有 Release 页面）；
 - v1.1.2 的品牌迁移缺少“旧版本”的权威锚点：无法说“从 v1.0.0 升级到 CryptaLoom”，因为 v1.0.0 在 Git 里不存在。
 
-约束（来自任务书 §0.2/§0.7）：
+约束：
 
-- Agent **不得**未经授权提交、推送、创建/删除 tag、创建 Release、修改 remote 或仓库权限；
+- 未经授权不提交、推送、创建/删除 tag、创建 Release、修改 remote 或仓库权限；
 - 历史记录不得伪造：不能把今天的构建“补签”成当时的发布。
 
 ### 备选方案
@@ -1343,7 +1343,7 @@ v1.1.1 审计（`docs/reports/v1.1.1-baseline-audit.md` §2、§11、§14 C-01�
 
 ### 决策
 
-**提议由用户二选一：A（补建发布点，并显式标注“重建”）或 B（明确声明未发布内部基线）。** Agent 不自行执行任何一个。
+**提议二选一：A（补建发布点，并显式标注“重建”）或 B（明确声明未发布内部基线）。** 决定前不执行任何一个。
 
 推荐顺序：
 
@@ -1384,7 +1384,7 @@ v1.1.1 审计（`docs/reports/v1.1.1-baseline-audit.md` §2、§11、§14 C-01�
 
 #### 需要后续处理
 
-- [ ] 用户决定 A 或 B（本 ADR 状态改为 Accepted 后实施）
+- [ ] 决定 A 或 B（本 ADR 状态改为 Accepted 后实施）
 - [ ] 若 A：确认目标 commit（建议 `3e2510f` 或专为发布准备的提交）、tag 消息、是否同时创建 Release
 - [ ] 若 A：`release.yml` 的 `release_notes.py --version 1.0.0` 硬编码需改为从 tag 推导（当前写死 `1.0.0`，见审计 §7.3）
 - [ ] 若 B：改写 README、v1.0 报告、`docs/user-guide/install.md`、`docs/user-guide/github-action.md` 的发布措辞
@@ -1417,7 +1417,7 @@ v1.1.1 审计（`docs/reports/v1.1.1-baseline-audit.md` §2、§11、§14 C-01�
 |---|---|
 | 状态 | Accepted（Electron 补丁基线由 ADR-0022 更新） |
 | 日期 | 2026-11-22 |
-| 决策者 | 项目所有者（用户） |
+| 决策者 | 项目维护者 |
 | 相关阶段 | v1.2.0（运行时基线升级） |
 | 影响范围 | `pyproject.toml`、`.nvmrc`、`package.json`、`apps/desktop/package.json`、`.github/workflows/ci.yml`、`.github/workflows/release.yml`、`action.yml`、`scripts/bootstrap.*`、`docs/compatibility.md`、`docs/user-guide/install.md`、`docs/development/environment.md`、`docs/security-boundaries.md`、`docs/release-process.md`、README |
 
@@ -1430,7 +1430,7 @@ v1.0/v1.1 的运行时基线是 Python 3.11–3.13、Node 22 LTS、Electron 22.3
 - Electron 22.3.27 已于 2023-10-10 EOL；Electron 45.4.1 是当前稳定版（Chromium 156 / Node 24），上游支持至 2027-04-27。
 - 项目目标平台一直是 Windows 10/11 x64 与 Linux x64；Windows 7/8/8.1 不是任务书目标，且 Electron 45 与 CPython 3.14 均不支持这些系统。
 
-用户要求“去掉低版本 Python 和 Electron 等的支持，全部换成最新成熟的”，并确认：
+目标是去掉低版本 Python 和 Electron 的支持，全部换成当前成熟版本：
 
 1. Python 以 **3.14** 为最低版本；当前支持矩阵只覆盖 **3.14**（3.15 待依赖生态补齐后再加入）；
 2. Electron 只升级依赖并继续暂停桌面安装包发布（不重新启用 Release 的 desktop job）。
@@ -1463,7 +1463,7 @@ v1.0/v1.1 的运行时基线是 Python 3.11–3.13、Node 22 LTS、Electron 22.3
 |---|---|---|
 | A. 只升 Python 3.13+，保留 Node 22/Electron 22 | 改动最小 | 3.13 已进入支持末期，Electron 22 仍 EOL，不符合“最新成熟” |
 | B. Python 3.15+ only | 绝对最新 | 3.15 仅发布约六周，且 `tree-sitter` 尚无 cp315 wheel，安装需要本地 C/C++ 工具链；3.14 生态更成熟 |
-| C. 升级 Electron 并恢复桌面发布 | 桌面交付恢复 | 安装包仍未签名；用户明确选择“只升级，继续暂停” |
+| C. 升级 Electron 并恢复桌面发布 | 桌面交付恢复 | 安装包仍未签名；只升级，继续暂停 |
 | D. 移除 Electron 桌面壳 | 供应链最小 | 用户未选择；桌面壳仍是可选能力 |
 
 ### 后果
@@ -1625,27 +1625,27 @@ v1.2 的目标是让 CryptaLoom 的密码资产能被其他供应链/安全工�
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | Accepted（2026-11-24 用户指示恢复桌面壳；同日明确托管 CI/Release 打包发布继续暂停） |
+| 状态 | Accepted（2026-11-24） |
 | 日期 | 2026-11-24 |
-| 决策者 | 项目所有者（用户） |
+| 决策者 | 项目维护者 |
 | 相关阶段 | v1.2.0（桌面壳本地能力恢复） |
 | 影响范围 | `apps/desktop/*`、`docs/release-process.md`、`docs/compatibility.md`、`docs/security-boundaries.md`、`docs/user-guide/install.md`、`README.md`、`README.en.md`、`CONTRIBUTING.md`、`CHANGELOG.md` |
 
 ### 背景
 
-v1.1.1 按用户授权暂停了新桌面包的**发布**（ADR-0015），v1.2.0 将 Electron 从 EOL 的 22.3.27 升级到受支持的 **45.4.1**（Chromium 156 / Node 24，上游支持至 2027-04-27；v1.5.4 起补丁版为 45.5.0，见 ADR-0022）后，暂停的唯一理由变成**安装包未签名**（ADR-0017）。暂停期间的配置是：
+v1.1.1 暂停了新桌面包的**发布**（ADR-0015），v1.2.0 将 Electron 从 EOL 的 22.3.27 升级到受支持的 **45.4.1**（Chromium 156 / Node 24，上游支持至 2027-04-27；v1.5.4 起补丁版为 45.5.0，见 ADR-0022）后，暂停的唯一理由变成**安装包未签名**（ADR-0017）。暂停期间的配置是：
 
 - `release.yml` 的 `desktop` job 以 `if: ${{ false }}` 关闭并改名 `(PAUSED)`，`publish.needs` 不含 `desktop`；
 - `ci.yml` 的 `desktop` job 只做 `node --check` 与 `electron --version` 解析，不构建安装包、不上传 artifact；
 - 桌面壳源码与薄壳行为（同源加载、无 Node 渲染器、导航锁、CSP、单实例、只清理自启进程）始终完好。
 
-2026-11-24 用户先指示“恢复当前项目的桌面壳”，随后明确边界：**CI/Release 的打包与发布暂停，CI 额度已用尽，也不提交新的 Release**。因此本次恢复的对象是**本地桌面能力**（运行、演示、按需本地构建），而不是托管打包发布链。
+2026-11-24 决定恢复桌面壳，边界是：**CI/Release 的打包与发布继续暂停（Actions 额度已用尽），也不提交新的 Release**。因此本次恢复的对象是**本地桌面能力**（运行、演示、按需本地构建），而不是托管打包发布链。
 
 ### 决策
 
 1. **桌面壳恢复为可用的本地能力**：`npm ci` 后用 `npm run start --workspace cryptaloom-desktop` 启动；壳按既有顺序查找 CLI（`CRYPTALOOM_BIN` → 平台 venv → `PATH`），启动 `cryptaloom serve --port 8765`，健康检查通过后加载回环 Web UI，退出只终止自己启动的进程。
 2. **本地打包保留但仅限自用/演示**：`npm run dist:win|dist:linux --workspace cryptaloom-desktop` 可产出 NSIS/AppImage/deb，写入 `release-desktop/`（已 gitignore）。这些产物**不作为发布物**，不进入版本控制，也不承诺安装矩阵。
-3. **托管 CI 维持暂停**：`ci.yml` 的 `desktop` job 保持只做源码语法检查与 `electron --version` 解析，不恢复安装包构建、产物断言或 artifact 上传。恢复托管构建需要用户明确指令，并受 CI 额度约束。
+3. **托管 CI 维持暂停**：`ci.yml` 的 `desktop` job 保持只做源码语法检查与 `electron --version` 解析，不恢复安装包构建、产物断言或 artifact 上传。恢复托管构建受 CI 额度约束。
 4. **Release 维持暂停**：`release.yml` 的 `desktop` job 保持 `if: false` 与 `(PAUSED)` 命名，`publish.needs` 只含 `python-dist`；不创建 tag、不提交新 Release，现有 v1.1.0 Release 保持不变。
 5. **unsigned 披露保留**：任何本地构建产物均为 unsigned，不得在文档或 UI 中暗示已签名；若将来发布，`SHA256SUMS` 只能描述完整性。
 6. **不改安装身份**：`appId`（`io.cryptaloom.desktop`）、`productName`、安装目录、快捷方式与卸载项保持不变。
@@ -1654,10 +1654,10 @@ v1.1.1 按用户授权暂停了新桌面包的**发布**（ADR-0015），v1.2.0 
 
 | 方案 | 结果 | 未采用原因 |
 |---|---|---|
-| A. 恢复 CI 打包 + Release 发布（含桌面包） | 完整分发链 | 用户明确要求 CI/Release 暂停、额度用尽、不提交新 Release |
+| A. 恢复 CI 打包 + Release 发布（含桌面包） | 完整分发链 | CI/Release 暂停、额度用尽、不提交新 Release |
 | B. 恢复 CI 构建但只在 CI 留 artifact | 分发面小 | 仍消耗 CI 额度，且无发布意义 |
 | **C. 恢复本地运行与本地打包，托管链维持暂停（采用）** | 桌面壳可用、可演示，不触发计费与发布 | 本地打包能力完整，托管侧保持零消耗 |
-| D. 继续完全冻结桌面壳 | 零风险 | 用户要求恢复桌面壳，且运行不依赖托管资源 |
+| D. 继续完全冻结桌面壳 | 零风险 | 需要恢复桌面壳，且运行不依赖托管资源 |
 
 ### 后果
 
@@ -1677,7 +1677,7 @@ v1.1.1 按用户授权暂停了新桌面包的**发布**（ADR-0015），v1.2.0 
 
 #### 需要后续处理
 
-- [ ] 托管 CI 恢复后，再决定是否恢复 desktop 打包 job（需用户明确指令）
+- [ ] 托管 CI 恢复后，再决定是否恢复 desktop 打包 job
 - [ ] 评估代码签名证书与密钥管理（独立 ADR）
 - [ ] 桌面端安装 → 启动 → 卸载矩阵在 Windows 10/11 与 Ubuntu LTS 上留档（按需，不强绑 CI）
 - [ ] 发布桌面包时补 `SHA256SUMS` 与 unsigned 披露
@@ -1800,7 +1800,7 @@ Web 端新增 `ProjectScopeProvider`，顶栏“当前项目”与资产/PQC/Guo
 |---|---|
 | 状态 | Accepted（2026-11-25，v1.4.5） |
 | 日期 | 2026-11-25 |
-| 决策者 | 项目所有者（用户）/ AI Agent 执行 |
+| 决策者 | 项目维护者 |
 | 相关阶段 | v1.4.5 JAR 静态元数据和字节码发现 |
 | 影响范围 | `src/cryptaloom/inventory/jar.py`、`pyproject.toml`、`requirements-dev.txt`、`docs/compatibility.md`、`docs/security-boundaries.md`、`docs/user-guide/cli.md`、`docs/reports/v1.4-summary.md` |
 
@@ -1902,7 +1902,7 @@ v1.5.4 要求核对 Electron 当前维护状态、项目使用情况，并在“
 ### 5. 后续触发条件
 
 1. 2027-04-27 前复核 Electron 46/47 等受支持 major；若无法升级，启动“移除桌面壳”评估。
-2. 任何安装标识、用户数据目录、签名或自动更新变更必须先获得用户明确同意。
+2. 任何安装标识、用户数据目录、签名或自动更新变更必须先单独确认。
 3. 桌面壳不得成为扫描/CLI/Web 的运行时依赖；核心功能测试不得要求 Electron。
 
 ### 6. 参考

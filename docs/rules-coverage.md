@@ -1,9 +1,9 @@
-# 检测规则覆盖清单（v0.3–v1.5；2026-11-26 规则开发体验）
+# 检测规则覆盖清单
 
 | 项目 | 内容 |
 |---|---|
 | 状态 | v0.3–v1.2.0 的 Python/C/C++ 规则之后，**v1.4（2026-11-25）新增 Java 68 条**：JCA/JCE 47 条（`crypto.api.java.jca` 1.4.7）与 Provider/Bouncy Castle 21 条（`crypto.api.java.provider_bc` 1.4.8）。当前 **30 包 / 443 条**（362 检测 / 51 算法 / 30 库，**590 个检测符号**）。v0.6/v0.7 各自新增独立策略规则包，不混入检测注册表；v1.0 未新增内置规则，增加外部规则包运行时加载 |
-| 上游依据 | `docs/archive/PROJECT_PLAN_V1.md` §12 v0.2–v1.0；`docs/PROJECT_PLAN_V2.md` §v1.1.4–v1.1.5、§v1.4.1–v1.4.8、§v1.5.3 |
+| 上游依据 | `docs/archive/PROJECT_PLAN_V1.md` §12 v0.2–v1.0；[开发路线图](PROJECT_PLAN_V2.md) §5（v1.1.4–v1.1.5、v1.4、v1.5.3） |
 | 代码映射 | `src/cryptaloom/rules/packs/*.yaml`、`policies/pqc/packs/*.yaml`、`policies/guomi/packs/*.yaml`、`detection/`、`semantic/evaluator.py`、`inventory/` |
 | 机器可读 | `cryptaloom rules list --json`、`GET /api/rules`（检测规则）；`cryptaloom assess pqc --json`（PQC 策略）、`cryptaloom assess guomi --json`（Guomi 策略） |
 | 语义说明 | [`detection-boundaries.md`](detection-boundaries.md)（§11 与附录 A）、[PQC 评估](assessments.md#assessment-pqc)、[Guomi 评估](assessments.md#assessment-guomi) |

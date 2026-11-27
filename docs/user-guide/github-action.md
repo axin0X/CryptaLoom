@@ -1,6 +1,6 @@
 # GitHub Action
 
-> **当前状态（2026-11-26）：** `v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**；v1.4 Java 支持与 v1.5 开发者体验**不新增 Action 能力**。本文只描述现有 `v1.1.0` composite Action：安装当前仓库 Python 包、扫描并输出 JSON/HTML/SARIF artifact；**不声称**内置 SARIF 自动上传、PR 基线比较、密码资产差异或 v1.3 端到端示例已实现。恢复 v1.3 需项目所有者明确指令并先解决 Actions 额度。
+> 本文只描述现有的 `v1.1.0` composite Action：安装当前仓库 Python 包、扫描并输出 JSON/HTML/SARIF artifact。SARIF 自动上传、PR 基线比较、密码资产差异等 PR 工作流能力（路线图中的 v1.3）尚未实现。
 
 CryptaLoom 提供一个 composite Action：在 runner 上安装当前 Action 仓库的 Python 包、扫描目标仓库，并输出 SARIF 2.1.0、完整 JSON 和自包含 HTML 三份报告。**默认不上传被扫描源码，只上传报告 artifact。** Action 名称、描述、输入/输出名与 artifact 目录均使用 CryptaLoom 拼写。
 
@@ -108,4 +108,4 @@ python scripts/ci_scan.py --path . --output-dir out --data-dir .\cc-data
 python scripts/ci_scan.py --path . --output-dir out --data-dir ./cc-data
 ```
 
-它接受扫描退出码 0 和 3；只有传入 `--fail-on-scan-failure` 时，`failed`/`cancelled` 才以非零退出。仓库的 `distribution` job 会真实执行该 helper 并校验三份工件；托管 CI 暂停期间需在本机复现同等检查。
+它接受扫描退出码 0 和 3；只有传入 `--fail-on-scan-failure` 时，`failed`/`cancelled` 才以非零退出。仓库的 `distribution` job 会真实执行该 helper 并校验三份工件；GitHub Actions 未启用时需在本机复现同等检查。

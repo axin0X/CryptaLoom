@@ -1,10 +1,10 @@
 ## Stage
 
-<!-- P0 / v0.1 / v0.2 / ... Which milestone does this change belong to? -->
+<!-- Which roadmap stage does this change belong to (e.g. v1.2, v1.4, v1.6)? -->
 
 ## What changed
 
-<!-- One paragraph. Link the stage section of docs/PROJECT_PLAN_V2.md if relevant. -->
+<!-- One paragraph. Link the matching section of docs/PROJECT_PLAN_V2.md if relevant. -->
 
 ## Evidence and tests
 
@@ -26,7 +26,7 @@
 ## Windows / Linux
 
 - [ ] Verified on Windows PowerShell (state the version)
-- [ ] States whether POSIX checks ran on a Linux host or cloud VM; hosted CI is currently paused
+- [ ] States whether POSIX checks ran on a Linux host; GitHub Actions is currently disabled
 - [ ] No new dependency on WSL, Docker, Git Bash or admin rights
 
 ## Known limitations

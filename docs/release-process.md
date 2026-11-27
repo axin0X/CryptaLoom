@@ -1,6 +1,6 @@
-# 发布、交付与桌面壳（v1.1.0 已发布；v1.2.0 开发线未发布；v1.3 暂缓，v1.4/v1.5 已完成）
+# 发布、交付与桌面壳
 
-> 当前状态：最新已发布 tag/Release 为 `v1.1.0`；`main` 开发线 `__version__ = "1.2.0"` 尚未发布。`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**；v1.4.1–v1.4.8 与 v1.5.1–v1.5.5 已完成；v1.5 不改变 `__version__`（仍为 `1.2.0`），不形成 1.3.x 或 1.5.x 版本线。本流程已于 2026-11-22 对 v1.1.0 执行；下面的 `<version>` 为占位符，供后续版本复用。**没有用户明确指令，不得为 v1.2.0 创建 tag、运行 Release workflow 或修改现有 v1.1.0 Release；也不得恢复或触发已暂停的 CI。** 本文合并了原「发布形态与桌面壳」文档的交付形态与桌面壳内容；发布闸门与产物发布以本文为单一入口。
+> 最新已发布 tag/Release 为 `v1.1.0`；`main` 上 `__version__ = "1.2.0"`，尚未发布。本文的流程已于 2026-11-22 对 v1.1.0 执行过一次，下面的 `<version>` 是占位符。tag、Release 与 Release workflow 只在决定发布某个版本时才创建或运行。本文合并了原「发布形态与桌面壳」文档的交付形态与桌面壳内容；发布闸门与产物发布以本文为单一入口。
 
 ## 1. 三种交付物
 
@@ -18,10 +18,10 @@ wheel 是能力主体。Electron 包不是第二套后端，它只负责窗口�
 
 - [ ] `src/cryptaloom/__init__.py`、根/Web/Desktop `package.json` 版本一致；
 - [ ] `CHANGELOG.md` 有对应版本的 `[<version>]` 段（未发布变更保留在 `[Unreleased]`），`scripts/release_notes.py` 能提取；
-- [ ] Python 全量测试、Ruff（lint + format）、mypy、覆盖率闸门（≥85%）通过；当前本地证据：Windows 4,505 passed / 2 skipped、85.86%，Linux 4,502 passed / 5 skipped、85.84%；
+- [ ] Python 全量测试、Ruff（lint + format）、mypy、覆盖率闸门（≥85%）通过；最近一次本地记录：Windows 4,521 passed / 2 skipped、85.71%（2026-11-27），Linux 4,502 passed / 5 skipped、85.84%（2026-11-26）；
 - [ ] Web lint/format/typecheck/Vitest（**38**）/build 通过；
 - [ ] Playwright 15 条通过；Windows 真实 Electron E2E 1 条通过，Linux 在 Xvfb 下补充启动/退出冒烟（不是仓库内自动化 spec）；
-- [ ] `distribution` 与 `desktop` CI job 通过（`desktop` 当前仅做语法/运行时解析检查）；**当前托管 CI 因额度耗尽暂停，此项不能执行，以本地门禁替代并明确记录“未由 CI 验证”**；
+- [ ] `distribution` 与 `desktop` CI job 通过（`desktop` 当前仅做语法/运行时解析检查）；GitHub Actions 未启用时以本地门禁替代，并在发布说明中写明「未由 CI 验证」；
 - [ ] 检测 benchmark 在 development 与 heldout 上复跑，结果归档到 `docs/reports/benchmarks/`；
 - [ ] 真实 OSS 试点报告已更新；
 - [ ] 安全边界、兼容矩阵、安装文档与实际产物一致；
@@ -38,7 +38,7 @@ git tag -a v<version> -m "CryptaLoom v<version>"
 git push origin v<version>
 ```
 
-tag 必须严格等于 `v` + `__version__`。`release.yml` 会在发布前校验，不一致直接失败。当前 `__version__` 为 `1.2.0`；最新已发布 tag 为 `v1.1.0`。**v1.2.0 尚未发布；没有用户明确指令，不得创建 tag、运行 Release workflow 或修改现有 v1.1.0 Release。`v1.3.1–v1.3.4` 暂缓，不因跳过 v1.3 而创建 1.3.x tag；v1.4 与 v1.5 已完成，也不创建 1.5.x tag/Release。**
+tag 必须严格等于 `v` + `__version__`。`release.yml` 会在发布前校验，不一致直接失败。当前 `__version__` 为 `1.2.0`；最新已发布 tag 为 `v1.1.0`。v1.3 没有做过，不创建 1.3.x tag；v1.4–v1.6 并入 1.2.0 开发线，不单独打 tag。
 
 ## 4. 构建产物与打包
 
@@ -49,9 +49,9 @@ tag 必须严格等于 `v` + `__version__`。`release.yml` 会在发布前校验
 | `desktop` Linux | **不发布（ADR-0019）**：历史 1.0.0 为 AppImage、deb（Electron 22）；当前 Electron 45.5.0 可由开发者本地构建，仅供自用/演示 |
 | `publish` | GitHub Release、release notes、wheel/sdist/安装脚本 zip 与顶层 `SHA256SUMS`（安装脚本保留 `install/...` 目录结构） |
 
-桌面壳的托管打包发布自 v1.1.1 起**暂停**，v1.2.0 维持（[ADR-0019](decisions.md#adr-0019)）：`release.yml` 的 `desktop` job 以 `if: ${{ false }}` 关闭，`publish` 也不依赖它；`ci.yml` 的 `desktop` job 只做源码语法检查与运行时解析检查，不构建安装包。本地开发可用 `npm run start --workspace cryptaloom-desktop` 运行、`npm run dist:win|dist:linux` 打包，但产物**不进入 Release**。恢复托管发布需用户明确指令、解决 CI 额度并完成签名/校验和策略。
+桌面壳的托管打包发布自 v1.1.1 起**暂停**（[ADR-0019](decisions.md#adr-0019)）：`release.yml` 的 `desktop` job 以 `if: ${{ false }}` 关闭，`publish` 也不依赖它；`ci.yml` 的 `desktop` job 只做源码语法检查与运行时解析检查，不构建安装包。本地开发可用 `npm run start --workspace cryptaloom-desktop` 运行、`npm run dist:win|dist:linux` 打包，但产物**不进入 Release**。恢复托管发布之前要先解决 Actions 额度，并定下签名与校验和策略。
 
-wheel 必须包含 `cryptaloom/web/index.html` 和 assets；发布 workflow 的 `distribution` job 在打包后解压 wheel 校验，否则发布失败。当前托管 CI 暂停，恢复后才执行该校验；本地打包仍需做同等检查。构建时 `hatch_build.py` 把 `apps/web/dist` 强制包含为 `cryptaloom/web`。运行时 `default_static_dir()` 先找源码树 `apps/web/dist`，再找安装包内 `cryptaloom/web`，并要求存在 `index.html`；这避免发布一个只有 API、打开后 404 的 wheel。
+wheel 必须包含 `cryptaloom/web/index.html` 和 assets；发布 workflow 的 `distribution` job 在打包后解压 wheel 校验，否则发布失败。本地打包也要做同等检查。构建时 `hatch_build.py` 把 `apps/web/dist` 强制包含为 `cryptaloom/web`。运行时 `default_static_dir()` 先找源码树 `apps/web/dist`，再找安装包内 `cryptaloom/web`，并要求存在 `index.html`；这避免发布一个只有 API、打开后 404 的 wheel。
 
 `scripts/package.py` 的输出：
 

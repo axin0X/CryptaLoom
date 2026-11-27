@@ -407,7 +407,7 @@ rules:
 ### 6.5 外部包自身规则
 
 - 匹配契约与字段要求同第 2 节：Python 只允许 `qualified_call`，C/C++ 用 `call`，符号必须精确，语义诚实写 `unknown`，每条规则写明不能证明什么；
-- 外部包作者独立维护版本；CryptaLoom 只负责加载和校验。不要在核心仓库中加入未经用户明确启用的外部目录；CI 不自动拉取网络规则包；
+- 外部包作者独立维护版本；CryptaLoom 只负责加载和校验。核心仓库不收录未经确认的外部目录；CI 不自动拉取网络规则包；
 - 开发与验证流程：在独立目录创建 pack 与三类 fixture → `cryptaloom rules validate <pack> --fixtures-root <repo>` 确认声明/质量门/ID 与夹具路径 → `rules list --verbose` 确认加载 → 在测试项目扫描核对位置/参数/证据/限制 → 运行自己的 fixture 测试或内置质量测试 → 在 PR/发布说明记录 pack id、版本、变更、来源与验证日期 → 发布保留旧包、按版本升级，不覆盖已发布版本。
 
 ### 6.6 安全边界

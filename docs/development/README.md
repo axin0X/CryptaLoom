@@ -6,7 +6,7 @@
 
 ## 1. 当前进度
 
-当前阶段是 **v1.2.0 开发线 + 2026-11-24 检测校准 + v1.4 Java 支持 + v1.5 开发者体验**，已完成 v1.5.1–v1.5.5。最新已发布 Release 仍为 **v1.1.0**；`v1.2.0` 尚未发布，是否创建 tag/Release 由项目所有者明确指令决定。`v1.3.1–v1.3.4` 因托管 GitHub Actions 额度耗尽**暂时跳过**：未实现、未提交、未触发任何 workflow。v1.5 不改变 `__version__` 与打包版本（仍为 `1.2.0`），不创建 tag/Release。
+当前阶段是 **v1.2.0 开发线**。v1.1.0 是最新 Release；1.2.0 尚未发布，`main` 上已经包含 Java 支持、开发者体验、国密标准目录与证据映射等后续工作。v1.3（GitHub Action 与 PR 工作流）因 Actions 额度暂缓。v1.4–v1.6 不改变 `__version__`，也不单独打 tag。各版本的目标与验收标准见[开发路线图](../PROJECT_PLAN_V2.md)。
 
 | 阶段 | 主题 | 状态 |
 |---|---|---|
@@ -20,15 +20,17 @@
 | v1.2.0 | 运行时基线升级（Python 3.14 / Node 26 / Electron 45.5.0） | ✅ 开发线 |
 | v1.2.1–v1.2.4 | CycloneDX 1.7 CBOM 只读导出（CLI/API/Web + 离线 Schema 校验） | ✅ 开发线 |
 | v1.2 质量加固 | +87 条 Python 规则、绑定/宏/指针语义、真实项目复扫 | ✅ 2026-11-23 |
-| 桌面壳本地能力 | Electron 45.5.0 本地运行与本地打包恢复（托管发布暂停） | ✅ 2026-11-24 |
+| 桌面壳本地能力 | Electron 45.5.0 本地运行与本地打包（不随 Release 发布） | ✅ 2026-11-24 |
 | v1.2 后检测校准 | C++/Python 接收者与类型模型四项修正 | ✅ 2026-11-24（9 项目 1,183 → 1,207） |
-| 本地 API/工作台收口 | Host/Origin 守卫、备份、项目上下文、主题首帧、桌面 IPC | ✅ 2026-11-25（本地全量验证） |
-| v1.3 | GitHub Action 与 PR 工作流 | ⏸️ 跳过（CI 额度耗尽；v1.3.1–v1.3.4 未执行） |
-| v1.4 | Java/JCA/JCE 密码生态 | ✅ 2026-11-25 完成（v1.4.1–v1.4.8；JAR 为独立 CLI 能力；真实 Java 语料 +248 findings） |
-| v1.5 | 首次体验、官方 Demo、规则开发者体验、Electron 复核、试用模板 | ✅ 2026-11-26 完成（v1.5.1–v1.5.5；不发布 Release） |
+| 本地 API/工作台收口 | Host/Origin 守卫、备份、项目上下文、主题首帧、桌面 IPC | ✅ 2026-11-25 |
+| v1.3 | GitHub Action 与 PR 工作流 | ⏸️ 暂缓（Actions 额度） |
+| v1.4 | Java/JCA/JCE 密码生态 | ✅ 2026-11-25（v1.4.1–v1.4.8；JAR 为独立 CLI 能力；真实 Java 语料 +248 findings） |
+| v1.5 | 首次体验、官方 Demo、规则开发者体验、Electron 复核、试用模板 | ✅ 2026-11-26（v1.5.1–v1.5.5） |
+| v1.6 | 国密标准目录与技术证据映射 | 🔶 v1.6.1–v1.6.2 完成（2026-11-27）；v1.6.3 报告展示进行中 |
 
 关键里程碑报告：
 
+- 国密标准目录与技术证据映射：契约见 [Guomi 评估](../assessments.md#assessment-guomi)
 - [v1.5 开发者体验汇总](../reports/history.md#report-v1.5-summary)（首次五分钟、官方 Demo、`rules validate`、Electron 45.5.0 复核、试用模板；含 Windows/Linux 最终验证）
 - [v1.4 Java 支持汇总](../reports/history.md#report-v1.4-summary)（Java AST/JCA/BC、Maven/Gradle、JAR、benchmark 与边界）
 - [v1.2 汇总](../reports/history.md#report-v1.2-summary)（运行时基线 + CBOM）
@@ -125,7 +127,7 @@ bash scripts/check.sh
 
 验证门禁（`scripts/check.ps1` / `check.sh`）：
 
-- Python：`ruff check` / `ruff format --check`（287 files）、`mypy`（90 个源文件）、`pytest`（Windows **4,505 passed / 2 skipped**，覆盖率 **85.86%**；Linux 源码 **4,502 passed / 5 skipped**、覆盖率 **85.84%**；门槛 85）；
+- Python：`ruff check` / `ruff format --check`（232 files）、`mypy`（95 个源文件）、`pytest`（Windows **4,521 passed / 2 skipped**，覆盖率 **85.71%**；Linux **4,502 passed / 5 skipped**、覆盖率 **85.84%**；门槛 85）；
 - Web：eslint、prettier、tsc、Vitest（**38 passed / 7 files**）、`vite build`；
 - 浏览器：Playwright（15 条；真实 API + Vite + SQLite fixture，含 1320、设置、项目增删/配置、主题首帧与抽屉焦点）；Linux 复跑 Web E2E **15 passed / 1 skipped**（Electron spec 因 Windows 平台断言跳过）；
 - 桌面：`node --check main.js/preload.js`；Windows 真实 Electron E2E **1 passed**；Linux 在 Xvfb 下补充启动/设置页/退出冒烟（不是仓库内自动化 spec）；
@@ -133,7 +135,7 @@ bash scripts/check.sh
 
 构建与发布产物见 [发布、交付与桌面壳](../release-process.md)；`npm run dist:win|dist:linux` 的桌面安装包只写入 `release-desktop/`，不进入 Release。
 
-> **托管 CI 现状：** 远端 CI 因账户额度耗尽暂停运行；本地门禁与全量测试仍是合并前的唯一依据。恢复托管 CI 需项目所有者明确指令。
+> GitHub Actions 目前未启用（账户额度）。合并前以本地门禁、全量测试和 Linux 环境复跑为准；PR 描述里不要写「CI 已通过」。
 
 ## 5. 质量证据
 
@@ -151,8 +153,8 @@ bash scripts/check.sh
 ## 6. 发布与桌面壳
 
 - **Release 内容**：`cryptaloom-<version>` wheel、sdist、`install-scripts.zip`、`SHA256SUMS`；流程与交付形态见 [发布、交付与桌面壳](../release-process.md)。
-- **桌面壳**：Electron 45.5.0 薄壳可本地运行与本地打包（[ADR-0019](../decisions.md#adr-0019)）；托管 CI 与 Release 的桌面打包发布**仍暂停**，Release 不含桌面安装包，安装包 unsigned。
-- **不提交新 Release**：除非项目所有者明确指令；现有 v1.1.0 Release 保持不变。`v1.3.1–v1.3.4` 已跳过，不创建 1.3.x tag；v1.4 与 v1.5 已完成，不创建 1.5.x tag/Release。
+- **桌面壳**：Electron 45.5.0 薄壳可本地运行与本地打包（[ADR-0019](../decisions.md#adr-0019)）；安装包不随 Release 发布，且未签名。
+- **Release**：目前只有 v1.1.0。v1.3 未做，不创建 1.3.x tag；v1.4–v1.6 并入 1.2.0 开发线，是否发布 1.2.0 另行决定。
 
 ## 7. 开发文档索引
 
@@ -183,7 +185,7 @@ bash scripts/check.sh
 
 | 项目 | 内容 |
 |---|---|
-| 适用版本 | v1.2.0 开发线 + 2026-11-24 检测校准 + v1.4 Java 支持 + v1.5 开发者体验（v1.1.0 为最新 Release；v1.3.1–v1.3.4 因 CI 额度跳过；v1.4 与 v1.5 已完成） |
+| 适用版本 | v1.2.0 开发线（含 v1.4–v1.6；v1.1.0 为最新 Release） |
 | Windows 基线 | Windows 11 x64 + PowerShell 7.6.4（Windows PowerShell 5.1 亦兼容） |
 | Linux 基线 | Ubuntu LTS x64 |
 | 相关脚本 | `scripts/{bootstrap,dev,check,lint,test,clean}.{ps1,sh}` |
@@ -194,14 +196,14 @@ bash scripts/check.sh
 
 | 组件 | 版本要求 | 验证命令 | 本项目实测 |
 |---|---|---|---|
-| Python | **≥ 3.14**（支持矩阵为 3.14；托管 CI 暂停） | `py --version` / `python3 --version` | 3.14.10 |
+| Python | **≥ 3.14**（支持矩阵为 3.14） | `py --version` / `python3 --version` | 3.14.10 |
 | Node.js | **26 LTS**（`.nvmrc` 固定） | `node --version` | v26.13.1 |
 | npm | 随 Node 提供 | `npm --version` | 11.20.0 |
 | Git | 任意近期版本 | `git --version` | 2.55.0 |
 
 **不需要**：WSL2、Docker、Git Bash、管理员权限、conda、poetry、uv。
 
-> Python 3.14 是本项目声明的最低版本（`requires-python = ">=3.14"`），也是当前唯一纳入支持矩阵的版本；托管 CI 暂停，本地以 Windows/Linux 实测替代。本机已有 3.14 时用 `py -3.14 -m venv .venv`。3.11–3.13 不再支持。3.15 虽已发布，但 `tree-sitter==0.26.1` 没有 cp315 wheel，安装会回退到源码编译并要求 MSVC/gcc，因此暂不纳入支持矩阵。
+> Python 3.14 是本项目声明的最低版本（`requires-python = ">=3.14"`），也是当前唯一纳入支持矩阵的版本，已在 Windows 与 Linux 上实测。本机已有 3.14 时用 `py -3.14 -m venv .venv`。3.11–3.13 不再支持。3.15 虽已发布，但 `tree-sitter==0.26.1` 没有 cp315 wheel，安装会回退到源码编译并要求 MSVC/gcc，因此暂不纳入支持矩阵。
 
 ---
 
@@ -312,7 +314,7 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 | 文件 | 作用 |
 |---|---|
 | `pyproject.toml` | 元数据、运行时依赖（Pydantic）、可选 `dev` 依赖范围、ruff/mypy/pytest 配置 |
-| `requirements-dev.txt` | **全量锁定**的开发工具链；bootstrap、本机验证与恢复后的托管 CI 均从此文件安装 |
+| `requirements-dev.txt` | **全量锁定**的开发工具链；bootstrap 与本机验证从此文件安装 |
 
 安装分两步，确保项目以可编辑方式装上且不重复解析依赖：
 
@@ -331,7 +333,7 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 #### 5.2 Node
 
 - `package.json` 使用 `workspaces: ["apps/web", "apps/desktop"]`，Web 与桌面依赖分别装在 `apps/web/package.json` 与 `apps/desktop/package.json`；
-- `package-lock.json` 必须提交，本机与恢复后的托管 CI 均使用 `npm ci`；
+- `package-lock.json` 必须提交，本机使用 `npm ci`；
 - Node 主版本由 `.nvmrc` 固定（26 LTS，当前 26.13.1）。
 
 ---
@@ -346,11 +348,11 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 | `pytest` 报缺少模块 | 未安装可编辑包 | `pip install -e . --no-deps` |
 | 中文路径导致异常 | 终端编码不是 UTF-8 | PowerShell 执行 `[Console]::OutputEncoding = [Text.UTF8Encoding]::new()` |
 | 符号链接相关测试 skipped（`WinError 1314`） | Windows 未开启开发者模式，账户缺少 `SeCreateSymbolicLinkPrivilege` | 管理员 PowerShell 执行一次：`reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock" /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1`，重开终端即可（无需长期以管理员运行） |
-| `test_posix_paths_are_case_sensitive` skipped | Windows 文件系统大小写不敏感 | 属平台语义，非权限问题；由 Linux 云主机完整测试覆盖，也可用 WSL 复核 |
+| `test_posix_paths_are_case_sensitive` skipped | Windows 文件系统大小写不敏感 | 属平台语义，非权限问题；在 Linux 上复跑，或用 WSL 复核 |
 | 长路径报错（Windows） | 260 字符限制 | 启用系统长路径支持，或将仓库放在更短路径下 |
-| `pip install -r` 很慢 | 无本地缓存 | 属正常；托管 CI 恢复后会使用 pip 缓存 |
+| `pip install -r` 很慢 | 无本地缓存 | 属正常 |
 | `pytest` 结束时打印 `ResourceWarning: unclosed scandir iterator` | pytest 清理 `tmp_path` 时被安全软件/沙箱中断，不是本项目的句柄泄漏 | 用 `--basetemp=build/pytest-tmp` 把临时目录放在仓库内 |
-| `tests/e2e` 很慢（约 40 秒） | 每例都要启动真实 Python 子进程与服务 | 开发时用 `pytest -m "not e2e"` 快速循环；提交前跑全量，托管 CI 恢复后也跑全量 |
+| `tests/e2e` 很慢（约 40 秒） | 每例都要启动真实 Python 子进程与服务 | 开发时用 `pytest -m "not e2e"` 快速循环；提交前跑全量 |
 | `serve` 报端口占用 | 8765 已被占用 | `--port` 换端口；但 Vite 代理固定指向 8765，开发时请保持默认 |
 
 ---
@@ -370,7 +372,7 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 
 | 工具 | 用途 | 说明 |
 |---|---|---|
-| WSL2 | 在 Windows 上验证 Linux 行为 | 可选；托管 CI 暂停，Linux 云主机已做源码完整测试 |
+| WSL2 | 在 Windows 上验证 Linux 行为 | 可选 |
 | Docker | 隔离环境复现 | 可选；不得成为运行前提 |
 | PowerShell 7 | 更现代的 shell | 可选；脚本兼容 5.1 |
 | VS Code | 编辑体验 | 可选；无项目强绑定配置 |
@@ -379,7 +381,7 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 
 ### 9. 实测环境记录
 
-#### 9.1 当前工作区（2026-11-26，基于 v1.2.0 开发线）
+#### 9.1 当前工作区（2026-11-27，基于 v1.2.0 开发线）
 
 | 项 | 值 |
 |---|---|
@@ -389,10 +391,10 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 | Python | **3.14.10**（`.venv`，满足 `>=3.14`；3.15 未纳入支持矩阵） |
 | Node | **v26.13.1**（`.nvmrc` 为 26 LTS） |
 | npm | 11.20.0 |
-| 测试 | Windows **4,505 passed / 2 skipped**，覆盖率 **85.86%**；Linux 源码复跑 **4,502 passed / 5 skipped**，覆盖率 **85.84%**（Ubuntu 22.04.5 LTS x86_64） |
+| 测试 | Windows **4,521 passed / 2 skipped**，覆盖率 **85.71%**（全量约 8 分钟）；Linux 复跑 **4,502 passed / 5 skipped**，覆盖率 **85.84%**（2026-11-26，Ubuntu 22.04.5 LTS x86_64） |
 | Python 3.15 评估 | 3.15.2 隔离 venv 安装 `requirements-dev.txt` 失败：`tree-sitter==0.26.1` 无 cp315 wheel，回退源码编译需 MSVC；3.15 暂不纳入支持矩阵 |
 | 前端 | Vitest **38 passed**；ESLint、Prettier、tsc、Vite build 通过 |
-| 静态检查 | `ruff check` / `ruff format --check` 287 files 通过；mypy 90 source files 通过 |
+| 静态检查 | `ruff check` / `ruff format --check` 232 files 通过；mypy 95 source files 通过 |
 | Electron | **45.5.0**；Windows 真实 E2E 1 passed；Linux 在 Xvfb 下补充启动/设置页/退出冒烟通过 |
 | 规则 | 规则数量、包版本与夹具状态以 [`../rules-coverage.md`](../rules-coverage.md) 为准 |
 | 性能 | 沿用 v1.1.6 基线：600 文件 auto 4.63 s / 91.8 MB，见 [v1.1.6 性能治理](../reports/history.md#report-v1.1.6-scan-performance) |
