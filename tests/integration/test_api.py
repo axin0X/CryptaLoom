@@ -31,7 +31,7 @@ def client(tmp_path):
     """A TestClient bound to a throw-away data directory."""
     paths = AppPaths.resolve(tmp_path / "data")
     app = create_app(paths, version="0.1.0-test")
-    with TestClient(app) as test_client:
+    with TestClient(app, base_url="http://127.0.0.1") as test_client:
         yield test_client
 
 
@@ -78,7 +78,7 @@ class TestHealth:
             version="0.1.0-test",
             shutdown=lambda: calls.append("stop"),
         )
-        with TestClient(app) as guarded:
+        with TestClient(app, base_url="http://127.0.0.1") as guarded:
             response = guarded.post(
                 "/api/admin/shutdown",
                 headers={"Origin": "https://evil.example"},
@@ -139,7 +139,7 @@ class TestLocalRequestGuardHelpers:
 
     def test_loopback_hosts_are_explicit(self) -> None:
         assert is_loopback_host("127.0.0.1:8765") is True
-        assert is_loopback_host("testserver") is True
+        assert is_loopback_host("testserver") is False
         assert is_loopback_host("evil.example") is False
 
 
@@ -392,7 +392,7 @@ class TestAdmin:
             version="0.1.0-test",
             shutdown=lambda: calls.append("stop"),
         )
-        with TestClient(app) as wired:
+        with TestClient(app, base_url="http://127.0.0.1") as wired:
             response = wired.post("/api/admin/shutdown")
         assert response.status_code == 200
         assert calls == ["stop"]

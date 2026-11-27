@@ -73,9 +73,9 @@ def test_bare_invocation_prints_help_and_declares_scope(
     # argparse hard-wraps the description, so compare on collapsed whitespace.
     flat = " ".join(out.split())
     assert "usage: cryptaloom" in flat
-    assert "registers crypto API rules and detects Python / C / C++" in flat
-    assert "derives usage, parameters and evidence strength" in flat
-    assert "does not provide risk or compliance verdicts" in flat
+    assert "Scans a codebase for cryptographic API usage in Python, C, C++ and Java" in flat
+    assert "produces an evidence-backed inventory" in flat
+    assert "assigns no risk level and issues no compliance verdict" in flat
 
 
 def test_unknown_command_is_a_usage_error(capsys: pytest.CaptureFixture[str]) -> None:

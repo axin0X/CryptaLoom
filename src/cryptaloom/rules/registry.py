@@ -2,8 +2,7 @@
 
 The registry is the single answer to "which rules exist, in which pack, at
 which version". Scan results record the pack versions actually used, so a
-finding can always be traced back to the rule text that produced it
-(PROJECT_PLAN §8, §11.3).
+finding can always be traced back to the rule text that produced it.
 
 Two invariants are enforced at construction:
 

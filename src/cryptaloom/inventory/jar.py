@@ -1,4 +1,4 @@
-"""Controlled, non-executing JAR metadata and bytecode inspection (v1.4.5).
+"""Controlled, non-executing JAR metadata and bytecode inspection.
 
 The archive is treated as untrusted input.  This module never extracts entries
 to disk, never loads a class into a JVM, and never reads key stores.  It reads

@@ -1,6 +1,6 @@
 """Scan orchestration: lifecycle, cancellation, detection and crash recovery.
 
-PROJECT_PLAN §12 v0.1 requires the lifecycle to be observable and honest:
+The lifecycle has to be observable and honest:
 
 * a run moves ``queued -> running -> completed | partial | failed | cancelled``
   and never skips a terminal state;
@@ -12,7 +12,7 @@ PROJECT_PLAN §12 v0.1 requires the lifecycle to be observable and honest:
   marks it failed with an explicit reason, but only when its ``worker_pid`` is
   no longer running.
 
-v0.2 adds a detection stage after discovery. A file that fails to parse makes
+Detection runs after discovery. A file that fails to parse makes
 the run ``partial``: some source was read but not analysed, and reporting
 ``completed`` would overstate coverage.
 """
@@ -341,8 +341,8 @@ class ScanService:
             if entry.entry_type in {ENTRY_SOURCE, ENTRY_MANIFEST}
         )[:_MAX_SCOPE_PATHS]
 
-        # v1.1.7: source files in a recognised but unanalysed language (JS/TS/
-        # Java/Go/Rust) are surfaced as unsupported rather than silently counted
+        # Source files in a recognised but unanalysed language (JS/TS/Go/Rust)
+        # are surfaced as unsupported rather than silently counted
         # as scanned-success. Derived from the same discovery result as the rest
         # of the summary so every report format reads one source of truth.
         supported = {language.value for language in ANALYZED_LANGUAGES}

@@ -12,7 +12,7 @@
     development, heldout, or all (default all).
 
 .PARAMETER Output
-    Destination JSON file. Defaults to docs/reports/benchmarks/java-latest.json.
+    Destination JSON file. Defaults to benchmarks/runs/java-latest.json.
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run_java_benchmark.ps1
@@ -31,7 +31,7 @@ if (-not (Test-Path -LiteralPath $python)) {
     $python = 'python'
 }
 if (-not $Output) {
-    $Output = Join-Path $repo 'docs\reports\benchmarks\java-latest.json'
+    $Output = Join-Path $repo 'benchmarks\runs\java-latest.json'
 }
 
 Push-Location $repo

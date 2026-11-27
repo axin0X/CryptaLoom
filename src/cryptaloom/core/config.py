@@ -1,7 +1,7 @@
 """Application paths and defaults.
 
-PROJECT_PLAN §10.1 requires SQLite files, logs and caches to live in a
-user-writable directory, and §11.1 requires local-only storage by default.
+SQLite files, logs and caches live in a user-writable directory, and
+storage is local-only by default.
 Nothing here ever writes inside the scanned project: a repository under audit
 is untrusted input, so the tool must not add files to it.
 

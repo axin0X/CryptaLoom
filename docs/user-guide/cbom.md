@@ -95,7 +95,7 @@ Invoke-RestMethod "http://127.0.0.1:8765/api/scans/scn_xxx/cbom"
   `cryptaloom:coverage_statistics` properties。
 - candidate / unknown 资产照常导出并带 `cryptaloom:finding_status` 等标识，不隐藏不降级。
 - 同一算法不同用途是不同组件，不合并；同一库多版本保留多个组件。
-- certificate / protocol / related-crypto-material 三类 assetType 的映射规则已定义但 v1.2 不产出
+- certificate / protocol / related-crypto-material 三类 assetType 的映射规则已定义，但当前不产出
   （扫描报告不含证书实体、协议端点与密钥材料），summary 会显式列出。
 
 ## 本地校验（Python）
@@ -118,7 +118,7 @@ python -c "import json; from cryptaloom.cbom import validate_cbom; validate_cbom
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | v1.2.1 映射契约；v1.2.2 adapter 按本表实现 |
+| 状态 | 映射契约；adapter 按本表实现 |
 | 目标规范 | CycloneDX **1.7**（ECMA-424 2nd edition，2025-12；Schema 补丁 tag **1.7.2**，2026-09-17） |
 | 决策记录 | [ADR-0018](../decisions.md#adr-0018) |
 | 事实源 | `ReportService.build()` payload（`cryptaloom.report/v1`），与 JSON/HTML/SARIF/Web 同源 |
@@ -179,7 +179,7 @@ python -c "import json; from cryptaloom.cbom import validate_cbom; validate_cbom
 | 字段 | 来源 |
 |---|---|
 | `name` | `"{algorithm_id} ({usage_type})"`，人类可读 |
-| `cryptoProperties.assetType` | `"algorithm"`（v1.2 唯一产出的 assetType，见 §6） |
+| `cryptoProperties.assetType` | `"algorithm"`（当前唯一产出的 assetType，见 §6） |
 | `cryptoProperties.algorithmProperties` | §3 映射表 |
 | `properties` | §4 证据与四维状态 |
 
@@ -250,12 +250,12 @@ candidate/unknown 资产**照常导出**并带完整状态标识，不降级也�
 
 `assemblies` 指向项目根组件 ref。详细截断计数在 §2.1 properties，不冒充原生语义。
 
-### 6. 保留但 v1.2 不产出的 assetType
+### 6. 保留但当前不产出的 assetType
 
-| assetType | 映射规则（已定义） | v1.2 不产出原因 |
+| assetType | 映射规则（已定义） | 当前不产出原因 |
 |---|---|---|
-| `certificate` | SM2Certificate → `certificateProperties`：subjectName/issuerName、notValidBefore/After、signatureAlgorithmRef（指向签名算法组件）、certificateFormat=`X.509`、fingerprint（SHA-256，内部 DER 摘要）、certificateState | 证书实体仅 CLI 只读，不在扫描报告 payload；接入需独立数据通道，超出 v1.2 |
-| `protocol` | ProtocolEndpoint → `protocolProperties`：type（tls/ssh/…）、version、cipherSuites（name+algorithms ref）、relatedCryptographicAssets | 端点未授权不得探测；v0.5 图不产出 protocol 节点 |
+| `certificate` | SM2Certificate → `certificateProperties`：subjectName/issuerName、notValidBefore/After、signatureAlgorithmRef（指向签名算法组件）、certificateFormat=`X.509`、fingerprint（SHA-256，内部 DER 摘要）、certificateState | 证书实体仅 CLI 只读，不在扫描报告 payload；接入需独立数据通道，超出当前范围 |
+| `protocol` | ProtocolEndpoint → `protocolProperties`：type（tls/ssh/…）、version、cipherSuites（name+algorithms ref）、relatedCryptographicAssets | 端点未授权不得探测；图不产出 protocol 节点 |
 | `related-crypto-material` | 密钥/IV/nonce → `relatedCryptoMaterialProperties`：type、size、algorithmRef、securedBy、state | 模型设计上不存敏感原文与密钥材料；无数据来源 |
 
 这三类在导出 summary 中显式说明「保留未产出」，不是静默丢失。
@@ -273,7 +273,7 @@ candidate/unknown 资产**照常导出**并带完整状态标识，不降级也�
 | `execution_context_not_derived` | 省略 executionEnvironment/implementationPlatform/certificationLevel（汇总） |
 | `evidence_edges_not_exported` | link_hint/calls_api 等证据边未进 dependencies（计数） |
 | `reserved_asset_types_not_emitted` | certificate/protocol/related-crypto-material 保留未产出（汇总） |
-| `legacy_scan_missing_counters` | 旧扫描缺 v1.1.7/审计修复计数键，properties 中为 null |
+| `legacy_scan_missing_counters` | 旧扫描缺统计计数键，properties 中为 null |
 | `findings_truncated` | 报告导出上限截断 findings |
 
 `ec`/`rsa` 的通用密钥族（keygen、KeyFactory、无 padding/digest 的裸配置）如果无法唯一映射到 ECDSA/ECDH 或 RSAES/RSASSA，**不计入 `unmapped_algorithm_family` warning**：组件会带 `cryptaloom:algorithm_family_status=ambiguous`，CLI/API 导出摘要另报 `ambiguous_algorithm_families`。这是有意省略，不是未知映射缺口；真正未登记的算法 ID 仍产生 warning。
@@ -296,7 +296,7 @@ candidate/unknown 资产**照常导出**并带完整状态标识，不降级也�
 1. 四维证据语义在 properties 中保留，但**不读 `cryptaloom:` 命名空间的消费方会忽略**——标准表达边界。
 2. 安全级别/运行环境/认证级别无原生数据，省略（不猜测）。
 3. 证据边（calls_api 等）不进 dependencies；图拓扑不在 CBOM 中完整重建。
-4. 证书/协议/密钥材料对象 v1.2 不产出（§6）。
+4. 证书/协议/密钥材料对象当前不产出（§6）。
 5. PQC/Guomi 评估 verdict 不映射为 CBOM 字段（无对应标准语义）；如需消费，走内部 JSON。
 6. 旧扫描缺失计数键以 null 表达「未记录」，不是 0。
 7. 裸 EC/RSA 密钥族的 `algorithmFamily` 不猜测；以 `cryptaloom:algorithm_family_status=ambiguous` 和导出摘要计数披露。

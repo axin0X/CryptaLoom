@@ -1,7 +1,7 @@
 """Rule packs: loading, validation and the in-memory registry.
 
-The rule pack is the unit of extension (PROJECT_PLAN §8). v0.3 ships built-in
-packs under ``cryptaloom/rules/packs`` that travel inside the wheel, so a
+The rule pack is the unit of extension. Built-in packs live under
+``cryptaloom/rules/packs`` and travel inside the wheel, so a
 plain ``pip install`` can detect and classify semantics without downloading
 anything.
 """

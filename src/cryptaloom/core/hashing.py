@@ -1,7 +1,7 @@
 """Hashing helpers for evidence fingerprints.
 
-Reports and databases must never contain raw source snippets by default
-(PROJECT_PLAN §7.4, §11.1). Evidence therefore stores a salted-free SHA-256
+Reports and databases must never contain raw source snippets by default.
+Evidence therefore stores a salted-free SHA-256
 digest of the normalised excerpt, which is enough to detect that the same code
 region was observed again.
 

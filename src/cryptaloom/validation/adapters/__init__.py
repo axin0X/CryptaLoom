@@ -1,4 +1,4 @@
-"""External tool adapters for validation (v0.9).
+"""External tool adapters for validation.
 
 Adapters detect capability; they never assume a tool exists because it exists on
 a developer machine. Missing tools yield ``not_applicable`` with an explicit

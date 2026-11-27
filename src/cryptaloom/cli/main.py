@@ -1,4 +1,4 @@
-"""Command line interface (v0.1).
+"""Command line interface.
 
 Commands exist to make the product usable from a terminal without the Web UI:
 register a project, run a scan, read its coverage, serve the UI.
@@ -601,7 +601,8 @@ def _plan_contexts(
 def _print_plan(view: object, limit: int, offset: int) -> None:
     from cryptaloom.migration.models import MigrationPlanView
 
-    assert isinstance(view, MigrationPlanView)
+    if not isinstance(view, MigrationPlanView):
+        raise TypeError(f"expected MigrationPlanView, got {type(view).__name__}")
     plan = view.plan
     print(f"Migration plan   {plan.project_id} · v{plan.plan_version}")
     print(f"  plan id       {plan.plan_id}")
@@ -1805,9 +1806,10 @@ def build_parser() -> argparse.ArgumentParser:
         prog="cryptaloom",
         description=(
             "CryptaLoom: cryptographic discovery, assessment and migration. "
-            "This build registers crypto API rules and detects Python / C / C++ / "
-            "Java call sites and derives usage, parameters and evidence strength; "
-            "it does not provide risk or compliance verdicts. "
+            "Scans a codebase for cryptographic API usage in Python, C, C++ and "
+            "Java and produces an evidence-backed inventory with usage, "
+            "parameters and evidence strength. It assigns no risk level and "
+            "issues no compliance verdict. "
         ),
     )
     parser.add_argument("--version", action="version", version=f"cryptaloom {__version__}")

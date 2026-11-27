@@ -1,6 +1,6 @@
 # GitHub Action
 
-> 本文只描述现有的 `v1.1.0` composite Action：安装当前仓库 Python 包、扫描并输出 JSON/HTML/SARIF artifact。SARIF 自动上传、PR 基线比较、密码资产差异等 PR 工作流能力（路线图中的 v1.3）尚未实现。
+> 本页描述现有的 `v1.1.0` composite Action：在 runner 上安装当前 Action 仓库的 Python 包、扫描目标仓库并输出 JSON/HTML/SARIF artifact。SARIF 自动上传、PR 基线比较、密码资产差异等 PR 工作流能力尚未实现。
 
 CryptaLoom 提供一个 composite Action：在 runner 上安装当前 Action 仓库的 Python 包、扫描目标仓库，并输出 SARIF 2.1.0、完整 JSON 和自包含 HTML 三份报告。**默认不上传被扫描源码，只上传报告 artifact。** Action 名称、描述、输入/输出名与 artifact 目录均使用 CryptaLoom 拼写。
 
@@ -30,7 +30,7 @@ jobs:
 
 > 仓库已发布 `v1.1.0` tag/Release；示例固定到 `@v1.1.0`。生产工作流建议进一步固定到 commit SHA，避免 tag 漂移；`@main` 仅用于开发测试。
 >
-> **可见性边界**：`axin0X/CryptaLoom` 当前是 **private 仓库**。`uses: axin0X/CryptaLoom@v1.1.0` 只能在同一仓库（等价写法 `uses: ./`）或获得该私有仓库访问授权的同账号/同企业仓库中使用；**外部仓库无法引用**。仓库公开后此限制自动解除。外部消费在公开前的替代方案：checkout 本仓库后以 `uses: ./` 运行，或直接安装 Release wheel 后调用 `scripts/ci_scan.py`（见 §5）。
+> 同一仓库自扫用 `uses: ./`，不经过 tag；跨仓库引用需要仓库公开，并注意 `@v1.1.0` 只带 1.1.0 的能力。
 
 `action.yml` 还提供这些输入：
 

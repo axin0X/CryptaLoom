@@ -5,13 +5,17 @@ Cryptographic Discovery, Assessment & Migration Platform
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
-[![Status](https://img.shields.io/badge/version-1.2.0--dev-orange.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)](CHANGELOG.md)
 
 **语言 / Language：** 中文 ｜ [English](README.en.md)
 
 CryptaLoom 在本地扫描源码里的密码 API 和依赖，建立带证据的密码资产图，分别做 PQC 与国密（Guomi）迁移评估，生成迁移计划，并在受控条件下记录验证证据。源码不离开本机，扫描不执行被扫描项目的代码，结论始终区分「静态命中」和「运行时证明」。
 
 >CryptaLoom 是静态分析加受控验证工具，不做风险评分，不签发合规结论。
+
+文档里的三个词有固定含义，不互换：**国密**（代码与 CLI 写作 `guomi`）、**finding**（一条规则命中）、**asset**（跨扫描去重后的密码资产）。
+
+![Web UI 总览：项目、资产与待复核数量，都来自本机 SQLite](docs/assets/dashboard.png)
 
 ## 能做什么
 
@@ -99,11 +103,11 @@ steps:
       sarif_file: cryptaloom-artifacts/cryptaloom.sarif
 ```
 
-Action 只上传报告，不上传源码；SARIF 结果为 `note` 级并标明静态分析边界。仓库目前是 private，`uses:` 只在同一仓库或获授权的同账号仓库内可用。详见 [GitHub Action 指南](docs/user-guide/github-action.md)。
+Action 只上传报告，不上传源码；SARIF 结果为 `note` 级并标明静态分析边界。同仓库自扫可写 `uses: ./`，跨仓库用上面这行。详见 [GitHub Action 指南](docs/user-guide/github-action.md)。
 
-## 版本状态
+## 版本
 
-最新 Release 是 [v1.1.0](https://github.com/axin0X/CryptaLoom/releases/tag/v1.1.0)。`main` 是 1.2.0 开发线，尚未发布，已包含 Java 支持、CBOM 导出、国密证据映射等 v1.1.0 之后的工作；要用这些功能请从源码安装。各阶段进度见[开发指南](docs/development/README.md)，变更记录见 [CHANGELOG](CHANGELOG.md)。
+当前版本 1.2.0，还没有对应的 Release；最新的已发布版本是 [v1.1.0](https://github.com/axin0X/CryptaLoom/releases/tag/v1.1.0)。Java 支持、CBOM 导出和国密证据映射都在 1.2.0 里，需要从源码安装；变更记录见 [CHANGELOG](CHANGELOG.md)。
 
 ## 边界
 
@@ -134,6 +138,6 @@ CryptaLoom 不会：
 
 ## 贡献与许可证
 
-改动前先看[开发](docs/development/README.md)；规则变更遵循[规则开发](docs/rules-authoring.md)。提交前本地门禁全绿并同步 CHANGELOG。安全漏洞用仓库 Security 标签页的私下报告功能提交。
+改动前先看[开发](docs/development/README.md)；规则变更遵循[规则开发](docs/rules-authoring.md)。提交前本地门禁全绿并同步 CHANGELOG。安全漏洞请按 [SECURITY.md](SECURITY.md) 的渠道私下报告。
 
 [Apache-2.0](LICENSE) © 2026 The CryptaLoom Authors.

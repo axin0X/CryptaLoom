@@ -1,4 +1,4 @@
-"""Read-only dual-target assessment and migration-plan contracts (v0.8).
+"""Read-only dual-target assessment and migration-plan contracts.
 
 The planner is deliberately an *orchestration* layer. It embeds the two
 independent PQC and Guomi assessments unchanged, records why they differ and

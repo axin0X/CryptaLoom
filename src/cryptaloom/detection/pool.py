@@ -54,7 +54,7 @@ def analyze_file(payload: tuple[str, ScanEntry, str]) -> FileAnalysis:
 def analyze_files(payloads: list[tuple[str, ScanEntry, str]]) -> list[FileAnalysis]:
     """Analyse a batch of files in one task and return results in input order.
 
-    v1.1.6: submitting one task per file made the spawn pool pay a full IPC
+    Submitting one task per file made the spawn pool pay a full IPC
     round-trip (pickle ScanEntry in, pickle FileAnalysis out) for every tiny
     file, so for many small files the parallel path was slower and far heavier
     than serial. Batching amortises that overhead across files while keeping

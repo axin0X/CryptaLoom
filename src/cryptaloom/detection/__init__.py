@@ -9,10 +9,10 @@ The module separates three concerns so each can be tested alone:
   downgraded to a candidate;
 * the **report** carries counters the UI and CLI display verbatim.
 
-v0.3 resolves import aliases and a narrow set of same-scope key-factory
-bindings; it does not follow wrappers, class fields or returned keys. A finding
+The detectors resolve import aliases and a narrow set of same-scope key-factory
+bindings; they do not follow wrappers, class fields or returned keys. A finding
 means "this call expression appears here", never "this cryptography runs at
-this point" (PROJECT_PLAN §12 v0.2 / v0.3).
+this point".
 """
 
 from cryptaloom.detection.engine import DetectionEngine

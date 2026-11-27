@@ -11,7 +11,7 @@ Rules:
 * versions are strictly increasing and contiguous;
 * every migration runs inside one transaction - a failure leaves the database
   at the previous version instead of half-migrated;
-* migrations are additive. v0.1 never drops user data implicitly; destructive
+* migrations are additive. No migration drops user data implicitly; destructive
   clean-up is an explicit user command.
 """
 
@@ -79,7 +79,7 @@ _INITIAL_SCHEMA = (
     """,
 )
 
-#: v0.2: detection results and the two facts a scan needs to be recoverable.
+#: Detection results, plus the two facts a scan needs to be recoverable.
 #:
 #: * ``findings`` stores one row per rule match. ``excerpt_digest`` replaces the
 #:   source text, so the table never contains proprietary code (§11.1);
@@ -120,7 +120,7 @@ _FINDINGS_SCHEMA = (
     "CREATE INDEX idx_findings_path ON findings (scan_id, path)",
 )
 
-#: v0.3: semantics are additive. Existing rows stay readable with ``unknown``
+#: Semantics are additive. Existing rows stay readable with ``unknown``
 #: operation and empty parameter/basis lists; no user data is rewritten.
 _SEMANTIC_SCHEMA = (
     "ALTER TABLE findings ADD COLUMN operation TEXT NOT NULL DEFAULT 'unknown'",
@@ -132,7 +132,7 @@ _SEMANTIC_SCHEMA = (
     "CREATE INDEX idx_findings_review ON findings (scan_id, review_status)",
 )
 
-#: v0.4: project-scoped Crypto Asset Graph. Nodes and edges are upserted by
+#: Project-scoped Crypto Asset Graph. Nodes and edges are upserted by
 #: stable ids so a re-scan updates the graph instead of duplicating it.
 _GRAPH_SCHEMA = (
     """
@@ -195,7 +195,7 @@ _GRAPH_SCHEMA = (
     "CREATE INDEX idx_graph_edges_relation ON graph_edges (project_id, relation)",
 )
 
-#: v0.5: normalized, project-level CryptoAsset records and their evidence links.
+#: Normalized, project-level CryptoAsset records and their evidence links.
 #: Asset ids are deterministic, so a rebuild preserves human review decisions.
 _ASSET_SCHEMA = (
     """
@@ -237,7 +237,7 @@ _ASSET_SCHEMA = (
     "CREATE INDEX idx_asset_findings_finding ON asset_findings (finding_id)",
 )
 
-#: v0.5.1: make asset identity line-shift-stable and distinguish demo fixtures.
+#: Asset identity becomes line-shift-stable, and demo fixtures are distinguished.
 #: ``scope`` records the enclosing function/class for a call; ``is_fixture`` is
 #: shown in every UI surface so sample data is never mistaken for user data.
 _IDENTITY_METADATA = (
@@ -246,7 +246,7 @@ _IDENTITY_METADATA = (
     "ALTER TABLE projects ADD COLUMN asset_identity_version INTEGER NOT NULL DEFAULT 0",
 )
 
-#: v0.8: immutable migration-plan snapshots plus human decisions. The snapshot
+#: Immutable migration-plan snapshots plus human decisions. The snapshot
 #: keeps the exact assessment/DAG that was reviewed; decisions are keyed by
 #: project, plan version and task so a later re-scan cannot silently rewrite
 #: an approved plan.
@@ -287,7 +287,7 @@ _MIGRATION_PLAN_SCHEMA = (
     "CREATE UNIQUE INDEX idx_migration_decisions_id ON migration_plan_decisions (decision_id)",
 )
 
-#: v0.9: validation execution evidence. The full domain snapshot preserves the
+#: Validation execution evidence. The full domain snapshot preserves the
 #: environment, redacted commands, exit codes, checks, scope and optional scan
 #: comparison; indexed columns support task/plan history without parsing JSON.
 #: A run can only reference an existing migration-plan snapshot, so deleting a

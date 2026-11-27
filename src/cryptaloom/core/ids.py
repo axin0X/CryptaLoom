@@ -2,7 +2,7 @@
 
 Asset and evidence identifiers must survive re-scans: the same finding in the
 same place should map to the same ``asset_id`` so that before/after scan
-comparison (PROJECT_PLAN §4.4) does not depend on database row order.
+comparison does not depend on database row order.
 
 Two schemes are provided:
 

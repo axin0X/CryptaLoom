@@ -1,4 +1,4 @@
-"""Independent Guomi engineering assessment profile (v0.7)."""
+"""Independent Guomi engineering assessment profile."""
 
 from cryptaloom.policies.guomi.engine import GuomiEngine
 from cryptaloom.policies.guomi.loader import load_guomi_pack

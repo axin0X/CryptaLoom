@@ -18,7 +18,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
-LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "[::1]", "::1", "testserver"})
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "[::1]", "::1"})
 UNSAFE_ORIGIN_DETAIL = "cross-origin state-changing requests are not allowed"
 UNTRUSTED_HOST_DETAIL = "request Host is not a loopback CryptaLoom address"
 

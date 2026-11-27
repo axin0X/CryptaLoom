@@ -1,11 +1,10 @@
 """SQLite access layer.
 
-Design notes (see ``docs/adr/0004-sqlite-persistence.md``):
+Design notes (ADR-0004 in ``docs/decisions.md``):
 
 * one short-lived connection per unit of work. SQLite serialises writers
   anyway, and on Windows a long-lived connection keeps a file lock that blocks
-  ``data clear`` until the process exits - the exact failure PROJECT_PLAN
-  §10.1 warns about;
+  ``data clear`` until the process exits;
 * WAL journal so a running scan does not block the UI from reading;
 * ``busy_timeout`` instead of immediate ``database is locked`` errors;
 * every write goes through :meth:`Database.transaction`, which rolls back on

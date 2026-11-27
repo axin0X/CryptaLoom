@@ -1,8 +1,8 @@
-"""First-batch dependency manifest parsers for v0.4.
+"""First-batch dependency manifest parsers.
 
 The parsers deliberately read *data* only. ``setup.py`` and ``conanfile.py`` are
 reported as unsupported: executing them would violate the project rule that
-scanned code is never run (PROJECT_PLAN §11.2). Every record keeps its manifest
+scanned code is never run. Every record keeps its manifest
 path, line (when cheaply available), ecosystem and dependency kind so the graph
 can distinguish a direct declaration, a lock-file transitive entry and a static
 link clue.

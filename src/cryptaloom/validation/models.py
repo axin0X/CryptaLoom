@@ -1,4 +1,4 @@
-"""Validation-task, evidence and external-tool contracts (v0.9).
+"""Validation-task, evidence and external-tool contracts.
 
 The validation layer closes the loop between a migration plan and observable
 evidence. It deliberately keeps three things apart:
@@ -38,7 +38,7 @@ CommandText = Annotated[str, Field(min_length=1, max_length=500)]
 
 
 class ValidationTestType(StrEnum):
-    """Functional test families supported by the v0.9 engine."""
+    """Functional test families supported by the engine."""
 
     SIGNATURE = "signature"
     ENCRYPTION = "encryption"

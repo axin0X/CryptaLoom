@@ -232,7 +232,7 @@ def build_cbom(payload: dict[str, Any]) -> CbomExport:
     warnings.add(
         "reserved_asset_types_not_emitted",
         "certificate / protocol / related-crypto-material 三类 assetType 的映射规则已定义"
-        "（cbom-mapping.md §6），但 v1.2 不产出：扫描报告不含证书实体、协议端点与密钥材料。",
+        "（cbom-mapping.md §6），但当前不产出：扫描报告不含证书实体、协议端点与密钥材料。",
     )
     truncation = coverage.get("truncation", {})
     if truncation.get("findings_truncated"):

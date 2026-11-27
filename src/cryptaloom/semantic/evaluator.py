@@ -1,4 +1,4 @@
-"""v0.3 semantic evaluator.
+"""Semantic evaluator.
 
 The evaluator turns a precise API hit into a semantic verdict. It never
 searches source text and never guesses from names: every refinement is keyed by
@@ -533,7 +533,7 @@ def _judge_python(rule: RuleDefinition, hit: Hit, judgement: _Judgement) -> None
             normalise=_curve,
         )
         judgement.note("接收者由已知 EC 私钥工厂绑定，方法 exchange 属于密钥交换")
-    # -- v1.2 quality hardening ------------------------------------------------
+    # -- dynamic dispatch -------------------------------------------------------
     elif rule_id == "crypto.api.python.hashlib.dynamic_dispatch":
         judgement.unknown("algorithm", "getattr(hashlib, name) 的构造器在运行时选择，静态无法确定")
         judgement.note(

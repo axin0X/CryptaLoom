@@ -179,7 +179,7 @@ class TestCliCbom:
 def client(tmp_path):
     paths = AppPaths.resolve(tmp_path / "api-data")
     app = create_app(paths, version="1.2.0-test")
-    with TestClient(app) as test_client:
+    with TestClient(app, base_url="http://127.0.0.1") as test_client:
         yield test_client
 
 

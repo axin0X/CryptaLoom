@@ -81,7 +81,7 @@ public final class App {
 def java_client(tmp_path: Path) -> Iterator[TestClient]:
     paths = AppPaths.resolve(tmp_path / "data")
     app = create_app(paths, version="1.4.6-test")
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         yield client
 
 

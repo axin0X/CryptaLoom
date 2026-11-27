@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate the packaged benchmark coverage snapshot.
 
-Reads an archived benchmark result (``docs/reports/benchmarks/*.json``) plus
+Reads an archived benchmark result (``benchmarks/runs/*.json``) plus
 the annotation corpus metadata, and writes
 ``src/cryptaloom/detection/benchmark_status.json`` — the snapshot that
 JSON/HTML/SARIF reports and the Web UI display as "benchmark coverage status".
@@ -9,7 +9,7 @@ JSON/HTML/SARIF reports and the Web UI display as "benchmark coverage status".
 Run this whenever a new benchmark archive is committed:
 
     python scripts/update_benchmark_status.py \
-        --archive docs/reports/benchmarks/v1.1.7-after.json
+        --archive benchmarks/runs/v1.2-quality-after.json
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--archive",
-        default=str(ROOT / "docs" / "reports" / "benchmarks" / "v1.1.7-after.json"),
+        default=str(ROOT / "benchmarks" / "runs" / "v1.2-quality-after.json"),
         help="archived benchmark result JSON to snapshot",
     )
     args = parser.parse_args()

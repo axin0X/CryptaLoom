@@ -1,6 +1,6 @@
 rule_pack_id: crypto.algorithms
 rule_pack_version: 1.5.0
-description: 算法注册表（PROJECT_PLAN §7.5、§12 v0.2 第 1 条；v0.7 增补 SM9/ZUC；v1.2 质量加固增补 SHA-2/3 变体、SHAKE、scrypt、3DES、Camellia、Poly1305、Fernet、Ed448/X448、DSA/DH、ConcatKDF/KBKDF、HMAC-*；11-24 增补 Argon2/XSalsa20/bcrypt）
+description: 算法注册表：经典算法、PQC 候选与国密算法；每条记录带来源、版本与理由
 min_engine_version: 0.3.0
 
 # 这里回答的是「这个算法是什么」，不是「它够不够安全」。

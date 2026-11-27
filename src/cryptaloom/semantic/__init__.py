@@ -1,4 +1,4 @@
-"""Semantic layer: normalised purpose, parameters and evidence (v0.3).
+"""Semantic layer: normalised purpose, parameters and evidence.
 
 The layer converts exact API hits into explainable verdicts. It does not
 execute scanned code and does not turn static evidence into a risk grade.

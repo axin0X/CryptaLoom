@@ -1,4 +1,4 @@
-"""Minimal, evidence-only SM2/X.509 parser used by the v0.7 Guomi checks.
+"""Minimal, evidence-only SM2/X.509 parser used by the Guomi certificate checks.
 
 The parser reads DER structure and known extensions. It does not verify SM2
 signatures, revocation or hostnames; those are explicitly outside its scope.

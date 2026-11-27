@@ -40,8 +40,8 @@ class AssetService:
     def ensure_project(self, project_id: str) -> None:
         """Backfill or re-key assets when findings outlive an older identity.
 
-        v0.4 projects had no asset rows at all; v0.5 projects used a key that
-        included the line number and all parameters. Both cases are repaired
+        Older projects may have no asset rows at all, or rows keyed with a
+        line number and all parameters. Both cases are repaired
         here, while accepted/rejected decisions are transferred by evidence
         overlap inside :meth:`AssetRepository.replace_project`.
         """

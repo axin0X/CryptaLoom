@@ -63,7 +63,7 @@ def test_v7_database_serves_api_after_upgrade(tmp_path) -> None:
     project = ProjectService(ProjectRepository(old), SettingsRepository(old), paths).add(root)
 
     app = create_app(paths, registry=build_builtin_registry())
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         health = client.get("/api/health").json()
         assert health["version"] == __version__
         assert health["schema_version"] == 8

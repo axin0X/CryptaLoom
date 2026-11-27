@@ -1,6 +1,6 @@
 """Local HTTP API.
 
-Boundaries (PROJECT_PLAN §11.1):
+Boundaries:
 
 * loopback only by default - the CLI refuses a non-loopback host unless the
   user passes an explicit flag, and says so in the console;

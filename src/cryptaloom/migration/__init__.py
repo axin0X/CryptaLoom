@@ -1,4 +1,4 @@
-"""Dual-target assessment and migration-plan orchestration (v0.8).
+"""Dual-target assessment and migration-plan orchestration.
 
 CryptaLoom compares PQC and Guomi recommendations side by side, constructs a
 human-reviewable task DAG, stores immutable plan snapshots with human decisions

@@ -2,11 +2,9 @@
 
 | 项目 | 内容 |
 |---|---|
-| 适用范围 | 全部实现、报告、UI 文案与提交说明；条款由模型校验与测试强制，不是建议 |
+| 适用范围 | 实现、报告、UI 文案与提交说明；关键约束由模型校验与测试强制 |
 | 代码映射 | `core/enums.py`、`core/models.py`、`detection/engine.py`、`semantic/evaluator.py`、`services/reports.py` |
 | 相关文档 | [规则清单](rules-coverage.md)、[规则开发](rules-authoring.md)、[架构总览](architecture/overview.md) |
-
-这份文档规定 CryptaLoom **可以说什麼、不可以说什么**。任何实现、报告、UI 文案、提交说明都受其约束。
 
 ---
 
@@ -58,7 +56,7 @@
 | `TEST_RESULT` | 单元/互操作测试 | C4 | 仅限用例与环境下 |
 | `MANUAL_REVIEW` | 人工复核结论 | 不定 | 必须记录复核人与依据 |
 
-规则若要声明 `confidence_requirement: C2`，其 `evidence_requirements` 必须包含能支撑 C2 的类型（通常是 `AST_CALL`）。v0.2 起在规则加载时校验。v0.3 起，声明 C3 还必须包含 `DATA_FLOW` 或 `CALL_GRAPH`，且由检测器实际证明；仅有规则声明不能升档。
+规则若要声明 `confidence_requirement: C2`，其 `evidence_requirements` 必须包含能支撑 C2 的类型（通常是 `AST_CALL`）。规则加载时会校验。声明 C3 还必须包含 `DATA_FLOW` 或 `CALL_GRAPH`，且由检测器实际证明；仅有规则声明不能升档。
 
 ---
 

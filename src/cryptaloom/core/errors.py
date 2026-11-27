@@ -19,7 +19,7 @@ class PathEscapeError(CryptaLoomError):
     """A path resolved outside the project root authorised by the user.
 
     Raised instead of silently following ``..`` segments or symlinks that
-    point outside the scanned tree (PROJECT_PLAN §10.2, §11.2).
+    point outside the scanned tree.
     """
 
 

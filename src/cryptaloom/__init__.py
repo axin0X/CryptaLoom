@@ -1,10 +1,9 @@
 """CryptaLoom - cryptographic discovery, assessment and migration platform.
 
-v1.0 is the stable local release boundary: v0.9's evidence-scoped migration
-validation remains the last feature layer, with packaging, an optional Electron
-desktop shell, SARIF/GitHub Action export and backup/restore hardening. It
-still does not edit code or configuration automatically and never claims
-whole-system security or compliance from a scan.
+It scans source code for cryptographic API usage, derives usage, parameters
+and evidence strength, and keeps static hits separate from runtime proof. It
+does not edit code or configuration, and it does not claim whole-system
+security or compliance from a scan.
 
 The Python distribution, import namespace (``cryptaloom``), database file
 name, data directories and the ``CRYPTALOOM_*`` environment variables all use

@@ -1,4 +1,4 @@
-"""Load and validate the v1.6 standard catalog and evidence mapping packs."""
+"""Load and validate the standard catalog and evidence mapping packs."""
 
 from __future__ import annotations
 

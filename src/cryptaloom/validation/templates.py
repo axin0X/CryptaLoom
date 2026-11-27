@@ -1,4 +1,4 @@
-"""Fixed functional-test templates for v0.9.
+"""Fixed functional-test templates.
 
 Templates own the input revision, expected checks and disclosure text. Adapters
 own algorithm-specific commands. Keeping them separate makes "which cases did

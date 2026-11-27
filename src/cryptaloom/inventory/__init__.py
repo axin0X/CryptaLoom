@@ -1,4 +1,4 @@
-"""Inventory and Crypto Asset Graph layer (v0.4).
+"""Inventory and Crypto Asset Graph layer.
 
 This package parses dependency manifests, builds evidence-backed graph edges
 and exposes graph queries. It deliberately does not evaluate PQC/Guomi policy

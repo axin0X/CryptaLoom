@@ -52,7 +52,7 @@ rules:
     enabled: true
 ```
 
-v0.3 的 C3 规则把内部伪符号写成 `symbols`，并显式要求数据流证据：
+C3 规则把内部伪符号写成 `symbols`，并显式要求数据流证据：
 
 ```yaml
 - rule_id: crypto.api.python.cryptography.rsa_sign
@@ -117,7 +117,7 @@ v0.3 的 C3 规则把内部伪符号写成 `symbols`，并显式要求数据流�
 
 三条硬约束（`RuleDefinition._check_match_kind` 强制）：
 
-- Python 规则**不得**用 `call` / `type_reference`。裸名 `sign` 会在任何项目里匹配任何对象的同名方法，这正是 v0.2 禁止的「为扩大命中量而放宽匹配」。
+- Python 规则**不得**用 `call` / `type_reference`。裸名 `sign` 会在任何项目里匹配任何对象的同名方法，这正是规则设计禁止的「为扩大命中量而放宽匹配」。
 - C/C++ 规则**不得**用 `qualified_call`；`type_reference` 只允许 C++，C 规则不得使用。C++ 的 `::` 限定调用与类型名由独立查询解析，不做 `#include` 推理。
 - Java 规则**必须**用 `java_method`；`language: java` 与非 `java_method` 的组合会在加载时被拒绝。
 
@@ -259,7 +259,7 @@ must reference a boundary fixture: a rule that cannot name its edge case has not
 | 引擎 | `cryptaloom.__version__` | 规则加载器/匹配语义/报告契约变更，或常规版本发布 |
 | 规则包 | `rule_pack_version` | 包内新增、删除、重命名规则，或质量门/依赖变化 |
 | 单条规则 | `rule_version` | 该规则的符号、语义、证据要求或限制变化 |
-| 数据库 | schema version | 持久化表/列/索引变化；v1.0 固定 v8 |
+| 数据库 | schema version | 持久化表/列/索引变化；当前固定 v8 |
 
 三者独立：修改一条规则通常递增 `rule_version` 和 `rule_pack_version`，不必然升级数据库。
 
@@ -322,7 +322,7 @@ must reference a boundary fixture: a rule that cannot name its edge case has not
 
 CryptaLoom 的“插件”是**数据型规则包**，不是可执行 Python 插件。外部包不能注册新代码、不能执行命令、不能修改服务层；它只能声明额外的检测规则，并与内置规则一起通过 Pydantic 模型、质量门和重复 ID 校验。
 
-### 6.1 加载方式
+### 6.1 加载与失败语义
 
 ```powershell
 $env:CRYPTALOOM_RULE_PACKS = "D:\rules\team-pack;D:\rules\vendor-pack"
@@ -334,25 +334,11 @@ export CRYPTALOOM_RULE_PACKS="$HOME/rules/team-pack:$HOME/rules/vendor-pack"
 cryptaloom rules list --verbose
 ```
 
-变量值是操作系统路径分隔符分隔的目录列表（Windows `;`，Linux `:`）。每个目录下的所有 `.yaml`、`.yml`、`.json` 文件都会被当作独立 pack 加载。
+变量值是操作系统路径分隔符分隔的目录列表（Windows `;`，Linux `:`）；每个目录下的 `.yaml`、`.yml`、`.json` 都作为独立 pack 加载。内置包先加载，外部包按文件名排序追加，CLI、API、`rules list`、`doctor` 与扫描共用同一个 `build_runtime_registry()`。
 
-加载顺序：内置包先加载，外部包按文件名排序后追加。CLI、API、`rules list`、`doctor` 和扫描使用同一个 `build_runtime_registry()`。
+以下任一情况直接启动失败，不会部分应用：目录不存在或为空；YAML/JSON 语法错误或不符合规则包 Schema；`min_engine_version` 高于当前 `cryptaloom --version`；`rule_pack_id` 与内置包相同；两个包声明同一 `rule_id`；`api_detection` 规则缺符号、正例、负例、边界例、证据要求、限制或引用；登记类规则缺对应 payload。CLI 以 `error: ...` 和配置错误退出码退出，`serve` 在绑定端口前失败。部分规则生效会让扫描结果无法复现，所以不做降级。
 
-### 6.2 失败语义
-
-以下任一情况会**启动失败**，不会部分应用：
-
-- 目录不存在或为空；
-- YAML/JSON 语法错误或不符合规则包 Schema；
-- `min_engine_version` 高于当前 `cryptaloom --version`；
-- 外部包与内置包 `rule_pack_id` 相同；
-- 两个包声明同一 `rule_id`；
-- `api_detection` 规则缺符号、正例、负例、边界例、证据要求、限制或引用；
-- `algorithm_registry`/`library` 规则缺对应 payload，或把符号塞进登记规则。
-
-CLI 会以 `error: ...` 和配置错误退出码退出；`serve` 会在绑定端口前失败。这样可以避免“部分规则生效”导致不可复现的扫描结果。
-
-### 6.3 最小外部包
+### 6.2 最小外部包
 
 ```yaml
 rule_pack_id: example.python.sha256
@@ -394,26 +380,15 @@ rules:
 
 `tests` 中的路径是相对于 pack 作者的测试仓库；运行时模型只要求声明非空，不会执行或读取这些文件。发布外部包前，作者必须自己运行正例、负例和边界测试。
 
-### 6.4 标识符与版本
+### 6.3 标识符、作者责任与边界
 
-- `rule_pack_id` 只能是小写字母开头的 `a-z0-9._-` 组合；
-- `rule_pack_version` 必须是 `X.Y.Z`；
-- `rule_id` 必须全局唯一，建议 `<vendor>.<language>.<algorithm>.<api>`；
-- `rule_version` 是整数，规则语义或匹配范围变化时递增；
-- `min_engine_version` 只能声明**实际依赖**的最低引擎版本，不要一律写 `99.0.0` 来“锁死”。
+命名与版本：`rule_pack_id` 只能是小写字母开头的 `a-z0-9._-`；`rule_pack_version` 为 `X.Y.Z`；`rule_id` 全局唯一，建议 `<vendor>.<language>.<algorithm>.<api>`；`rule_version` 是整数，规则语义或匹配范围变化时递增；`min_engine_version` 只写实际依赖的最低版本，不要一律填 `99.0.0` 来锁死。
 
-### 6.5 外部包自身规则
+匹配契约同第 2 节：Python 只允许 `qualified_call`，C/C++ 用 `call`，符号精确，语义写不出来就写 `unknown`，每条规则说明自己不能证明什么。外部包作者独立维护版本，CryptaLoom 只负责加载与校验；核心仓库不收录未经确认的外部目录，CI 也不自动拉取网络规则包。
 
-- 匹配契约与字段要求同第 2 节：Python 只允许 `qualified_call`，C/C++ 用 `call`，符号必须精确，语义诚实写 `unknown`，每条规则写明不能证明什么；
-- 外部包作者独立维护版本；CryptaLoom 只负责加载和校验。核心仓库不收录未经确认的外部目录；CI 不自动拉取网络规则包；
-- 开发与验证流程：在独立目录创建 pack 与三类 fixture → `cryptaloom rules validate <pack> --fixtures-root <repo>` 确认声明/质量门/ID 与夹具路径 → `rules list --verbose` 确认加载 → 在测试项目扫描核对位置/参数/证据/限制 → 运行自己的 fixture 测试或内置质量测试 → 在 PR/发布说明记录 pack id、版本、变更、来源与验证日期 → 发布保留旧包、按版本升级，不覆盖已发布版本。
+验证路径是：建 pack 与三类 fixture → `cryptaloom rules validate <pack> --fixtures-root <repo>` → `rules list --verbose` 确认加载 → 在测试项目里核对位置、参数、证据与限制 → 记录 pack id、版本、变更、来源与验证日期 → 发布保留旧包，按版本升级，不覆盖已发布版本。
 
-### 6.6 安全边界
-
-- 外部包是数据，不是代码；如果某个需求必须写 Python 逻辑，应该走核心仓库的代码评审和 ADR，而不是插件。
-- 不提供远程下载、插件市场或自动更新；用户必须显式设置目录。
-- 规则包中的 URL、标题和描述会进入报告，不能包含密钥、客户名或未公开漏洞细节。
-- 外部包的发现仍然是静态识别，不产生风险评分、合规结论或运行时证明。
+边界：外部包是数据不是代码，需要 Python 逻辑时应走核心仓库的评审与 ADR；没有远程下载、插件市场或自动更新，目录必须由用户显式设置；包里的 URL、标题与描述会进入报告，不能写密钥、客户名或未公开漏洞细节；发现仍然是静态识别，不产生风险评分、合规结论或运行时证明。
 
 ## 7. 命名词表
 
@@ -433,15 +408,15 @@ rules:
 
 | 能力 | 状态 |
 |---|---|
-| 规则包加载、版本校验、启停 | ✅ v0.2 |
-| Python AST / Tree-sitter C/C++ 解析与符号匹配 | ✅ v0.2 |
-| 规则 ↔ 夹具矩阵自动验证 | ✅ v0.2 |
-| 语义规则（用途/参数提取、C0–C3 证据与状态） | ✅ v0.3 |
-| 清单解析与图边（`DEPENDENCY_MANIFEST` 证据，由 inventory 产生，不写进规则包） | ✅ v0.4 |
-| 跨扫描去重资产、报告与八页 UI | ✅ v0.5 资产/报告；v0.6 增加 PQC 评估页；v0.7 增加 Guomi 评估页与证书/TLCP/工具证据 |
-| 配置与依赖清单检测规则（`CONFIGURATION` / 清单符号匹配） | 后续阶段 |
-| 策略规则包（PQC / Guomi） | v0.6 / v0.7 |
-| 规则包签名与来源校验 | v1.0 议题 |
+| 规则包加载、版本校验、启停 | 已实现 |
+| Python AST / Tree-sitter C/C++ / Java 解析与符号匹配 | 已实现 |
+| 规则 ↔ 夹具矩阵自动验证 | 已实现 |
+| 语义规则（用途/参数提取、C0–C3 证据与状态） | 已实现 |
+| 清单解析与图边（`DEPENDENCY_MANIFEST` 证据，由 inventory 产生，不写进规则包） | 已实现 |
+| 跨扫描去重资产、报告与 Web UI 页面 | 已实现 |
+| 配置与依赖清单检测规则（`CONFIGURATION` / 清单符号匹配） | 未实现 |
+| 策略规则包（PQC / Guomi） | 已实现 |
+| 规则包签名与来源校验 | 未实现 |
 
 ## 9. 常见失败与含义
 

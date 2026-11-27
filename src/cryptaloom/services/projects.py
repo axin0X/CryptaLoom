@@ -1,7 +1,7 @@
 """Project management.
 
 A project is the authorisation boundary: the user names one directory and every
-later scan is confined to it (PROJECT_PLAN §10.2). This service therefore
+later scan is confined to it. This service therefore
 validates the root *before* storing it - registering a path that does not exist
 or is a file would produce scans that can only fail.
 """

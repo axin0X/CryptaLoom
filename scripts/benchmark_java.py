@@ -16,7 +16,7 @@ measurement, not an independently validated accuracy claim.
 
 Usage:
     python scripts/benchmark_java.py --split all \
-        --output docs/reports/benchmarks/java-latest.json
+        --output benchmarks/runs/java-latest.json
 """
 
 from __future__ import annotations

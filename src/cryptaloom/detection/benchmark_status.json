@@ -1,6 +1,6 @@
 {
   "schema": "cryptaloom.benchmark-status/v1",
-  "generated_from": "docs/reports/benchmarks/v1.2-quality-after.json",
+  "generated_from": "benchmarks/runs/v1.2-quality-after.json",
   "engine_version": "1.2.0",
   "review": "single_review",
   "corpus": {

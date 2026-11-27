@@ -8,8 +8,8 @@ rule match. Two honesty rules apply:
   the counts it actually has;
 * ``assets.measured`` counts **rule hits**, not de-duplicated assets. The same
   call seen in three scans is three hits and one asset. The API adds
-  ``asset_inventory`` separately (v0.5) so the two numbers cannot be conflated
-  (PROJECT_PLAN §9.1).
+  ``asset_inventory`` separately so the two numbers cannot be conflated
+.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ ASSET_UNAVAILABLE_REASON = "本次运行的扫描服务没有装配规则注册�
 
 FINDINGS_NOT_ASSETS_NOTE = (
     "统计对象是规则命中条目，不等于去重后的密码资产；"
-    "同一调用点在多次扫描中会被重复计数，去重资产从 v0.5 起单独见 asset_inventory"
+    "同一调用点在多次扫描中会被重复计数，去重资产另见 asset_inventory"
 )
 
 STATIC_ONLY_NOTE = "命中仅表示静态分析发现了该调用点，不表示运行时确实执行到该路径"

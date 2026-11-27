@@ -1,6 +1,6 @@
 rule_pack_id: crypto.libraries
 rule_pack_version: 1.5.0
-description: 密码库注册表与 API 家族版本适用范围（PROJECT_PLAN §12 v0.2/v0.7；2026-11-24 增补 PyNaCl/Botan/Crypto++）
+description: 密码库注册表与 API 家族适用范围
 min_engine_version: 0.2.0
 
 # api_detection 规则的 `library` 字段必须能在此登记，否则

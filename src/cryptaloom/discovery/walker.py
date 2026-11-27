@@ -4,9 +4,9 @@ This module answers one question honestly: *which files did the tool actually
 look at?* It performs no cryptography analysis - that lives in
 ``cryptaloom.detection`` - but the scope it records is what every finding is
 qualified against, so the numbers here must come from a real traversal and
-nothing else (PROJECT_PLAN §12 v0.1 acceptance: "扫描范围和文件数量来自实际文件遍历").
+nothing else.
 
-Safety properties (PROJECT_PLAN §10.2, §11.2):
+Safety properties:
 
 * traversal never leaves the authorised root: symlinks are skipped by default,
   and when the user opts in each target is checked with
@@ -33,8 +33,8 @@ from cryptaloom.core.paths import ensure_within_root, is_within_root
 from cryptaloom.discovery import gitignore
 
 #: Directory names that are never worth scanning. Compared case-insensitively
-#: on every platform so Windows and Linux produce the same scope (PROJECT_PLAN
-#: §10.4). Users can extend - never shorten - this list.
+#: on every platform so Windows and Linux produce the same scope. Users
+#: can extend - never shorten - this list.
 DEFAULT_EXCLUDED_DIRS: frozenset[str] = frozenset(
     {
         ".git",
@@ -81,7 +81,8 @@ SOURCE_EXTENSIONS: dict[str, SourceLanguage] = {
 }
 
 #: Dependency manifests. They carry no language of their own but they are the
-#: evidence base for v0.4 dependency analysis, so v0.1 records their presence.
+#: evidence base for dependency analysis, so their presence is recorded even
+#: though their contents are parsed elsewhere.
 MANIFEST_NAMES: frozenset[str] = frozenset(
     {
         "requirements.txt",

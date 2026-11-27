@@ -1,4 +1,4 @@
-"""Validation layer (v0.9).
+"""Validation layer.
 
 Public surface for validation tasks, external tool adapters, scan comparison
 and evidence-backed migration status. A passing test is always scoped to the

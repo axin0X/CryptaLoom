@@ -1,6 +1,6 @@
 """Cross-platform path handling used by every CryptaLoom layer.
 
-The platform contract from ``docs/PROJECT_PLAN_V1.md`` §10.2:
+The platform contract:
 
 * never hardcode ``/`` or drive letters;
 * never assume the current working directory;
@@ -78,12 +78,12 @@ def ensure_within_root(path: str | os.PathLike[str], root: str | os.PathLike[str
 def relative_display_path(path: str | os.PathLike[str], root: str | os.PathLike[str]) -> str:
     """Return a root-relative POSIX-style path for reports and UI.
 
-    Windows scans therefore report ``src/app/main.py`` rather than
-    ``src\\app\\main.py``, keeping Windows/Linux output comparable
-    (PROJECT_PLAN §10.4). The root itself is reported as ``"."``.
+      Windows scans therefore report ``src/app/main.py`` rather than
+      ``src\\app\\main.py``, keeping Windows/Linux output comparable
+    . The root itself is reported as ``"."``.
 
-    Raises:
-        PathEscapeError: if ``path`` is outside ``root``.
+      Raises:
+          PathEscapeError: if ``path`` is outside ``root``.
     """
     real_path = ensure_within_root(path, root)
     relative = real_path.relative_to(resolve_real_path(root))

@@ -5,7 +5,7 @@ a call. ``# hashlib.md5(...)`` is a comment, ``"hashlib.md5"`` is a string
 literal and ``def md5(...)`` is a definition - none of them produce an
 ``ast.Call``, so none of them can be reported as an API call.
 
-v0.3 adds two provenance-preserving capabilities:
+Two provenance-preserving capabilities are supported:
 
 * import/namespace resolution still maps aliases to qualified symbols;
 * a local variable assigned by a known key factory is tracked within one
@@ -45,7 +45,7 @@ _FACTORY_TARGETS: dict[str, str] = {
         "crypto.rsa.private_key"
     ),
     "cryptography.hazmat.primitives.asymmetric.ec.generate_private_key": ("crypto.ec.private_key"),
-    # v1.2 quality hardening: key objects whose methods carry a direction.
+    # Key objects whose methods carry a direction.
     "cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey.generate": (
         "crypto.ed25519.private_key"
     ),

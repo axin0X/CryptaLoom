@@ -13,7 +13,7 @@ SHA-256 digests and split labels are committed in
 
 Usage:
     python scripts/benchmark_java_real.py \
-        --output docs/reports/benchmarks/java-real-baseline.json
+        --output benchmarks/runs/java-real-baseline.json
 """
 
 from __future__ import annotations

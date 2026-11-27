@@ -1,6 +1,6 @@
 # 安装、升级与卸载
 
-本页面向第一次使用 CryptaLoom 的用户。v1.1.0 Release 提供 wheel、Windows/Linux 安装脚本与 `SHA256SUMS`；也可用 `scripts/package.py` 本地构建。发布目录包含：
+本页有两条路径：用已发布的 **1.1.0** wheel 安装（§1–§2），或从源码安装 **1.2.0**（文末「首次五分钟」）。1.2.0 的 Java 支持、CBOM 导出与国密证据映射只在源码路径里可用。发布目录包含：
 
 ```text
 cryptaloom-1.1.0-py3-none-any.whl
@@ -17,7 +17,7 @@ SHA256SUMS
 
 桌面壳是可选前端，依赖同一台机器上已安装的 CLI。只安装 Electron 包不会自动安装 Python 引擎。
 
-> **版本与运行时。** 最新已发布 Release 是 `v1.1.0`；`main` 是 `1.2.0` 开发线，尚未发布，包含 Java 支持、CBOM 导出、国密证据映射等后续工作，这些功能目前只能从源码安装。从源码安装/开发要求 **Python 3.14**（支持矩阵为 3.14；3.15 因 `tree-sitter` 尚无 cp315 wheel，暂不纳入支持矩阵）与 **Node.js 26 LTS**；不再支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1。下文 1.1.0 wheel 是已发布产物，仍可在 Python 3.14 上安装。
+> **版本与运行时。** 已发布的 wheel 是 1.1.0，可在 Python 3.14 上安装；1.2.0 尚未发版，只能用源码。两条路径都要求 **Python 3.14**（3.15 因 `tree-sitter` 尚无 cp315 wheel，暂不纳入支持矩阵）；从源码构建 Web UI 还需要 **Node.js 26 LTS**。不支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1。
 >
 > 桌面壳运行在 **Electron 45.5.0**（Chromium 156 / Node 24，上游支持至 2027-04-27）上，可以本地运行与本地打包（[ADR-0019](../decisions.md#adr-0019)）；安装包不随 Release 发布。本地构建产物未签名，Windows SmartScreen 可能提示未知发布者，校验和只证明完整性。
 
@@ -71,7 +71,7 @@ $env:CRYPTALOOM_BIN = "D:\tools\cryptaloom\bin\cryptaloom.cmd"
 
 或者把 CLI 的 `bin` 目录加入用户 `PATH`。桌面壳不会上传源码，也不会打开非回环网络页面。
 
-> **Windows 7/8/8.1 已移出支持范围。** 当前基线要求 Windows 10/11 x64；Python 3.14 与 Electron 45 均不在这三个系统上提供运行时。1.0.0 安装包（Electron 22）只是历史产物，不再更新；需要当前版本时请本地构建 1.2.0 包（`npm run dist:win --workspace cryptaloom-desktop`）。
+> **Windows 7/8/8.1 已移出支持范围。** 当前基线要求 Windows 10/11 x64；Python 3.14 与 Electron 45 均不在这三个系统上提供运行时。1.0.0 的安装包（Electron 22）是历史产物，不再更新；需要当前版本时请本地构建 1.2.0 包（`npm run dist:win --workspace cryptaloom-desktop`）。
 
 ### 1.3 卸载
 
@@ -140,7 +140,7 @@ cryptaloom-desktop
 
 桌面壳仍要求 `cryptaloom` 在 `PATH` 中，或通过 `CRYPTALOOM_BIN` 指定。不要在 `root` 下运行 Electron；Chromium sandbox 会拒绝启动。
 
-> **老 Linux 已移出支持范围。** 当前基线为 Ubuntu 22.04+ / Debian 12+；Python 3.14 与 Electron 45 不再面向更老的 glibc 发行版。1.0.0 的 Electron 22 包只是历史产物，不再更新；需要当前版本时请本地构建 AppImage/deb（`npm run dist:linux --workspace cryptaloom-desktop`）。
+> **老 Linux 已移出支持范围。** 当前基线为 Ubuntu 22.04+ / Debian 12+；Python 3.14 与 Electron 45 不再面向更老的 glibc 发行版。1.0.0 的 Electron 22 包是历史产物，不再更新；需要当前版本时请本地构建 AppImage/deb（`npm run dist:linux --workspace cryptaloom-desktop`）。
 
 ### 2.3 卸载
 
@@ -182,7 +182,7 @@ CLI 安装脚本会复用已有 venv 并升级 wheel；用户数据不变。数�
 - `python3 -m venv` 失败：安装 `python3-venv`（Debian/Ubuntu）。
 - 公司网络阻断 PyPI：配置可信镜像后重试；不要从不明来源下载 wheel。
 - 端口 8765 被占用：设置 `CRYPTALOOM_PORT` 后同时启动 `cryptaloom serve --port <port>` 和桌面壳；或先关闭占用进程。
-- 桌面壳提示 “Web UI 资源缺失”：安装的是不含 Web 资源的旧包，重新安装与当前版本匹配、包含 Web 资源的完整包（当前开发线为 v1.2.0；本地构建亦可）。
+- 桌面壳提示 “Web UI 资源缺失”：安装的是不含 Web 资源的旧包，重新安装与当前版本匹配、包含 Web 资源的完整包（当前版本为 1.2.0；本地构建亦可）。
 - 安装包校验：`SHA256SUMS` 由发布工作流生成，可用系统自带 `sha256sum`/`Get-FileHash` 核对。
 
 ---
@@ -193,7 +193,7 @@ CLI 安装脚本会复用已有 venv 并升级 wheel；用户数据不变。数�
 
 目标：在一台没有 CryptaLoom 全局安装的 Windows 或 Linux 机器上完成 **安装 → doctor → 添加项目 → 扫描 → 查看报告**。本节只使用仓库内文件和本机 Python 虚拟环境，不要求预先安装开发者全局包，也不要求 Java、OpenSSL 或 Node 才能扫描源码。
 
-> 1.2.0 尚未发布；已发布的 v1.1.0 不包含本节演示的 Java/CBOM/国密证据等改进。请使用当前源码 checkout，等新版本发布后再改用 wheel。
+> 本节的 Java、CBOM 与国密证据演示需要 1.2.0，而 1.2.0 尚未发版，所以用源码 checkout；等发版后再改用 wheel。
 
 ### Windows 10/11
 

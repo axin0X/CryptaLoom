@@ -1,4 +1,4 @@
-"""Java AST adapter (v1.4.1).
+"""Java AST adapter.
 
 The adapter parses Java source with the maintained tree-sitter-java grammar. It
 never executes Maven/Gradle, annotation processors or the scanned code. The
@@ -6,11 +6,10 @@ result uses the same :class:`~cryptaloom.detection.models.FileResult` and
 ``Hit`` contract as the Python/C/C++ detectors, so persistence, semantic
 evaluation, reports and UI do not need a Java-specific path.
 
-v1.4.1 deliberately has no crypto rules. It proves the structural layer:
-packages, imports, classes, methods, object creation, calls, local variables
-and string constants, with source locations and parse failures recorded. Rule
-matching is implemented now so v1.4.2 can add YAML rules without rewriting the
-AST layer.
+The adapter builds the structural layer only: packages, imports, classes,
+methods, object creation, calls, local variables and string constants, with
+source locations and parse failures recorded. Crypto rules are YAML, so adding
+them does not change this layer.
 """
 
 from __future__ import annotations
@@ -1125,12 +1124,10 @@ def detect_java(text: str, rules: tuple[RuleDefinition, ...]) -> FileResult:
         errors = _syntax_errors(root)
         result.parse_error = "; ".join(errors[:3]) if errors else "Java syntax error"
         result.error_count = len(errors)
-        result.notes.append(
-            "Java 文件存在语法错误；v1.4.1 不使用标识符回退，避免把解析失败误报为调用"
-        )
+        result.notes.append("Java 文件存在语法错误；不使用标识符回退，避免把解析失败误报为调用")
         return result
     if not rules:
-        # v1.4.1: structural parse only. Still record the structural success so
+        # Structural parse only. Still record the structural success so
         # scan coverage can distinguish "parsed, no rules" from "not analysed".
         return result
     walker = _JavaWalker(encoded, rules)

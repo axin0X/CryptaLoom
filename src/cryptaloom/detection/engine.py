@@ -1,6 +1,6 @@
 """Detection engine: file selection, decoding, confidence policy, persistence shape.
 
-Confidence policy (PROJECT_PLAN §5.1; v0.2 "线索与确认分开", v0.3 adds C3):
+Confidence policy:
 
 ===========================  =========================  ======================
 situation                     finding_status              confidence / evidence
@@ -63,11 +63,11 @@ ANALYZED_LANGUAGES: tuple[SourceLanguage, ...] = (
 )
 
 #: A ceiling so a pathological tree cannot turn one scan into a huge table.
-#: v1.2 quality hardening raised this from 5,000: real crypto libraries with
-#: OpenSSL compatibility layers (wolfSSL) legitimately exceed 5,000 call sites
-#: once macro expansion is resolved, and the old ceiling silently truncated
-#: their coverage. Findings stream to SQLite per file, and the report layer
-#: has its own far larger cap (MAX_REPORT_FINDINGS), so 20,000 stays bounded.
+#: Libraries with OpenSSL compatibility layers (wolfSSL) legitimately reach
+#: several thousand call sites once macro expansion resolves, so the earlier
+#: 5,000 cap was truncating real projects and the limit moved to 20,000.
+#: Findings stream to SQLite per file and the report layer has its own larger
+#: cap (MAX_REPORT_FINDINGS), so the number stays bounded.
 MAX_FINDINGS_PER_SCAN = 20_000
 MAX_RECORDED_PROBLEMS = 200
 
@@ -75,7 +75,7 @@ MAX_RECORDED_PROBLEMS = 200
 #: An explicit ``workers >= 2`` overrides the threshold; auto mode does not.
 PARALLEL_MIN_FILES = 32
 MAX_AUTO_WORKERS = 8
-#: v1.1.6: each spawn worker re-imports the package and unpickles the registry
+#: Each spawn worker re-imports the package and unpickles the registry
 #: (~tens of MB and a fraction of a second) before doing any work. Auto mode
 #: therefore grants one worker per this many source bytes, so a project of many
 #: tiny files stays serial instead of paying process startup for trivial compute.
@@ -405,7 +405,7 @@ class DetectionEngine:
         from cryptaloom.detection.pool import analyze_files, initialize_worker
 
         payloads = [(str(root), entry, scan_id) for entry in active]
-        # v1.1.6: batch files per task so the spawn pool amortises IPC/pickle
+        # Batch files per task so the spawn pool amortises IPC/pickle
         # overhead instead of paying a round-trip per tiny file. ~4 chunks per
         # worker keeps load balanced without flooding the queue.
         chunk_size = max(1, (len(payloads) + workers * 4 - 1) // (workers * 4))

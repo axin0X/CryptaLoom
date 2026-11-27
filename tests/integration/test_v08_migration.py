@@ -20,7 +20,7 @@ from cryptaloom.migration.models import (
 
 def _client(tmp_path: Path) -> TestClient:
     app = create_app(AppPaths.resolve(tmp_path / "data"), version="0.8.0-test")
-    return TestClient(app)
+    return TestClient(app, base_url="http://127.0.0.1")
 
 
 def _scan(client: TestClient, root: Path) -> dict[str, object]:

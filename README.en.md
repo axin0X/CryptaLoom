@@ -4,13 +4,17 @@
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
-[![Status](https://img.shields.io/badge/version-1.2.0--dev-orange.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)](CHANGELOG.md)
 
 **Language:** [中文](README.md) ｜ English
 
 CryptaLoom scans source code locally for cryptographic APIs and dependencies, builds an evidence-backed asset graph, runs separate PQC and Guomi (Chinese national cryptography) migration assessments, produces migration plans, and records validation evidence under controlled conditions. Source never leaves the machine, scanning never executes the scanned project's code, and conclusions always separate "static hit" from "runtime proof".
 
 >CryptaLoom is a static-analysis tool with controlled validation. It does not produce risk scores or compliance verdicts.
+
+Three terms have fixed meanings and are not interchangeable: **Guomi** (spelled `guomi` in code and CLI), **finding** (one rule match), and **asset** (a de-duplicated cryptographic asset across scans).
+
+![Web UI overview: projects, assets and review queue, all read from the local SQLite database](docs/assets/dashboard.png)
 
 ## What it does
 
@@ -98,11 +102,11 @@ steps:
       sarif_file: cryptaloom-artifacts/cryptaloom.sarif
 ```
 
-The Action uploads reports, not source code. SARIF results are `note` level and state their static-analysis boundary. The repository is private, so `uses:` works only within the same repository or authorized same-account repositories. See [the Action guide](docs/user-guide/github-action.md).
+The Action uploads reports, not source code. SARIF results are `note` level and state their static-analysis boundary. For a self-scan use `uses: ./`; the line above works from any repository once this repository is public. See [the Action guide](docs/user-guide/github-action.md).
 
-## Version status
+## Version
 
-The latest release is [v1.1.0](https://github.com/axin0X/CryptaLoom/releases/tag/v1.1.0). `main` is the unreleased 1.2.0 development line and already contains Java support, CBOM export, Guomi evidence mapping and other post-v1.1.0 work; install from source to use those. Progress: [development guide](docs/development/README.md). Changes: [CHANGELOG](CHANGELOG.md).
+The current version is 1.2.0, which has no release yet; the latest published version is [v1.1.0](https://github.com/axin0X/CryptaLoom/releases/tag/v1.1.0). Java support, CBOM export and Guomi evidence mapping live in 1.2.0 and require a source install. See [CHANGELOG](CHANGELOG.md) for changes.
 
 ## Boundaries
 
@@ -136,6 +140,6 @@ Most documentation is written in Chinese.
 
 ## Contributing and license
 
-Read the [development guide](docs/development/README.md) before changing code; rule changes follow the [rule development guide](docs/rules-authoring.md). Keep the local gates green and update CHANGELOG.md in the same change. Report security issues privately through the repository Security tab.
+Read the [development guide](docs/development/README.md) before changing code; rule changes follow the [rule development guide](docs/rules-authoring.md). Keep the local gates green and update CHANGELOG.md in the same change. Security issues: use the private channel described in [SECURITY.md](SECURITY.md).
 
 [Apache-2.0](LICENSE) © 2026 The CryptaLoom Authors.

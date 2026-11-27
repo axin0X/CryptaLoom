@@ -18,7 +18,7 @@ from cryptaloom.policies.pqc import PQCProjectAssessmentPage
 @pytest.fixture
 def app_client(tmp_path: Path):
     app = create_app(AppPaths.resolve(tmp_path / "data"), version="0.6.0-test")
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         yield client
 
 

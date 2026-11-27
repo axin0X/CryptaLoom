@@ -1,7 +1,7 @@
 """Controlled vocabularies shared by every CryptaLoom layer.
 
 The enums in this module are intentionally data-only. They encode the
-distinctions required by ``docs/PROJECT_PLAN_V1.md`` §5: evidence strength,
+distinctions: evidence strength,
 finding status, review workflow, evidence provenance and scan lifecycle are
 separate dimensions and must never be collapsed into a single "risk" number.
 """
@@ -12,7 +12,7 @@ from enum import StrEnum
 
 
 class ConfidenceLevel(StrEnum):
-    """How strongly collected evidence supports a finding (PROJECT_PLAN §5.3).
+    """How strongly collected evidence supports a finding.
 
     Confidence describes *evidence strength*, not algorithmic strength, not
     risk and not compliance. ``C4`` means "observed or validated in the stated
@@ -32,7 +32,7 @@ class ConfidenceLevel(StrEnum):
 
 
 class FindingStatus(StrEnum):
-    """What kind of fact the finding currently represents (PROJECT_PLAN §5.1)."""
+    """What kind of fact the finding currently represents."""
 
     CANDIDATE = "candidate"
     CONFIRMED_STATIC = "confirmed_static"
@@ -69,7 +69,7 @@ _STATUS_CONFIDENCE: dict[FindingStatus, frozenset[ConfidenceLevel]] = {
 
 
 class ReviewStatus(StrEnum):
-    """Human review workflow state (PROJECT_PLAN §5.4)."""
+    """Human review workflow state."""
 
     UNREVIEWED = "unreviewed"
     ACCEPTED = "accepted"
@@ -78,7 +78,7 @@ class ReviewStatus(StrEnum):
 
 
 class EvidenceType(StrEnum):
-    """Provenance of a single piece of evidence (PROJECT_PLAN §5.2)."""
+    """Provenance of a single piece of evidence."""
 
     SOURCE_TEXT = "SOURCE_TEXT"
     AST_CALL = "AST_CALL"
@@ -101,7 +101,7 @@ class EvidenceType(StrEnum):
 
 
 class UsageType(StrEnum):
-    """Cryptographic usage semantics (PROJECT_PLAN §4.1).
+    """Cryptographic usage semantics.
 
     ``UNKNOWN`` is a first-class answer: guessing a purpose from a variable
     name or a comment is forbidden.
@@ -127,12 +127,12 @@ class UsageType(StrEnum):
 
     @property
     def operation_type(self) -> OperationType:
-        """The unified v0.3 operation category corresponding to this usage."""
+        """The normalised operation category for this usage."""
         return _USAGE_OPERATIONS[self]
 
 
 class OperationType(StrEnum):
-    """Normalised operation categories required by PROJECT_PLAN §12 v0.3.
+    """Normalised operation categories used by the semantic layer.
 
     ``UsageType`` keeps the finer-grained inventory vocabulary (for example
     ``digital_signature`` versus ``signature_verification``). This enum is the
@@ -211,7 +211,7 @@ class ArgumentKind(StrEnum):
 
 
 class ScanStatus(StrEnum):
-    """Lifecycle of a scan run (PROJECT_PLAN §7.2)."""
+    """Lifecycle of a scan run."""
 
     QUEUED = "queued"
     RUNNING = "running"
@@ -254,7 +254,7 @@ class SourceLanguage(StrEnum):
 
 
 class DependencyKind(StrEnum):
-    """How a dependency is present in the project (PROJECT_PLAN §4.2)."""
+    """How a dependency is present in the project."""
 
     DIRECT = "direct"
     TRANSITIVE = "transitive"
@@ -263,7 +263,7 @@ class DependencyKind(StrEnum):
 
 
 class PolicyProfile(StrEnum):
-    """Independent assessment targets (PROJECT_PLAN §4.3).
+    """Independent assessment targets.
 
     PQC and Guomi share the asset model but never share conclusions; the
     combined profile exists only to compare two independent results.
@@ -275,7 +275,7 @@ class PolicyProfile(StrEnum):
 
 
 class ValidationStatus(StrEnum):
-    """Outcome of a validation run (PROJECT_PLAN §4.4)."""
+    """Outcome of a validation run."""
 
     NOT_STARTED = "not_started"
     RUNNING = "running"
@@ -286,7 +286,7 @@ class ValidationStatus(StrEnum):
 
 
 class RuleType(StrEnum):
-    """Kind of rule stored in a versioned rule pack (PROJECT_PLAN §8)."""
+    """Kind of rule stored in a versioned rule pack."""
 
     API_DETECTION = "api_detection"
     ALGORITHM_REGISTRY = "algorithm_registry"
@@ -296,7 +296,7 @@ class RuleType(StrEnum):
 
 
 class GraphNodeKind(StrEnum):
-    """Node kinds in the Crypto Asset Graph (PROJECT_PLAN §12 v0.4).
+    """Node kinds in the Crypto Asset Graph.
 
     The graph keeps *evidence artefacts* separate from assets: a package is a
     dependency, an API is a callable surface, and an algorithm node is only
@@ -315,7 +315,7 @@ class GraphNodeKind(StrEnum):
     #: collapse into one asset; unlike an API node, it carries asset_id so the
     #: UI can open the exact evidence drawer.
     ASSET = "asset"
-    # Filterable in v0.5; runtime collection that could populate it is v0.8.
+    # Reserved for runtime protocol evidence, which is not collected yet.
     PROTOCOL = "protocol"
 
 
@@ -340,7 +340,7 @@ class MatchKind(StrEnum):
     """How a rule's ``symbols`` are compared against parsed source.
 
     The distinction exists to stop the engine from ever falling back to a
-    substring search: PROJECT_PLAN §12 v0.2 forbids widening a rule to raise
+    substring search: widening a rule to raise a hit count is forbidden.
     the hit count.
 
     ``QUALIFIED_CALL``

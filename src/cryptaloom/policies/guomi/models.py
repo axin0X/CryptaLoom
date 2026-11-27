@@ -1,6 +1,6 @@
 """Data contracts for the independent, read-only Guomi policy profile.
 
-The profile shares the v0.5 asset model with other assessments but never reuses
+The profile shares the asset model with other assessments but never reuses
 PQC migration verdicts. A candidate is a reviewable engineering option, not a
 replacement instruction, a parameter-set selection, or a compliance claim.
 """

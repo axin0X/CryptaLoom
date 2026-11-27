@@ -1,6 +1,6 @@
 # 兼容性与升级矩阵
 
-本页说明 1.2.0 开发线明确支持、明确不支持，以及「外壳可用但引擎受限」的组合。没有在表中列出的组合不因「理论上可以」而被视为已验证。v1.2.0 只调整运行时与平台基线，未改变 DB schema、API 路径或报告契约；v1.4 新增 Java 规则、Java 清单解析与独立 JAR CLI，v1.5 增加首次体验、官方 Demo、规则校验 CLI 与 Electron 45.5.0 补丁升级，v1.6 增加国密标准目录与证据映射，三者都不改变 DB schema，新增字段与规则包均为附加式。
+本页说明 1.2.0 支持、不支持，以及「外壳可用但引擎受限」的组合。没有在表中列出的组合不因「理论上可以」而被视为已验证。1.2.0 相对 1.1.0 增加了 Java 规则与 JAR 检查、CBOM 导出、国密标准目录与证据映射；数据库 schema、API 路径和报告契约都没有变，新增字段与规则包均为附加式。
 
 ## 1. 运行时支持
 
@@ -18,12 +18,12 @@
 
 ## 2. 版本兼容规则
 
-- **Python 包**：当前开发线 `__version__ = "1.2.0"`，最新已发布 Release 为 `v1.1.0`；是否发布 v1.2.0 以 [发布流程](release-process.md) 为准，本文不重复发布状态。v1.4 的 Java 规则包 `min_engine_version` 固定 `1.2.0`，旧引擎会拒绝加载。
+- **Python 包**：`__version__ = "1.2.0"`，最新已发布 Release 为 `v1.1.0`；是否发版以 [发布流程](release-process.md) 为准。Java 规则包的 `min_engine_version` 固定 `1.2.0`，旧引擎会拒绝加载。
 - **Java 运行时**：CryptaLoom **不需要安装 JDK** 即可扫描 Java 源码和 JAR；JAR 字节码由纯 Python `javainspect==1.1.0` 解析，不加载 JVM、不执行 JAR。JDK 24 编译的 class 文件已实测可读；其他 class 版本按字节码库能力为准，解析失败会记录 warning/error 而不中断其他 entry。选型与边界见 [ADR-0021](decisions.md#adr-0021)。
 - **Web 与 API**：Web 资源打包在同一个 wheel 内，必须与同版本 API 一起发布。不要把旧 `dist/` 复制到新 wheel。
 - **规则包**：`min_engine_version` 高于当前引擎时拒绝加载；外部规则包与内置包使用同一套 Pydantic 校验和质量门。
-- **SQLite**：v1.0 起使用 schema v8，v1.1.x/v1.2.0 未变更。启动时执行前向迁移；数据库 schema 高于当前构建时拒绝打开。降级需要先备份，不能把新库直接交给旧版本。
-- **GitHub Action**：`v1.1.0` tag 已发布（正式 Release），生产工作流固定到 `@v1.1.0` 或 commit SHA；`@main` 仅用于开发测试。仓库当前为 private：跨仓库 `uses:` 仅限同账号/同企业授权仓库，外部仓库在公开前不可引用（见 [GitHub Action 指南](user-guide/github-action.md)）。v1.2.0 发布后再提供对应 tag；v1.3 的 SARIF 自动上传、PR 基线比较与资产差异未实现。
+- **SQLite**：schema v8，从 1.0 到 1.2.0 未变更。启动时执行前向迁移；数据库 schema 高于当前构建时拒绝打开。降级需要先备份，不能把新库直接交给旧版本。
+- **GitHub Action**：`v1.1.0` tag 已发布，生产工作流固定到 `@v1.1.0` 或 commit SHA；`@main` 只用于开发测试。1.2.0 发版后再给对应 tag。按 tag 运行时 Action 只调用已发布版本的能力，1.2.0 的新功能要等新 tag。SARIF 自动上传、PR 基线比较与资产差异尚未实现。
 
 ## 3. 数据库升级与降级
 
@@ -82,8 +82,8 @@ cryptaloom data backup --output ./cryptaloom-before-upgrade.db
 - **Python 3.13 及以下**不在支持范围；`pyproject.toml` 的 `requires-python` 会阻止安装。需要继续使用旧解释器的用户应停留在 `v1.1.0` Release。
 - **Python 3.15** 暂不纳入支持矩阵：`tree-sitter==0.26.1` 未发布 cp315 wheel，Windows 上会回退到源码编译并要求 MSVC Build Tools；`requires-python >=3.14` 不会主动阻止安装，但该组合未经 CI 验证。待上游发布 cp315 wheel 后再评估。
 - **Node 22 及以下**不再作为源码构建基线；`.nvmrc` 固定 26，`package.json` 声明 `engines.node >= 26`。安装 wheel 的用户不受影响。
-- **Windows 7/8/8.1** 不再支持。Electron 45 与 CPython 3.14 均不在这些系统上提供运行时；v1.0 的 Electron 22 历史安装包不属于当前支持范围。
-- **老 Linux（glibc < 2.35 左右）** 不再支持。Electron 45 与支持矩阵的目标发行版为 Ubuntu 22.04+ / Debian 12+；v1.0 的 Electron 22 历史包不再更新。
+- **Windows 7/8/8.1** 不再支持。Electron 45 与 CPython 3.14 均不在这些系统上提供运行时；早期 Electron 22 安装包不属于当前支持范围。
+- **老 Linux（glibc < 2.35 左右）** 不再支持。Electron 45 与支持矩阵的目标发行版为 Ubuntu 22.04+ / Debian 12+；早期 Electron 22 包不再更新。
 - **Electron 22–44** 不在支持范围；桌面壳只声明 Electron 45.5.0。Electron 45 于 2027-04-27 结束上游支持，届时需要再次升级或移除。
 - 32 位 Windows 未构建安装包；electron-builder 目标固定为 x64。
-- 未签名的 Windows 安装包会触发 SmartScreen；当前不提供代码签名证书（v1.2.0 仍未签名）。
+- 未签名的 Windows 安装包会触发 SmartScreen；当前不提供代码签名证书（1.2.0 仍未签名）。

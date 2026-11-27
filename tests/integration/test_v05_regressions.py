@@ -22,7 +22,7 @@ from cryptaloom.core.config import AppPaths
 @pytest.fixture
 def app_client(tmp_path):
     app = create_app(AppPaths.resolve(tmp_path / "data"), version="0.5.0-regression")
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         yield client, app
 
 

@@ -1,8 +1,8 @@
 """Independent policy layer.
 
-v0.6 implements the ``pqc`` profile with a versioned pack, strict loader and
-read-only engine. Guomi and combined profiles remain future work and must not
-reuse PQC conclusions.
+Each profile (``pqc``, ``guomi`` and the combined view) has its own versioned
+pack, strict loader and read-only engine. Profiles never reuse each other's
+conclusions.
 """
 
 from __future__ import annotations

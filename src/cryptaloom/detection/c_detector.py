@@ -6,12 +6,12 @@ which is why it is used here instead of hand-written scanning: a call is a
 type entirely. Text inside ``/* EVP_DigestSignInit(...) */`` and
 ``"EVP_DigestSignInit"`` therefore cannot be reported as a call.
 
-v0.3 keeps the complete call node so the semantic layer can inspect the exact
-arguments: ``EVP_sha256()`` is a nested call, ``RSA_PKCS1_OAEP_PADDING`` is a
+The detector keeps the complete call node so the semantic layer can inspect
+the exact arguments: ``EVP_sha256()`` is a nested call, ``RSA_PKCS1_OAEP_PADDING`` is a
 constant and a variable is only a name. It never evaluates expressions or
 expands macros.
 
-v0.3 hardening adds a deliberately narrow preprocessor layer:
+A deliberately narrow preprocessor layer handles the common cases:
 
 * calls inside a constant-disabled ``#if 0`` branch are dropped, because they
   are not compiled into the program; ``#else``/``#elif`` branches are kept;
@@ -28,8 +28,8 @@ What this deliberately does **not** do:
   ``#define SIGN sm2_sign`` remain a miss;
 * no type resolution, so ``p->sign()`` is not attributed to any library.
 
-v1.2 quality hardening adds two provable recoveries, each recorded as a
-provenance limitation on the hit:
+Two recoveries are provable, each recorded as a provenance limitation on the
+hit:
 
 * the narrow function-like macro expansion described above;
 * a local function pointer assigned from a known symbol (``digest_fn fn =
@@ -1192,7 +1192,7 @@ def _collect_receiver_types(
     return receiver_types
 
 
-# -- v1.2 quality hardening: provable macro expansion & function pointers ----
+# -- provable macro expansion & function pointers ----------------------------
 #
 # The expansion is deliberately narrow: a function-like macro defined in the
 # same file whose body is a single call to a known symbol, with no

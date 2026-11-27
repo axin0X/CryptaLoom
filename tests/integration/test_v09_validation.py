@@ -143,7 +143,7 @@ def _client(
         validation_detector=detector,
         validation_adapter_factory=FakeAdapter,
     )
-    return TestClient(app)
+    return TestClient(app, base_url="http://127.0.0.1")
 
 
 def _scan(client: TestClient, root: Path) -> dict[str, object]:

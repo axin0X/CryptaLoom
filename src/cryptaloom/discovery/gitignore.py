@@ -1,4 +1,4 @@
-"""``.gitignore`` support for the file walker (PROJECT_PLAN §12 v0.2 item 6).
+"""``.gitignore`` support for the file walker.
 
 Why this exists: generated code, vendored SDKs and build output are the largest
 source of noise in a static crypto scan. Every one of them produces findings

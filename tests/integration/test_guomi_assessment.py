@@ -18,7 +18,7 @@ from cryptaloom.policies.guomi import GuomiProjectAssessmentPage
 @pytest.fixture
 def app_client(tmp_path: Path):
     app = create_app(AppPaths.resolve(tmp_path / "data"), version="0.7.0-test")
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         yield client
 
 

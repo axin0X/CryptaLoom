@@ -4,7 +4,7 @@ This module is the executable version of ``docs/architecture/data-model.md``.
 It defines *data contracts only*: no scanning, no persistence and no policy
 evaluation is implemented in P0. The models exist so that later layers
 (discovery, inventory, policies, reporting) share one vocabulary and so that
-the evidence/status invariants from PROJECT_PLAN §5 can be enforced and tested
+the evidence/status invariants can be enforced and tested
 from day one.
 
 Design rules:
@@ -97,7 +97,7 @@ def _validate_relative_posix_path(value: str) -> str:
     """Reject absolute paths and parent references in stored locations.
 
     Stored locations are always root-relative and POSIX-style so a report can
-    be compared across Windows and Linux (PROJECT_PLAN §10.4). Raw absolute
+    be compared across Windows and Linux. Raw absolute
     paths belong in the project record, not in findings.
     """
     if not value:
@@ -125,7 +125,7 @@ class DomainModel(BaseModel):
 
 
 class PlatformInfo(DomainModel):
-    """Host information captured with a scan (PROJECT_PLAN §7.1)."""
+    """Host information captured with a scan."""
 
     system: ShortText
     release: ShortText
@@ -151,7 +151,7 @@ class PlatformInfo(DomainModel):
 
 
 class ScanConfig(DomainModel):
-    """User-controlled scan scope and safety limits (PROJECT_PLAN §7.1).
+    """User-controlled scan scope and safety limits.
 
     ``workers`` is the number of file-analysis worker processes. ``0`` means
     "decide at run time": the engine uses up to eight CPUs, but only for a
@@ -173,7 +173,7 @@ class ScanConfig(DomainModel):
 
 
 class Project(DomainModel):
-    """A scanned code base (PROJECT_PLAN §7.1).
+    """A scanned code base.
 
     ``root_path`` is stored as an absolute path because that is what the user
     authorised. Everything recorded about findings is relative to it.
@@ -215,7 +215,7 @@ class ScanScope(DomainModel):
 
 
 class ScanRun(DomainModel):
-    """One execution of the discovery pipeline (PROJECT_PLAN §7.2)."""
+    """One execution of the discovery pipeline."""
 
     scan_id: Identifier
     project_id: Identifier
@@ -265,7 +265,7 @@ class SourceLocation(DomainModel):
 
 
 class GraphNode(DomainModel):
-    """One node in the Crypto Asset Graph (PROJECT_PLAN §12 v0.4).
+    """One node in the Crypto Asset Graph.
 
     ``key`` is the stable natural key (a relative path, package name, symbol or
     algorithm id); ``node_id`` is derived from ``project_id`` + ``kind`` +
@@ -339,11 +339,11 @@ class GraphEdge(DomainModel):
 
 
 class Evidence(DomainModel):
-    """A single auditable observation supporting a finding (PROJECT_PLAN §7.4).
+    """A single auditable observation supporting a finding.
 
     The raw excerpt is intentionally absent: only a normalised digest and its
     length are stored, which is enough for correlation without retaining
-    secrets or proprietary source text (PROJECT_PLAN §11.1).
+    secrets or proprietary source text.
     """
 
     evidence_id: Identifier
@@ -370,7 +370,7 @@ class Evidence(DomainModel):
 
 
 class CryptoAsset(DomainModel):
-    """A normalised cryptographic asset instance (PROJECT_PLAN §7.3).
+    """A normalised cryptographic asset instance.
 
     An asset is *not* an algorithm name: the same algorithm used for signing
     and for key transport yields different assets because the migration
@@ -424,7 +424,7 @@ class CryptoAsset(DomainModel):
 
 
 class ExtractedParameter(DomainModel):
-    """One algorithm parameter with its provenance and uncertainty (v0.3).
+    """One algorithm parameter with its provenance and uncertainty.
 
     The raw value of a secret-like argument is never stored. A literal that is
     too long, or a parameter explicitly marked sensitive, is represented by its
@@ -454,7 +454,7 @@ class ExtractedParameter(DomainModel):
 
 
 class SemanticEvidence(DomainModel):
-    """Separate semantic verdict, evidence strength and review state (v0.3).
+    """Separate semantic verdict, evidence strength and review state.
 
     Confidence is how strongly collected evidence supports the verdict. It is
     not a risk grade and not a compliance grade. ``C4`` may only be claimed by
@@ -505,11 +505,11 @@ class SemanticEvidence(DomainModel):
 
 
 class Finding(DomainModel):
-    """One rule match at one code location (PROJECT_PLAN §12 v0.2).
+    """One rule match at one code location.
 
-    A finding is evidence, not an asset. v0.2 reported *what the parser saw*;
-    v0.3 keeps that evidence and adds a normalised operation, algorithm
-    parameters, the semantic basis and explicit unknowns. Aggregating several
+    A finding is evidence, not an asset. It records *what the parser saw* and
+    adds a normalised operation, algorithm parameters, the semantic basis and
+    explicit unknowns. Aggregating several
     findings into one :class:`CryptoAsset` remains separate work: different
     call sites may legitimately describe different operations.
 
@@ -661,7 +661,7 @@ class Component(DomainModel):
 
 
 class ProtocolEndpoint(DomainModel):
-    """A configured or probed protocol endpoint (PROJECT_PLAN §4.2)."""
+    """A configured or probed protocol endpoint."""
 
     endpoint_id: Identifier
     protocol: ShortText
@@ -672,7 +672,7 @@ class ProtocolEndpoint(DomainModel):
 
 
 class MigrationAssessment(DomainModel):
-    """One profile's judgement about one asset (PROJECT_PLAN §4.3).
+    """One profile's judgement about one asset.
 
     ``verdict`` stays a policy-defined string: P0 must not invent a verdict
     vocabulary before the policy rule packs exist.
@@ -701,7 +701,7 @@ class MigrationRecommendation(DomainModel):
 
 
 class ValidationRun(DomainModel):
-    """A validation or interoperability test execution (PROJECT_PLAN §4.4)."""
+    """A validation or interoperability test execution."""
 
     validation_id: Identifier
     test_type: ShortText
@@ -727,10 +727,10 @@ class ValidationRun(DomainModel):
 
 
 class RuleSemantic(DomainModel):
-    """The semantics a rule asserts when it matches (§8, §12 v0.3).
+    """The semantics a rule asserts when it matches.
 
     ``operation`` is the rule author's fine-grained API role (for example
-    ``rsassa_pss_padding``). ``operation_type`` is the normalised v0.3 category
+    ``rsassa_pss_padding``). ``operation_type`` is the normalised category
     used for grouping and cross-language comparison; unless a rule explicitly
     narrows it to ``unknown``, it follows :attr:`usage`.
     """
@@ -766,7 +766,7 @@ class RuleDefinition(DomainModel):
     ``qualified_call`` for Python and ``call`` for C/C++. A Python rule may not
     use ``call``: a bare method name such as ``sign`` would match any object in
     any project, which is exactly the "wide match to raise the hit count"
-    behaviour v0.2 forbids. The restriction is enforced here so a rule pack
+    behaviour the rule format forbids. The restriction is enforced here so a pack
     cannot reintroduce it.
     """
 

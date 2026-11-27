@@ -1,4 +1,4 @@
-"""Packaged benchmark coverage snapshot (v1.1.7 audit remediation).
+"""Packaged benchmark coverage snapshot.
 
 The detection benchmark corpus lives in ``benchmarks/`` and is measured by
 ``scripts/benchmark_detection.py``; it is not re-run per scan. This module

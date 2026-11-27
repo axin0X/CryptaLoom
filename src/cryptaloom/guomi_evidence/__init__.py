@@ -1,4 +1,4 @@
-"""v1.6 Guomi standard catalog and read-only technical evidence mapping."""
+"""Guomi standard catalog and read-only technical evidence mapping."""
 
 from cryptaloom.guomi_evidence.catalog import (
     BUILTIN_EVIDENCE_MAPPING,

@@ -46,7 +46,7 @@ _ALGORITHM_FAMILY: dict[str, str] = {
     "blake2s": "BLAKE2",
     "chacha20": "ChaCha20",
     "ed25519": "EdDSA",
-    # v1.2 quality hardening: ids the evaluator already produced or that real
+    # Ids the evaluator already produced or that real
     # projects use frequently. Families verified against cryptography-defs
     # (tag 1.7.2). fernet/concatkdf have no faithful single family -> omitted.
     "sha224": "SHA-2",

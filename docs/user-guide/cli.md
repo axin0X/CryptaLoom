@@ -1,6 +1,6 @@
 # CLI 使用指南
 
-> **当前阶段：** v1.2.0 开发线，v1.2.0 未发布；v1.3 的 GitHub Action/PR 工作流已跳过；v1.4 Java 支持与 v1.5 开发者体验已完成；v1.5 未发布，不创建 tag/Release。完整进度、验证与发布状态见 [开发指南](../development/README.md)；CLI 命令本身不依赖 GitHub。
+> **适用范围。** 本页对应 1.2.0（尚未发版，源码安装即可使用）。命令行为与安装方式无关，不依赖 GitHub。
 
 `cryptaloom` 有两条等价入口：安装后的控制台脚本，以及 `python -m cryptaloom`（模块路径与命令名一致）。
 
@@ -9,9 +9,9 @@ cryptaloom --version
 python -m cryptaloom --version
 ```
 
-> **v1.0 能做什么**：在 v0.9 能力之上增加 SARIF 2.1.0 报告、数据库备份/恢复、外部规则包运行时加载、
-> 含 Web 资源的 wheel、Windows/Linux per-user 安装脚本与 Electron 45.5.0 桌面壳（可本地运行与本地打包，安装包不随 Release 发布）。
-> **v1.0 不能做什么**：给风险分或合规结论、判断运行时行为、跨函数追踪完整调用链、展开任意 C 宏、
+> **能做**：SARIF 2.1.0 报告、数据库备份/恢复、外部规则包运行时加载、含 Web 资源的 wheel、
+> Windows/Linux per-user 安装脚本，以及 Electron 45.5.0 桌面壳（可本地运行与本地打包，安装包不随 Release 发布）。
+> **不做**：给风险分或合规结论、判断运行时行为、跨函数追踪完整调用链、展开任意 C 宏、
 > 执行 `setup.py` / `conanfile.py`、自动选择 PQC/Guomi 参数集、自动改码或改配置、自动启用混合方案、
 > 验证证书签名/信任/吊销/主机名、未授权探测网络端点、把单次测试通过当作全系统安全结论。
 > PQC 迁移状态始终为 `not_started`，Guomi 始终 `compliance_claimed=false`，候选不是替换指令；
@@ -141,7 +141,7 @@ scan scn_58ef7a188fb14dbc8dc0d96a  status=completed
 | `files analysed` | 其中真正进入解析器的源码文件数（清单文件不解析） |
 | `findings` | `confirmed` = 解析到的调用（C2/`AST_CALL` 或 C3/`AST_CALL`+`DATA_FLOW`）；`candidate` = 线索（C1 或降级）；`(3 degraded)` = 只能靠标识符记号的条目（C0/`SOURCE_TEXT`） |
 | `rules` | 本次实际评估的**去重**规则数：Python 39 + C 41；C++ 继承 C 的 41，不重复计数；合计 80 |
-| `graph` | 本次扫描写入的项目级节点/边总数（v0.5 含 `asset` 节点；受 4000/8000 限额约束，截断会写 warning） |
+| `graph` | 本次扫描写入的项目级节点/边总数（含 `asset` 节点；受 4000/8000 限额约束，截断会写 warning） |
 | `dependencies` | 清单声明：`direct` 直接依赖、`transitive` 传递依赖、`link hints` 构建文件静态链接线索 |
 
 `findings` 是**命中条目**（每个调用点、每次扫描各一条）；扫描完成后会另建项目级去重资产，同一调用点重扫保持稳定 `ast_...` ID。图节点、原始命中与去重资产是三种不同数据。每条 finding 的用途/参数/依据和每个资产的证据可用 `report --format json` 查看。
@@ -166,7 +166,7 @@ scan scn_58ef7a188fb14dbc8dc0d96a  status=completed
 | `cancelled` | 3 | 用户取消；已收集的范围仍然保存 |
 
 `partial` 与 `completed` 必须区分：把有损遍历当成完整结论，会让后续评估建立在错误的覆盖假设上。
-v0.2 起，**任何文件解析失败也会让状态变成 `partial`**——源码被读到了但没被分析，这属于覆盖有损。
+**任何文件解析失败也会让状态变成 `partial`**——源码被读到了但没被分析，这属于覆盖有损。
 
 ### 安全性行为
 
@@ -597,7 +597,7 @@ crypto.api.python.cryptography  1.4.0
   rules 87   languages python
 
 crypto.libraries  1.5.0
-  密码库注册表与 API 家族版本适用范围（2026-11-24 增补 PyNaCl/Botan/Crypto++，v1.4 增补 JCA/Bouncy Castle）
+  密码库注册表与 API 家族版本适用范围（含 PyNaCl、Botan、Crypto++、JCA 与 Bouncy Castle）
   rules 30   languages —（语言无关）
 ```
 crypto.api.cpp.botan.pk_signer_sign

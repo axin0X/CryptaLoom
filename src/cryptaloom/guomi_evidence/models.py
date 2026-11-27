@@ -1,4 +1,4 @@
-"""Typed models for the v1.6 Guomi evidence layer.
+"""Typed models for the Guomi evidence layer.
 
 The layer is deliberately separate from the asset inventory and the Guomi
 replacement policy. It records what a standard *requires* and what technical
@@ -201,7 +201,7 @@ class GuomiEvidenceMapping(DomainModel):
         if tuple(sorted(set(self.supported_levels))) != self.supported_levels:
             raise ValueError("supported_levels must be sorted and unique")
         if not set(self.supported_levels).issubset({3, 4}):
-            raise ValueError("v1.6 only supports levels 3 and 4")
+            raise ValueError("only levels 3 and 4 are supported")
         control_ids = [control.control_id for control in self.controls]
         if len(set(control_ids)) != len(control_ids):
             raise ValueError("control ids must be unique")

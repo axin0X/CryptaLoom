@@ -6,7 +6,7 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo"
 
 split="${1:-all}"
-output="${2:-$repo/docs/reports/benchmarks/java-latest.json}"
+output="${2:-$repo/benchmarks/runs/java-latest.json}"
 python="$repo/.venv/bin/python"
 if [[ ! -x "$python" ]]; then
   python="python3"

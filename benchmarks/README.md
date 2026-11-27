@@ -1,6 +1,6 @@
 # Detection benchmark
 
-本目录是 CryptaLoom 检测引擎的**人工标注基准集**，用于度量 Python / C / C++ / Java 密码 API 检测的查全、查准、语义分类与库归属质量。它是 v1.1.4（C/C++ 解析）、v1.1.5（语义分类）、v1.1.7（规则回归）、v1.4.6（Java）的改进依据与验收标尺。Java 指标独立展示，不并入 Python/C/C++ 的平均桶。
+本目录是 CryptaLoom 检测引擎的**人工标注基准集**，用于度量 Python / C / C++ / Java 密码 API 检测的查全、查准、语义分类与库归属质量。它是检测与语义改进的验收标尺。Java 指标独立展示，不并入 Python/C/C++ 的平均桶。
 
 ## 1. 目录结构
 
@@ -24,7 +24,7 @@ benchmarks/
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\fetch_java_real_corpus.py
-.\.venv\Scripts\python.exe scripts\benchmark_java_real.py --output docs\reports\benchmarks\java-real-after.json
+.\.venv\Scripts\python.exe scripts\benchmark_java_real.py --output benchmarks\runs\java-real-after.json
 ```
 
 当前结果（2026-11-25，5 个真实项目共 3,645 个文件）：872 → 1,120 findings（+248），0 删除，0 candidate，parse coverage 100%，新增命中抽样 40/40。常量传播单独消融在这批语料上为 0 增量，报告已如实记录。
@@ -101,12 +101,12 @@ benchmarks/
 - 一个 crypto 调用点可被多条规则命中；取**最优预测**（confirmed 优先，其次置信度）参与语义/库评估。
 - **candidate 不自动等于误报**：落在诱饵/未标注位置的 candidate 单独计为 `candidate_false_positives`，不进入 confirmed precision 分母。
 - 未匹配到任何标注点的预测计为误报（说明标注缺口或真实误报），在 `false_positives` 中列出。
-- 输出还包含 `usage_confusion`（用途混淆矩阵）、`missed_sites`、`semantic_errors`、`library_errors`，供 v1.1.4/v1.1.5 定位失败样本。
+- 输出还包含 `usage_confusion`（用途混淆矩阵）、`missed_sites`、`semantic_errors`、`library_errors`，用于定位失败样本。
 
 ## 4. 运行
 
 ```powershell
-# 两个分区都跑，结果写入 docs/reports/benchmarks/detection-latest.json
+# 两个分区都跑，结果写入 benchmarks/runs/detection-latest.json
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run_detection_benchmark.ps1
 
 # 只跑验收分区
@@ -116,20 +116,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run_detection_benchm
 .\.venv\Scripts\python.exe scripts\benchmark_detection.py --split all --output bench.json
 
 # Java 独立桶（development + heldout）
-.\.venv\Scripts\python.exe scripts\benchmark_java.py --output docs\reports\benchmarks\java-latest.json
+.\.venv\Scripts\python.exe scripts\benchmark_java.py --output benchmarks\runs\java-latest.json
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run_java_benchmark.ps1
 bash scripts/run_java_benchmark.sh
 ```
 
-Java benchmark 使用 schema `cryptaloom.java-detection-benchmark/v1`，当前归档见 `docs/reports/benchmarks/java-latest.json`。样本仍是合成、`single_review`，每个分区 1 个 Java 文件；满分只说明该批语料行为，不外推为 Java 生态总体准确率。
+Java benchmark 使用 schema `cryptaloom.java-detection-benchmark/v1`，运行结果写入 `benchmarks/runs/`。样本仍是合成、`single_review`，每个分区 1 个 Java 文件；满分只说明该批语料行为，不外推为 Java 生态总体准确率。
 
 运行器是**度量入口，不是 pass/fail 门禁**；它串行分析每个标注文件（确定性），不写数据库、不执行样本代码。
 
 ## 5. 基线
 
-首份基线见 `docs/reports/v1.1.3-detection-benchmark-baseline.md` 与 `docs/reports/benchmarks/v1.1.3-baseline.json`。基线中的失败样本清单是 v1.1.4 / v1.1.5 的输入；v1.1.4 与 v1.1.5 的复跑结果分别归档为 `v1.1.4-after.json`、`v1.1.5-after.json`。v1.1.7 只改报告层、未改检测规则。收口时已用当前 HEAD 复跑 `--split all`，归档为 `v1.1.7-after.json`；结果与 `v1.1.5-after.json` 完全一致（dev 102/118、heldout 42/60），确认报告层改动未改变检测行为。后续引用仍应以最新归档为准。
+归档放在 `benchmarks/runs/`，随仓库提交。打包快照当前对应 `benchmarks/runs/v1.2-quality-after.json`（development 110/118、heldout 55/60）。历史基线不随仓库保存，需要时用同一组命令重新生成；跨版本比较必须用同一批标注与同一 `--split`。
 
-**报告内嵌快照**：JSON/HTML/SARIF 报告的 `coverage.benchmark` 与 Web UI（`GET /api/benchmark`）展示的 benchmark 覆盖状态来自打包快照 `src/cryptaloom/detection/benchmark_status.json`。它是最新归档运行的**带标签快照**，不是每次扫描的实时测量。每次归档新的 benchmark 结果后，必须运行 `python scripts/update_benchmark_status.py --archive docs/reports/benchmarks/<新归档>.json` 重新生成快照；`tests/unit/test_benchmark_status.py` 会校验快照与归档逐项一致，快照过期会让 CI 失败。
+**报告内嵌快照**：JSON/HTML/SARIF 报告的 `coverage.benchmark` 与 Web UI（`GET /api/benchmark`）展示的 benchmark 覆盖状态来自打包快照 `src/cryptaloom/detection/benchmark_status.json`。它是最新归档运行的**带标签快照**，不是每次扫描的实时测量。每次归档新的 benchmark 结果后，必须运行 `python scripts/update_benchmark_status.py --archive benchmarks/runs/<新归档>.json` 重新生成快照；`tests/unit/test_benchmark_status.py` 会校验快照与归档逐项一致，快照过期会让 CI 失败。
 
 ## 6. 真值维护
 

@@ -1,4 +1,4 @@
-"""Independent PQC migration assessment profile (v0.6)."""
+"""Independent PQC migration assessment profile."""
 
 from cryptaloom.policies.pqc.engine import PQCEngine
 from cryptaloom.policies.pqc.loader import load_pqc_pack

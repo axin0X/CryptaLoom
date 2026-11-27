@@ -157,7 +157,8 @@ class MigrationService:
                     mixed_count += len(comparison.mixed_schemes)
             else:
                 assessment = pqc if pqc is not None else guomi
-                assert assessment is not None
+                if assessment is None:
+                    raise RuntimeError("no assessment available for the asset")
                 dual = DualAssetAssessment(
                     dual_id=stable_id(
                         "dual",

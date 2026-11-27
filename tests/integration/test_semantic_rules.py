@@ -407,7 +407,7 @@ def test_semantic_fields_survive_sqlite_round_trip(tmp_path: Path) -> None:
 def test_api_exposes_operation_vocabulary_and_semantic_findings(tmp_path: Path) -> None:
     paths = AppPaths.resolve(tmp_path / "api-data")
     app = create_app(paths, registry=REGISTRY)
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://127.0.0.1")
 
     rules = client.get("/api/rules").json()
     assert rules["items"]

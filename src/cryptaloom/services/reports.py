@@ -192,7 +192,7 @@ class ReportService:
                 "findings_total": findings_total,
                 "findings_exported": len(findings),
                 "findings_truncated": findings_truncated,
-                # v1.1.7: one unified statistics block, derived from the scan
+                # One unified statistics block, derived from the scan
                 # summary (the single result source) so JSON/HTML/SARIF/Web UI
                 # all present identical numbers. "Not found" never means "not
                 # present": unsupported languages and parse failures are listed
@@ -825,7 +825,7 @@ def render_html(payload: dict[str, Any]) -> str:
         if coverage["findings_truncated"]
         else ""
     )
-    # v1.1.7: unified coverage statistics, identical numbers to JSON/SARIF/Web.
+    # Unified coverage statistics, identical numbers to JSON/SARIF/Web.
     stats = coverage.get("statistics", {})
     breakdown = coverage.get("findings_breakdown", {})
     rule_cov = coverage.get("rule_coverage", {})

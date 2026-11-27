@@ -517,14 +517,13 @@ class ScanRepository:
         """Fail scans left non-terminal by a crashed process.
 
         Without this, a killed process leaves rows stuck in ``running`` forever
-        and the UI would show a scan that can never finish (PROJECT_PLAN §12
-        v0.1: "中断/错误可恢复或明确呈现").
+        and the UI would show a scan that can never finish.
 
         ``is_alive`` is what makes the recovery safe once more than one process
         can open the same database: a run whose ``worker_pid`` is still running
         belongs to somebody else and must not be failed. When the predicate is
         omitted every non-terminal run is treated as orphaned, which preserves
-        the v0.1 behaviour for callers that know they are the only process.
+        the historical behaviour for callers that know they are the only process.
         """
         interrupted: list[str] = []
         with self._db.transaction() as conn:
@@ -824,8 +823,8 @@ class FindingRepository:
     def totals(self) -> dict[str, int]:
         """Cumulative finding counts across every stored scan.
 
-        Deliberately *not* de-duplicated by asset: v0.3 still counts rule
-        matches, and calling the sum "assets" would overstate what the tool
+        Deliberately *not* de-duplicated by asset: this counts rule matches,
+        and calling the sum "assets" would overstate what the tool
         knows.
         """
         with self._db.connect() as conn:

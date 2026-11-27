@@ -73,7 +73,7 @@ const METRIC = (numerator: number, denominator: number) => ({
 
 const BENCHMARK: BenchmarkStatus = {
   schema: 'cryptaloom.benchmark-status/v1',
-  generated_from: 'docs/reports/benchmarks/v1.1.7-after.json',
+  generated_from: 'benchmarks/runs/v1.2-quality-after.json',
   engine_version: '1.1.0',
   review: 'single_review',
   corpus: { kind: 'synthetic', license: 'Apache-2.0' },

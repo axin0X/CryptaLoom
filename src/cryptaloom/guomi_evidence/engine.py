@@ -172,7 +172,8 @@ class GuomiEvidenceEngine:
         source_asset_count: int,
     ) -> GuomiControlEvidence:
         clause = self._clause_for_level(control, context.system_level)
-        assert clause is not None
+        if clause is None:
+            raise ValueError("control does not define a clause for the requested level")
         evidence: list[GuomiEvidenceReference] = []
         direct_ids: set[tuple[str, str]] = set()
         supporting_ids: set[tuple[str, str]] = set()

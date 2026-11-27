@@ -12,7 +12,7 @@
     development, heldout, or all (default all).
 
 .PARAMETER Output
-    Destination JSON file. Defaults to docs/reports/benchmarks/detection-latest.json.
+    Destination JSON file. Defaults to benchmarks/runs/detection-latest.json.
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run_detection_benchmark.ps1
@@ -31,7 +31,7 @@ if (-not (Test-Path -LiteralPath $python)) {
     $python = 'python'
 }
 if (-not $Output) {
-    $Output = Join-Path $repo 'docs\reports\benchmarks\detection-latest.json'
+    $Output = Join-Path $repo 'benchmarks\runs\detection-latest.json'
 }
 
 Push-Location $repo

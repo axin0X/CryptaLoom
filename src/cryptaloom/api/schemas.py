@@ -44,7 +44,8 @@ class ProjectScanConfigRequest(ApiModel):
 
 
 class ScanCreateRequest(ApiModel):
-    """Reserved for v0.2 per-scan overrides; v0.1 accepts an empty body."""
+    """Per-scan overrides. Currently always empty; the field stays so clients can
+    send it without breaking."""
 
     note: str | None = Field(default=None, max_length=200)
 
