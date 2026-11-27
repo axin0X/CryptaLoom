@@ -97,7 +97,7 @@ powershell -NoProfile -ExecutionPolicy Bypass `
 
 ## 2. Linux（正式支持）
 
-要求：x86-64 Linux；Ubuntu 22.04+ / Debian 12+；Python 3.14（3.15 暂不纳入支持矩阵）；`python3-venv`。2026-11-26 已在 Ubuntu 22.04.5 LTS x86_64 完成源码 editable 安装与完整测试（**4,502 passed / 5 skipped**、覆盖率 **85.84%**），Linux 安装脚本仍**未**完成升级/卸载矩阵与安装包签名验证。更老的 glibc 发行版不再支持。
+要求：x86-64 Linux；Ubuntu 22.04+ / Debian 12+；Python 3.14（3.15 暂不纳入支持矩阵）；`python3-venv`。2026-11-27 已在 Ubuntu 22.04.5 LTS x86_64 完成源码 editable 安装与完整测试（**4,518 passed / 5 skipped**、覆盖率 **86%**），Linux 安装脚本仍**未**完成升级/卸载矩阵与安装包签名验证。更老的 glibc 发行版不再支持。
 
 ### 2.1 安装 CLI
 

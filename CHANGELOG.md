@@ -53,9 +53,9 @@
 
 ### Verification
 
-2026-11-27，Windows 11 x64，CPython 3.14.10：`pytest --cov=cryptaloom --cov-fail-under=85` 4,521 passed / 2 skipped，覆盖率 85.71%；`ruff check`、`ruff format --check`、`mypy src`（95 个源文件）通过；Vitest 38、`tsc --noEmit` 通过。检测基准（合成语料，单人标注）：development confirmed 110/118、candidate-inclusive 117/118；heldout 55/60、60/60；precision 1.0。Java development 22/22，heldout 14/14。
+2026-11-27，Windows 11 x64，CPython 3.14.10：`pytest --cov=cryptaloom --cov-fail-under=85` 4,521 passed / 2 skipped，覆盖率 85.71%；`ruff check`、`ruff format --check`、`mypy src`（95 个源文件）通过；Vitest 38、`tsc --noEmit` 通过。同日 Ubuntu 22.04.5 LTS x86_64，CPython 3.14.10：全量 `pytest --cov=cryptaloom` 4,518 passed / 5 skipped（4 分 08 秒），覆盖率 86%；跳过的 3 项为 Windows 路径语义用例，另 2 项需本机 Poco 源码与 OpenSSL ML-DSA-65 构建。检测基准（合成语料，单人标注）：development confirmed 110/118、candidate-inclusive 117/118；heldout 55/60、60/60；precision 1.0。Java development 22/22，heldout 14/14。
 
-本次发布由本地构建与校验，未由托管 CI 验证（GitHub Actions 未启用，Release 工作流保持暂停）：wheel、sdist、安装脚本与 `SHA256SUMS` 由 `scripts/package.py` 在本机产出，产物在干净 venv 中安装并跑过 `cryptaloom doctor` 与官方 Demo 扫描。
+本次发布由本地构建与校验，未由托管 CI 验证（GitHub Actions 未启用，Release 工作流保持暂停）：wheel、sdist、安装脚本与 `SHA256SUMS` 由 `scripts/package.py` 在本机产出；wheel 在 Windows 干净 venv 中安装并跑过 `cryptaloom doctor` 与官方 Demo 扫描（5 文件 / 27 findings），Linux 侧完成源码 editable 安装与全量测试。
 
 ## [1.1.0] - 2026-11-22
 
