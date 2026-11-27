@@ -1,4 +1,4 @@
-# 安全、隐私与能力边界（v1.2.0 开发线；v1.1.0 Release 基线）
+# 安全、隐私与能力边界
 
 本页是发布前必须核对的安全默认值清单。它同时说明产品**不能**做什么，避免把静态命中、单次验证或计划接受当作风险、合规或全系统安全结论。
 
@@ -55,7 +55,7 @@ CryptaLoom 是静态密码资产发现与迁移辅助工具，不是渗透测试
 - 单次扫描条目上限 `MAX_ENTRIES_PER_SCAN`；
 - 不跟随符号链接；权限错误、编码错误、超大文件、解析失败显式计入 skipped/partial；
 - 扫描资源耗尽或取消时落为 `failed`/`cancelled`，不伪造 completed；
-- 性能基线见 [`reports/performance-baseline-v1.0.json`](reports/performance-baseline-v1.0.json)。
+- 600 文件合成项目的性能基线为串行 4.63 s / 91.8 MB 量级，改遍历逻辑时用 `scripts/benchmark_scan.py` 复测。
 
 这些限制是可用性边界，不是安全沙箱。不要在未隔离的宿主上扫描不可信的大型仓库而不监控资源。
 

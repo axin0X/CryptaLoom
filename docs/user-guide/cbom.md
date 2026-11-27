@@ -284,7 +284,7 @@ candidate/unknown 资产**照常导出**并带完整状态标识，不降级也�
 - `serialNumber` UUIDv5 稳定；`metadata.timestamp` 为唯一非确定字段（测试固定 clock）。
 - JSON 序列化 `ensure_ascii=False`、固定键序；同一 payload 重导出字节一致（除 timestamp）。
 
-### 9. 本地 Schema 校验（v1.2.3 实现契约）
+### 9. 本地 Schema 校验
 
 - 随包 `src/cryptaloom/cbom/schema/bom-1.7.schema.json` + `cryptography-defs.schema.json`
   （tag 1.7.2，记录 SHA-256）；draft-07；`referencing.Registry` 注册相对 `$ref`，离线可用。

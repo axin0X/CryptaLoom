@@ -1,4 +1,4 @@
-# CLI 使用指南（v1.2.0 开发线 + v1.4 Java + v1.5 开发者体验；命令兼容 v1.1.x）
+# CLI 使用指南
 
 > **当前阶段：** v1.2.0 开发线，v1.2.0 未发布；v1.3 的 GitHub Action/PR 工作流已跳过；v1.4 Java 支持与 v1.5 开发者体验已完成；v1.5 未发布，不创建 tag/Release。完整进度、验证与发布状态见 [开发指南](../development/README.md)；CLI 命令本身不依赖 GitHub。
 

@@ -2,10 +2,9 @@
 
 | 项目 | 内容 |
 |---|---|
-| 状态 | v1.2.0 开发线。CLI/API/UI/存储/遍历/规则/检测/语义/图/去重资产/PQC 与 Guomi 独立评估/国密标准目录与证据映射/迁移计划/验证闭环/JSON-HTML-SARIF/CBOM/外部规则包/备份恢复/分发包已落地；Java 支持 AST/JCA/JCE/Provider 规则、Maven/Gradle 静态依赖、受控 JAR 与独立 benchmark；本地 API 有 Host/Origin 请求守卫、服务标识健康检查与 SQLite 备份端点；Electron 桌面壳可本地运行与本地打包（ADR-0019）。详细进度见 [开发指南](../development/README.md)，发布与桌面边界见[发布、交付与桌面壳](../release-process.md)。 |
-| 上游依据 | `docs/archive/PROJECT_PLAN_V1.md` §6、§10、§11、§12 v1.0；[开发路线图](../PROJECT_PLAN_V2.md) §5 |
+| 版本 | 1.2.0 |
 | 实现映射 | `src/cryptaloom/*`、`apps/web/*`、`apps/desktop/main.js`、`packaging/*`、`action.yml` |
-| 相关文档 | [数据模型](#data-model)、[`../detection-boundaries.md`](../detection-boundaries.md)、[`../development/README.md`](../development/README.md)、[技术决策记录](../decisions.md) |
+| 相关文档 | [数据模型](#data-model)、[检测边界](../detection-boundaries.md)、[评估与迁移](../assessments.md)、[技术决策](../decisions.md)、[开发](../development/README.md) |
 
 ---
 
@@ -148,161 +147,14 @@ sequenceDiagram
 
 每一步都必须能单独失败并降级：单文件解析失败记录为该文件的错误，不中断整次扫描；外部工具缺失记录为 `not_available`，不伪造结果。
 
-### 5.1 v0.1 实际实现的数据流（已上线部分）
+### 5.1 扫描到报告
 
-目标态里 `Semantic` 之后的部分在 v0.1 **全部不存在**。实际闭环只有这一段：
-
-```mermaid
-sequenceDiagram
-    participant U as 用户 (CLI / UI)
-    participant S as ScanService
-    participant D as discovery.walker
-    participant R as ScanRepository
-    participant DB as SQLite
-
-    U->>S: POST /api/projects/{id}/scans（或 cryptaloom scan）
-    S->>DB: INSERT scans (status=queued)
-    S-->>U: 202 + scan_id（后台线程继续）
-    S->>DB: UPDATE status=running
-    S->>D: discover(root, scan_config, cancel_event, result)
-    loop 每个目录
-        D->>D: 分类条目（source / manifest / excluded_dir / skipped / error）
-        D->>U: progress(files_scanned)（仅 CLI 打印）
-    end
-    D-->>S: DiscoveryResult（真实计数 + entries + errors + truncated）
-    S->>R: save_entries(scan_id, entries)
-    S->>DB: UPDATE status / summary / scope / errors / warnings / finished_at
-    U->>S: GET /api/scans/{id}（UI 轮询）或 cryptaloom report
-    S-->>U: 覆盖范围 + assets.available=false
-```
-
-三条不可协商的性质：
-
-1. **`summary` 的每个数字都来自这次遍历**，没有估算、没有采样、没有默认值填充；
-2. **`assets` 恒为 `available: false`**——v0.1 没有任何代码路径能产出资产结论；
-3. **`partial` 与 `completed` 永不合并**：触到深度/条目上限或有文件读不了，状态就是 `partial`，退出码是 `3`。
-
-### 5.2 v0.3 实际检测数据流（含按文件进程池）
-
-v0.2/v0.3 在 5.1 的遍历之后增加了检测与语义闭环：
-
-```text
-ScanService._execute
-  → discovery.walker（真实条目）
-  → DetectionEngine.run(root, entries, scan_id, config.workers)
-      → 过滤：ENTRY_SOURCE、语言受支持、规则非空
-      → workers=1 或文件太少：_run_serial（当前进程逐个 analyze_entry）
-      → workers>=2：ProcessPoolExecutor(spawn)
-          initializer: 每个 worker 反序列化一次 RuleRegistry，建一个引擎
-          task: analyze_file((root, entry, scan_id)) → FileAnalysis（纯数据）
-          主进程按提交顺序 future.result()，逐个 _absorb
-      → Hit → Finding（置信度、语义、证据、限制）
-  → ScanService._finalise 一次性写 scans/summary/scope/errors/warnings
-```
-
-三条边界：
-
-1. **worker 不写数据库**。SQLite 连接、run 状态与计数只属于主进程；worker 返回 `FileAnalysis`，不共享仓储对象。
-2. **顺序确定**。主进程按提交顺序聚合，不按完成顺序；串行与并行的 findings 逐条一致。
-3. **单文件失败不拖垮整次扫描**。worker 内部异常与池级异常都转为该文件的 `read_ok=False` + `errors`，其余结果继续写入。
-
-自动模式（`workers=0`）最多 8 进程，且只在 ≥32 个可分析文件时启用；显式 `workers>=2` 只要 ≥2 个文件就并行，便于测试和小项目复现。`RuleRegistry` 约 54 KB pickle，一次初始化后按文件复用。
-
-### 5.3 v0.4 资产图数据流
-
-```text
-ScanService._execute
-  → discovery（源码 / 清单条目）
-  → DetectionEngine（确认调用、语义、证据）
-  → inventory.GraphBuilder.build(
-        project, scan_id,
-        source_paths, manifest_paths, findings)
-      → 项目 / 模块 / 源码文件节点 + CONTAINS 边
-      → manifests.parse_manifest → DependencyRecord
-          → package 节点 + DEPENDS_ON（direct/transitive）
-          → link_hint（CMake/Makefile 的链接目标名）
-          → provides_library（包名与登记库同名，仅关联线索）
-      → 仅 confirmed findings：
-          → calls_api（file → api）
-          → uses_library（file → library）
-          → implements_algorithm（api → algorithm）
-      → validate_graph：去重 / 悬空端点 / 环 / 4000 节点 / 8000 边
-  → GraphRepository.save：稳定 ID upsert，删除本次未出现的旧边/节点
-  → scans.summary 记录 graph_nodes/graph_edges/依赖计数
-```
-
-**关键负向边界**：`depends_on` 和 `link_hint` 不会创建算法节点；候选/降级命中不会创建
-`calls_api`。这保证「`cryptography` 出现在 requirements.txt」不会被报告成「项目使用
-SHA-256 签名」。图查询入口是 `GET /api/projects/{id}/graph` 与 `cryptaloom graph show|trace`；
-`trace` 用双向、限深的诱导子图把算法追到 API、源码文件与库；v0.5 的 Web 图页复用同一查询并提供局部展开。
-
-### 5.4 v0.5 去重资产与报告数据流
-
-```text
-ScanService._execute
-  → findings.save_many（本次扫描命中）
-  → findings.for_project(project_id)（全部历史命中，按扫描时间排序）
-  → inventory.aggregate_assets：
-      路径 + 最内层 scope + 同作用域 occurrence + symbol
-      + algorithm/usage/operation/library → ast_... 稳定 ID
-      行号、源码文本、参数值不参与身份；最新高置信观测胜出
-  → AssetRepository.replace_project（SQLite v6 crypto_assets + asset_findings）
-      人工 accepted/rejected 通过重叠 finding_id 转移
-  → scans.summary.assets_total
-  → GraphRepository.save（图独立于资产，asset 节点只是图端点）
-```
-
-报告读取 `findings.for_project_through_scan(scan_id)` 重算“截至该扫描”的资产快照，并显式写出
-`asset_as_of_scan_id` / `project_current_total` / `graph_matches_selected_scan`；HTML 由同一 JSON
-派生，不另算统计。`/api/summary.assets.measured` 是原始命中，`asset_inventory` 才是当前/历史去重资产。
-
-### 5.5 v0.6 PQC 评估数据流
-
-```text
-CLI assess pqc / POST .../assessments/pqc / GET asset detail / report snapshot
-  → PQCService（项目存在性校验；读取当前或显式资产快照）
-  → PQCEngine.evaluate_many（先按 asset_id 排序）
-      → 规则选择：algorithm_id + UsageType，不按名称替换；歧义则拒绝
-      → 上下文缺失 → unknowns；HNDL 只限 key_establishment
-      → 候选算法只取自版本化 pack，类别必须与规则一致
-      → 输出 migration_status=not_started、current_compromise_asserted=false
-  → PQCProjectAssessment（规则包版本 + context_digest + items）
-  → API JSON / CLI 输出 / HTML 只渲染同一结果，无第二套判定
-```
-
-引擎是纯函数，不写 SQLite、不修改资产或源码，也不查询网络。报告对“截至所选扫描”的资产快照直接调用同一引擎，因此报告不会混入报告生成时的新资产。Guomi 使用同样只读边界，但规则包、上下文与结论完全独立；证书、TLCP 配置和外部工具证据仅在 CLI 显式提供时参与评估，当前没有任何网络端点探测。
-
-### 5.6 v0.7 Guomi 评估数据流
-
-```text
-CLI assess guomi（可选 --certificate / --tlcp-config / --probe-tools）
-  → GuomiService.evaluate 或 assess_project / inspect_evidence
-  → GuomiEngine.evaluate_many（先按 asset_id 排序）
-      → 规则选择：algorithm_id + UsageType；fallback 进入 needs_review
-      → SM2 用途 → sm2_role；上下文缺失 → unknowns
-      → 每个算法必须给出 interface/certificate/protocol/key_management/data_format
-      → 输出 status=evaluated、compliance_claimed=false、候选 requires_manual_decision=true
-  → 证书解析（DER/PEM/bundle + issuer/subject 名称链）
-  → TLCP 静态配置检查（无网络连接）
-  → 外部工具探测（仅 --probe-tools，执行本机 --version）
-  → GuomiProjectAssessment / Page → API JSON / CLI 文本 / HTML / Web 只渲染同一结果
-```
-
-API 与报告不接收证书、TLCP 或工具证据；这三类证据是 CLI 的显式输入，避免把本地文件路径或外部命令结果隐式混入项目级评估。Guomi 与 PQC 共用 `CryptoAsset` 快照，但两条链路不共享规则、上下文、候选或结论。
-
-### 5.7 v1.2.0 本地 API 守卫与桌面启动契约
-
-```text
-Browser / CLI / Electron
-  → Host 必须为回环名（127.0.0.1 / localhost / [::1] / ::1）
-  → 非安全方法再检查 Origin / Sec-Fetch-Site（外部或 cross-site → 403）
-  → FastAPI route
-      → /api/health 返回 status=ok + service=cryptaloom + version
-      → /api/admin/backup 生成临时 SQLite 快照 → FileResponse → 后台删除
-      → DELETE project 在事务内检查 queued/running 扫描 → 409
-```
-
-桌面壳启动顺序是“JSON 健康检查 → 识别 CLI → 加载回环页面 → 校验 `<meta name="cryptaloom-ui">`”。Web 端由 `ProjectScopeProvider` 维护顶栏全局项目选择，通过 hash `project` 参数持久化；API 仍按显式 `project_id` 操作，前端上下文不构成授权边界。目录选择与退出使用 preload 暴露的受限 IPC，主进程校验调用帧 origin。详见 [ADR-0020](../decisions.md#adr-0020)。
+1. `project add` 只登记路径与忽略规则，不读取、不上传源码；
+2. `scan` 遍历文件（受大小、深度、条目数与二进制检测限制），按语言分发到检测器；
+3. 检测结果进入语义求值，确定用途、参数与置信度，再落成 finding；
+4. finding 汇总为去重资产与资产图；只有 confirmed 调用才产生算法节点和 `calls_api` 边；
+5. 评估层读资产做 PQC / Guomi 判定；迁移层只读消费两套评估，比较并生成计划；验证层从计划派生任务；
+6. 报告层从同一份 summary 派生 JSON / HTML / SARIF / CBOM，CLI 与 Web 共用这条链路。
 
 ## 6. 关键设计决策
 
@@ -356,7 +208,7 @@ CI 配置在两个平台运行同一组 fixture；GitHub Actions 未启用时，
 
 集成与端到端是**两层，不是一层**：集成测试直接调用 `main()`/`create_app()`，快且能覆盖分支；端到端测试只验证"装出来的东西能用"，因此不追求覆盖率（子进程的覆盖率不会回传）。
 
-## 10. 已知限制（当前开发线）
+## 10. 已知限制
 
 - **语义推断是受限的**：可提取可证明的调用参数并按 `rule_id` 判定用途，EVP 摘要可提取为 `digest` 但不冒充签名算法；Python 只追踪同一作用域内已知工厂绑定（v1.2 起含失效语义、内联构造接收者），C++ 只追踪同一词法作用域内的简单接收者变量，不跨函数、不跟踪类字段/`this->` 或返回值；静态扫描最高 C3，不产出 C4；
 - **命中、图节点与资产是不同数据**：`assets.measured` 统计 findings 行；图记录依赖/调用关系；`asset_inventory` 才是跨扫描去重资产。资产聚合只覆盖已保存 findings，不证明运行时执行或完整调用链；
@@ -514,7 +366,7 @@ v1.1.7 起 `summary` 新增 `files_unsupported`（识别为 source 但语言不�
 
 **质量闸门（代码强制）**：`api_detection` 规则若缺少 symbols、`match_kind`、正例、负例、边界例、`limitations`、`references` 或证据要求，构造即失败。
 
-#### 3.5.1 `Finding`（v0.3 落库）
+#### 3.5.1 `Finding`
 
 一次扫描在某个位置命中的一条规则。它**不是** `CryptoAsset`：资产需要跨扫描去重与用途合并，`Finding` 只是「某次扫描看见了什么」。
 
@@ -535,7 +387,7 @@ v1.1.7 起 `summary` 新增 `files_unsupported`（识别为 source 但语言不�
 
 **不变量（模型强制）**：`degraded=True` 只允许 `SOURCE_TEXT` + `candidate` + `C0` 这一种组合；`evidence_type` 必须包含在 `evidence_types` 中；`unknown_fields` 非空时 `review_status` 必须为 `needs_review`。想让降级命中"更强"，只能让文件真正解析成功。语义字段定义见 `docs/detection-boundaries.md` 附录 A。
 
-#### 3.5.2 `GraphNode` / `GraphEdge`（v0.4 落库，v0.5 增加 `asset`）
+#### 3.5.2 `GraphNode` / `GraphEdge`
 
 节点按 `project_id + kind + key` 派生稳定 ID；边按两端节点、关系、证据文件与行号派生稳定 ID。
 同一项目重扫时按 ID upsert，`first_seen_scan_id` 保留，未出现的旧边/旧节点被删除。

@@ -120,19 +120,20 @@ CryptaLoom 不会：
 
 | 文档 | 内容 |
 |---|---|
-| [文档索引](docs/README.md) | 按使用、边界、实现、规则、评估、开发、历史分类的全部文档 |
 | [安装、升级与卸载](docs/user-guide/install.md) | Windows/Linux 安装、`doctor`、常见错误 |
 | [CLI 指南](docs/user-guide/cli.md) | 全部命令、退出码、示例 |
 | [Web UI 指南](docs/user-guide/web-ui.md) | 页面用途、数字含义、隐私边界 |
 | [CBOM 导出](docs/user-guide/cbom.md) | CycloneDX 1.7 导出、字段映射与校验 |
 | [兼容性矩阵](docs/compatibility.md) | Python / OS / Electron / 数据库版本边界 |
-| [架构总览](docs/architecture/overview.md) | 分层、数据模型、目录结构 |
-| [技术决策记录](docs/decisions.md) | ADR |
-| [开发指南](docs/development/README.md) | 进度、运行时基线、测试门禁、质量证据 |
-| [开发路线图](docs/PROJECT_PLAN_V2.md) | 各版本目标、范围与验收标准 |
+| [架构总览](docs/architecture/overview.md) | 分层、模块边界、数据模型 |
+| [检测边界](docs/detection-boundaries.md) | 证据等级、结论规范、已知误报漏报 |
+| [评估与迁移](docs/assessments.md) | PQC、国密、双目标计划、验证闭环 |
+| [规则开发](docs/rules-authoring.md) | 规则结构、夹具要求、外部规则包 |
+| [技术决策](docs/decisions.md) | 影响后续改动的取舍 |
+| [开发](docs/development/README.md) | 环境、本地门禁、跨平台约定 |
 
 ## 贡献与许可证
 
-改动前先看[开发路线图](docs/PROJECT_PLAN_V2.md)与[开发指南](docs/development/README.md)，规则变更遵循[规则开发指南](docs/rules-authoring.md)；提交前本地门禁全绿并同步 CHANGELOG。安全漏洞用仓库 Security 标签页的私下报告功能提交。
+改动前先看[开发](docs/development/README.md)；规则变更遵循[规则开发](docs/rules-authoring.md)。提交前本地门禁全绿并同步 CHANGELOG。安全漏洞用仓库 Security 标签页的私下报告功能提交。
 
 [Apache-2.0](LICENSE) © 2026 The CryptaLoom Authors.

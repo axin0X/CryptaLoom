@@ -1,4 +1,4 @@
-# Detection benchmark（v1.1.3；v1.4 增加 Java）
+# Detection benchmark
 
 本目录是 CryptaLoom 检测引擎的**人工标注基准集**，用于度量 Python / C / C++ / Java 密码 API 检测的查全、查准、语义分类与库归属质量。它是 v1.1.4（C/C++ 解析）、v1.1.5（语义分类）、v1.1.7（规则回归）、v1.4.6（Java）的改进依据与验收标尺。Java 指标独立展示，不并入 Python/C/C++ 的平均桶。
 

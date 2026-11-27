@@ -121,19 +121,21 @@ Most documentation is written in Chinese.
 
 | Document | Contents |
 |---|---|
-| [Documentation index](docs/README.md) | All docs by use, boundaries, implementation, rules, assessment, development and history |
 | [Install, upgrade & uninstall](docs/user-guide/install.md) | Windows/Linux setup, `doctor`, common errors |
 | [CLI guide](docs/user-guide/cli.md) | Commands, exit codes, examples |
 | [Web UI guide](docs/user-guide/web-ui.md) | Pages, number semantics, privacy |
 | [CBOM export](docs/user-guide/cbom.md) | CycloneDX 1.7 export, field mapping, validation |
 | [Compatibility](docs/compatibility.md) | Python / OS / Electron / database version boundaries |
 | [Architecture overview](docs/architecture/overview.md) | Layering, data model, directory layout |
-| [Decision log](docs/decisions.md) | ADRs |
-| [Development guide](docs/development/README.md) | Progress, runtime baseline, test gates, quality evidence |
-| [Roadmap](docs/PROJECT_PLAN_V2.md) | Goals, scope and acceptance criteria per version |
+| [Detection boundaries](docs/detection-boundaries.md) | Evidence levels, allowed claims, known gaps |
+| [Assessment & migration](docs/assessments.md) | PQC, Guomi, dual-target plans, validation |
+| [Rule authoring](docs/rules-authoring.md) | Rule structure, fixtures, external packs |
+| [Decision log](docs/decisions.md) | Choices that constrain later changes |
+| [Development](docs/development/README.md) | Environment, local gates, cross-platform rules |
+| [Release](docs/release-process.md) | Artifacts, pre-release checks, rollback |
 
 ## Contributing and license
 
-Read the [roadmap](docs/PROJECT_PLAN_V2.md) and [development guide](docs/development/README.md) before changing code; rule changes follow the [rule development guide](docs/rules-authoring.md). Keep the local gates green and update CHANGELOG.md in the same change. Report security issues privately through the repository Security tab.
+Read the [development guide](docs/development/README.md) before changing code; rule changes follow the [rule development guide](docs/rules-authoring.md). Keep the local gates green and update CHANGELOG.md in the same change. Report security issues privately through the repository Security tab.
 
 [Apache-2.0](LICENSE) © 2026 The CryptaLoom Authors.
