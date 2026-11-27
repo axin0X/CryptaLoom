@@ -8,7 +8,7 @@ The policy under test is the one that keeps the product honest:
 * a file that did not parse at all yields ``candidate``/``C0``/``SOURCE_TEXT``.
 
 The last two are the difference between "we saw a call" and "we saw text that
-looks like a call", and the whole v0.2 acceptance criterion rests on it.
+looks like a call", and the whole detection acceptance criterion rests on it.
 """
 
 from __future__ import annotations

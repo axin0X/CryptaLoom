@@ -1,6 +1,6 @@
 <#>
 .SYNOPSIS
-    Run the Java-only CryptaLoom detection benchmark (v1.4.6).
+    Run the Java-only CryptaLoom detection benchmark.
 
 .DESCRIPTION
     Scores Java source parse coverage, call-site detection, semantic usage,

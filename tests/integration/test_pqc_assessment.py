@@ -1,4 +1,4 @@
-"""v0.6 PQC assessment contracts across the API, reports and CLI."""
+"""PQC assessment contracts across the API, reports and CLI."""
 
 from __future__ import annotations
 

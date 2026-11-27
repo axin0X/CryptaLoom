@@ -1,6 +1,6 @@
 name: CI
 
-# Cross-platform acceptance gate for every stage (PROJECT_PLAN §10.4).
+# Cross-platform acceptance gate for every stage.
 # Windows and Linux are both first-class delivery platforms: a Linux-only pass
 # must not be treated as a release signal, and vice versa.
 
@@ -194,7 +194,7 @@ jobs:
         if: runner.os == 'Windows'
         run: npx playwright install chromium
 
-      - name: Run real-browser v0.5 acceptance
+      - name: Run real-browser acceptance
         run: npm run test:e2e
 
       - name: Upload Playwright failure evidence

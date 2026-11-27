@@ -372,7 +372,7 @@ async function showApp() {
   await mainWindow.loadURL(
     statusPage(
       'Web UI 资源缺失或端口被占用',
-      `127.0.0.1:${PORT} 响应了请求，但它不是完整的 CryptaLoom 工作台。请确认端口未被其他服务占用，并安装与桌面壳版本匹配、包含 Web 资源的完整包（当前开发线为 v1.2.0）。`,
+      `127.0.0.1:${PORT} 响应了请求，但它不是完整的 CryptaLoom 工作台。请确认端口未被其他服务占用，并安装与桌面壳版本匹配、包含 Web 资源的完整包（当前版本为 1.2.0）。`,
     ),
   );
 }

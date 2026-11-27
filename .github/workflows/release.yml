@@ -60,11 +60,9 @@ jobs:
           path: release/
           if-no-files-found: error
 
-  # Desktop packaging is PAUSED (ADR-0015, v1.1.1 decision).
-  # Electron 22.3.27 is EOL (Chromium 108 / Node 16.17.1) and the installer is unsigned,
-  # so publishing must not publish a new desktop package. The job is kept intact but
-  # disabled so it can be re-enabled deliberately once ADR-0015 picks an upgrade path
-  # (and the installer is signed or the unsigned trade-off is re-accepted).
+  # Desktop packaging is PAUSED (ADR-0015): the installer is unsigned.
+  # The job is kept intact but disabled so it can be re-enabled deliberately
+  # once signing is in place.
   # To re-enable: delete the `if` line below and add `desktop` back to publish.needs.
   desktop:
     name: Desktop bundle / ${{ matrix.os }} (PAUSED)

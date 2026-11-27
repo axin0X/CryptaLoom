@@ -1,4 +1,4 @@
-"""Detection benchmark runner for CryptaLoom (v1.1.3).
+"""Detection benchmark runner for CryptaLoom.
 
 Scores the detection engine against hand-annotated call sites. Truth comes
 from ``benchmarks/annotations`` (single-review, synthetic corpus); the runner

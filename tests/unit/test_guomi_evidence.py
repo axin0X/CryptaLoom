@@ -1,4 +1,4 @@
-"""v1.6 Guomi standard catalog and technical evidence mapping."""
+"""Guomi standard catalog and technical evidence mapping."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Java-only detection benchmark and acceptance report (v1.4.6).
+"""Java-only detection benchmark and acceptance report.
 
 This runner deliberately keeps Java metrics in their own output object.  It
 does not merge Java with the Python/C/C++ buckets of

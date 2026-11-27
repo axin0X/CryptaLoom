@@ -1,9 +1,9 @@
 /*
- * SCHEMA FIXTURE ONLY - not analysed by any CryptaLoom code path in P0.
+ * SCHEMA FIXTURE ONLY - not analysed by any CryptaLoom code path.
  *
- * Boundary case: the symbol is reached through a local wrapper. v0.2 scans must
- * treat this as a candidate at most (no intra-procedural tracking yet), and
- * v0.3 is where limited wrapper/call-chain evidence may raise confidence.
+ * Boundary case: the symbol is reached through a local wrapper. Scans must
+ * treat this as a candidate at most (no intra-procedural tracking yet);
+ * limited wrapper/call-chain evidence may raise confidence but is not required.
  */
 #include "example_crypto.h"
 

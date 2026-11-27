@@ -1,4 +1,4 @@
-"""v1.2.3: offline local validation against the vendored official 1.7 schema."""
+"""Offline local validation against the vendored official 1.7 schema."""
 
 from __future__ import annotations
 

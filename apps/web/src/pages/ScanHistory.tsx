@@ -244,7 +244,7 @@ const COMPLETENESS_LABEL: Record<string, string> = {
   unknown: '未知（扫描失败/取消/非终态）',
 };
 
-/** v1.2.4: CBOM export entry + summary. All numbers come from the API envelope
+/** CBOM export entry + summary. All numbers come from the API envelope
  * (same read-only adapter as the CLI); the UI never hardcodes statistics. */
 function CbomPanel({ scanId }: { readonly scanId: string }) {
   const loader = useCallback(() => api.scans.cbom(scanId), [scanId]);
@@ -312,7 +312,7 @@ function CoverageStats({
   readonly scopeTruncated: boolean | undefined;
 }) {
   const get = (key: string): number => summary[key] ?? 0;
-  // New counters are absent from pre-v1.2 scans: show "—" (not recorded),
+  // Older scans do not carry the newer counters: show "—" (not recorded),
   // never a fabricated 0.
   const optional = (key: string): number | string => (key in summary ? get(key) : '—');
   const excluded =

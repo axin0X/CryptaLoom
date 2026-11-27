@@ -58,18 +58,13 @@ body:
   - type: dropdown
     id: stage
     attributes:
-      label: Target milestone
+      label: Area
       options:
-        - v0.1
-        - v0.2
-        - v0.3
-        - v0.4
-        - v0.5
-        - v0.6
-        - v0.7
-        - v0.8
-        - v0.9
-        - v1.0
+        - detection / rules
+        - assessment / migration / validation
+        - inventory / assets / graph
+        - API / Web UI / desktop
+        - docs / CI / tooling
         - not scheduled
     validations:
       required: true

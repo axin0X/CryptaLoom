@@ -1,4 +1,4 @@
-"""v1.0 compatibility checks: old databases upgrade without losing projects."""
+"""Compatibility checks: old databases upgrade without losing projects."""
 
 from __future__ import annotations
 

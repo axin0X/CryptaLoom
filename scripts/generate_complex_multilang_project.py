@@ -3,7 +3,7 @@
 The corpus is intentionally synthetic: it exercises C/C++ parsing, nested
 namespaces, templates, conditional compilation, comments/strings decoys, Python
 imports, dependency manifests and the discovery boundary for languages that the
-v1.0 engine does not analyse (Java/Go/Rust/JavaScript/TypeScript).
+scanner records but does not analyse (Go/Rust/JavaScript/TypeScript).
 
 It is not a benchmark of real-world code quality and must not be presented as a
 real OSS pilot. Generated files are written outside the repository by default.
@@ -328,7 +328,7 @@ The C/C++ files deliberately contain known OpenSSL/GmSSL calls, plus calls in
 comments, string literals and `#if 0` branches that must not be reported. The
 Python modules contain known stdlib/cryptography calls and decoys.
 
-Java/Go/Rust/JavaScript/TypeScript files are discovery-only for the v1.0 engine:
+Go/Rust/JavaScript/TypeScript files are discovery-only:
 they are recorded in scan scope but are not source-analysed by the detector.
 """,
     )

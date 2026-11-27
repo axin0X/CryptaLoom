@@ -1,4 +1,4 @@
-"""v0.3 semantic contracts: purpose, provenance and evidence axes."""
+"""Semantic contracts: purpose, provenance and evidence axes."""
 
 from __future__ import annotations
 

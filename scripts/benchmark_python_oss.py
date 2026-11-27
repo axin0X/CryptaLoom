@@ -36,7 +36,7 @@ REPOSITORIES: list[dict[str, str]] = [
         "key": "jwcrypto",
         "name": "jwcrypto",
         "url": "https://github.com/latchset/jwcrypto.git",
-        "kind": "JOSE library on cryptography (v1.0 pilot baseline exists)",
+        "kind": "JOSE library on cryptography (pilot baseline exists)",
     },
     {
         "key": "pyjwt",

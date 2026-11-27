@@ -1,4 +1,4 @@
-"""Stage-level scan profiler for CryptaLoom (v1.1.6).
+"""Stage-level scan profiler for CryptaLoom.
 
 Times the major pipeline phases separately on a synthetic project so the
 bottleneck is visible: walker discovery, detection (parser + rule engine),

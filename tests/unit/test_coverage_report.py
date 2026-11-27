@@ -1,4 +1,4 @@
-"""v1.1.7: unified coverage statistics share one result source across formats.
+"""Unified coverage statistics share one result source across formats.
 
 The scan summary is the single source of truth; JSON/HTML/SARIF reports and the
 Web UI all read the same numbers. Unsupported languages and parse failures are
@@ -175,7 +175,7 @@ class TestTruncationBreakdown:
     ) -> None:
         project = project_service.add(mixed_tree, name="mixed")
         run = scan_service.run_sync(project.project_id)
-        # Simulate a v1.0-era summary: the new counters were never written.
+        # Simulate an older summary: the newer counters were never written.
         for key in (
             "files_manifest",
             "entries_dropped_files",
@@ -215,7 +215,7 @@ class TestBenchmarkCoverageStatus:
         run = scan_service.run_sync(project.project_id)
         html = render_html(_report_service(repos).build(run.scan_id))
         assert "benchmark 覆盖状态" in html
-        # v1.2 quality hardening snapshot (benchmarks/runs/v1.2-quality-after.json)
+        # snapshot pinned to benchmarks/runs/v1.2-quality-after.json
         assert "110/118" in html
         assert "55/60" in html
         assert "single_review" in html

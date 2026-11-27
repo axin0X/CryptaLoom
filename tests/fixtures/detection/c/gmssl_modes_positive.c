@@ -1,7 +1,7 @@
-/* Positive fixtures for the v0.7 GmSSL SM4 mode, SM9 and ZUC rules.
+/* Positive fixtures for the GmSSL SM4 mode, SM9 and ZUC rules.
  *
  * Skeleton code only: no key material and nothing is compiled. Every symbol
- * declared by the v0.7 command-line implementation rules appears once.
+ * declared by the command-line implementation rules appears once.
  */
 #include <gmssl/sm4.h>
 #include <gmssl/sm9.h>

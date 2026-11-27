@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the v1.1 Python distribution artifacts.
+"""Build the Python distribution artifacts.
 
 Outputs a wheel that contains the compiled Web UI, an sdist that carries the
 same ``apps/web/dist`` (so a wheel rebuilt from the sdist keeps the UI), the

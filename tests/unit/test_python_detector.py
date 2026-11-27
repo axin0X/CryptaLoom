@@ -202,7 +202,7 @@ class TestImportAliases:
 
 class TestReceiverInference:
     def test_method_on_unknown_receiver_is_not_attributed(self) -> None:
-        """v0.2 does not infer types; ``key.sign`` matches no library rule."""
+        """Types are not inferred; ``key.sign`` matches no library rule."""
         result = _detect("def f(key, data):\n    key.sign(data)\n", "cryptography.rsa.sign")
         assert result.hits == []
 

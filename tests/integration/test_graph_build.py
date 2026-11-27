@@ -1,4 +1,4 @@
-"""v0.4 graph integration: real scan -> typed edges, not dependency inference."""
+"""Graph integration: real scan -> typed edges, not dependency inference."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 """Positive fixtures for modern PyCryptodome APIs.
 
-ChaCha20-Poly1305 is the modern AEAD construction the v0.3 hardening adds.
+ChaCha20-Poly1305 is the modern AEAD construction the hardening adds.
 Skeleton code only; no key material is real.
 """
 

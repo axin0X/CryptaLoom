@@ -236,7 +236,7 @@ CI 配置覆盖两个平台的同一组 fixture。托管 Actions 暂未启用时
 | 状态 | 可执行契约（Pydantic v2）+ SQLite schema v8。契约覆盖项目、扫描范围、finding 与证据、跨扫描资产与生命周期、PQC/国密评估、双目标比较与迁移计划、人工决定、验证任务与运行证据、工具能力与扫描差异。`ScanRun.summary` 里的 `files_unsupported`、`findings_unknown`、`files_manifest`、`entries_dropped_files`、`entries_dropped_dirs`、`source_files_dropped`、`depth_limited_dirs` 均为附加字段；早期扫描缺这些键时报告显示“未记录”，不是 0。报告层在 JSON 之上派生 HTML、SARIF 2.1.0 与 CycloneDX 1.7 CBOM，CBOM 只读派生，不改数据库（见 [cbom-mapping.md](../user-guide/cbom.md#cbom-mapping)） |
 | 代码 | `src/cryptaloom/core/models.py`、`core/enums.py`、`policies/pqc/models.py`、`policies/guomi/models.py`、`migration/models.py`、`validation/models.py`、`certificates/models.py`、`storage/migrations.py` |
 | 设计依据 | 本文「1. 设计原则」；字段级定义以代码为准 |
-| 不变量测试 | `tests/unit/test_models.py`、`tests/unit/test_guomi_rules.py`、`tests/unit/test_guomi_engine.py`、`tests/unit/test_guomi_certificates.py`、`tests/integration/test_v08_migration.py`、`tests/unit/test_validation_models.py`、`tests/unit/test_validation_comparison.py`、`tests/integration/test_v09_validation.py`、`tests/integration/test_graph_build.py` |
+| 不变量测试 | `tests/unit/test_models.py`、`tests/unit/test_guomi_rules.py`、`tests/unit/test_guomi_engine.py`、`tests/unit/test_guomi_certificates.py`、`tests/integration/test_migration_plan.py`、`tests/unit/test_validation_models.py`、`tests/unit/test_validation_comparison.py`、`tests/integration/test_migration_validation.py`、`tests/integration/test_graph_build.py` |
 
 本节说明模型**为什么这样设计**，以及哪些组合被代码明确禁止。字段类型与默认值以 `core/models.py` 为准，下面的表只列会影响结论的约束。
 

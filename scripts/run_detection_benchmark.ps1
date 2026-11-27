@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Run the CryptaLoom detection benchmark (v1.1.3).
+    Run the CryptaLoom detection benchmark.
 
 .DESCRIPTION
     Scores the detection engine against the hand-annotated corpus in

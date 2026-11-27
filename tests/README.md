@@ -54,7 +54,7 @@ GitHub Actions 目前未启用；合并前以本地 Windows / Linux 完整测试
 
 | 目录 | 用途 |
 |---|---|
-| `example_rule_pack/` | P0 规则包 Schema 夹具；只验证 schema/数据契约，不被检测器分析 |
+| `example_rule_pack/` | 规则包 Schema 夹具；只验证 schema/数据契约，不被检测器分析 |
 | `detection/python/` | Python 正例、负例、边界例（stdlib / cryptography / PyCryptodome） |
 | `detection/c/` | C 正例、负例、边界例（OpenSSL / GmSSL） |
 | `detection/java/` | Java 正例、负例、边界例（JCA/JCE、Provider/BC、包名与空格路径、语法损坏文件）；`jar/` 为受控 JAR 与 6 个源文件 |
@@ -78,9 +78,9 @@ Maven/Gradle 清单夹具由 `tests/unit/test_java_manifests.py` 在 `tmp_path` 
 3. 夹具必须是合成的；不要提交真实私钥、生产证书或专有源码片段。
 4. 文件名描述的是用例，不是预期结论；失败测试不能靠改名“修好”。
 5. 一个小文件只测一个行为。
-6. 资产与图测试复用上述夹具；fixture 项目必须显式 `is_fixture=true` 或使用独立临时 SQLite，不能写入用户数据目录。`tests/e2e/serve_v05_fixture.py` 生成 25 个不同的 SHA-256 调用点并标记 `[FIXTURE]`。
+6. 资产与图测试复用上述夹具；fixture 项目必须显式 `is_fixture=true` 或使用独立临时 SQLite，不能写入用户数据目录。`tests/e2e/serve_demo_fixture.py` 生成 25 个不同的 SHA-256 调用点并标记 `[FIXTURE]`。
 
-`example_rule_pack/` 与检测夹具不同：它只验证规则包 JSON Schema 和 P0 质量门，没有检测器运行。
+`example_rule_pack/` 与检测夹具不同：它只验证规则包 JSON Schema 和质量门，没有检测器运行。
 
 ## 4. 集成测试重点
 
@@ -95,13 +95,13 @@ Maven/Gradle 清单夹具由 `tests/unit/test_java_manifests.py` 在 `tmp_path` 
 | `test_graph_build.py` | 真实扫描 → 七类边、确认调用才建边、模块/源码归属、跨平台 POSIX 键、增量更新、悬空边/端点类型/去重/环/限额、项目删除级联 |
 | `test_assets.py` | 真实 SQLite 下跨扫描资产去重、行号漂移不分裂、current/historical 生命周期 |
 | `test_asset_api.py` | `/assets` 分页/过滤/404、详情、图 focus 到资产 |
-| `test_v05_regressions.py` | fixture 标注与资产隔离、旧资产 ID 迁移、大图/大列表有界、报告语义、Dashboard 契约、筛选空态 |
+| `test_core_regressions.py` | fixture 标注与资产隔离、旧资产 ID 迁移、大图/大列表有界、报告语义、Dashboard 契约、筛选空态 |
 | `test_rule_coverage.py` | 规则 ↔ 夹具矩阵（含 Java/JAR 入口）、符号完整性、匹配契约、死分支边界 |
 | `test_semantic_rules.py` | 逐规则语义 verdict（含 Java）、负例零命中、RSA/ECDSA/SM2 互斥、modern AEAD/密钥、参数与 unknown、schema `LATEST_VERSION` |
 | `test_parallel_detection.py` | 串并行结果逐条一致、不可读文件不中断扫描 |
 | `test_java_e2e.py` | Maven + Java 源码 → API 扫描 → Java findings → JSON/SARIF/CBOM/图 |
 
-集成层追求分支覆盖率并保持快速；报告导出、时点语义和浏览器下载分别由 `test_cli.py`、`test_v05_regressions.py` 与 `tests/e2e` 覆盖。
+集成层追求分支覆盖率并保持快速；报告导出、时点语义和浏览器下载分别由 `test_cli.py`、`test_core_regressions.py` 与 `tests/e2e` 覆盖。
 
 ## 5. CLI E2E
 
@@ -119,8 +119,8 @@ Maven/Gradle 清单夹具由 `tests/unit/test_java_manifests.py` 在 `tmp_path` 
 
 ## 6. Playwright 与 Electron
 
-- `v05.spec.ts`：真实 FastAPI/SQLite + Vite，夹具含 25 个 SHA-256 调用点；覆盖搜索、算法/操作筛选、分页、详情抽屉、批量复核、JSON/HTML 下载、图过滤/局部展开、深链接、Dashboard 刷新、PQC 上下文与逐资产评估。HTML 必须可离线打开且不含脚本。
-- `v12.spec.ts`：1320×880 下资产表不横向溢出、全局项目选择跨页面生效、项目级扫描配置、项目增删、SQLite 备份下载、主题首帧、抽屉焦点陷阱/Escape/焦点恢复。
+- `core-regressions.spec.ts`：真实 FastAPI/SQLite + Vite，夹具含 25 个 SHA-256 调用点；覆盖搜索、算法/操作筛选、分页、详情抽屉、批量复核、JSON/HTML 下载、图过滤/局部展开、深链接、Dashboard 刷新、PQC 上下文与逐资产评估。HTML 必须可离线打开且不含脚本。
+- `quality-hardening.spec.ts`：1320×880 下资产表不横向溢出、全局项目选择跨页面生效、项目级扫描配置、项目增删、SQLite 备份下载、主题首帧、抽屉焦点陷阱/Escape/焦点恢复。
 - `electron.spec.ts`：默认 `test.skip`；设置 `CRYPTALOOM_E2E_ELECTRON=1` 后启动真实 Electron 45.5.0 薄壳，断言 1320×880 窗口、页面标记、健康服务标识、preload 桥与退出 IPC。无头 CI 不启用。
 
 运行器只操作临时目录，结束后清理自己启动的进程；不读写用户默认数据库。

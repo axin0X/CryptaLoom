@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://cryptaloom.dev/schemas/rule-pack.schema.json",
   "title": "CryptaLoom rule pack",
-  "description": "Versioned container for detection rules and algorithm/library registry entries. v0.3 loads these packs at runtime: Pydantic validates structure and the per-rule quality gate, and this schema is the published contract kept in sync by tests/unit/test_rule_schema.py.",
+  "description": "Versioned container for detection rules and algorithm/library registry entries. Pydantic validates structure and runs the per-rule quality gate when these packs load; this schema is the published contract kept in sync by tests/unit/test_rule_schema.py.",
   "type": "object",
   "additionalProperties": false,
   "required": ["rule_pack_id", "rule_pack_version", "rules"],
@@ -99,7 +99,7 @@
     "operation_type": {
       "type": "string",
       "enum": ["sign", "verify", "encrypt", "decrypt", "key_exchange", "key_generation", "key_encapsulation", "hash", "mac", "kdf", "random", "certificate", "protocol", "configuration", "unknown"],
-      "description": "Normalised v0.3 operation category. 'unknown' is used only when an API cannot prove a direction; parameter-object constructors use 'configuration'."
+      "description": "Normalised operation category. 'unknown' is used only when an API cannot prove a direction; parameter-object constructors use 'configuration'."
     },
     "language": {
       "type": "string",

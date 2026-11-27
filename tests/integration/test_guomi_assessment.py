@@ -1,4 +1,4 @@
-"""v0.7 Guomi profile contracts across API, CLI, evidence and reports."""
+"""Guomi profile contracts across API, CLI, evidence and reports."""
 
 from __future__ import annotations
 

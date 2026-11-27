@@ -39,7 +39,7 @@ npm-debug.log*
 yarn-error.log*
 *.tsbuildinfo
 
-# Runtime data (v0.1+ SQLite store, logs, exports) ---------------------------
+# Runtime data (SQLite store, logs, exports) ---------------------------------
 .data/
 *.sqlite3
 *.sqlite3-journal

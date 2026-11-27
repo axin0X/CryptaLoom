@@ -1,4 +1,4 @@
-"""v1.2 quality hardening: the new engine capabilities, pinned as mechanics.
+"""Quality hardening: the new engine capabilities, pinned as mechanics.
 
 Covers Python factory/method bindings (including reassignment invalidation),
 inline nested receivers, descriptor references, hashlib getattr dispatch, and

@@ -1,4 +1,4 @@
-"""v0.5 regression scenarios found by the post-release audit.
+"""Regression scenarios found by the post-release audit.
 
 These tests use one real SQLite database and a real project tree for every
 scenario. They intentionally cross boundaries that the individual unit suites

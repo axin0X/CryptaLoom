@@ -1,13 +1,33 @@
-"""External tool adapters (P0 placeholder).
+"""External tool adapters for TLCP configuration and Guomi tool evidence.
 
-Planned scope: optional adapters for tools such as
-OpenSSL, GmSSL, Tongsuo and liboqs. Adapters must detect availability and
-version and degrade with an explicit message when a tool is absent; they must
-never assume a tool exists because it exists on the developer machine.
-
-Status in P0: boundary only.
+Adapters probe external tools (OpenSSL, GmSSL, Tongsuo, liboqs) for
+availability and version, normalise their output into project evidence, and
+degrade with an explicit message when a tool is absent. They never assume a
+tool exists because it exists on the developer machine.
 """
 
 from __future__ import annotations
 
-LAYER_STATUS = "p0-placeholder"
+from cryptaloom.adapters.guomi_tools import (
+    GuomiToolReport,
+    ToolCapability,
+    probe_guomi_tools,
+    probe_tool,
+)
+from cryptaloom.adapters.tlcp import (
+    TlcpConfigReport,
+    TlcpFinding,
+    TlcpValue,
+    parse_tlcp_config,
+)
+
+__all__ = [
+    "GuomiToolReport",
+    "TlcpConfigReport",
+    "TlcpFinding",
+    "TlcpValue",
+    "ToolCapability",
+    "parse_tlcp_config",
+    "probe_guomi_tools",
+    "probe_tool",
+]

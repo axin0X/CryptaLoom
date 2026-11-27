@@ -1,4 +1,4 @@
-"""SARIF 2.1.0 export contract tests (v1.0)."""
+"""SARIF 2.1.0 export contract tests."""
 
 from __future__ import annotations
 

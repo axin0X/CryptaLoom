@@ -178,7 +178,7 @@ rules:
     evidence_requirements:
       - AST_CALL
     limitations:
-      - 算法由第一个参数决定；v0.3 只提取可证明的字符串字面量，变量仍使 algorithm 保持 unknown。
+      - 算法由第一个参数决定；只提取可证明的字符串字面量，变量仍使 algorithm 保持 unknown。
       - 未判断摘要用途。
     references:
       - identifier: Python 3 hashlib
@@ -210,7 +210,7 @@ rules:
     evidence_requirements:
       - AST_CALL
     limitations:
-      - 仅确认调用了口令派生 API；未判断迭代次数、盐长度或输出长度是否合规，参数提取属于 v0.3。
+      - 仅确认调用了口令派生 API；未判断迭代次数、盐长度或输出长度是否合规，参数提取由语义层完成。
     references:
       - identifier: Python 3 hashlib
         title: hashlib — Key derivation
@@ -241,7 +241,7 @@ rules:
     evidence_requirements:
       - AST_CALL
     limitations:
-      - 仅确认调用了 HMAC API；v0.3 可从可证明的摘要参数提取底层摘要，变量参数保持 unknown。
+      - 仅确认调用了 HMAC API；可从可证明的摘要参数提取底层摘要，变量参数保持 unknown。
       - 未判断该 MAC 用于消息认证、KDF 中间步骤还是其他目的。
     references:
       - identifier: Python 3 hmac
@@ -342,7 +342,7 @@ rules:
     limitations:
       - 仅确认构造了 TLS 上下文；未判断协议版本、套件或对端身份校验策略。
       - TLS 上下文不选择单一算法，因此 algorithm 记为 not_applicable；构造器本身记为 configuration。
-      - 协议配置读取需要配置分析，不在 v0.2 范围内。
+      - 协议配置读取需要配置分析，不在当前范围内。
     references:
       - identifier: Python 3 ssl
         title: ssl — TLS/SSL wrapper for socket objects
@@ -450,11 +450,11 @@ rules:
         url: https://docs.python.org/3/library/hashlib.html
     tests:
       positive:
-        - tests/fixtures/detection/python/stdlib_v12_positive.py
+        - tests/fixtures/detection/python/stdlib_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/stdlib_v12_negative.py
+        - tests/fixtures/detection/python/stdlib_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/stdlib_v12_boundary.py
+        - tests/fixtures/detection/python/stdlib_extended_boundary.py
 
   - rule_id: crypto.api.python.hashlib.sha3_384
     rule_version: 1
@@ -482,11 +482,11 @@ rules:
         url: https://docs.python.org/3/library/hashlib.html
     tests:
       positive:
-        - tests/fixtures/detection/python/stdlib_v12_positive.py
+        - tests/fixtures/detection/python/stdlib_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/stdlib_v12_negative.py
+        - tests/fixtures/detection/python/stdlib_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/stdlib_v12_boundary.py
+        - tests/fixtures/detection/python/stdlib_extended_boundary.py
 
   - rule_id: crypto.api.python.hashlib.sha3_512
     rule_version: 1
@@ -514,11 +514,11 @@ rules:
         url: https://docs.python.org/3/library/hashlib.html
     tests:
       positive:
-        - tests/fixtures/detection/python/stdlib_v12_positive.py
+        - tests/fixtures/detection/python/stdlib_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/stdlib_v12_negative.py
+        - tests/fixtures/detection/python/stdlib_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/stdlib_v12_boundary.py
+        - tests/fixtures/detection/python/stdlib_extended_boundary.py
 
   - rule_id: crypto.api.python.hashlib.dynamic_dispatch
     rule_version: 1
@@ -544,8 +544,8 @@ rules:
         url: https://docs.python.org/3/library/hashlib.html
     tests:
       positive:
-        - tests/fixtures/detection/python/stdlib_v12_positive.py
+        - tests/fixtures/detection/python/stdlib_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/stdlib_v12_negative.py
+        - tests/fixtures/detection/python/stdlib_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/stdlib_v12_boundary.py
+        - tests/fixtures/detection/python/stdlib_extended_boundary.py

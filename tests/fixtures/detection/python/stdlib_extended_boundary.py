@@ -1,4 +1,4 @@
-"""Boundary fixtures for the v1.2 stdlib additions. Synthetic, Apache-2.0."""
+"""Boundary fixtures for the stdlib additions. Synthetic, Apache-2.0."""
 
 import hashlib
 

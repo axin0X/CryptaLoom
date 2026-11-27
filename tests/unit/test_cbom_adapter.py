@@ -1,4 +1,4 @@
-"""v1.2.2 CBOM adapter contract tests (read-only, loss-aware, stable)."""
+"""CBOM adapter contract tests (read-only, loss-aware, stable)."""
 
 from __future__ import annotations
 

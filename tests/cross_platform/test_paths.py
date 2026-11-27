@@ -1,4 +1,4 @@
-"""Cross-platform path contract tests (PROJECT_PLAN §10.2, §10.4).
+"""Cross-platform path contract tests.
 
 These tests run in the Windows and Linux CI matrix. The same assertions must
 hold on both platforms: one separator style in reports, no escape from the

@@ -512,7 +512,7 @@ class TestFalsePositives:
 class TestKnownFalsePositiveBoundaries:
     """These are wrong answers the suite records on purpose.
 
-    A preprocessor-free parse cannot know a branch is dead. v0.3 hardening
+    A preprocessor-free parse cannot know a branch is dead. The hardening
     evaluates only constant ``#if 0`` / ``#if 1`` conditions and leaves every
     unknown condition active, so the remaining behaviour is visible in the
     test suite and in ``docs/detection-boundaries.md``.

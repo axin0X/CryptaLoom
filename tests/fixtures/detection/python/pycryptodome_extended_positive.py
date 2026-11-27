@@ -1,4 +1,4 @@
-"""Positive fixtures for the v1.2 PyCryptodome additions.
+"""Positive fixtures for the PyCryptodome additions.
 
 New hash modules, DES3/ChaCha20 constructors and direction-carrying cipher
 methods reached through proven local bindings. Synthetic, Apache-2.0.

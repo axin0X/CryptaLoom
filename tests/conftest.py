@@ -122,7 +122,7 @@ def _fake_root() -> str:
 
 
 # ---------------------------------------------------------------------------
-# v0.1 fixtures: storage, services and a small real project tree
+# Shared fixtures: storage, services and a small real project tree
 # ---------------------------------------------------------------------------
 @pytest.fixture
 def data_dir(tmp_path):

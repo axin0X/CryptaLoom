@@ -1,4 +1,4 @@
-"""Packaging configuration guards (v1.1.7 completion audit, P1).
+"""Packaging configuration guards.
 
 The released sdist once shipped without ``apps/web/dist``: a wheel rebuilt
 from it silently degraded to an API-only install. These tests pin the config

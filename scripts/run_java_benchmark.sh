@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Java-only CryptaLoom detection benchmark (v1.4.6).
+# Java-only CryptaLoom detection benchmark.
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

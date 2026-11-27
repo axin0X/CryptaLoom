@@ -227,7 +227,7 @@ class TestDetectionDisabled:
     def test_service_without_a_registry_still_scans_files(
         self, repos, project_service, sample_tree
     ) -> None:
-        """The v0.1 behaviour must still be reachable for callers that want it."""
+        """The minimal behaviour must still be reachable for callers that want it."""
         service = ScanService(repos["projects"], repos["scans"], version="0.1.0-test")
         project = project_service.add(sample_tree)
 

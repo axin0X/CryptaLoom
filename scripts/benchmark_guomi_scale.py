@@ -1,4 +1,4 @@
-r"""Reproducible v0.7 Guomi assessment scale benchmark.
+r"""Reproducible Guomi assessment scale benchmark.
 
 The benchmark constructs synthetic CryptoAsset records in memory (no files and
 no user code are executed), runs the real deterministic Guomi engine, and
@@ -6,8 +6,8 @@ compares full-project serialisation with the paged API payload path.
 
 Usage (from the repository root, with the project virtual environment):
 
-    .\.venv\Scripts\python.exe scripts\benchmark_v07_guomi.py
-    .\.venv\Scripts\python.exe scripts\benchmark_v07_guomi.py --sizes 1000,5000,20000 --json
+    .\.venv\Scripts\python.exe scripts\benchmark_guomi_scale.py
+    .\.venv\Scripts\python.exe scripts\benchmark_guomi_scale.py --sizes 1000,5000,20000 --json
 """
 
 from __future__ import annotations

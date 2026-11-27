@@ -4,7 +4,7 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Structural fixture for v1.4.1. No crypto rule should fire yet. */
+/** Structural fixture. No crypto rule should fire. */
 public final class Structure {
     private static final String LABEL = "structural";
     private final SecureRandom random;

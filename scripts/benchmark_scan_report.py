@@ -1,4 +1,4 @@
-r"""Reproducible v0.5 scan/report benchmark.
+r"""Reproducible scan/report benchmark.
 
 The benchmark generates a synthetic Python project (no user code is executed),
 runs one real CLI scan with ``--workers 1`` against a fresh SQLite data directory,
@@ -9,7 +9,7 @@ one process; parallel workers are out of scope for this baseline.
 
 Usage (from the repository root):
 
-    .\.venv\Scripts\python.exe scripts\benchmark_v05.py
+    .\.venv\Scripts\python.exe scripts\benchmark_scan_report.py
 """
 
 from __future__ import annotations

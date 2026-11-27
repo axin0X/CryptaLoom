@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
-test('v0.6 PQC assessment stays usage-driven and never claims migration completion', async ({
+test('PQC assessment stays usage-driven and never claims migration completion', async ({
   page,
 }) => {
   await page.goto('/#/pqc');
@@ -27,7 +27,7 @@ test('v0.6 PQC assessment stays usage-driven and never claims migration completi
   await expect(drawer.getByText(/guomi_candidate/).first()).toBeVisible();
 });
 
-test('v0.7 Guomi assessment keeps SM2/SM3/SM4 contexts separate and never claims compliance', async ({
+test('Guomi assessment keeps SM2/SM3/SM4 contexts separate and never claims compliance', async ({
   page,
 }) => {
   await page.goto('/#/guomi');
@@ -51,7 +51,7 @@ test('v0.7 Guomi assessment keeps SM2/SM3/SM4 contexts separate and never claims
   await expect(drawer.getByText(/接口/).first()).toBeVisible();
 });
 
-test('v0.8 dual-target migration plan keeps both verdicts and records a human decision', async ({
+test('dual-target migration plan keeps both verdicts and records a human decision', async ({
   page,
 }) => {
   await page.goto('/#/migration');
@@ -83,7 +83,7 @@ test('v0.8 dual-target migration plan keeps both verdicts and records a human de
   await expect(page.getByText(/alice-e2e：确认候选评审路径/)).toBeVisible();
 });
 
-test('v0.9 validation page discloses tools, tasks, scope and evidence boundaries', async ({
+test('validation page discloses tools, tasks, scope and evidence boundaries', async ({
   page,
 }) => {
   await page.goto('/#/validation');
@@ -118,7 +118,7 @@ test('v0.9 validation page discloses tools, tasks, scope and evidence boundaries
   await expect(page.getByText(/测试通过只更新证据状态，不把迁移任务直接标成完成/)).toBeVisible();
 });
 
-test('v0.5 real inventory, graph, reports and review refresh', async ({ page }) => {
+test('real inventory, graph, reports and review refresh', async ({ page }) => {
   await page.goto('/#/assets');
   await expect(page.getByRole('heading', { name: '密码资产', exact: true })).toBeVisible();
   await page.getByLabel('资产项目').selectOption({ label: '[FIXTURE] v05-playwright' });
@@ -218,7 +218,7 @@ test('v0.5 real inventory, graph, reports and review refresh', async ({ page }) 
   );
 });
 
-test('v0.5 graph asset node opens the exact asset drawer', async ({ page }) => {
+test('graph asset node opens the exact asset drawer', async ({ page }) => {
   await page.goto('/#/graph');
   await expect(page.getByRole('heading', { name: '依赖关系图', exact: true })).toBeVisible();
   await page.getByLabel('图项目').selectOption({ label: '[FIXTURE] v05-playwright' });
@@ -241,7 +241,7 @@ test('v0.5 graph asset node opens the exact asset drawer', async ({ page }) => {
   await expect(drawer.getByText(/sha256/).first()).toBeVisible();
 });
 
-test('v0.5 asset API failure and empty result stay distinct', async ({ page }) => {
+test('asset API failure and empty result stay distinct', async ({ page }) => {
   await page.route('**/api/assets?*', (route) =>
     route.fulfill({
       status: 500,
@@ -288,7 +288,7 @@ test('v0.5 asset API failure and empty result stay distinct', async ({ page }) =
   await expect(page.getByText(/没有匹配的资产/)).toBeVisible();
 });
 
-test('v0.5 review failure is visible inside the fixed drawer', async ({ page }) => {
+test('review failure is visible inside the fixed drawer', async ({ page }) => {
   await page.route('**/api/assets/review', (route) =>
     route.fulfill({
       status: 500,

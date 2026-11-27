@@ -327,7 +327,7 @@ describe('Projects', () => {
 });
 
 describe('Migration route', () => {
-  it('opens the v0.8 dual-target migration plan page', async () => {
+  it('opens the dual-target migration plan page', async () => {
     installFetch([
       [/\/api\/projects$/, { body: [PROJECT] }],
       [/\/api\/projects\/.+\/migration-plans$/, { body: [] }],
@@ -345,7 +345,7 @@ describe('Migration route', () => {
     expect(screen.getByText(/不合并 verdict/)).toBeInTheDocument();
   });
 
-  it('opens the v0.9 migration validation page', async () => {
+  it('opens the migration validation page', async () => {
     installFetch([[/\/api\/projects$/, { body: [PROJECT] }]]);
     window.location.hash = `#/validation?project=${PROJECT.project_id}`;
 

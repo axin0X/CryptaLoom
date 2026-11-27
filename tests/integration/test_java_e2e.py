@@ -1,4 +1,4 @@
-"""v1.4.6 Java end-to-end: scan, findings, graph and report through the API."""
+"""Java end-to-end: scan, findings, graph and report through the API."""
 
 from __future__ import annotations
 

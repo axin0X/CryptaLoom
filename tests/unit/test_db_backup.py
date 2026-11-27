@@ -1,4 +1,4 @@
-"""Database backup and restore tests (v1.0)."""
+"""Database backup and restore tests."""
 
 from __future__ import annotations
 

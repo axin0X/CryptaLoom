@@ -1,4 +1,4 @@
-"""Boundary fixtures for the v1.2 quality-hardening cryptography rules.
+"""Boundary fixtures for the quality-hardening cryptography rules.
 
 Cases the detector must handle honestly: cross-function parameters stay
 unknown, reassignment invalidates a binding, a dynamic getattr dispatch is a

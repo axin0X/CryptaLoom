@@ -266,7 +266,7 @@ rules:
     tests:
       positive:
         - tests/fixtures/detection/c/gmssl_positive.c
-        - tests/fixtures/detection/c/gmssl_v07_positive.c
+        - tests/fixtures/detection/c/gmssl_modes_positive.c
       negative:
         - tests/fixtures/detection/c/gmssl_negative.c
       boundary:
@@ -305,7 +305,7 @@ rules:
     tests:
       positive:
         - tests/fixtures/detection/c/gmssl_positive.c
-        - tests/fixtures/detection/c/gmssl_v07_positive.c
+        - tests/fixtures/detection/c/gmssl_modes_positive.c
       negative:
         - tests/fixtures/detection/c/gmssl_negative.c
       boundary:
@@ -448,11 +448,11 @@ rules:
         url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm4.h
     tests:
       positive:
-        - tests/fixtures/detection/c/gmssl_v07_positive.c
+        - tests/fixtures/detection/c/gmssl_modes_positive.c
       negative:
         - tests/fixtures/detection/c/gmssl_negative.c
       boundary:
-        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+        - tests/fixtures/detection/c/gmssl_modes_boundary.c
 
   - rule_id: crypto.api.c.gmssl.sm4_aead_decrypt
     rule_version: 1
@@ -484,11 +484,11 @@ rules:
         url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm4.h
     tests:
       positive:
-        - tests/fixtures/detection/c/gmssl_v07_positive.c
+        - tests/fixtures/detection/c/gmssl_modes_positive.c
       negative:
         - tests/fixtures/detection/c/gmssl_negative.c
       boundary:
-        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+        - tests/fixtures/detection/c/gmssl_modes_boundary.c
 
   - rule_id: crypto.api.c.gmssl.sm9_sign
     rule_version: 1
@@ -521,11 +521,11 @@ rules:
         url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm9.h
     tests:
       positive:
-        - tests/fixtures/detection/c/gmssl_v07_positive.c
+        - tests/fixtures/detection/c/gmssl_modes_positive.c
       negative:
         - tests/fixtures/detection/c/gmssl_negative.c
       boundary:
-        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+        - tests/fixtures/detection/c/gmssl_modes_boundary.c
 
   - rule_id: crypto.api.c.gmssl.sm9_verify
     rule_version: 1
@@ -557,11 +557,11 @@ rules:
         url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm9.h
     tests:
       positive:
-        - tests/fixtures/detection/c/gmssl_v07_positive.c
+        - tests/fixtures/detection/c/gmssl_modes_positive.c
       negative:
         - tests/fixtures/detection/c/gmssl_negative.c
       boundary:
-        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+        - tests/fixtures/detection/c/gmssl_modes_boundary.c
 
   - rule_id: crypto.api.c.gmssl.sm9_encrypt
     rule_version: 1
@@ -591,11 +591,11 @@ rules:
         url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm9.h
     tests:
       positive:
-        - tests/fixtures/detection/c/gmssl_v07_positive.c
+        - tests/fixtures/detection/c/gmssl_modes_positive.c
       negative:
         - tests/fixtures/detection/c/gmssl_negative.c
       boundary:
-        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+        - tests/fixtures/detection/c/gmssl_modes_boundary.c
 
   - rule_id: crypto.api.c.gmssl.sm9_decrypt
     rule_version: 1
@@ -625,11 +625,11 @@ rules:
         url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm9.h
     tests:
       positive:
-        - tests/fixtures/detection/c/gmssl_v07_positive.c
+        - tests/fixtures/detection/c/gmssl_modes_positive.c
       negative:
         - tests/fixtures/detection/c/gmssl_negative.c
       boundary:
-        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+        - tests/fixtures/detection/c/gmssl_modes_boundary.c
 
   - rule_id: crypto.api.c.gmssl.sm9_kem
     rule_version: 1
@@ -660,11 +660,11 @@ rules:
         url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm9.h
     tests:
       positive:
-        - tests/fixtures/detection/c/gmssl_v07_positive.c
+        - tests/fixtures/detection/c/gmssl_modes_positive.c
       negative:
         - tests/fixtures/detection/c/gmssl_negative.c
       boundary:
-        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+        - tests/fixtures/detection/c/gmssl_modes_boundary.c
 
   - rule_id: crypto.api.c.gmssl.sm9_key_exchange
     rule_version: 1
@@ -699,11 +699,11 @@ rules:
         url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/sm9.h
     tests:
       positive:
-        - tests/fixtures/detection/c/gmssl_v07_positive.c
+        - tests/fixtures/detection/c/gmssl_modes_positive.c
       negative:
         - tests/fixtures/detection/c/gmssl_negative.c
       boundary:
-        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+        - tests/fixtures/detection/c/gmssl_modes_boundary.c
 
   - rule_id: crypto.api.c.gmssl.zuc_encrypt
     rule_version: 1
@@ -745,11 +745,11 @@ rules:
         url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/zuc.h
     tests:
       positive:
-        - tests/fixtures/detection/c/gmssl_v07_positive.c
+        - tests/fixtures/detection/c/gmssl_modes_positive.c
       negative:
         - tests/fixtures/detection/c/gmssl_negative.c
       boundary:
-        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+        - tests/fixtures/detection/c/gmssl_modes_boundary.c
 
   - rule_id: crypto.api.c.gmssl.zuc_mac
     rule_version: 1
@@ -784,11 +784,11 @@ rules:
         url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/zuc.h
     tests:
       positive:
-        - tests/fixtures/detection/c/gmssl_v07_positive.c
+        - tests/fixtures/detection/c/gmssl_modes_positive.c
       negative:
         - tests/fixtures/detection/c/gmssl_negative.c
       boundary:
-        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+        - tests/fixtures/detection/c/gmssl_modes_boundary.c
 
   - rule_id: crypto.api.c.gmssl.x509_cert
     rule_version: 1
@@ -822,8 +822,8 @@ rules:
         url: https://github.com/guanzhi/GmSSL/blob/master/include/gmssl/x509_cer.h
     tests:
       positive:
-        - tests/fixtures/detection/c/gmssl_v07_positive.c
+        - tests/fixtures/detection/c/gmssl_modes_positive.c
       negative:
         - tests/fixtures/detection/c/gmssl_negative.c
       boundary:
-        - tests/fixtures/detection/c/gmssl_v07_boundary.c
+        - tests/fixtures/detection/c/gmssl_modes_boundary.c

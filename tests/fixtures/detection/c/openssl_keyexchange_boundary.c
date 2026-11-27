@@ -2,7 +2,7 @@
  *
  * A wrapper function that internally calls EVP_PKEY_derive is reported once, at
  * the call site. The wrapper's own callers are not reported: no call graph
- * exists in v0.2.
+ * exists.
  */
 #include <openssl/evp.h>
 

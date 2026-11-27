@@ -1,7 +1,7 @@
 /* Boundary fixtures for the OpenSSL KDF and CSPRNG rules.
  *
  * A local wrapper that calls RAND_bytes is reported at the call site, but the
- * wrapper itself is not a finding: v0.2 does not follow call graphs.
+ * wrapper itself is not a finding: call graphs are not followed.
  */
 #include <openssl/rand.h>
 

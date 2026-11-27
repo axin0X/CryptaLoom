@@ -76,7 +76,7 @@ benchmarks/
 
 ### 用途判定约定
 
-- `usage` 描述调用点的密码学目的。产品 `UsageType` 在 v1.4 前没有 `key_generation`；v1.4 已加入 `key_generation`，Java `KeyPairGenerator.generateKeyPair` 等可记该用途。`library_initialization` / `password_hashing` / `password_verification` 仍属于 operation 轴概念；上下文初始化/口令哈希与校验调用统一记 `usage_determinable=false`、`truth.usage=unknown`；若算法本身只有一个目的（如 X25519→`key_exchange`、Ed25519→`digital_signature`），仍按算法目的记，并在 rationale 说明。
+- `usage` 描述调用点的密码学目的。产品 `UsageType` 包含 `key_generation`，Java `KeyPairGenerator.generateKeyPair` 等可记该用途。`library_initialization` / `password_hashing` / `password_verification` 仍属于 operation 轴概念；上下文初始化/口令哈希与校验调用统一记 `usage_determinable=false`、`truth.usage=unknown`；若算法本身只有一个目的（如 X25519→`key_exchange`、Ed25519→`digital_signature`），仍按算法目的记，并在 rationale 说明。
 - 带密钥参数的 BLAKE2（`blake2b(payload, key=key)`）是 MAC 构造，记 `mac`，不是 `message_digest`。
 - 方向可由方法名/上下文证明时（`.encryptor()`、`sm4_set_encrypt_key`、传给 `.sign` 的 PKCS1v15），`usage_determinable=true`。
 

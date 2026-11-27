@@ -149,7 +149,7 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 左侧是运行列表（状态徽章 + 开始时间 + 文件数），右侧是选中运行的详情：
 
 - 状态、开始/结束时间、扫描器版本；提供当前扫描的 JSON/HTML 报告下载；
-- 统一覆盖统计：`eligible`（含 manifest）/`scanned`/`parsed`/`parse_failed`/`unsupported`/`skipped`/`excluded`/`truncated`，以及 confirmed/candidate/unknown/degraded 分开的命中状态与规则加载/评估数；与 JSON/HTML/SARIF 报告同源。旧 v1.0 扫描没有 `files_unsupported`/`findings_unknown`，界面当前按 0 展示（已知限制），应解读为“未记录”，不能当作确认为零；
+- 统一覆盖统计：`eligible`（含 manifest）/`scanned`/`parsed`/`parse_failed`/`unsupported`/`skipped`/`excluded`/`truncated`，以及 confirmed/candidate/unknown/degraded 分开的命中状态与规则加载/评估数；与 JSON/HTML/SARIF 报告同源。旧版本扫描没有 `files_unsupported`/`findings_unknown`，界面当前按 0 展示（已知限制），应解读为“未记录”，不能当作确认为零；
 - `错误` 与 `提示` 两个分组（有内容才显示）；
 - **条目表**：按类型（`source` / `manifest` / `excluded_dir` / `skipped` / `error`）分页列出扫描实际看到的路径、语言、大小；
 - **密码语义命中表**：从 `/api/scans/{id}/findings` 读取前 100 条，展示位置、算法/用途/操作、参数、证据类型、置信度/状态、判定依据与限制。`needs_review` 与「静态分析无法证明运行时执行」会直接显示，不折叠。构造器显示 `operation=configuration`；熵源/TLS 上下文的算法显示 `not_applicable`，两者都不应被误读为 `unknown`。

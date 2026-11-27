@@ -1,6 +1,6 @@
-"""v1.1.4 regression: two previously missing C library rules.
+"""Regression tests for two previously missing C library rules.
 
-The detection benchmark (v1.1.3) flagged wolfSSL DRBG output and libsodium
+The detection benchmark flagged wolfSSL DRBG output and libsodium
 sealed-box encryption as positive call sites with no matching rule. These tests
 pin the minimal positive/negative behaviour of the two added rules so the gap
 cannot silently reopen. They use the real runtime registry, not a demo rule.

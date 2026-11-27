@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
  * Uniform rendering for the three states every page must handle:
  * loading, failure and "nothing here yet".
  *
- * PROJECT_PLAN §14 requires empty, error and degraded paths to be usable, so
+ * Empty, error and degraded paths must stay usable, so
  * these are shared rather than re-implemented per page with different wording.
  */
 export function LoadingBlock({ label = '加载中…' }: { readonly label?: string }) {

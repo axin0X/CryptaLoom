@@ -69,7 +69,7 @@ export interface BenchmarkStatus {
   note: string;
 }
 
-/** CBOM export envelope from GET /api/scans/{id}/cbom (v1.2.4).
+/** CBOM export envelope from GET /api/scans/{id}/cbom.
  * The BOM itself is a CycloneDX 1.7 document; the UI only reads the summary,
  * warnings and schema provenance — never invents statistics. */
 export interface CbomWarning {

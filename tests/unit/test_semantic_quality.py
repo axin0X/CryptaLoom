@@ -1,6 +1,6 @@
-"""v1.1.5 semantic quality: refinements and dynamic-value counter-examples.
+"""Semantic quality: refinements and dynamic-value counter-examples.
 
-Pins the argument-driven refinements added in v1.1.5 (keyed BLAKE2 -> MAC,
+Pins the argument-driven refinements (keyed BLAKE2 -> MAC,
 secrets library attribution, EC key generation detection) and, equally important,
 the counter-examples proving that dynamic values are never hard-coded into a
 definite verdict: a runtime algorithm name, a padding object or a bare Cipher

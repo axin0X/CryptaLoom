@@ -1,4 +1,4 @@
-"""Negative fixtures for the v1.2 PyCryptodome additions. Zero findings.
+"""Negative fixtures for the PyCryptodome additions. Zero findings.
 
 No Crypto import exists; local names and strings cannot resolve to rules.
 Synthetic, Apache-2.0.

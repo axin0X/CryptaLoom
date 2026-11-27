@@ -1,4 +1,4 @@
-"""Negative fixtures for the v1.2 quality-hardening cryptography rules.
+"""Negative fixtures for the quality-hardening cryptography rules.
 
 Nothing here may produce a finding: no crypto import exists, so qualified
 resolution can never reach a rule symbol. Local definitions, strings and

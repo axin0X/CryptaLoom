@@ -1,4 +1,4 @@
-"""v0.9 API contract: validation plan, run persistence and explicit degradation."""
+"""Validation API contract: plan, run persistence and explicit degradation."""
 
 from __future__ import annotations
 

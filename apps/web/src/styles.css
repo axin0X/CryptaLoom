@@ -728,7 +728,7 @@ code {
   margin: 0;
 }
 
-/* -- v0.5 asset inventory and graph ------------------------------------- */
+/* -- asset inventory and graph ------------------------------------------- */
 .page--wide {
   min-width: 0;
 }
@@ -1151,7 +1151,7 @@ code {
   }
 }
 
-/* v0.8 dual-target migration */
+/* dual-target migration */
 .migration-asset > summary {
   display: flex;
   flex-wrap: wrap;

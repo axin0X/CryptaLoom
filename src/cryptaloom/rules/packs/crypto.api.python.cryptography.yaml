@@ -4,7 +4,7 @@ description: Python cryptography（pyca）hazmat 层 API 与有限密钥对象�
 min_engine_version: 0.3.0
 
 # 设计取舍：只识别限定名可静态解析的构造函数/工厂函数。`private_key.sign(...)`
-# 的接收者类型需要类型推断，属于 v0.3；这里不猜，也不写裸 `sign` 规则。
+# 的接收者类型需要类型推断；这里不猜，也不写裸 `sign` 规则。
 rules:
   - rule_id: crypto.api.python.cryptography.padding_pss
     rule_version: 1
@@ -311,7 +311,7 @@ rules:
       - AST_CALL
     limitations:
       - Cipher 同时服务于加密与解密（由 update/encryptor/decryptor 决定），静态构造无法区分方向，故 usage 为 unknown。
-      - 构造器本身记为 configuration；具体算法由 algorithms 嵌套调用决定，v0.3 仅在参数可证明时提取，仍不追踪后续 encryptor/decryptor 方向。
+      - 构造器本身记为 configuration；具体算法由 algorithms 嵌套调用决定，仅在参数可证明时提取，仍不追踪后续 encryptor/decryptor 方向。
     references:
       - identifier: cryptography docs
         title: Symmetric encryption
@@ -545,7 +545,7 @@ rules:
       boundary:
         - tests/fixtures/detection/python/cryptography_boundary.py
 
-  # -- v0.3 hardening: modern AEAD, EdDSA/X25519 and SHA-384 ----------------
+  # -- modern AEAD, EdDSA/X25519 and SHA-384 --------------------------------
   - rule_id: crypto.api.python.cryptography.aesgcm
     rule_version: 1
     rule_type: api_detection
@@ -743,11 +743,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.hash_sha224
     rule_version: 1
@@ -776,11 +776,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.hash_sha512
     rule_version: 1
@@ -809,11 +809,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.hash_md5
     rule_version: 1
@@ -842,11 +842,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.hash_sha3_256
     rule_version: 1
@@ -875,11 +875,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.hash_sha3_384
     rule_version: 1
@@ -908,11 +908,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.hash_sha3_512
     rule_version: 1
@@ -941,11 +941,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.hash_blake2b
     rule_version: 1
@@ -974,11 +974,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.hash_blake2s
     rule_version: 1
@@ -1007,11 +1007,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.hash_sm3
     rule_version: 1
@@ -1039,11 +1039,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.hash_shake128
     rule_version: 1
@@ -1072,11 +1072,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.hash_shake256
     rule_version: 1
@@ -1105,11 +1105,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/cryptographic-hashes/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.kdf_pbkdf2hmac
     rule_version: 1
@@ -1142,11 +1142,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.kdf_hkdfexpand
     rule_version: 1
@@ -1176,11 +1176,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.kdf_concatkdf
     rule_version: 1
@@ -1210,11 +1210,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.kdf_kbkdf
     rule_version: 1
@@ -1244,11 +1244,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.hmac_hmac
     rule_version: 1
@@ -1278,11 +1278,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/mac/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.cmac
     rule_version: 1
@@ -1311,11 +1311,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/mac/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.poly1305
     rule_version: 1
@@ -1344,11 +1344,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/mac/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.aessiv
     rule_version: 1
@@ -1378,11 +1378,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/aead/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.aesccm
     rule_version: 1
@@ -1412,11 +1412,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/aead/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.aesocb3
     rule_version: 1
@@ -1446,11 +1446,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/aead/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.aesgcmsiv
     rule_version: 1
@@ -1480,11 +1480,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/aead/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.ed448_key
     rule_version: 1
@@ -1515,11 +1515,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.x448_key
     rule_version: 1
@@ -1550,11 +1550,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.dsa_keygen
     rule_version: 1
@@ -1583,11 +1583,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.dh_params
     rule_version: 1
@@ -1616,11 +1616,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.x509_load
     rule_version: 1
@@ -1649,11 +1649,11 @@ rules:
         url: https://cryptography.io/en/latest/x509/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.serialization_load
     rule_version: 1
@@ -1680,11 +1680,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/serialization/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.fernet
     rule_version: 1
@@ -1713,11 +1713,11 @@ rules:
         url: https://github.com/fernet/spec/blob/master/Spec.md
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.fernet_keygen
     rule_version: 1
@@ -1743,11 +1743,11 @@ rules:
         url: https://cryptography.io/en/latest/fernet/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.algorithm_descriptor
     rule_version: 1
@@ -1779,11 +1779,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.mode_descriptor
     rule_version: 1
@@ -1814,11 +1814,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.ed25519_sign
     rule_version: 1
@@ -1848,11 +1848,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.ed25519_verify
     rule_version: 1
@@ -1882,11 +1882,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.ed448_sign
     rule_version: 1
@@ -1916,11 +1916,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.ed448_verify
     rule_version: 1
@@ -1950,11 +1950,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.x25519_exchange
     rule_version: 1
@@ -1984,11 +1984,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.x448_exchange
     rule_version: 1
@@ -2018,11 +2018,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/asymmetric/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.aesgcm_encrypt
     rule_version: 1
@@ -2053,11 +2053,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/aead/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.aesgcm_decrypt
     rule_version: 1
@@ -2088,11 +2088,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/aead/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.chacha20poly1305_encrypt
     rule_version: 1
@@ -2123,11 +2123,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/aead/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.chacha20poly1305_decrypt
     rule_version: 1
@@ -2158,11 +2158,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/aead/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.aessiv_encrypt
     rule_version: 1
@@ -2193,11 +2193,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/aead/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.aessiv_decrypt
     rule_version: 1
@@ -2228,11 +2228,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/aead/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.aesccm_encrypt
     rule_version: 1
@@ -2263,11 +2263,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/aead/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.aesccm_decrypt
     rule_version: 1
@@ -2298,11 +2298,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/aead/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.aesocb3_encrypt
     rule_version: 1
@@ -2333,11 +2333,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/aead/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.aesocb3_decrypt
     rule_version: 1
@@ -2368,11 +2368,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/aead/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.aesgcmsiv_encrypt
     rule_version: 1
@@ -2403,11 +2403,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/aead/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.aesgcmsiv_decrypt
     rule_version: 1
@@ -2438,11 +2438,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/aead/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.fernet_encrypt
     rule_version: 1
@@ -2469,11 +2469,11 @@ rules:
         url: https://cryptography.io/en/latest/fernet/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.fernet_decrypt
     rule_version: 1
@@ -2500,11 +2500,11 @@ rules:
         url: https://cryptography.io/en/latest/fernet/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.hkdf_derive
     rule_version: 1
@@ -2533,11 +2533,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.hkdfexpand_derive
     rule_version: 1
@@ -2566,11 +2566,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.pbkdf2hmac_derive
     rule_version: 1
@@ -2599,11 +2599,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.concatkdf_derive
     rule_version: 1
@@ -2632,11 +2632,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.kbkdf_derive
     rule_version: 1
@@ -2665,11 +2665,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.cipher_encryptor
     rule_version: 1
@@ -2697,11 +2697,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.cipher_decryptor
     rule_version: 1
@@ -2729,11 +2729,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.cipher_enc_update
     rule_version: 1
@@ -2761,11 +2761,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.cipher_enc_finalize
     rule_version: 1
@@ -2793,11 +2793,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.cipher_dec_update
     rule_version: 1
@@ -2825,11 +2825,11 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.certificate_builder_sign
     rule_version: 1
@@ -2856,11 +2856,11 @@ rules:
         url: https://cryptography.io/en/latest/x509/reference/#cryptography.x509.CertificateBuilder
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py
 
   - rule_id: crypto.api.python.cryptography.cipher_dec_finalize
     rule_version: 1
@@ -2888,8 +2888,8 @@ rules:
         url: https://cryptography.io/en/latest/hazmat/primitives/symmetric-encryption/
     tests:
       positive:
-        - tests/fixtures/detection/python/cryptography_v13_positive.py
+        - tests/fixtures/detection/python/cryptography_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/cryptography_v13_negative.py
+        - tests/fixtures/detection/python/cryptography_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/cryptography_v13_boundary.py
+        - tests/fixtures/detection/python/cryptography_extended_boundary.py

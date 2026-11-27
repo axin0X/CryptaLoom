@@ -1,4 +1,4 @@
-"""HTTP contract for the v0.5 asset inventory."""
+"""HTTP contract for the asset inventory."""
 
 from __future__ import annotations
 

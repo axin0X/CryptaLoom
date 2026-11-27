@@ -1,4 +1,4 @@
-"""Unit tests for the detection benchmark scoring logic (v1.1.3).
+"""Unit tests for the detection benchmark scoring logic.
 
 The metric functions are exercised on hand-built buckets so the expected
 numerators/denominators are known exactly, independent of the engine.

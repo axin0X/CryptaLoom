@@ -1,4 +1,4 @@
-"""Positive fixtures for the v1.2 quality-hardening cryptography rules.
+"""Positive fixtures for the quality-hardening cryptography rules.
 
 Every new symbol is exercised here: hash/KDF/MAC constructors, AEAD variants,
 Ed448/X448/DSA/DH, X.509 and key serialization, Fernet, algorithm/mode

@@ -1,4 +1,4 @@
-"""v1.1.6 regression: measurement-driven auto-worker sizing and batching.
+"""Regression tests for measurement-driven auto-worker sizing and batching.
 
 The 600-file synthetic baseline showed auto=8 workers was ~1.8x slower and ~4x
 heavier than serial because each spawn worker re-imports the package and

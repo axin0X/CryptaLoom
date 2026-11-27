@@ -1,4 +1,4 @@
-"""v0.3 positive fixtures for parsed key-object operations.
+"""Positive fixtures for parsed key-object operations.
 
 The receiver is proven by a local factory assignment, so these are not bare
 ``sign``/``encrypt`` matches: the detector maps them to precise pseudo-symbols.

@@ -25,7 +25,7 @@ rules:
     evidence_requirements:
       - AST_CALL
     limitations:
-      - 仅确认调用了 EVP 签名接口；v0.3 可提取 digest 参数，但摘要不能证明 EVP_PKEY 的签名算法。
+      - 仅确认调用了 EVP 签名接口；可提取 digest 参数，但摘要不能证明 EVP_PKEY 的签名算法。
       - EVP_DigestSignInit 成功只说明上下文初始化，不证明签名完成。
     references:
       - identifier: OpenSSL EVP
@@ -91,7 +91,7 @@ rules:
     evidence_requirements:
       - AST_CALL
     limitations:
-      - 仅确认调用了对称加密接口；v0.3 仅在 EVP_CIPHER 嵌套调用可证明时提取算法/模式，变量仍为 unknown。
+      - 仅确认调用了对称加密接口；仅在 EVP_CIPHER 嵌套调用可证明时提取算法/模式，变量仍为 unknown。
     references:
       - identifier: OpenSSL EVP
         title: EVP_EncryptInit - EVP cipher routines
@@ -124,7 +124,7 @@ rules:
     evidence_requirements:
       - AST_CALL
     limitations:
-      - 仅确认调用了对称解密接口；v0.3 仅在 EVP_CIPHER 嵌套调用可证明时提取算法/模式，变量仍为 unknown。
+      - 仅确认调用了对称解密接口；仅在 EVP_CIPHER 嵌套调用可证明时提取算法/模式，变量仍为 unknown。
     references:
       - identifier: OpenSSL EVP
         title: EVP_DecryptInit - EVP cipher routines
@@ -283,7 +283,7 @@ rules:
     evidence_requirements:
       - AST_CALL
     limitations:
-      - v0.3 可从可证明的 EVP_MD 参数（如 EVP_sha256()）提取摘要算法；变量参数保持 unknown。
+      - 可从可证明的 EVP_MD 参数（如 EVP_sha256()）提取摘要算法；变量参数保持 unknown。
       - 未判断摘要用途。
     references:
       - identifier: OpenSSL EVP
@@ -320,7 +320,7 @@ rules:
     evidence_requirements:
       - AST_CALL
     limitations:
-      - v0.3 可从可证明的 EVP_MD 参数提取底层摘要；变量参数保持 unknown。
+      - 可从可证明的 EVP_MD 参数提取底层摘要；变量参数保持 unknown。
       - 未判断比较 MAC 时是否使用了常数时间比较（CRYPTO_memcmp），时序安全不在本阶段范围。
     references:
       - identifier: OpenSSL HMAC
@@ -526,7 +526,7 @@ rules:
       boundary:
         - tests/fixtures/detection/c/openssl_sign_boundary.c
 
-  # -- v0.3 hardening: OpenSSL 3.x provider-era APIs ------------------------
+  # -- OpenSSL 3.x provider-era APIs ----------------------------------------
   - rule_id: crypto.api.c.openssl.pkey_keygen
     rule_version: 1
     rule_type: api_detection

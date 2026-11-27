@@ -50,7 +50,7 @@ cryptaloom data backup --output ./cryptaloom-before-upgrade.db
 
 | 检查 | 位置 | 结果 |
 |---|---|---|
-| v7 数据库前向迁移到 v8，项目保留 | `tests/integration/test_v10_compatibility.py` | 通过 |
+| v7 数据库前向迁移到 v8，项目保留 | `tests/integration/test_target_comparison.py` | 通过 |
 | v7 备份恢复到 v8 并再迁移 | 同上 | 通过 |
 | 旧库升级后 API 可读取项目且版本/schema 正确 | 同上 | 通过 |
 | 本地 API 请求守卫（非回环 Host / 跨站不安全方法 → 403，回环开发 Origin 放行） | `tests/integration/test_api.py` | 通过 |

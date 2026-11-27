@@ -1,6 +1,6 @@
 """Rule coverage: every shipped rule proves itself against its own fixtures.
 
-This file is the executable form of the v0.2 requirement "所有规则必须有正例、
+This file is the executable form of the rule requirement "所有规则必须有正例、
 负例和边界测试". It is parameterised over the registry rather than over a
 hand-written list, so a new rule that forgets a fixture fails without anyone
 remembering to add a test.
@@ -182,7 +182,7 @@ def test_boundary_fixtures_cover_the_documented_limits() -> None:
 # pack-level invariants
 # ---------------------------------------------------------------------------
 def test_registry_is_not_empty() -> None:
-    assert len(RULES) >= 40, "v0.2 ships a first batch; a near-empty registry is a regression"
+    assert len(RULES) >= 40, "a near-empty registry is a regression"
     detection_packs = {
         pack.rule_pack_id
         for pack in REGISTRY.packs

@@ -1,4 +1,4 @@
-"""v1.2.4 interoperability: real exports pass the official schema and keep evidence.
+"""CBOM interoperability: real exports pass the official schema and keep evidence.
 
 Uses the public demo fixture (real scan data, no hardcoded statistics) and a
 fresh scan of the same tree. Asserts the product is a genuine CBOM (components

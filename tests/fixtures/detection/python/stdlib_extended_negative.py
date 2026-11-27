@@ -1,4 +1,4 @@
-"""Negative fixtures for the v1.2 stdlib additions. Zero findings required.
+"""Negative fixtures for the stdlib additions. Zero findings required.
 
 Mentions without calls, local shadows and a getattr whose result is never
 called are all inert. Synthetic, Apache-2.0.

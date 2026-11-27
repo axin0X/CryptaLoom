@@ -65,7 +65,7 @@ async function stop(child) {
 
 let exitCode = 1;
 try {
-  const backend = start(python, ['tests/e2e/serve_v05_fixture.py'], { PYTHONPATH: 'src' });
+  const backend = start(python, ['tests/e2e/serve_demo_fixture.py'], { PYTHONPATH: 'src' });
   await waitFor('http://127.0.0.1:8765/api/health', backend);
   const frontend = start(process.execPath, [
     'node_modules/vite/bin/vite.js',

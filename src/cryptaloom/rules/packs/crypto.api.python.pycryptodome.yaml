@@ -21,7 +21,7 @@ rules:
     evidence_requirements:
       - AST_CALL
     limitations:
-      - AES.new 同时服务于加密与解密；第二个参数是工作模式，v0.3 可提取模式但不推断方向。
+      - AES.new 同时服务于加密与解密；第二个参数是工作模式，可提取模式但不推断方向。
       - 构造器本身记为 configuration；encrypt/decrypt 方法调用才决定方向。
       - 未提取密钥长度：key 通常来自变量，静态分析不能证明其位数。
     references:
@@ -212,11 +212,11 @@ rules:
         url: https://pycryptodome.readthedocs.io/en/latest/src/hash/hash.html
     tests:
       positive:
-        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+        - tests/fixtures/detection/python/pycryptodome_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+        - tests/fixtures/detection/python/pycryptodome_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+        - tests/fixtures/detection/python/pycryptodome_extended_boundary.py
 
   - rule_id: crypto.api.python.pycryptodome.sha224
     rule_version: 1
@@ -244,11 +244,11 @@ rules:
         url: https://pycryptodome.readthedocs.io/en/latest/src/hash/hash.html
     tests:
       positive:
-        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+        - tests/fixtures/detection/python/pycryptodome_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+        - tests/fixtures/detection/python/pycryptodome_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+        - tests/fixtures/detection/python/pycryptodome_extended_boundary.py
 
   - rule_id: crypto.api.python.pycryptodome.sha384
     rule_version: 1
@@ -276,11 +276,11 @@ rules:
         url: https://pycryptodome.readthedocs.io/en/latest/src/hash/hash.html
     tests:
       positive:
-        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+        - tests/fixtures/detection/python/pycryptodome_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+        - tests/fixtures/detection/python/pycryptodome_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+        - tests/fixtures/detection/python/pycryptodome_extended_boundary.py
 
   - rule_id: crypto.api.python.pycryptodome.sha512
     rule_version: 1
@@ -308,11 +308,11 @@ rules:
         url: https://pycryptodome.readthedocs.io/en/latest/src/hash/hash.html
     tests:
       positive:
-        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+        - tests/fixtures/detection/python/pycryptodome_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+        - tests/fixtures/detection/python/pycryptodome_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+        - tests/fixtures/detection/python/pycryptodome_extended_boundary.py
 
   - rule_id: crypto.api.python.pycryptodome.sha3_256
     rule_version: 1
@@ -340,11 +340,11 @@ rules:
         url: https://pycryptodome.readthedocs.io/en/latest/src/hash/hash.html
     tests:
       positive:
-        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+        - tests/fixtures/detection/python/pycryptodome_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+        - tests/fixtures/detection/python/pycryptodome_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+        - tests/fixtures/detection/python/pycryptodome_extended_boundary.py
 
   - rule_id: crypto.api.python.pycryptodome.sha3_384
     rule_version: 1
@@ -372,11 +372,11 @@ rules:
         url: https://pycryptodome.readthedocs.io/en/latest/src/hash/hash.html
     tests:
       positive:
-        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+        - tests/fixtures/detection/python/pycryptodome_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+        - tests/fixtures/detection/python/pycryptodome_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+        - tests/fixtures/detection/python/pycryptodome_extended_boundary.py
 
   - rule_id: crypto.api.python.pycryptodome.sha3_512
     rule_version: 1
@@ -404,11 +404,11 @@ rules:
         url: https://pycryptodome.readthedocs.io/en/latest/src/hash/hash.html
     tests:
       positive:
-        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+        - tests/fixtures/detection/python/pycryptodome_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+        - tests/fixtures/detection/python/pycryptodome_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+        - tests/fixtures/detection/python/pycryptodome_extended_boundary.py
 
   - rule_id: crypto.api.python.pycryptodome.blake2b
     rule_version: 1
@@ -436,11 +436,11 @@ rules:
         url: https://pycryptodome.readthedocs.io/en/latest/src/hash/hash.html
     tests:
       positive:
-        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+        - tests/fixtures/detection/python/pycryptodome_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+        - tests/fixtures/detection/python/pycryptodome_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+        - tests/fixtures/detection/python/pycryptodome_extended_boundary.py
 
   - rule_id: crypto.api.python.pycryptodome.blake2s
     rule_version: 1
@@ -468,11 +468,11 @@ rules:
         url: https://pycryptodome.readthedocs.io/en/latest/src/hash/hash.html
     tests:
       positive:
-        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+        - tests/fixtures/detection/python/pycryptodome_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+        - tests/fixtures/detection/python/pycryptodome_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+        - tests/fixtures/detection/python/pycryptodome_extended_boundary.py
 
   - rule_id: crypto.api.python.pycryptodome.chacha20
     rule_version: 1
@@ -502,11 +502,11 @@ rules:
         url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/chacha20.html
     tests:
       positive:
-        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+        - tests/fixtures/detection/python/pycryptodome_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+        - tests/fixtures/detection/python/pycryptodome_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+        - tests/fixtures/detection/python/pycryptodome_extended_boundary.py
 
   - rule_id: crypto.api.python.pycryptodome.des3
     rule_version: 1
@@ -536,11 +536,11 @@ rules:
         url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/des3.html
     tests:
       positive:
-        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+        - tests/fixtures/detection/python/pycryptodome_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+        - tests/fixtures/detection/python/pycryptodome_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+        - tests/fixtures/detection/python/pycryptodome_extended_boundary.py
 
   - rule_id: crypto.api.python.pycryptodome.aes_encrypt
     rule_version: 1
@@ -568,11 +568,11 @@ rules:
         url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/aes.html
     tests:
       positive:
-        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+        - tests/fixtures/detection/python/pycryptodome_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+        - tests/fixtures/detection/python/pycryptodome_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+        - tests/fixtures/detection/python/pycryptodome_extended_boundary.py
 
   - rule_id: crypto.api.python.pycryptodome.aes_decrypt
     rule_version: 1
@@ -600,11 +600,11 @@ rules:
         url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/aes.html
     tests:
       positive:
-        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+        - tests/fixtures/detection/python/pycryptodome_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+        - tests/fixtures/detection/python/pycryptodome_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+        - tests/fixtures/detection/python/pycryptodome_extended_boundary.py
 
   - rule_id: crypto.api.python.pycryptodome.aes_update
     rule_version: 1
@@ -632,11 +632,11 @@ rules:
         url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/aes.html
     tests:
       positive:
-        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+        - tests/fixtures/detection/python/pycryptodome_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+        - tests/fixtures/detection/python/pycryptodome_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+        - tests/fixtures/detection/python/pycryptodome_extended_boundary.py
 
   - rule_id: crypto.api.python.pycryptodome.aes_finalize
     rule_version: 1
@@ -664,11 +664,11 @@ rules:
         url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/aes.html
     tests:
       positive:
-        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+        - tests/fixtures/detection/python/pycryptodome_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+        - tests/fixtures/detection/python/pycryptodome_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+        - tests/fixtures/detection/python/pycryptodome_extended_boundary.py
 
   - rule_id: crypto.api.python.pycryptodome.chacha20poly1305_encrypt
     rule_version: 1
@@ -699,11 +699,11 @@ rules:
         url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/chacha20_poly1305.html
     tests:
       positive:
-        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+        - tests/fixtures/detection/python/pycryptodome_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+        - tests/fixtures/detection/python/pycryptodome_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+        - tests/fixtures/detection/python/pycryptodome_extended_boundary.py
 
   - rule_id: crypto.api.python.pycryptodome.chacha20poly1305_decrypt
     rule_version: 1
@@ -734,11 +734,11 @@ rules:
         url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/chacha20_poly1305.html
     tests:
       positive:
-        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+        - tests/fixtures/detection/python/pycryptodome_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+        - tests/fixtures/detection/python/pycryptodome_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+        - tests/fixtures/detection/python/pycryptodome_extended_boundary.py
 
   - rule_id: crypto.api.python.pycryptodome.chacha20poly1305_update
     rule_version: 1
@@ -769,11 +769,11 @@ rules:
         url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/chacha20_poly1305.html
     tests:
       positive:
-        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+        - tests/fixtures/detection/python/pycryptodome_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+        - tests/fixtures/detection/python/pycryptodome_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+        - tests/fixtures/detection/python/pycryptodome_extended_boundary.py
 
   - rule_id: crypto.api.python.pycryptodome.chacha20poly1305_finalize
     rule_version: 1
@@ -804,8 +804,8 @@ rules:
         url: https://pycryptodome.readthedocs.io/en/latest/src/cipher/chacha20_poly1305.html
     tests:
       positive:
-        - tests/fixtures/detection/python/pycryptodome_v12_positive.py
+        - tests/fixtures/detection/python/pycryptodome_extended_positive.py
       negative:
-        - tests/fixtures/detection/python/pycryptodome_v12_negative.py
+        - tests/fixtures/detection/python/pycryptodome_extended_negative.py
       boundary:
-        - tests/fixtures/detection/python/pycryptodome_v12_boundary.py
+        - tests/fixtures/detection/python/pycryptodome_extended_boundary.py

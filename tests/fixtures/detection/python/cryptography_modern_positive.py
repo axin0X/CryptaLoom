@@ -1,6 +1,6 @@
 """Positive fixtures for the modern pyca/cryptography APIs.
 
-Every symbol added by the v0.3 hardening rules appears here as a real call:
+Every symbol added by the hardening rules appears here as a real call:
 AEAD ciphers, Ed25519/X25519 key construction and SHA-384. Skeleton code only;
 no key material is real.
 """

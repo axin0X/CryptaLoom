@@ -1,5 +1,5 @@
 /*
- * SCHEMA FIXTURE ONLY - not analysed by any CryptaLoom code path in P0.
+ * SCHEMA FIXTURE ONLY - not analysed by any CryptaLoom code path.
  *
  * Demonstrates the "negative" side of an api_detection rule: the symbol name
  * appears in a comment, a string and an identifier, but is never called.

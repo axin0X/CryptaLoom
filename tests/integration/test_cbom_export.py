@@ -1,4 +1,4 @@
-"""v1.2.3: CLI and API export the same validated CBOM from a real scan.
+"""CLI and API export the same validated CBOM from a real scan.
 
 Covers normal, empty, candidate/unknown and multi-usage projects, the shared
 adapter contract, offline schema validation and PowerShell-friendly output.

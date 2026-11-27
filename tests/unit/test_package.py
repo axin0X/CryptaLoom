@@ -10,15 +10,9 @@ import cryptaloom
 from cryptaloom import __main__ as smoke
 from cryptaloom.core.enums import SourceLanguage, UsageType
 
-#: Layers that are still boundaries only. They must stay importable so the
-#: architecture in PROJECT_PLAN §4 is discoverable from the code.
-PLACEHOLDER_LAYERS = [
-    "cryptaloom.adapters",
-]
-
-#: Layers that are implemented. Each must export a public surface and must no
-#: longer advertise itself as a placeholder.
+#: Layers that are implemented. Each must export a public surface.
 IMPLEMENTED_LAYERS = [
+    "cryptaloom.adapters",
     "cryptaloom.api",
     "cryptaloom.cli",
     "cryptaloom.discovery",
@@ -36,15 +30,9 @@ def test_version_is_semver() -> None:
     assert re.fullmatch(r"\d+\.\d+\.\d+", cryptaloom.__version__)
 
 
-@pytest.mark.parametrize("module_name", PLACEHOLDER_LAYERS)
-def test_placeholder_layer_is_still_a_boundary(module_name: str) -> None:
-    module = __import__(module_name, fromlist=["LAYER_STATUS"])
-    assert module.LAYER_STATUS == "p0-placeholder"
-
-
 @pytest.mark.parametrize("module_name", IMPLEMENTED_LAYERS)
 def test_implemented_layer_exports_its_surface(module_name: str) -> None:
-    """A v0.1 layer exposes real symbols and is no longer a placeholder."""
+    """A layer exposes real symbols and is no longer a placeholder."""
     module = __import__(module_name, fromlist=["__all__"])
     exported = list(module.__all__)
     assert exported, f"{module_name} exports nothing"

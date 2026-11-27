@@ -1,6 +1,6 @@
 """Core domain vocabulary, identifiers and cross-platform path helpers.
 
-Everything here is P0 foundation: enums, Pydantic data contracts, identifier
+Everything here is foundation: enums, Pydantic data contracts, identifier
 schemes, evidence hashing and path safety. No analysis logic lives in this
 package.
 """

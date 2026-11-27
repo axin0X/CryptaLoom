@@ -1,4 +1,4 @@
-"""v0.3 semantic acceptance tests.
+"""Semantic acceptance tests.
 
 Every detection rule must produce a semantic verdict on its positive fixtures,
 stay silent on its negative fixtures and remain analysable on its boundary
@@ -93,7 +93,7 @@ def test_positive_fixture_produces_a_complete_semantic_verdict(rule: RuleDefinit
     for finding in matches:
         assert finding.usage in set(UsageType)
         assert finding.operation in set(OperationType)
-        # v1.1.5: the evaluator may refine usage/operation from parsed argument
+        # the evaluator may refine usage/operation from parsed argument
         # evidence (e.g. a keyed BLAKE2 construction is a MAC, not a digest).
         # Any deviation from the rule's declared default must be documented in
         # the semantic basis beyond the base rule note, so a silent change fails.

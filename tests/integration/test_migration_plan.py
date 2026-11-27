@@ -1,4 +1,4 @@
-"""v0.8 dual-target assessment, migration plan and decision contracts."""
+"""Dual-target assessment, migration plan and decision contracts."""
 
 from __future__ import annotations
 

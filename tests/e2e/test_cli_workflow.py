@@ -167,7 +167,7 @@ class TestScanAndReport:
         assert payload["status"] == "completed"
         assert payload["summary"]["files_scanned"] == 3
         assert payload["scope"]["languages"] == ["c", "python"]
-        # Detection is wired in v0.2, so the block is available and measured.
+        # Detection is wired in, so the block is available and measured.
         assert payload["assets"]["available"] is True
         assert payload["assets"]["measured"]["findings_total"] == 0
         assert payload["assets"]["note"]

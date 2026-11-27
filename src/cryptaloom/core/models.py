@@ -1,11 +1,11 @@
-"""Draft domain model (P0) for the CryptaLoom asset inventory.
+"""Domain model for the CryptaLoom asset inventory.
 
-This module is the executable version of ``docs/architecture/data-model.md``.
-It defines *data contracts only*: no scanning, no persistence and no policy
-evaluation is implemented in P0. The models exist so that later layers
-(discovery, inventory, policies, reporting) share one vocabulary and so that
-the evidence/status invariants can be enforced and tested
-from day one.
+This module is the field-level contract: it defines the types, defaults and
+invariants the rest of the code builds on. It defines *data contracts only*:
+no scanning, no persistence and no policy evaluation lives here. The models
+exist so that the layers (discovery, inventory, policies, reporting) share one
+vocabulary and so that the evidence/status invariants can be enforced and
+tested.
 
 Design rules:
 
@@ -674,8 +674,8 @@ class ProtocolEndpoint(DomainModel):
 class MigrationAssessment(DomainModel):
     """One profile's judgement about one asset.
 
-    ``verdict`` stays a policy-defined string: P0 must not invent a verdict
-    vocabulary before the policy rule packs exist.
+    ``verdict`` stays a policy-defined string: the model must not invent a
+    verdict vocabulary; the policy rule packs define it.
     """
 
     assessment_id: Identifier

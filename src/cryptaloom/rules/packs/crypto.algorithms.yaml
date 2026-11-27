@@ -50,7 +50,7 @@ rules:
         - identifier: NIST SP 800-56A
           title: Recommendation for Pair-Wise Key-Establishment Schemes Using Discrete Logarithm Cryptography
           url: https://csrc.nist.gov/pubs/sp/800/56/a/r3/final
-      notes: 曲线参数（P-256 / secp256k1 / SM2 曲线等）不在注册表符号层面可见；v0.3 仅在调用参数可证明时由语义层提取。
+      notes: 曲线参数（P-256 / secp256k1 / SM2 曲线等）不在注册表符号层面可见；仅在调用参数可证明时由语义层提取。
 
   - rule_id: crypto.algo.ecdh
     rule_version: 1
@@ -115,7 +115,7 @@ rules:
         - identifier: RFC 8018
           title: PKCS #5 v2.1 - Password-Based Cryptography Specification
           url: https://www.rfc-editor.org/rfc/rfc8018
-      notes: 迭代次数与盐长度决定实际强度，二者都由调用参数决定；v0.3 在参数可证明时提取，否则保持 unknown。
+      notes: 迭代次数与盐长度决定实际强度，二者都由调用参数决定；参数可证明时提取，否则保持 unknown。
 
   - rule_id: crypto.algo.rsa
     rule_version: 1
@@ -253,7 +253,7 @@ rules:
         - identifier: RFC 2104
           title: HMAC - Keyed-Hashing for Message Authentication
           url: https://www.rfc-editor.org/rfc/rfc2104
-      notes: HMAC 构造 + SM3 作为底层摘要。v0.2 未引用单独的国标编号，因此这里只引用构造标准，不声称存在对应的独立标准。
+      notes: HMAC 构造 + SM3 作为底层摘要。未引用单独的国标编号，因此这里只引用构造标准，不声称存在对应的独立标准。
 
   - rule_id: crypto.algo.sm4
     rule_version: 1

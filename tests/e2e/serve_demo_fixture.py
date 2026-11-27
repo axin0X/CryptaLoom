@@ -1,7 +1,7 @@
 """Serve a real, isolated project for Playwright acceptance tests.
 
 The fixture deliberately contains 25 distinct SHA-256 call sites so pagination is
-exercised against SQLite rather than a browser mock. v0.6 also runs the real PQC
+exercised against SQLite rather than a browser mock. The real PQC
 engine against this snapshot. No user data directory is read or modified.
 """
 

@@ -1,4 +1,4 @@
-"""Boundary fixtures for the v1.2 PyCryptodome additions. Synthetic, Apache-2.0."""
+"""Boundary fixtures for the PyCryptodome additions. Synthetic, Apache-2.0."""
 
 from Crypto.Cipher import AES
 

@@ -73,12 +73,12 @@ body:
   - type: dropdown
     id: stage
     attributes:
-      label: Development stage
-      description: Which milestone does this affect?
+      label: Area
+      description: Which part of the project does this affect?
       options:
-        - v1.0 stable / distribution
-        - v0.6–v0.9 assessment / planning / validation
-        - v0.1–v0.5 detection / graph / assets
+        - detection / rules
+        - assessment / migration / validation
+        - inventory / assets / graph
         - docs / CI / tooling
     validations:
       required: true

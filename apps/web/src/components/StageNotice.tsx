@@ -9,10 +9,10 @@ interface StageNoticeProps {
 }
 
 /**
- * A presentational banner used to make the implementation stage explicit.
+ * A presentational banner that states the product's limits explicitly.
  *
- * P0 relies on this component to state what the product does *not* do yet, so
- * that an empty interface can never be mistaken for a working dashboard.
+ * It keeps an empty or partial interface from being mistaken for a working
+ * dashboard: what the product does *not* do is said in place.
  */
 export function StageNotice({ title, tone = 'info', children }: StageNoticeProps) {
   return (

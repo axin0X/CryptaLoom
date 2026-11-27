@@ -237,7 +237,7 @@ function GraphBrowser({
       </div>
       {graph.nodes.length === 0 ? (
         <EmptyBlock>
-          当前过滤条件下没有节点。协议节点需要 v0.8 的运行时/协议证据，本版本不会凭依赖声明虚构。
+          当前过滤条件下没有节点。协议节点需要运行时/协议证据，本版本不会凭依赖声明虚构。
         </EmptyBlock>
       ) : (
         <GraphCanvas graph={graph} onExpand={onExpand} />

@@ -1,4 +1,4 @@
-"""Positive fixtures for the v1.2 stdlib additions (SHA-224/SHA-3 variants,
+"""Positive fixtures for the stdlib additions (SHA-224/SHA-3 variants,
 dynamic hashlib dispatch). Synthetic, Apache-2.0; never executed.
 """
 
