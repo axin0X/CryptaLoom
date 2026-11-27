@@ -146,10 +146,10 @@ export function Assets() {
         <div className="page__actions button-row">
           {latestScan ? (
             <>
-              <a className="button" href={`/api/scans/${latestScan.scan_id}/report?format=json`}>
+              <a className="button" href={api.scans.scanReportUrl(latestScan.scan_id, 'json')}>
                 导出 JSON
               </a>
-              <a className="button" href={`/api/scans/${latestScan.scan_id}/report?format=html`}>
+              <a className="button" href={api.scans.scanReportUrl(latestScan.scan_id, 'html')}>
                 导出 HTML
               </a>
             </>

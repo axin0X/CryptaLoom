@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>CryptaLoom 使用帮助</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #081217;
+        --panel: #12212a;
+        --line: #2a414b;
+        --text: #e8f0f4;
+        --muted: #91a8b2;
+        --accent: #5be0cd;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: radial-gradient(720px 420px at 12% 0%, #15333a 0%, transparent 62%), var(--bg);
+        color: var(--text);
+        font:
+          14px/1.7 'Segoe UI',
+          'Microsoft YaHei',
+          system-ui,
+          sans-serif;
+        padding: 32px 24px 64px;
+      }
+      main {
+        width: min(860px, 100%);
+        margin: 0 auto;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 30px;
+      }
+      .mark {
+        width: 46px;
+        height: 46px;
+        display: grid;
+        place-items: center;
+        border-radius: 13px;
+        border: 1px solid rgb(255 255 255 / 20%);
+        background: linear-gradient(140deg, #71ead7, #0e6b63);
+        color: #04211e;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+      }
+      .brand strong {
+        display: block;
+        font-size: 17px;
+      }
+      .brand span {
+        display: block;
+        margin-top: 2px;
+        color: var(--muted);
+        font-size: 11px;
+        letter-spacing: 0.05em;
+      }
+      .eyebrow {
+        margin: 0 0 8px;
+        color: var(--accent);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.15em;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: 28px;
+        letter-spacing: -0.02em;
+      }
+      .lead {
+        margin: 0 0 26px;
+        color: #c3d2da;
+      }
+      section {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: linear-gradient(180deg, #12212a, #0e1a21);
+        padding: 22px 24px;
+        margin: 0 0 16px;
+      }
+      h2 {
+        margin: 0 0 10px;
+        font-size: 17px;
+      }
+      h3 {
+        margin: 18px 0 6px;
+        font-size: 14px;
+        color: #d7e3e8;
+      }
+      p {
+        margin: 8px 0;
+        color: #c3d2da;
+      }
+      ul,
+      ol {
+        margin: 8px 0 8px 1.35em;
+        padding: 0;
+        color: #c3d2da;
+      }
+      li {
+        margin: 5px 0;
+      }
+      code {
+        background: #071014;
+        border: 1px solid #233942;
+        padding: 1px 5px;
+        border-radius: 4px;
+        color: #b8eee6;
+        font-family: Consolas, 'Cascadia Mono', monospace;
+        font-size: 12.5px;
+      }
+      pre {
+        margin: 10px 0;
+        padding: 12px 14px;
+        overflow: auto;
+        background: #071014;
+        border: 1px solid #233942;
+        border-radius: 10px;
+        color: #b8eee6;
+        font:
+          12.5px/1.6 Consolas,
+          'Cascadia Mono',
+          monospace;
+      }
+      .note {
+        border-left: 3px solid #e8b85b;
+        background: #1a1d1a;
+        padding: 10px 14px;
+        border-radius: 0 8px 8px 0;
+        color: #e3d7b8;
+        margin: 12px 0;
+      }
+      .safe {
+        border-left-color: var(--accent);
+        background: #10201d;
+        color: #bfe8df;
+      }
+      a {
+        color: var(--accent);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 12px;
+      }
+      .card {
+        border: 1px solid #233942;
+        border-radius: 10px;
+        padding: 12px 14px;
+        background: #0b171d;
+      }
+      .card strong {
+        display: block;
+        color: #e8f0f4;
+        margin-bottom: 4px;
+      }
+      .card span {
+        color: var(--muted);
+        font-size: 12.5px;
+      }
+      .foot {
+        margin-top: 26px;
+        color: #6f8791;
+        font-size: 11.5px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand">
+        <span class="mark" aria-hidden="true">CL</span>
+        <div><strong>CryptaLoom</strong><span>后量子密码资产工作台 · 桌面端帮助</span></div>
+      </div>
+      <p class="eyebrow">OFFLINE GUIDE</p>
+      <h1>快速开始与故障排查</h1>
+      <p class="lead">
+        这份页面随安装包一起分发，不需要联网。它说明桌面壳与本地 CLI
+        的关系、端口、数据位置、备份恢复和常见启动错误。
+      </p>
+
+      <section>
+        <h2>1. 桌面壳做什么</h2>
+        <p>
+          桌面窗口只是本地 Web UI 的外壳。真正的扫描、评估、迁移和验证由本机的
+          <code>cryptaloom</code> CLI 启动的
+          <code>cryptaloom serve</code> 完成。源码与扫描结果不会上传。
+        </p>
+        <div class="grid">
+          <div class="card">
+            <strong>默认地址</strong
+            ><span><code>http://127.0.0.1:8765</code>，只绑定回环地址。</span>
+          </div>
+          <div class="card">
+            <strong>默认数据目录</strong
+            ><span
+              ><code>%LOCALAPPDATA%\CryptaLoom</code>（Windows）或
+              <code>~/.local/share/cryptaloom</code>（Linux）。</span
+            >
+          </div>
+          <div class="card">
+            <strong>数据库</strong
+            ><span><code>cryptaloom.sqlite3</code>，SQLite，含项目、扫描、证据和设置。</span>
+          </div>
+          <div class="card">
+            <strong>服务进程</strong
+            ><span
+              >桌面壳找不到 8765 上的服务时，会启动一个 CLI 子进程；退出桌面会停止这个子进程。</span
+            >
+          </div>
+        </div>
+        <p class="note safe">
+          如果 8765 上已经有一个外部
+          <code>cryptaloom serve</code
+          >，桌面壳会复用它，但不会在退出时停止它。设置页会显示“外部服务”状态，退出文案也按实际来源变化。
+        </p>
+      </section>
+
+      <section>
+        <h2>2. 启动失败怎么查</h2>
+        <ol>
+          <li>先看错误页上的“后端 stderr”摘要；端口占用、缺少依赖和数据库迁移失败都会写在那里。</li>
+          <li>点“重新尝试”会重新探测服务并再次启动，不会自动反复重启。</li>
+          <li>
+            确认 CLI 可用：在终端运行
+            <code>cryptaloom --version</code>。没有安装时，桌面壳会提示找不到 CLI。
+          </li>
+          <li>
+            确认桌面壳与 CLI 是同一版本。健康检查会读取 <code>/api/health</code> 的
+            <code>version</code>；不一致时桌面壳会拒绝复用旧服务，避免页面与 API 混用。
+          </li>
+          <li>
+            需要指定可执行文件时，设置环境变量
+            <code>CRYPTALOOM_BIN</code> 为完整路径；需要换端口时设置 <code>CRYPTALOOM_PORT</code>。
+          </li>
+        </ol>
+        <pre>
+cryptaloom --version
+cryptaloom serve --port 8765
+curl http://127.0.0.1:8765/api/health</pre>
+        <p>
+          如果端口被其他程序占用，可以换端口启动服务，并用同样的
+          <code>CRYPTALOOM_PORT</code> 启动桌面壳。不要绑定
+          <code>0.0.0.0</code>：本工具没有认证，只应在本机回环地址使用。
+        </p>
+      </section>
+
+      <section>
+        <h2>3. 安装 CLI 与 Web 资源</h2>
+        <p>
+          桌面安装包只包含 Electron 壳，不包含 Python CLI 和 Web 构建产物。需要先在本机安装 CLI
+          轮子，或从源码安装：
+        </p>
+        <pre>
+python -m pip install cryptaloom-*.whl
+cryptaloom --version
+cryptaloom serve --port 8765</pre>
+        <p>源码运行时，Web UI 需要先构建：</p>
+        <pre>
+npm --prefix apps/web ci
+npm --prefix apps/web run build</pre>
+        <p>
+          桌面壳会检查根页面是否带 <code>cryptaloom-ui</code> 标记；如果 8765
+          返回的是别的页面，会显示“Web UI 资源缺失或端口被占用”，而不是把错误内容当成工作台。
+        </p>
+      </section>
+
+      <section>
+        <h2>4. 备份、恢复与清理</h2>
+        <p>
+          设置页可以下载 SQLite
+          一致性快照。恢复入口接受一个备份文件上传，不读取任意服务器路径；恢复前会自动写一份
+          <code>pre-restore-*.db</code> 快照。
+        </p>
+        <ul>
+          <li>有排队或运行中的扫描时，恢复会被拒绝；先取消并等待结束。</li>
+          <li>备份的 schema 版本不能高于当前构建；旧版本会在恢复后自动迁移。</li>
+          <li>恢复失败时，错误信息会给出 pre-restore 快照路径，可用它回退。</li>
+          <li>“清理全部数据”只删除数据库记录，不修改被扫描目录中的文件。</li>
+        </ul>
+        <p>命令行等价入口：</p>
+        <pre>
+cryptaloom data backup
+cryptaloom data restore path\to\backup.sqlite3 --yes</pre>
+      </section>
+
+      <section>
+        <h2>5. 扫描、验证与规则</h2>
+        <p>
+          扫描记录页支持分页；扫描详情里的条目和命中都按页读取，不再只显示前 200
+          条。迁移验证页支持按任务搜索、按测试/证据状态筛选并分页。
+        </p>
+        <p>
+          “规则”页展示当前进程加载的规则包清单，并可运行注册表一致性校验（算法/库引用、启用数量）。扫描详情可直接下载
+          SARIF 报告；“迁移验证”页可对同一项目的两次扫描做跨扫描比较。
+        </p>
+        <p class="note">
+          规则包 schema、重复 id
+          与最低引擎版本在进程启动时已经强制校验；页面上的“校验”不会重新加载外部规则包，也不会改变启用状态。
+        </p>
+      </section>
+
+      <section>
+        <h2>6. 窗口、托盘与更新</h2>
+        <p>
+          窗口位置和大小会保存在用户数据目录的
+          <code>window-state.json</code
+          >。关闭窗口会隐藏到系统托盘，本地服务和进行中的扫描继续运行；托盘菜单可以重新显示窗口或退出。菜单“帮助”提供使用帮助、检查更新和关于信息。
+        </p>
+        <p class="note">
+          当前安装包未签名，发布流程也可能暂停，因此桌面壳不会静默下载或安装更新。“检查更新”只读取发布信息并给出手动下载指引；升级前请自行校验来源。
+        </p>
+      </section>
+
+      <section>
+        <h2>7. 安全边界</h2>
+        <ul>
+          <li>服务默认只监听 <code>127.0.0.1</code>，没有账号体系；不要暴露到局域网或公网。</li>
+          <li>扫描只读取项目目录中的文件，不执行源码，也不写入被扫描目录。</li>
+          <li>外部工具验证只在你明确授权时连接网络目标；工具缺失会显式降级。</li>
+          <li>静态命中与单次测试通过都不等于运行时安全或合规认证。</li>
+          <li>安装包目前未签名，Windows 可能显示未知发布者；请从可信来源获取并核对哈希。</li>
+        </ul>
+      </section>
+
+      <p class="foot">
+        CryptaLoom · 本地模式 · 此帮助页随桌面壳打包，离线可读。项目文档与发布页：<a
+          href="https://github.com/axin0X/CryptaLoom"
+          >github.com/axin0X/CryptaLoom</a
+        >
+      </p>
+    </main>
+  </body>
+</html>

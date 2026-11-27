@@ -7,6 +7,7 @@ import { Guomi } from './pages/Guomi';
 import { Migration } from './pages/Migration';
 import { Pqc } from './pages/Pqc';
 import { Projects } from './pages/Projects';
+import { Rules } from './pages/Rules';
 import { ScanHistory } from './pages/ScanHistory';
 import { Settings } from './pages/Settings';
 import { Validation } from './pages/Validation';
@@ -23,6 +24,7 @@ type PageKey =
   | 'graph'
   | 'projects'
   | 'scans'
+  | 'rules'
   | 'settings';
 
 type IconName =
@@ -35,6 +37,7 @@ type IconName =
   | 'graph'
   | 'projects'
   | 'scans'
+  | 'rules'
   | 'settings'
   | 'sun'
   | 'moon';
@@ -56,6 +59,7 @@ const ROUTES: ReadonlyArray<Route> = [
   { key: 'migration', label: '迁移计划', group: '迁移与验证', icon: 'migration' },
   { key: 'validation', label: '迁移验证', group: '迁移与验证', icon: 'validation' },
   { key: 'graph', label: '关系图', group: '迁移与验证', icon: 'graph' },
+  { key: 'rules', label: '规则', group: '系统', icon: 'rules' },
   { key: 'settings', label: '设置', group: '系统', icon: 'settings' },
 ];
 
@@ -188,6 +192,15 @@ function Icon({ name }: { readonly name: IconName }) {
           <path d="M4 7h6M16 7h4M4 17h4M14 17h6" />
           <circle cx="13" cy="7" r="2.2" />
           <circle cx="11" cy="17" r="2.2" />
+        </svg>
+      );
+    case 'rules':
+      return (
+        <svg {...common}>
+          <path d="M6 3.5h9l4 4v13H6V3.5Z" />
+          <path d="M15 3.5v4h4" />
+          <path d="M9 12h7M9 15.5h5" />
+          <path d="m9 8 1.5 1.5L13.5 6" />
         </svg>
       );
     case 'sun':
@@ -393,6 +406,7 @@ function AppShell() {
           {page === 'graph' ? <Graph /> : null}
           {page === 'projects' ? <Projects onScanStarted={() => navigate('scans')} /> : null}
           {page === 'scans' ? <ScanHistory /> : null}
+          {page === 'rules' ? <Rules /> : null}
           {page === 'settings' ? <Settings theme={theme} onThemeChange={setTheme} /> : null}
 
           <footer className="workspace__footer">

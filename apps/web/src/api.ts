@@ -32,9 +32,14 @@ import type {
   PQCContextInput,
   PQCProjectAssessment,
   Project,
+  RestoreResponse,
+  RuleCatalog,
+  RuleValidation,
+  ScanComparison,
   ScanConfig,
   ScanEntries,
   ScanFindings,
+  ScanPage,
   ScanRun,
   SettingsValues,
   Summary,
@@ -115,16 +120,38 @@ export const api = {
   health: () => request<Health>('/health'),
   summary: () => request<Summary>('/summary'),
   benchmark: () => request<BenchmarkStatus>('/benchmark'),
+  rules: {
+    list: () => request<RuleCatalog>('/rules'),
+    validate: () =>
+      request<RuleValidation>('/rules/validate', {
+        method: 'POST',
+      }),
+  },
   standards: {
     guomi: () => request<GuomiStandardCatalog>('/standards/guomi'),
   },
 
   projects: {
     list: () => request<Project[]>('/projects'),
+    get: (projectId: string) => request<Project>(`/projects/${projectId}`),
     create: (rootPath: string, name?: string) =>
       request<Project>('/projects', {
         method: 'POST',
         body: JSON.stringify({ root_path: rootPath, name: name || null }),
+      }),
+    update: (projectId: string, patch: { name?: string; root_path?: string }) =>
+      request<Project>(`/projects/${projectId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      }),
+    compare: (projectId: string, beforeScanId: string, afterScanId: string, planVersion?: number) =>
+      request<ScanComparison>(`/projects/${projectId}/validation/compare`, {
+        method: 'POST',
+        body: JSON.stringify({
+          before_scan_id: beforeScanId,
+          after_scan_id: afterScanId,
+          plan_version: planVersion ?? null,
+        }),
       }),
     remove: (projectId: string) => request<void>(`/projects/${projectId}`, { method: 'DELETE' }),
     updateConfig: (projectId: string, scanConfig: ScanConfig) =>
@@ -316,24 +343,35 @@ export const api = {
   },
 
   scans: {
-    list: (projectId?: string, limit = 50) => {
-      const query = new URLSearchParams({ limit: String(limit) });
+    list: (projectId?: string, limit = 50, offset = 0) => {
+      const query = new URLSearchParams({ limit: String(limit), offset: String(offset) });
       if (projectId) query.set('project_id', projectId);
       return request<ScanRun[]>(`/scans?${query.toString()}`);
+    },
+    page: (projectId?: string, limit = 50, offset = 0) => {
+      const query = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+      if (projectId) query.set('project_id', projectId);
+      return request<ScanPage>(`/scans/page?${query.toString()}`);
     },
     start: (projectId: string) =>
       request<ScanRun>(`/projects/${projectId}/scans`, { method: 'POST' }),
     get: (scanId: string) => request<ScanRun>(`/scans/${scanId}`),
     cancel: (scanId: string) => request<ScanRun>(`/scans/${scanId}/cancel`, { method: 'POST' }),
-    entries: (scanId: string, entryType?: string, limit = 200) => {
-      const query = new URLSearchParams({ limit: String(limit) });
+    remove: (scanId: string) => request<void>(`/scans/${scanId}`, { method: 'DELETE' }),
+    entries: (scanId: string, entryType?: string, limit = 50, offset = 0) => {
+      const query = new URLSearchParams({ limit: String(limit), offset: String(offset) });
       if (entryType) query.set('entry_type', entryType);
       return request<ScanEntries>(`/scans/${scanId}/entries?${query.toString()}`);
     },
-    findings: (scanId: string, limit = 200) =>
-      request<ScanFindings>(`/scans/${scanId}/findings?limit=${String(limit)}`),
+    findings: (scanId: string, limit = 50, offset = 0) => {
+      const query = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+      return request<ScanFindings>(`/scans/${scanId}/findings?${query.toString()}`);
+    },
     cbom: (scanId: string) => request<CbomEnvelope>(`/scans/${scanId}/cbom`),
+    scanReportUrl: (scanId: string, format: 'json' | 'html' | 'sarif' | 'cbom') =>
+      `${BASE}/scans/${scanId}/report?format=${format}`,
     cbomReportUrl: (scanId: string) => `${BASE}/scans/${scanId}/report?format=cbom`,
+    sarifReportUrl: (scanId: string) => `${BASE}/scans/${scanId}/report?format=sarif`,
   },
 
   assets: {
@@ -357,6 +395,12 @@ export const api = {
 
   admin: {
     backup: () => requestBlob('/admin/backup'),
+    restore: (file: File) =>
+      request<RestoreResponse>('/admin/restore?confirm=true', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: file,
+      }),
     clearData: () =>
       request<ActionResponse>('/admin/clear-data', {
         method: 'POST',

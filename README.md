@@ -24,7 +24,7 @@ CryptaLoom 在本地扫描源码里的密码 API 和依赖，建立带证据的�
 - **国密标准目录与证据映射**：22 条可追溯标准、12 个 GB/T 39786-2021 第三/四级技术控制项。每条证据标注是直接证据还是支持性证据，已拒绝的误报不计入。
 - **规划与验证迁移**：七维双目标比较、任务 DAG、不可变计划；迁移前后扫描差异与脱敏后的验证命令记录。
 - **导出**：JSON、HTML、SARIF 2.1.0 和 CycloneDX 1.7 CBOM（随包官方 Schema，可离线校验）。
-- **三种用法**：命令行、本机 Web UI（`127.0.0.1:8765`，10 个页面），以及可选的 Electron 桌面薄壳。
+- **三种用法**：命令行、本机 Web UI（`127.0.0.1:8765`，11 个页面），以及可选的 Electron 桌面薄壳。
 - **集成**：wheel、Windows/Linux per-user 安装脚本、GitHub composite Action、`SHA256SUMS`。
 
 规则包数量和逐条规则状态见[规则覆盖清单](docs/rules-coverage.md)。
@@ -76,7 +76,7 @@ Demo 使用独立数据目录，基线为 5 个文件、27 条 finding，说明�
 
 ### 桌面端（可选）
 
-桌面端是 Electron 薄壳：先装好 CLI，它负责启动 `cryptaloom serve`、等待健康检查、加载本机 Web UI，关闭窗口时只结束自己启动的进程。
+桌面端是 Electron 薄壳：先装好 CLI，它负责启动 `cryptaloom serve`、校验本地服务版本与自身一致、等待健康检查，再加载本机 Web UI。关闭窗口默认隐藏到系统托盘；托盘菜单或设置页“退出桌面应用”才退出，并且只结束自己启动的进程。窗口尺寸/位置会记住，帮助、关于和更新检查都在壳内完成；更新只提示并打开 GitHub Release，不自动下载安装。
 
 ```powershell
 npm ci
@@ -107,7 +107,7 @@ Action 只上传报告，不上传源码；SARIF 结果为 `note` 级并标明�
 
 ## 版本
 
-当前版本 1.2.0，已发布 [v1.2.0](https://github.com/axin0X/CryptaLoom/releases/tag/v1.2.0)。Java 支持、CBOM 导出和国密证据映射都在这个版本里；变更记录见 [CHANGELOG](CHANGELOG.md)。
+当前版本 1.2.0，已发布 [v1.2.0](https://github.com/axin0X/CryptaLoom/releases/tag/v1.2.0)。Java 支持、CBOM 导出和国密证据映射都在这个版本里；变更记录见 [CHANGELOG](CHANGELOG.md)。`main` 上另有未发布的界面与桌面壳修复（扫描分页/删除、项目编辑、规则校验、备份恢复、窗口/托盘诊断），它们保持 1.2.0 版本号，也不包含在 `v1.2.0` 安装包中。
 
 ## 边界
 

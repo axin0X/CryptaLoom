@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
+import { Pagination } from '../components/Pagination';
 import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/StateBlock';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAsync } from '../hooks/useAsync';
-import type { Finding, ScanEntries, ScanFindings, ScanRun } from '../types';
+import type { Finding, ScanEntries, ScanFindings, ScanPageItem, ScanRun } from '../types';
 
 const ACTIVE: ReadonlySet<string> = new Set(['queued', 'running']);
 const POLL_MS = 1500;
+const PAGE_SIZE = 50;
+const DETAIL_PAGE_SIZE = 50;
 
 function formatTime(value: string | null): string {
   if (!value) return '—';
@@ -24,10 +27,14 @@ function duration(scan: ScanRun): string {
 }
 
 export function ScanHistory() {
-  const loader = useCallback(() => api.scans.list(undefined, 100), []);
-  const { data: scans, error, loading, reload } = useAsync(loader);
+  const [offset, setOffset] = useState(0);
+  const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const loader = useCallback(() => api.scans.page(undefined, PAGE_SIZE, offset), [offset]);
+  const { data: page, error, loading, reload } = useAsync(loader);
   const [selected, setSelected] = useState<string | null>(null);
 
+  const scans = page?.items;
+  const total = page?.matched ?? 0;
   const hasActive = useMemo(() => (scans ?? []).some((scan) => ACTIVE.has(scan.status)), [scans]);
 
   useEffect(() => {
@@ -45,6 +52,31 @@ export function ScanHistory() {
     }
   };
 
+  const remove = async (scan: ScanPageItem) => {
+    if (!scan.deletable) return;
+    if (
+      !window.confirm(
+        `删除扫描记录 ${scan.scan_id.slice(0, 14)}？该扫描的条目、命中和图构建会一起删除；` +
+          '项目资产与其他扫描保留，但资产/图节点里指向这次扫描的来源将不再可解析。此操作不可撤销。',
+      )
+    ) {
+      return;
+    }
+    setMessage(null);
+    try {
+      await api.scans.remove(scan.scan_id);
+      setMessage({ kind: 'ok', text: '扫描记录已删除。' });
+      if (scans && scans.length === 1 && offset > 0) setOffset(offset - PAGE_SIZE);
+      else reload();
+    } catch (error_) {
+      setMessage({
+        kind: 'error',
+        text: error_ instanceof Error ? error_.message : '删除扫描记录失败',
+      });
+      reload();
+    }
+  };
+
   return (
     <div className="page">
       <header className="page__header">
@@ -53,7 +85,7 @@ export function ScanHistory() {
           <h1 className="page__title">扫描记录</h1>
           <p className="page__subtitle">
             每次扫描的实际覆盖范围、跳过原因与错误都会记录在这里。进行中的任务每 {POLL_MS / 1000}{' '}
-            秒自动刷新。
+            秒自动刷新；列表按 50 条分页，更早记录仍可访问。
           </p>
         </div>
         <div className="page__actions">
@@ -68,66 +100,102 @@ export function ScanHistory() {
         </div>
       </header>
 
-      {loading && !scans ? <LoadingBlock /> : null}
+      {message ? (
+        <p
+          className={message.kind === 'ok' ? 'flash flash--ok' : 'flash flash--error'}
+          role={message.kind === 'error' ? 'alert' : 'status'}
+        >
+          {message.text}
+        </p>
+      ) : null}
+
+      {loading && !page ? <LoadingBlock /> : null}
       {error ? <ErrorBlock message={error} onRetry={reload} /> : null}
 
-      {scans && scans.length === 0 ? (
+      {page && total === 0 ? (
         <EmptyBlock>
           还没有扫描记录。到「项目」页面对某个项目点击「扫描」，这里会显示真实的任务状态。
         </EmptyBlock>
       ) : null}
 
-      {scans && scans.length > 0 ? (
-        <table className="table">
-          <thead>
-            <tr>
-              <th scope="col">扫描</th>
-              <th scope="col">状态</th>
-              <th scope="col">文件</th>
-              <th scope="col">处理字节</th>
-              <th scope="col">耗时</th>
-              <th scope="col">开始</th>
-              <th scope="col">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {scans.map((scan) => (
-              <tr key={scan.scan_id}>
-                <td className="mono">{scan.scan_id.slice(0, 14)}</td>
-                <td>
-                  <StatusBadge status={scan.status} />
-                  {scan.warnings.length > 0 ? (
-                    <span className="cell__warn" title={scan.warnings.join('\n')}>
-                      {scan.warnings.length} 条提示
-                    </span>
-                  ) : null}
-                </td>
-                <td>{scan.summary.files_scanned ?? 0}</td>
-                <td>{scan.summary.bytes_scanned ?? 0}</td>
-                <td>{duration(scan)}</td>
-                <td>{formatTime(scan.started_at)}</td>
-                <td className="cell__actions">
-                  <button
-                    type="button"
-                    className="button button--small"
-                    onClick={() => setSelected(scan.scan_id)}
-                  >
-                    详情
-                  </button>
-                  {ACTIVE.has(scan.status) ? (
+      {page && total > 0 ? (
+        <>
+          <div className="table-toolbar">
+            <p className="panel__subtitle">扫描历史共 {total} 条</p>
+            <Pagination
+              offset={offset}
+              limit={PAGE_SIZE}
+              total={total}
+              onChange={setOffset}
+              label="扫描记录分页"
+            />
+          </div>
+          <table className="table">
+            <thead>
+              <tr>
+                <th scope="col">扫描</th>
+                <th scope="col">项目</th>
+                <th scope="col">状态</th>
+                <th scope="col">文件</th>
+                <th scope="col">处理字节</th>
+                <th scope="col">耗时</th>
+                <th scope="col">开始</th>
+                <th scope="col">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(scans ?? []).map((scan) => (
+                <tr key={scan.scan_id}>
+                  <td className="mono">{scan.scan_id.slice(0, 14)}</td>
+                  <td className="mono">{scan.project_id.slice(0, 12)}</td>
+                  <td>
+                    <StatusBadge status={scan.status} />
+                    {scan.warnings.length > 0 ? (
+                      <span className="cell__warn" title={scan.warnings.join('\n')}>
+                        {scan.warnings.length} 条提示
+                      </span>
+                    ) : null}
+                  </td>
+                  <td>{scan.summary.files_scanned ?? 0}</td>
+                  <td>{scan.summary.bytes_scanned ?? 0}</td>
+                  <td>{duration(scan)}</td>
+                  <td>{formatTime(scan.started_at)}</td>
+                  <td className="cell__actions cell__actions--stack">
                     <button
                       type="button"
-                      className="button button--small button--danger"
-                      onClick={() => void cancel(scan)}
+                      className="button button--small"
+                      onClick={() => setSelected(scan.scan_id)}
                     >
-                      取消
+                      详情
                     </button>
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                    {ACTIVE.has(scan.status) ? (
+                      <button
+                        type="button"
+                        className="button button--small button--danger"
+                        onClick={() => void cancel(scan)}
+                      >
+                        取消
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="button button--small button--danger-ghost"
+                        onClick={() => void remove(scan)}
+                        disabled={!scan.deletable}
+                        title={scan.delete_block_reason ?? '删除这条扫描记录'}
+                      >
+                        删除
+                      </button>
+                    )}
+                    {!ACTIVE.has(scan.status) && !scan.deletable && scan.delete_block_reason ? (
+                      <span className="cell__action-note">{scan.delete_block_reason}</span>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
       ) : null}
 
       {selected ? <ScanDetail scanId={selected} onClose={() => setSelected(null)} /> : null}
@@ -142,13 +210,15 @@ function ScanDetail({
   readonly scanId: string;
   readonly onClose: () => void;
 }) {
+  const [entryOffset, setEntryOffset] = useState(0);
+  const [findingOffset, setFindingOffset] = useState(0);
   const loader = useCallback(
     async () => ({
       scan: await api.scans.get(scanId),
-      entries: await api.scans.entries(scanId, undefined, 200),
-      findings: await api.scans.findings(scanId, 100),
+      entries: await api.scans.entries(scanId, undefined, DETAIL_PAGE_SIZE, entryOffset),
+      findings: await api.scans.findings(scanId, DETAIL_PAGE_SIZE, findingOffset),
     }),
-    [scanId],
+    [scanId, entryOffset, findingOffset],
   );
   const { data, error, loading, reload } = useAsync(loader);
   const [showCbom, setShowCbom] = useState(false);
@@ -160,11 +230,14 @@ function ScanDetail({
           扫描详情 <span className="mono">{scanId}</span>
         </h2>
         <div className="button-row">
-          <a className="button button--small" href={`/api/scans/${scanId}/report?format=json`}>
+          <a className="button button--small" href={api.scans.scanReportUrl(scanId, 'json')}>
             JSON 报告
           </a>
-          <a className="button button--small" href={`/api/scans/${scanId}/report?format=html`}>
+          <a className="button button--small" href={api.scans.scanReportUrl(scanId, 'html')}>
             HTML 报告
+          </a>
+          <a className="button button--small" href={api.scans.sarifReportUrl(scanId)}>
+            SARIF 报告
           </a>
           <button
             type="button"
@@ -208,7 +281,28 @@ function ScanDetail({
 
           {showCbom ? <CbomPanel scanId={scanId} /> : null}
 
+          <div className="table-toolbar">
+            <h3 className="entries__title">扫描条目</h3>
+            <Pagination
+              offset={entryOffset}
+              limit={DETAIL_PAGE_SIZE}
+              total={data.entries.matched}
+              onChange={setEntryOffset}
+              label="扫描条目分页"
+            />
+          </div>
           <EntryTable entries={data.entries} />
+
+          <div className="table-toolbar">
+            <h3 className="entries__title">密码语义命中</h3>
+            <Pagination
+              offset={findingOffset}
+              limit={DETAIL_PAGE_SIZE}
+              total={data.findings.matched}
+              onChange={setFindingOffset}
+              label="扫描命中分页"
+            />
+          </div>
           <FindingTable findings={data.findings} />
 
           {data.scan.errors.length > 0 ? (
@@ -406,12 +500,10 @@ function EntryTable({ entries }: { readonly entries: ScanEntries }) {
 
   return (
     <div className="entries">
-      <h3 className="entries__title">
-        扫描条目{' '}
-        <span className="muted">
-          （{items.length} 条，含 {excluded} 个被排除目录）
-        </span>
-      </h3>
+      <p className="muted">
+        本页 {items.length} 条（筛选后共 {entries.matched} 条，全部 {entries.total} 条； 其中{' '}
+        {excluded} 个被排除目录）
+      </p>
       {items.length === 0 ? (
         <EmptyBlock>这次扫描没有记录到任何源文件或清单文件。</EmptyBlock>
       ) : (
@@ -450,12 +542,9 @@ function parameterText(parameter: Finding['parameters'][number]): string {
 function FindingTable({ findings }: { readonly findings: ScanFindings }) {
   return (
     <section className="entries" aria-labelledby="findings-heading">
-      <h3 id="findings-heading" className="entries__title">
-        密码语义命中{' '}
-        <span className="muted">
-          （显示 {findings.items.length} / 共 {findings.total} 条）
-        </span>
-      </h3>
+      <p className="muted" id="findings-heading">
+        本页 {findings.items.length} / 筛选后 {findings.matched} 条 / 全部 {findings.total} 条
+      </p>
       <p className="muted">{findings.limitation}</p>
       {findings.items.length === 0 ? (
         <EmptyBlock>本次扫描没有记录到密码 API 或语义命中。</EmptyBlock>

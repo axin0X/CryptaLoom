@@ -61,7 +61,8 @@ Start-Process .\CryptaLoom-1.2.0-win-x64.exe
 1. 检查 `127.0.0.1:8765/api/health`；
 2. 没有运行中的服务时，从 `CRYPTALOOM_BIN`、已安装目录或 `PATH` 查找 CLI `cryptaloom`；
 3. 启动 `cryptaloom serve --port 8765`；
-4. 等待 JSON 健康检查通过（HTTP 200、`status=ok`、`service=cryptaloom`、非空 `version`），校验页面 `cryptaloom-ui` 标记后以同源方式加载本地 Web UI。
+4. 等待 JSON 健康检查通过（HTTP 200、`status=ok`、`service=cryptaloom`、非空 `version`），并要求 CLI 报告的 `version` 与桌面壳 `app.getVersion()` 完全一致；不一致时拒绝复用该服务，错误页显示双方版本、最近 stderr，并提供“重新尝试”和“打开帮助”；
+5. 校验页面 `cryptaloom-ui` 标记后以同源方式加载本地 Web UI。窗口尺寸/位置保存在 `userData/window-state.json`，关闭窗口隐藏到系统托盘，托盘菜单可显示窗口、检查更新或退出；启动 3 秒后静默检查 GitHub Releases，发现更新只提示并打开 Release 页，不自动下载或安装。
 
 如果 CLI 不在默认查找路径，可在启动前设置：
 
@@ -159,12 +160,12 @@ Deb 卸载使用 `sudo apt remove cryptaloom-desktop`。AppImage 直接删除文
 ## 3. 升级
 
 1. 先备份：`cryptaloom data backup --output <path>`；
-2. 关闭桌面壳和正在运行的扫描；
+2. 从托盘菜单退出桌面壳，并等待正在运行的扫描结束；
 3. 用新版本安装脚本/安装包覆盖安装；
 4. 运行 `cryptaloom doctor`，确认版本与 schema；
 5. 打开 Web UI 检查项目、扫描记录与报告。
 
-CLI 安装脚本会复用已有 venv 并升级 wheel；用户数据不变。数据库从旧 schema 前向迁移到 v8。**不支持把新 schema 的数据库直接交给旧版本使用**，回退时按[兼容性矩阵](../compatibility.md#3-数据库升级与降级)恢复升级前备份。
+CLI 安装脚本会复用已有 venv 并升级 wheel；用户数据不变。已发布 `v1.2.0` 的数据库 schema 为 v8；本仓库当前源码树会把旧库前向迁移到 v9。**不支持把新 schema 的数据库直接交给旧版本使用**，回退时按[兼容性矩阵](../compatibility.md#3-数据库升级与降级)恢复升级前备份。
 
 ## 4. 数据位置
 
@@ -182,7 +183,7 @@ CLI 安装脚本会复用已有 venv 并升级 wheel；用户数据不变。数�
 - `python3 -m venv` 失败：安装 `python3-venv`（Debian/Ubuntu）。
 - 公司网络阻断 PyPI：配置可信镜像后重试；不要从不明来源下载 wheel。
 - 端口 8765 被占用：设置 `CRYPTALOOM_PORT` 后同时启动 `cryptaloom serve --port <port>` 和桌面壳；或先关闭占用进程。
-- 桌面壳提示 “Web UI 资源缺失”：安装的是不含 Web 资源的旧包，重新安装与当前版本匹配、包含 Web 资源的完整包（当前版本为 1.2.0；本地构建亦可）。
+- 桌面壳提示 “Web UI 资源缺失”：安装的是不含 Web 资源的旧包，重新安装与当前桌面壳版本匹配、包含 Web 资源的完整包；错误页会显示 CLI 与桌面壳版本，便于核对。
 - 安装包校验：`SHA256SUMS` 由发布工作流生成，可用系统自带 `sha256sum`/`Get-FileHash` 核对。
 
 ---

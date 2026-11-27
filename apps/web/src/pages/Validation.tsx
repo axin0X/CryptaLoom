@@ -1,9 +1,12 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { api } from '../api';
+import { Pagination } from '../components/Pagination';
 import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/StateBlock';
 import { useAsync } from '../hooks/useAsync';
 import { useOptionalProjectScope } from '../project-scope-context';
 import type {
+  ScanComparison,
+  ScanPage,
   ToolCapability,
   ValidationPlanView,
   ValidationRunRecord,
@@ -45,6 +48,8 @@ const ADAPTER_LABELS: Record<string, string> = {
   liboqs: 'liboqs-python',
 };
 
+const TASK_PAGE_SIZE = 50;
+
 function initialProject(): string {
   const query = window.location.hash.split('?')[1] ?? '';
   return new URLSearchParams(query).get('project') ?? '';
@@ -56,6 +61,11 @@ function errorMessage(error: unknown): string {
 
 function shortId(value: string): string {
   return value.length > 22 ? `${value.slice(0, 14)}…${value.slice(-6)}` : value;
+}
+
+function formatShortTime(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 }
 
 function StatusBadge({ status }: { status: ValidationStatus }) {
@@ -122,6 +132,105 @@ function ScopeBlock({ covered, notCovered }: { covered: string[]; notCovered: st
           <li>未记录额外限制；仍不代表全系统安全。</li>
         )}
       </ul>
+    </div>
+  );
+}
+
+function AssetRefList({
+  title,
+  refs,
+}: {
+  readonly title: string;
+  readonly refs: ScanComparison['remaining'];
+}) {
+  if (refs.length === 0) {
+    return <p className="muted">{title}：无</p>;
+  }
+  return (
+    <div>
+      <h4>{title}</h4>
+      <ul className="list">
+        {refs.map((ref) => (
+          <li key={ref.asset_id}>
+            <span className="mono">{ref.algorithm_id}</span> · {ref.usage_type} ·{' '}
+            {ref.paths.length > 0 ? ref.paths.join('、') : '无路径'}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function ComparisonResult({ comparison }: { readonly comparison: ScanComparison }) {
+  return (
+    <div className="notice notice--info" aria-labelledby="comparison-heading">
+      <h3 id="comparison-heading" className="notice__title">
+        比较结果 · {comparison.before_scan_id} → {comparison.after_scan_id}
+      </h3>
+      <dl className="facts">
+        <dt>扫描状态</dt>
+        <dd>
+          {comparison.before_status} → {comparison.after_status}
+        </dd>
+        <dt>覆盖完整</dt>
+        <dd>{comparison.coverage_complete ? '是（after 为 completed）' : '否'}</dd>
+        <dt>计算时间</dt>
+        <dd>{formatShortTime(comparison.computed_at)}</dd>
+      </dl>
+      <div className="cards">
+        {[
+          ['已迁移候选', comparison.migrated.length],
+          ['仍存在', comparison.remaining.length],
+          ['未覆盖', comparison.uncovered.length],
+          ['新增', comparison.new.length],
+          ['消失/未观察到', comparison.removed.length],
+        ].map(([label, count]) => (
+          <div className="metric" key={String(label)}>
+            <span className="metric__label">{label}</span>
+            <span className="metric__value">{count}</span>
+          </div>
+        ))}
+      </div>
+      {comparison.migrated.length > 0 ? (
+        <div className="table-scroll">
+          <table className="table table--compact">
+            <thead>
+              <tr>
+                <th>源算法</th>
+                <th>目标算法</th>
+                <th>用途</th>
+                <th>共享路径</th>
+              </tr>
+            </thead>
+            <tbody>
+              {comparison.migrated.map((pair) => (
+                <tr key={`${pair.source.asset_id}:${pair.target.asset_id}`}>
+                  <td>{pair.source.algorithm_id}</td>
+                  <td>{pair.target.algorithm_id}</td>
+                  <td>{pair.source.usage_type}</td>
+                  <td className="mono cell__path">{pair.shared_paths.join('、')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      <div className="migration-split">
+        <AssetRefList title="仍存在" refs={comparison.remaining} />
+        <AssetRefList title="未覆盖" refs={comparison.uncovered} />
+        <AssetRefList title="新增" refs={comparison.new} />
+        <AssetRefList title="消失/未观察到" refs={comparison.removed} />
+      </div>
+      {comparison.limitations.length > 0 ? (
+        <>
+          <h4>比较限制</h4>
+          <ul className="list">
+            {comparison.limitations.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </div>
   );
 }
@@ -311,6 +420,15 @@ export function Validation() {
   const [networkHost, setNetworkHost] = useState('');
   const [networkPort, setNetworkPort] = useState('443');
   const [serverName, setServerName] = useState('');
+  const [taskSearch, setTaskSearch] = useState('');
+  const [taskTestStatus, setTaskTestStatus] = useState('');
+  const [taskEvidenceStatus, setTaskEvidenceStatus] = useState('');
+  const [taskPage, setTaskPage] = useState(1);
+  const [compareBefore, setCompareBefore] = useState('');
+  const [compareAfter, setCompareAfter] = useState('');
+  const [comparison, setComparison] = useState<ScanComparison | null>(null);
+  const [comparisonError, setComparisonError] = useState<string | null>(null);
+  const [compareBusy, setCompareBusy] = useState(false);
 
   const effectiveProjectId =
     scope?.selectedProjectId || '' || projectId || projects.data?.[0]?.project_id || '';
@@ -325,6 +443,40 @@ export function Validation() {
   );
   const planState = useAsync(planLoader);
   const plan = planState.data;
+  const scanLoader = useCallback(
+    () =>
+      query === null
+        ? Promise.resolve<ScanPage | null>(null)
+        : api.scans.page(query.projectId, 100, 0),
+    [query],
+  );
+  const scanPageState = useAsync(scanLoader);
+  const scanOptions = scanPageState.data?.items ?? [];
+  const filteredTasks = useMemo(() => {
+    const text = taskSearch.trim().toLowerCase();
+    return (plan?.tasks ?? []).filter((task) => {
+      if (taskTestStatus && task.status !== taskTestStatus) return false;
+      if (taskEvidenceStatus && task.evidence_status !== taskEvidenceStatus) return false;
+      if (!text) return true;
+      const haystack = [
+        task.plan_task_id,
+        task.validation_task_id,
+        task.plan_task_kind,
+        task.template_id,
+        task.plan_target,
+        task.target?.target_family ?? '',
+        task.target?.parameter_set ?? '',
+        task.reason ?? '',
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(text);
+    });
+  }, [plan, taskSearch, taskTestStatus, taskEvidenceStatus]);
+  const visibleTasks = filteredTasks.slice(
+    (taskPage - 1) * TASK_PAGE_SIZE,
+    taskPage * TASK_PAGE_SIZE,
+  );
 
   const loadPlan = () => {
     const version = Number.parseInt(planVersion, 10);
@@ -340,6 +492,14 @@ export function Validation() {
     setSelectedTask(null);
     setDetail(null);
     setLastRun(null);
+    setTaskSearch('');
+    setTaskTestStatus('');
+    setTaskEvidenceStatus('');
+    setTaskPage(1);
+    setComparison(null);
+    setComparisonError(null);
+    setCompareBefore('');
+    setCompareAfter('');
     setQuery({ projectId: effectiveProjectId, planVersion: version });
   };
 
@@ -376,6 +536,34 @@ export function Validation() {
       setToolsMessage(`工具刷新失败：${errorMessage(error)}`);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const compareScans = async () => {
+    if (query === null) return;
+    if (!compareBefore || !compareAfter) {
+      setComparisonError('请选择 before 和 after 两次扫描。');
+      return;
+    }
+    if (compareBefore === compareAfter) {
+      setComparisonError('before 和 after 不能是同一扫描。');
+      return;
+    }
+    setCompareBusy(true);
+    setComparisonError(null);
+    setComparison(null);
+    try {
+      const result = await api.projects.compare(
+        query.projectId,
+        compareBefore,
+        compareAfter,
+        query.planVersion,
+      );
+      setComparison(result);
+    } catch (error) {
+      setComparisonError(errorMessage(error));
+    } finally {
+      setCompareBusy(false);
     }
   };
 
@@ -604,65 +792,209 @@ export function Validation() {
               <div>
                 <h2 className="panel__title">验证任务</h2>
                 <p className="panel__note">
-                  共 {plan.summary.total} 个；状态来自持久化运行记录，不是人工点击。
+                  共 {plan.summary.total} 个；状态来自持久化运行记录，不是人工点击。当前筛选
+                  {filteredTasks.length} 个。
                 </p>
               </div>
             </div>
-            <div className="table-scroll">
-              <table className="table table--compact">
-                <thead>
-                  <tr>
-                    <th>任务</th>
-                    <th>用例</th>
-                    <th>目标</th>
-                    <th>测试状态</th>
-                    <th>证据状态</th>
-                    <th>运行</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {plan.tasks.map((task) => (
-                    <tr key={task.validation_task_id}>
-                      <td>
-                        <strong>{task.plan_task_kind}</strong>
-                        <br />
-                        <span className="muted mono">{shortId(task.plan_task_id)}</span>
-                        <br />
-                        <span className="muted mono">{task.template_id}</span>
-                      </td>
-                      <td>
-                        {task.test_type
-                          ? (TEST_LABELS[task.test_type] ?? task.test_type)
-                          : '无适用模板'}
-                      </td>
-                      <td>
-                        {task.target
-                          ? `${task.target.target_family} / ${task.target.parameter_set}`
-                          : (task.reason ?? '—')}
-                      </td>
-                      <td>
-                        <StatusBadge status={task.status} />
-                      </td>
-                      <td>
-                        <StatusBadge status={task.evidence_status} />
-                      </td>
-                      <td>{task.run_count}</td>
-                      <td>
-                        <button
-                          type="button"
-                          className="button button--small"
-                          onClick={() => void selectTask(task)}
-                          disabled={busy}
-                        >
-                          选择 / 查看
-                        </button>
-                      </td>
-                    </tr>
+            <div className="filter-bar filter-bar--secondary">
+              <label>
+                搜索任务
+                <input
+                  aria-label="搜索验证任务"
+                  value={taskSearch}
+                  onChange={(event) => {
+                    setTaskSearch(event.target.value);
+                    setTaskPage(1);
+                  }}
+                  placeholder="任务 ID、模板、目标或原因"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+              </label>
+              <label>
+                测试状态
+                <select
+                  aria-label="筛选测试状态"
+                  value={taskTestStatus}
+                  onChange={(event) => {
+                    setTaskTestStatus(event.target.value);
+                    setTaskPage(1);
+                  }}
+                >
+                  <option value="">全部</option>
+                  {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                    <option value={value} key={value}>
+                      {label}
+                    </option>
                   ))}
-                </tbody>
-              </table>
+                </select>
+              </label>
+              <label>
+                证据状态
+                <select
+                  aria-label="筛选证据状态"
+                  value={taskEvidenceStatus}
+                  onChange={(event) => {
+                    setTaskEvidenceStatus(event.target.value);
+                    setTaskPage(1);
+                  }}
+                >
+                  <option value="">全部</option>
+                  {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                    <option value={value} key={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                className="button button--small"
+                onClick={() => {
+                  setTaskSearch('');
+                  setTaskTestStatus('');
+                  setTaskEvidenceStatus('');
+                  setTaskPage(1);
+                }}
+              >
+                清除筛选
+              </button>
             </div>
+            {filteredTasks.length === 0 ? (
+              <EmptyBlock>没有符合筛选条件的验证任务。</EmptyBlock>
+            ) : (
+              <>
+                <Pagination
+                  offset={(taskPage - 1) * TASK_PAGE_SIZE}
+                  limit={TASK_PAGE_SIZE}
+                  total={filteredTasks.length}
+                  onChange={(offset) => setTaskPage(Math.floor(offset / TASK_PAGE_SIZE) + 1)}
+                  label="验证任务分页"
+                />
+                <div className="table-scroll">
+                  <table className="table table--compact">
+                    <thead>
+                      <tr>
+                        <th>任务</th>
+                        <th>用例</th>
+                        <th>目标</th>
+                        <th>测试状态</th>
+                        <th>证据状态</th>
+                        <th>运行</th>
+                        <th />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleTasks.map((task) => (
+                        <tr key={task.validation_task_id}>
+                          <td>
+                            <strong>{task.plan_task_kind}</strong>
+                            <br />
+                            <span className="muted mono">{shortId(task.plan_task_id)}</span>
+                            <br />
+                            <span className="muted mono">{task.template_id}</span>
+                          </td>
+                          <td>
+                            {task.test_type
+                              ? (TEST_LABELS[task.test_type] ?? task.test_type)
+                              : '无适用模板'}
+                          </td>
+                          <td>
+                            {task.target
+                              ? `${task.target.target_family} / ${task.target.parameter_set}`
+                              : (task.reason ?? '—')}
+                          </td>
+                          <td>
+                            <StatusBadge status={task.status} />
+                          </td>
+                          <td>
+                            <StatusBadge status={task.evidence_status} />
+                          </td>
+                          <td>{task.run_count}</td>
+                          <td>
+                            <button
+                              type="button"
+                              className="button button--small"
+                              onClick={() => void selectTask(task)}
+                              disabled={busy}
+                            >
+                              选择 / 查看
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <Pagination
+                  offset={(taskPage - 1) * TASK_PAGE_SIZE}
+                  limit={TASK_PAGE_SIZE}
+                  total={filteredTasks.length}
+                  onChange={(offset) => setTaskPage(Math.floor(offset / TASK_PAGE_SIZE) + 1)}
+                  label="验证任务分页（底部）"
+                />
+              </>
+            )}
+          </section>
+
+          <section className="panel">
+            <div className="panel__header">
+              <div>
+                <h2 className="panel__title">跨扫描比较</h2>
+                <p className="panel__note">
+                  对比同一项目的两次扫描资产快照；migrated 只表示同一路径上算法发生变化，
+                  不证明操作者完成了迁移。
+                </p>
+              </div>
+            </div>
+            <div className="filter-bar filter-bar--secondary">
+              <label>
+                before 扫描
+                <select
+                  aria-label="比较的 before 扫描"
+                  value={compareBefore}
+                  onChange={(event) => setCompareBefore(event.target.value)}
+                >
+                  <option value="">请选择</option>
+                  {scanOptions.map((scan) => (
+                    <option value={scan.scan_id} key={scan.scan_id}>
+                      {scan.scan_id.slice(0, 22)} · {scan.status} ·{' '}
+                      {formatShortTime(scan.started_at)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                after 扫描
+                <select
+                  aria-label="比较的 after 扫描"
+                  value={compareAfter}
+                  onChange={(event) => setCompareAfter(event.target.value)}
+                >
+                  <option value="">请选择</option>
+                  {scanOptions.map((scan) => (
+                    <option value={scan.scan_id} key={scan.scan_id}>
+                      {scan.scan_id.slice(0, 22)} · {scan.status} ·{' '}
+                      {formatShortTime(scan.started_at)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                className="button button--primary-soft"
+                onClick={() => void compareScans()}
+                disabled={compareBusy}
+              >
+                {compareBusy ? '比较中…' : '比较资产差异'}
+              </button>
+              {scanPageState.error ? (
+                <span className="form__hint">扫描记录读取失败：{scanPageState.error}</span>
+              ) : null}
+            </div>
+            {comparisonError ? <ErrorBlock message={comparisonError} /> : null}
+            {comparison ? <ComparisonResult comparison={comparison} /> : null}
           </section>
 
           {selectedTask ? (

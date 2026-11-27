@@ -15,6 +15,10 @@ contextBridge.exposeInMainWorld(
       node: process.versions.node,
     }),
     chooseDirectory: () => ipcRenderer.invoke('cryptaloom:choose-directory'),
+    runtimeInfo: () => ipcRenderer.invoke('cryptaloom:runtime-info'),
+    showAbout: () => ipcRenderer.invoke('cryptaloom:show-about'),
+    openHelp: () => ipcRenderer.invoke('cryptaloom:open-help'),
+    checkUpdates: () => ipcRenderer.invoke('cryptaloom:check-updates'),
     quit: () => ipcRenderer.invoke('cryptaloom:quit'),
   }),
 );

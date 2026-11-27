@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { api } from '../api';
 import { ScanConfigFields } from '../components/ScanConfigFields';
 import { ErrorBlock, LoadingBlock } from '../components/StateBlock';
@@ -15,8 +15,13 @@ export function Settings({
   readonly onThemeChange: (theme: 'light' | 'dark') => void;
 }) {
   const loader = useCallback(async () => {
-    const [health, settings] = await Promise.all([api.health(), api.settings.get()]);
-    return { health, config: settings.values.default_scan_config };
+    const bridge = getDesktopBridge();
+    const [health, settings, runtime] = await Promise.all([
+      api.health(),
+      api.settings.get(),
+      bridge?.runtimeInfo ? bridge.runtimeInfo().catch(() => null) : Promise.resolve(null),
+    ]);
+    return { health, config: settings.values.default_scan_config, runtime };
   }, []);
   const { data, error, loading, reload } = useAsync(loader);
 
@@ -27,8 +32,12 @@ export function Settings({
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [restoreName, setRestoreName] = useState('');
+  const restoreInput = useRef<HTMLInputElement>(null);
   const desktopBridge = getDesktopBridge();
   const isDesktop = Boolean(desktopBridge?.quit);
+  const runtime = data?.runtime ?? null;
+  const backendOwned = runtime?.backendOwned;
 
   const save = async () => {
     const payload = draft ?? data?.config;
@@ -79,6 +88,39 @@ export function Settings({
     }
   };
 
+  const restoreBackup = async (file: File) => {
+    if (
+      !window.confirm(
+        `用备份「${file.name}」替换本机数据库？\n\n` +
+          '恢复前会自动写一份 pre-restore 快照；当前项目、扫描、证据和设置会被备份内容替换。' +
+          '源码文件不受影响。有排队或运行中的扫描时会被拒绝。继续？',
+      )
+    ) {
+      if (restoreInput.current) restoreInput.current.value = '';
+      return;
+    }
+    setRestoreName(file.name);
+    setBusy(true);
+    setMessage(null);
+    try {
+      const result = await api.admin.restore(file);
+      setMessage({
+        kind: 'ok',
+        text: `${result.detail}；schema v${result.schema_version}。`,
+      });
+      reload();
+    } catch (error_) {
+      setMessage({ kind: 'error', text: (error_ as Error).message });
+    } finally {
+      setBusy(false);
+      if (restoreInput.current) restoreInput.current.value = '';
+    }
+  };
+
+  const chooseRestoreFile = () => {
+    restoreInput.current?.click();
+  };
+
   const clearData = async () => {
     if (
       !window.confirm(
@@ -101,8 +143,14 @@ export function Settings({
 
   const shutdown = async () => {
     if (isDesktop) {
+      const exitNote =
+        backendOwned === false
+          ? '本地服务由外部 cryptaloom serve 提供，退出桌面不会停止它。'
+          : backendOwned === true
+            ? '本地服务由桌面壳启动，退出会一并停止它。'
+            : '若本地服务由桌面壳启动，退出会一并停止它；外部服务不会被停止。';
       if (
-        !window.confirm('退出 CryptaLoom 桌面应用？本地服务会随之停止，下次可从桌面图标重新打开。')
+        !window.confirm(`退出 CryptaLoom 桌面应用？\n\n${exitNote}\n\n下次可从桌面图标重新打开。`)
       ) {
         return;
       }
@@ -219,6 +267,24 @@ export function Settings({
           <dd>
             {data.health.version} · Python {data.health.py_version}
           </dd>
+          {isDesktop ? (
+            <>
+              <dt>桌面应用</dt>
+              <dd>
+                {runtime?.appVersion ?? '—'} · Electron {desktopBridge?.versions?.electron ?? '—'} ·
+                Chromium {desktopBridge?.versions?.chrome ?? '—'}
+              </dd>
+              <dt>桌面运行时</dt>
+              <dd>
+                Node {desktopBridge?.versions?.node ?? '—'} · {desktopBridge?.platform ?? '—'}
+                {backendOwned === undefined
+                  ? ''
+                  : backendOwned
+                    ? ' · 本地服务由桌面壳启动'
+                    : ' · 复用外部本地服务'}
+              </dd>
+            </>
+          ) : null}
           <dt>平台</dt>
           <dd>{data.health.platform}</dd>
           <dt>数据目录</dt>
@@ -228,6 +294,37 @@ export function Settings({
           <dt>schema 版本</dt>
           <dd>v{data.health.schema_version}</dd>
         </dl>
+        {isDesktop ? (
+          <div className="button-row">
+            <button
+              type="button"
+              className="button button--small"
+              onClick={() => void desktopBridge?.showAbout?.()}
+              disabled={!desktopBridge?.showAbout}
+            >
+              关于
+            </button>
+            <button
+              type="button"
+              className="button button--small"
+              onClick={() => void desktopBridge?.openHelp?.()}
+              disabled={!desktopBridge?.openHelp}
+            >
+              使用帮助
+            </button>
+            <button
+              type="button"
+              className="button button--small"
+              onClick={() => void desktopBridge?.checkUpdates?.()}
+              disabled={!desktopBridge?.checkUpdates}
+            >
+              检查更新
+            </button>
+            <span className="form__hint">
+              安装包未签名，更新只做检查与手动下载指引，不会静默安装。
+            </span>
+          </div>
+        ) : null}
       </section>
 
       <section className="panel">
@@ -276,7 +373,19 @@ export function Settings({
         <p className="panel__note">
           备份是 SQLite
           一致性快照，包含项目、扫描、证据、评估、计划和设置。下载后请保存到本机受控目录。
+          恢复只接受上传的备份文件，不读取任意服务器路径；恢复前会自动创建 pre-restore 快照。
         </p>
+        <input
+          ref={restoreInput}
+          type="file"
+          accept=".sqlite3,.sqlite,.db,.backup"
+          aria-label="选择备份文件"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) void restoreBackup(file);
+          }}
+        />
         <div className="button-row">
           <button
             type="button"
@@ -285,6 +394,14 @@ export function Settings({
             disabled={busy}
           >
             下载数据备份
+          </button>
+          <button
+            type="button"
+            className="button button--primary-soft"
+            onClick={chooseRestoreFile}
+            disabled={busy}
+          >
+            从备份恢复
           </button>
           <button
             type="button"
@@ -298,9 +415,14 @@ export function Settings({
             {isDesktop ? '退出桌面应用' : '关闭本地服务'}
           </button>
         </div>
+        {restoreName && busy ? <p className="form__hint">正在处理备份：{restoreName}</p> : null}
         {isDesktop ? (
           <p className="form__hint">
-            桌面端“退出”会关闭窗口并停止由桌面壳启动的本地服务；下次从桌面图标重新打开。
+            {backendOwned === false
+              ? '当前复用外部 cryptaloom serve；退出桌面不会停止它，请在终端另行停止。'
+              : backendOwned === true
+                ? '本地服务由桌面壳启动；退出桌面会停止它。窗口关闭会隐藏到托盘，不会停止服务。'
+                : '退出桌面时，只有由桌面壳启动的本地服务会停止；外部服务不受影响。'}
           </p>
         ) : null}
       </section>

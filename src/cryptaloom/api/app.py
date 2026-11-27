@@ -41,6 +41,8 @@ from cryptaloom.api.schemas import (
     MigrationPlanCreateRequest,
     ProjectCreateRequest,
     ProjectScanConfigRequest,
+    ProjectUpdateRequest,
+    RestoreResponse,
     ScanComparisonRequest,
     SettingUpdateRequest,
     TaskDecisionRequest,
@@ -112,6 +114,28 @@ from cryptaloom.validation.tools import ToolDetector
 
 DEFAULT_ENTRY_LIMIT = 200
 MAX_ENTRY_LIMIT = 1000
+
+#: A restore upload is a local SQLite snapshot. The cap stops a stray multi-GB
+#: body from exhausting the API process before SQLite can reject it.
+MAX_RESTORE_BYTES = 512 * 1024 * 1024
+
+
+async def _read_limited_body(request: Request, limit: int) -> bytes:
+    """Read a request body without buffering past ``limit``.
+
+    Starlette's ``request.body()`` accumulates the whole upload before the
+    route can check its size. Streaming here bounds memory even when the
+    client omits ``Content-Length``.
+    """
+    body = bytearray()
+    async for chunk in request.stream():
+        body.extend(chunk)
+        if len(body) > limit:
+            raise HTTPException(
+                status_code=413,
+                detail=f"backup upload exceeds {limit} bytes",
+            )
+    return bytes(body)
 
 
 def create_app(
@@ -307,6 +331,39 @@ def create_app(
             ],
         }
 
+    @app.post("/api/rules/validate")
+    def validate_rules() -> dict[str, Any]:
+        """Re-run the registry-level consistency checks exposed to the UI.
+
+        Schema validation already happened when the process loaded the packs; a
+        pack that failed it could not start. This reports the runtime invariants
+        that remain checkable after loading: duplicate ids are impossible by
+        construction, so the meaningful check is unresolved algorithm/library
+        references and the enabled rule count.
+        """
+        unresolved = rule_registry.unresolved_references()
+        stats = rule_registry.stats()
+        ok = not unresolved["algorithms"] and not unresolved["libraries"]
+        return {
+            "ok": ok,
+            "checked_at": datetime.now(UTC).isoformat(),
+            "stats": stats,
+            "unresolved": unresolved,
+            "packs": [
+                {
+                    "rule_pack_id": item.rule_pack_id,
+                    "rule_pack_version": item.rule_pack_version,
+                    "rule_count": item.rule_count,
+                }
+                for item in rule_registry.summaries()
+            ],
+            "limitation": (
+                "校验的是当前进程已加载的规则注册表：YAML schema、重复 id 与引擎版本"
+                "在加载时已强制；这里检查算法/库引用与启用数量。外部规则包不会因本检查"
+                "自动启用或重新加载。"
+            ),
+        }
+
     @app.get("/api/standards/guomi")
     def list_guomi_standards() -> dict[str, Any]:
         """Return the traceable standard catalog and its verified date."""
@@ -334,6 +391,21 @@ def create_app(
     @app.get("/api/projects/{project_id}", response_model=Project)
     def get_project(project_id: str) -> Project:
         return project_service.get(project_id)
+
+    @app.patch("/api/projects/{project_id}", response_model=Project)
+    def update_project(project_id: str, payload: ProjectUpdateRequest) -> Project:
+        """Rename a project, or move its root before any scan exists.
+
+        The service refuses a root change once scans exist, because findings and
+        assets are observations of the old directory and cannot be re-labelled.
+        """
+        if payload.name is None and payload.root_path is None:
+            return project_service.get(project_id)
+        return project_service.update(
+            project_id,
+            name=payload.name,
+            root_path=payload.root_path,
+        )
 
     @app.get("/api/projects/{project_id}/graph")
     def get_project_graph(
@@ -813,12 +885,44 @@ def create_app(
     def list_scans(
         project_id: str | None = None,
         limit: int = Query(default=50, ge=1, le=500),
+        offset: int = Query(default=0, ge=0),
     ) -> list[ScanRun]:
-        return scan_service.list_runs(project_id=project_id, limit=limit)
+        return scan_service.list_runs(project_id=project_id, limit=limit, offset=offset)
+
+    @app.get("/api/scans/page")
+    def list_scan_page(
+        project_id: str | None = None,
+        limit: int = Query(default=50, ge=1, le=500),
+        offset: int = Query(default=0, ge=0),
+    ) -> dict[str, Any]:
+        """Paginated scan history with per-row delete eligibility.
+
+        ``total`` is every scan; ``matched`` is what the project filter left.
+        A page client must use ``matched`` for navigation.
+        """
+        runs = scan_service.list_runs(project_id=project_id, limit=limit, offset=offset)
+        items = []
+        for run in runs:
+            payload = run.model_dump(mode="json")
+            reason = scan_service.deletion_block_reason(run)
+            payload["deletable"] = reason is None
+            payload["delete_block_reason"] = reason
+            items.append(payload)
+        return {
+            "total": scan_service.count_runs(),
+            "matched": scan_service.count_runs(project_id=project_id),
+            "items": items,
+            "limit": limit,
+            "offset": offset,
+        }
 
     @app.get("/api/scans/{scan_id}", response_model=ScanRun)
     def get_scan(scan_id: str) -> ScanRun:
         return scan_service.get(scan_id)
+
+    @app.delete("/api/scans/{scan_id}", status_code=status.HTTP_204_NO_CONTENT)
+    def delete_scan(scan_id: str) -> None:
+        scan_service.delete(scan_id)
 
     @app.post("/api/scans/{scan_id}/cancel", response_model=ScanRun)
     def cancel_scan(scan_id: str) -> ScanRun:
@@ -882,9 +986,14 @@ def create_app(
     ) -> dict[str, Any]:
         scan_service.get(scan_id)  # 404 before querying entries
         entries = scans_repo.entries(scan_id, entry_type=entry_type, limit=limit, offset=offset)
+        counts = scans_repo.entry_counts(scan_id)
+        total = sum(counts.values())
+        matched = counts.get(entry_type, 0) if entry_type is not None else total
         return {
             "scan_id": scan_id,
-            "counts": scans_repo.entry_counts(scan_id),
+            "total": total,
+            "matched": matched,
+            "counts": counts,
             "items": [
                 {
                     "path": entry.path,
@@ -980,6 +1089,85 @@ def create_app(
             filename=filename,
             background=BackgroundTask(shutil.rmtree, directory, ignore_errors=True),
         )
+
+    @app.post("/api/admin/restore", response_model=RestoreResponse)
+    async def restore_backup(
+        request: Request,
+        confirm: bool = Query(default=False),
+    ) -> RestoreResponse:
+        """Replace local data from an uploaded SQLite backup.
+
+        The body is the raw database file (``application/octet-stream``), not a
+        server path: letting a caller name an arbitrary path on the host would
+        turn a local HTTP endpoint into an arbitrary-file reader. The CLI keeps
+        its path-based restore; this is the browser-safe equivalent.
+
+        A pre-restore snapshot is written before replacement, and active scans
+        are refused so two writers cannot interleave with the swap.
+        """
+        if not confirm:
+            raise HTTPException(
+                status_code=400,
+                detail="restore requires ?confirm=true",
+            )
+        if scan_service.active_count() > 0:
+            raise HTTPException(
+                status_code=409,
+                detail="cannot restore while a scan is queued or running; cancel it first",
+            )
+        declared = request.headers.get("content-length")
+        if declared is not None:
+            try:
+                declared_size = int(declared)
+            except ValueError:
+                declared_size = 0
+            if declared_size > MAX_RESTORE_BYTES:
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"backup upload exceeds {MAX_RESTORE_BYTES} bytes",
+                )
+        body = await _read_limited_body(request, MAX_RESTORE_BYTES)
+        if not body:
+            raise HTTPException(status_code=400, detail="empty backup upload")
+
+        directory = Path(tempfile.mkdtemp(prefix="cryptaloom-restore-"))
+        upload = directory / "upload.sqlite3"
+        try:
+            upload.write_bytes(body)
+            backups_dir = paths.data_dir / "backups"
+            backups_dir.mkdir(parents=True, exist_ok=True)
+            stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
+            pre_restore = backups_dir / f"pre-restore-{stamp}.db"
+            try:
+                database.backup_to(pre_restore)
+            except StorageError as exc:
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"cannot snapshot the current database before restore: {exc}",
+                ) from exc
+            try:
+                database.restore_from(upload)
+            except StorageError as exc:
+                raise HTTPException(
+                    status_code=400,
+                    detail=(
+                        f"restore failed: {exc}. The previous database was snapshotted at "
+                        f"{pre_restore}"
+                    ),
+                ) from exc
+            recovered = scan_service.recover_interrupted()
+            return RestoreResponse(
+                ok=True,
+                detail=(
+                    "database restored from uploaded backup; the pre-restore snapshot "
+                    f"is kept at {pre_restore}"
+                ),
+                pre_restore_path=str(pre_restore),
+                schema_version=database.current_version(),
+                recovered_scans=recovered,
+            )
+        finally:
+            shutil.rmtree(directory, ignore_errors=True)
 
     @app.post("/api/admin/clear-data", response_model=ActionResponse)
     def clear_data(payload: ClearDataRequest) -> ActionResponse:

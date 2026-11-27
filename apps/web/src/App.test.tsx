@@ -324,6 +324,43 @@ describe('Projects', () => {
 
     expect(await screen.findByText(/已更新 demo-service 的扫描配置/)).toBeInTheDocument();
   });
+
+  it('edits project identity, reads details, and locks the root after a scan', async () => {
+    const renamed: Project = { ...PROJECT, name: 'renamed-service' };
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (init?.method === 'PATCH' && url.endsWith('/api/projects/prj_0123456789abcdef01234567')) {
+        return Promise.resolve(jsonResponse({ body: renamed }));
+      }
+      if (url.includes('/api/scans/page')) {
+        return Promise.resolve(
+          jsonResponse({
+            body: { total: 1, matched: 1, items: [SCAN], limit: 1, offset: 0 },
+          }),
+        );
+      }
+      if (url.endsWith('/api/projects/prj_0123456789abcdef01234567')) {
+        return Promise.resolve(jsonResponse({ body: PROJECT }));
+      }
+      if (url.endsWith('/api/projects')) return Promise.resolve(jsonResponse({ body: [PROJECT] }));
+      return Promise.reject(new Error(`unexpected request: ${url}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.location.hash = '#/projects';
+
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: '编辑' }));
+    const dialog = await screen.findByRole('dialog');
+    const root = await within(dialog).findByLabelText('项目目录（绝对路径）');
+    await within(dialog).findByText(/1 条 · 已有扫描，根路径不可变更/);
+    await waitFor(() => expect(root).toBeDisabled());
+    fireEvent.change(within(dialog).getByLabelText('显示名称'), {
+      target: { value: 'renamed-service' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: '保存项目' }));
+
+    expect(await screen.findByText(/已更新项目 renamed-service/)).toBeInTheDocument();
+  });
 });
 
 describe('Migration route', () => {
@@ -363,9 +400,23 @@ describe('Migration route', () => {
 describe('Scan history', () => {
   it('renders scan status and file counts from the API', async () => {
     installFetch([
-      [/\/api\/scans\?/, { body: [SCAN] }],
+      [
+        /\/api\/scans\/page/,
+        {
+          body: {
+            total: 1,
+            matched: 1,
+            items: [{ ...SCAN, deletable: false, delete_block_reason: '最新扫描保留' }],
+            limit: 50,
+            offset: 0,
+          },
+        },
+      ],
       [/\/api\/scans\/[^/?]+$/, { body: SCAN }],
-      [/\/api\/scans\/.+\/entries/, { body: { counts: {}, items: [], limit: 200, offset: 0 } }],
+      [
+        /\/api\/scans\/.+\/entries/,
+        { body: { total: 0, matched: 0, counts: {}, items: [], limit: 200, offset: 0 } },
+      ],
       [/\/api\/scans\/.+\/findings/, { body: FINDINGS }],
     ]);
     window.location.hash = '#/scans';
@@ -378,9 +429,23 @@ describe('Scan history', () => {
 
   it('shows purpose, parameters, evidence and limitations for each finding', async () => {
     installFetch([
-      [/\/api\/scans\?/, { body: [SCAN] }],
+      [
+        /\/api\/scans\/page/,
+        {
+          body: {
+            total: 1,
+            matched: 1,
+            items: [{ ...SCAN, deletable: false, delete_block_reason: '最新扫描保留' }],
+            limit: 50,
+            offset: 0,
+          },
+        },
+      ],
       [/\/api\/scans\/[^/?]+$/, { body: SCAN }],
-      [/\/api\/scans\/.+\/entries/, { body: { counts: {}, items: [], limit: 200, offset: 0 } }],
+      [
+        /\/api\/scans\/.+\/entries/,
+        { body: { total: 0, matched: 0, counts: {}, items: [], limit: 200, offset: 0 } },
+      ],
       [/\/api\/scans\/.+\/findings/, { body: FINDINGS }],
     ]);
     window.location.hash = '#/scans';
@@ -396,7 +461,9 @@ describe('Scan history', () => {
   });
 
   it('shows an empty state when there are no scans', async () => {
-    installFetch([[/\/api\/scans\?/, { body: [] }]]);
+    installFetch([
+      [/\/api\/scans\/page/, { body: { total: 0, matched: 0, items: [], limit: 50, offset: 0 } }],
+    ]);
     window.location.hash = '#/scans';
 
     render(<App />);

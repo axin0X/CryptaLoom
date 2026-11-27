@@ -17,10 +17,16 @@
 - **迁移计划页**：直接展示计划快照自带的边界说明（含“执行与验证留待后续阶段”），并解释 `blocked_by_evidence` 的来源与解除入口——任务标记完成不会越过证据；任务表新增资产列与资产筛选，决策状态选项改为中文并注明“已完成”只是人工标记。
 - **迁移任务分页与范围统一**：计划页改为加载完整 `task_states`（500/页循环），任务表与批量决策共用全量筛选和每页 50 条分页，显示筛选后/总任务数；翻页或筛选清空当前选择，避免“表格前 50 条、批量 481 条”的范围错位。提交决策、解除/撤销证据后重新加载时保留当前任务与页位置。
 - **口径修正**：README 与架构总览把“验证闭环”改为“验证证据”——验证任务由迁移计划派生，协议握手通过只解除对应的 `protocol_proof` 阻塞，不推进任务执行状态；侧边栏分组与验证页文案同步改为“迁移与验证”“迁移验证证据”。
+- **扫描记录可达性**：新增 `GET /api/scans/page`（`total`/`matched`、每行 `deletable`/`delete_block_reason`）与 `DELETE /api/scans/{scan_id}`；Web 列表每页 50 条、带项目列，详情 entries/findings 各自 50 条分页并新增 SARIF 下载。删除只允许终态旧记录，项目最新 `completed`/`partial` 资产基线保留。
+- **项目生命周期**：新增 `PATCH /api/projects/{id}` 与编辑弹窗，支持改名和未扫描前改根目录；已有扫描时拒绝改根目录，避免把旧目录观测重标到新目录，根路径重复返回 409。
+- **验证比较与规则页**：验证页新增任务搜索、测试状态/证据状态筛选、50 条分页与“跨扫描比较”面板；新增规则页与 `POST /api/rules/validate`，展示规则包/规则清单、运行时未解析引用和启用统计。
+- **备份恢复**：新增 `POST /api/admin/restore?confirm=true` 与设置页上传入口；只接受原始 SQLite 字节（512 MB 上限），活动扫描返回 409，恢复前自动写 `pre-restore-*.db`，失败返回快照路径。读取上传改为流式累计，超过上限立即 413。
+- **桌面壳诊断**：动态读取 `app.getVersion()`；复用已运行服务与自启动服务都要求 health 版本严格一致，不一致显示双方版本；始终捕获 stderr 并在失败页显示最后 12 行；新增“重新尝试”“打开帮助”；运行中后端退出加载独立错误页，不再只写 DEBUG。
+- **桌面体验**：记住窗口尺寸/位置并限制在当前显示器工作区；关闭窗口隐藏到托盘，托盘菜单支持显示/检查更新/退出；新增帮助菜单、关于对话框、离线帮助页、手动与启动 3 秒后静默检查更新（只提示并打开 Release，不自动下载）；preload 暴露 `runtimeInfo/showAbout/openHelp/checkUpdates`，设置页显示桌面版本、Electron/Chromium/Node、平台和服务来源，并按 `backendOwned` 解释退出行为；帮助文件与图标随包分发。
 
 ### Verification
 
-2026-11-27，Windows 11 x64：Web `vitest` 42 passed，`tsc --noEmit`、ESLint、Prettier、Vite production build 通过；本地 8765 实机验证计划 v1 为 481 任务 / 10 页，国密筛选 297 条且批量范围一致；国密证据第三级返回 12 个控制项（已观察 0 / 需人工复核 9 / 无证据 1 / 不可评估 2）。
+2026-11-28，Windows 11 x64，CPython 3.14.10：`pytest -q` **4,543 passed / 2 skipped**（11 分 39 秒；跳过 POSIX 路径语义与需本机 Poco 源码的回归），`tests/integration/test_api.py` 78 passed；`mypy src` 95 个源文件通过，Ruff check 与本次修改文件的 `ruff format --check` 通过。Web `vitest` 9 个文件 / 50 passed，`tsc --noEmit`、ESLint、Prettier（本次修改文件）与 Vite production build 通过；Electron Playwright 3 passed（桌面桥/设置页、旧 Web 构建拒绝、CLI 版本不一致拒绝）。本地 8765 实机：扫描记录 2 条（最新 completed 删除被拒、旧记录可删），条目 19 条与命中 101 条均返回 `total`/`matched`；验证计划 v1 为 481 任务 / 10 页；规则校验 30 包 / 443 条通过；跨扫描比较返回覆盖完整与 101 条仍存在。国密筛选仍为 297/481，第三级证据 12 个控制项（已观察 0 / 需人工复核 9 / 无证据 1 / 不可评估 2）。桌面 NSIS 安装包重新构建为 121,561,031 字节，`app.asar` 97,806 字节，含 `main.js`、`preload.js`、`help.html`、图标与 `package.json`，主进程/preload/帮助页哈希与源码一致；打包后的 `win-unpacked` 壳实际启动并连接 8765，读到应用/UI 版本均为 1.2.0 且离线帮助页可打开。安装包仍未签名（`NotSigned`），且按设计只含 Electron 壳，不含 CLI/Web。
 
 ## [1.2.0] - 2026-11-27
 

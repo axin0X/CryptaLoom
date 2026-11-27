@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 
-from cryptaloom.core.enums import PolicyProfile
+from cryptaloom.core.enums import PolicyProfile, ValidationStatus
 from cryptaloom.core.errors import ConflictError, NotFoundError
 from cryptaloom.core.ids import stable_id
 from cryptaloom.core.models import CryptoAsset
@@ -43,7 +43,7 @@ from cryptaloom.storage.repositories import (
     ProjectRepository,
     ValidationRunRepository,
 )
-from cryptaloom.validation.models import ValidationRunRecord, ValidationStatus, ValidationTestType
+from cryptaloom.validation.models import ValidationRunRecord, ValidationTestType
 
 ASSESSMENT_LIMITATION = (
     "双目标编排层分别保留 PQC 与 Guomi 的 verdict、候选和限制；差异、共享前置、"
@@ -471,9 +471,7 @@ class MigrationService:
             raise NotFoundError(
                 f"tasks {preview} are not part of migration plan {project_id}/{plan_version}"
             )
-        existing = {
-            item.task_id: item for item in self._plans.decisions(project_id, plan_version)
-        }
+        existing = {item.task_id: item for item in self._plans.decisions(project_id, plan_version)}
         now = self._clock()
         records = tuple(
             PlanDecision(
@@ -546,9 +544,7 @@ class MigrationService:
                 or run.plan_version != plan_version
                 or run.task_id != task_id
             ):
-                raise ConflictError(
-                    f"validation run {run_id!r} does not belong to this plan task"
-                )
+                raise ConflictError(f"validation run {run_id!r} does not belong to this plan task")
             if run.status is not ValidationStatus.PASSED:
                 raise ConflictError(
                     f"validation run {run_id!r} is {run.status.value}; "
@@ -690,9 +686,7 @@ class MigrationService:
     ) -> tuple[TaskDecisionState, ...]:
         by_task = {decision.task_id: decision for decision in decisions}
         by_id = {task.task_id: task for task in tasks}
-        by_blocker = {
-            (closure.task_id, closure.blocker_id): closure for closure in closures
-        }
+        by_blocker = {(closure.task_id, closure.blocker_id): closure for closure in closures}
         rejected = {
             decision.task_id
             for decision in decisions

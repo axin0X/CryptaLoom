@@ -306,6 +306,32 @@ class ProjectRepository:
                 (_json(config.model_dump(mode="json")), _iso(when), project_id),
             )
 
+    def update_identity(
+        self,
+        project_id: str,
+        *,
+        name: str,
+        root_path: str,
+        when: datetime,
+    ) -> None:
+        """Rename a project or move its registered root without touching scans.
+
+        The caller is responsible for refusing a root change once scan data
+        exists: old findings and assets were produced against the previous
+        directory and cannot be silently re-labelled.
+        """
+        try:
+            with self._db.transaction() as conn:
+                conn.execute(
+                    "UPDATE projects SET name = ?, root_path = ?, updated_at = ? "
+                    "WHERE project_id = ?",
+                    (name, root_path, _iso(when), project_id),
+                )
+        except sqlite3.IntegrityError as exc:
+            raise ConflictError(
+                f"a project with root path {root_path!r} is already registered"
+            ) from exc
+
     def delete(self, project_id: str) -> bool:
         with self._db.transaction() as conn:
             active = conn.execute(
@@ -323,6 +349,14 @@ class ProjectRepository:
     def count(self) -> int:
         with self._db.connect() as conn:
             row = conn.execute("SELECT COUNT(*) AS c FROM projects").fetchone()
+        return _row_int(row, "c") if row is not None else 0
+
+    def scan_count(self, project_id: str) -> int:
+        with self._db.connect() as conn:
+            row = conn.execute(
+                "SELECT COUNT(*) AS c FROM scans WHERE project_id = ?",
+                (project_id,),
+            ).fetchone()
         return _row_int(row, "c") if row is not None else 0
 
     @staticmethod
@@ -416,21 +450,68 @@ class ScanRepository:
             raise NotFoundError(f"scan {scan_id!r} not found")
         return self._to_model(row)
 
-    def recent(self, project_id: str | None = None, limit: int = 50) -> list[ScanRun]:
+    def recent(
+        self,
+        project_id: str | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[ScanRun]:
         query = "SELECT * FROM scans"
         params: list[Any] = []
         if project_id is not None:
             query += " WHERE project_id = ?"
             params.append(project_id)
-        query += " ORDER BY started_at DESC, rowid DESC LIMIT ?"
-        params.append(limit)
+        query += " ORDER BY started_at DESC, rowid DESC LIMIT ? OFFSET ?"
+        params.extend([limit, offset])
         with self._db.connect() as conn:
             rows = conn.execute(query, params).fetchall()
         return [self._to_model(row) for row in rows]
 
+    def count(self, project_id: str | None = None) -> int:
+        query = "SELECT COUNT(*) AS c FROM scans"
+        params: list[Any] = []
+        if project_id is not None:
+            query += " WHERE project_id = ?"
+            params.append(project_id)
+        with self._db.connect() as conn:
+            row = conn.execute(query, params).fetchone()
+        return _row_int(row, "c") if row is not None else 0
+
+    def active_count(self) -> int:
+        with self._db.connect() as conn:
+            row = conn.execute(
+                "SELECT COUNT(*) AS c FROM scans WHERE status IN ('queued', 'running')"
+            ).fetchone()
+        return _row_int(row, "c") if row is not None else 0
+
     def latest_for_project(self, project_id: str) -> ScanRun | None:
         runs = self.recent(project_id=project_id, limit=1)
         return runs[0] if runs else None
+
+    def latest_completed(self, project_id: str) -> ScanRun | None:
+        """Latest scan that produced the project-level asset baseline."""
+        with self._db.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM scans WHERE project_id = ? "
+                "AND status IN ('completed', 'partial') "
+                "ORDER BY started_at DESC, rowid DESC LIMIT 1",
+                (project_id,),
+            ).fetchone()
+        return None if row is None else self._to_model(row)
+
+    def delete(self, scan_id: str) -> bool:
+        """Delete one scan and the rows that belong only to it.
+
+        Entries and findings cascade through their foreign keys. Graph builds
+        are project-scoped rows keyed by scan and have no cascade, so they are
+        removed explicitly. Project-level assets and graph nodes are *not*
+        touched: the caller only allows deleting a scan that is not the latest
+        completed baseline.
+        """
+        with self._db.transaction() as conn:
+            conn.execute("DELETE FROM graph_builds WHERE scan_id = ?", (scan_id,))
+            cursor = conn.execute("DELETE FROM scans WHERE scan_id = ?", (scan_id,))
+            return cursor.rowcount > 0
 
     def save_entries(
         self, scan_id: str, entries: list[tuple[str, str, str | None, int | None, str | None]]

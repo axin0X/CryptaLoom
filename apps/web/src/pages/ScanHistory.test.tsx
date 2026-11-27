@@ -1,8 +1,18 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ScanHistory } from './ScanHistory';
-import type { BenchmarkStatus, CbomEnvelope, ScanEntries, ScanFindings, ScanRun } from '../types';
+import type {
+  BenchmarkStatus,
+  CbomEnvelope,
+  ScanEntries,
+  ScanFindings,
+  ScanPage,
+  ScanRun,
+} from '../types';
+
+const requestUrl = (input: RequestInfo | URL) =>
+  typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
 
 const SCAN: ScanRun = {
   scan_id: 'scn_0123456789abcdef01234567',
@@ -50,9 +60,19 @@ const SCAN: ScanRun = {
 
 const ENTRIES: ScanEntries = {
   scan_id: SCAN.scan_id,
+  total: 7,
+  matched: 7,
   counts: { source: 6, manifest: 1 },
   items: [],
   limit: 200,
+  offset: 0,
+};
+
+const SCAN_PAGE: ScanPage = {
+  total: 1,
+  matched: 1,
+  items: [{ ...SCAN, deletable: true, delete_block_reason: null }],
+  limit: 50,
   offset: 0,
 };
 
@@ -120,7 +140,7 @@ function jsonResponse({ status = 200, body }: Stub) {
 }
 
 function installFetch(routes: Array<[RegExp, Stub]>) {
-  const fetchMock = vi.fn((input: RequestInfo | URL) => {
+  const fetchMock = vi.fn((input: RequestInfo | URL, _init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     for (const [pattern, stub] of routes) {
       if (pattern.test(url)) return Promise.resolve(jsonResponse(stub));
@@ -133,7 +153,10 @@ function installFetch(routes: Array<[RegExp, Stub]>) {
 
 function detailRoutes(scan: ScanRun): Array<[RegExp, Stub]> {
   return [
-    [/\/api\/scans\?/, { body: [scan] }],
+    [
+      /\/api\/scans\/page/,
+      { body: { ...SCAN_PAGE, items: [{ ...scan, deletable: true, delete_block_reason: null }] } },
+    ],
     [/\/api\/scans\/[^/]+\/entries/, { body: ENTRIES }],
     [/\/api\/scans\/[^/]+\/findings/, { body: FINDINGS }],
     [/\/api\/scans\/[^/]+$/, { body: scan }],
@@ -201,6 +224,98 @@ describe('ScanHistory coverage statistics', () => {
     expect(droppedRow).toHaveTextContent('—');
     const truncatedRow = screen.getByText('truncated（截断）').closest('tr');
     expect(truncatedRow).toHaveTextContent('—');
+  });
+});
+
+describe('ScanHistory pagination and deletion', () => {
+  it('requests the next page instead of keeping the list fixed at 100', async () => {
+    const fetchMock = installFetch([
+      [
+        /\/api\/scans\/page\?.*offset=50/,
+        {
+          body: {
+            total: 120,
+            matched: 120,
+            items: [{ ...SCAN, deletable: true, delete_block_reason: null }],
+            limit: 50,
+            offset: 50,
+          },
+        },
+      ],
+      [
+        /\/api\/scans\/page\?.*offset=0/,
+        {
+          body: {
+            total: 120,
+            matched: 120,
+            items: [{ ...SCAN, deletable: false, delete_block_reason: '最新扫描保留' }],
+            limit: 50,
+            offset: 0,
+          },
+        },
+      ],
+    ]);
+    render(<ScanHistory />);
+    await screen.findByText('共 120 条 · 第 1/3 页');
+    fireEvent.click(screen.getByRole('button', { name: '下一页' }));
+
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([input]) => {
+          const url = requestUrl(input);
+          return url.includes('/api/scans/page') && url.includes('offset=50');
+        }),
+      ).toBe(true),
+    );
+    expect(await screen.findByText('共 120 条 · 第 2/3 页')).toBeInTheDocument();
+  });
+
+  it('keeps the baseline row disabled and deletes only an eligible older run', async () => {
+    const latest = {
+      ...SCAN,
+      scan_id: 'scn_999999999999999999999999',
+      status: 'completed' as const,
+      deletable: false,
+      delete_block_reason: '这是项目最新一次产生资产基线的扫描；先重新扫描，再删除旧记录',
+    };
+    const older = {
+      ...SCAN,
+      scan_id: 'scn_888888888888888888888888',
+      deletable: true,
+      delete_block_reason: null,
+    };
+    const fetchMock = installFetch([
+      [
+        /\/api\/scans\/page/,
+        {
+          body: {
+            total: 2,
+            matched: 2,
+            items: [latest, older],
+            limit: 50,
+            offset: 0,
+          },
+        },
+      ],
+      [/\/api\/scans\/scn_888888888888888888888888$/, { status: 204, body: null }],
+    ]);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    render(<ScanHistory />);
+    await screen.findByText('共 2 条 · 第 1/1 页');
+    const latestRow = screen.getByText('scn_9999999999').closest('tr') as HTMLTableRowElement;
+    const olderRow = screen.getByText('scn_8888888888').closest('tr') as HTMLTableRowElement;
+    expect(within(latestRow).getByRole('button', { name: '删除' })).toBeDisabled();
+    expect(within(latestRow).getByText(latest.delete_block_reason)).toBeVisible();
+    fireEvent.click(within(olderRow).getByRole('button', { name: '删除' }));
+
+    expect(await screen.findByText('扫描记录已删除。')).toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.some(([input, init]) => {
+        const url = requestUrl(input);
+        return url.endsWith('/api/scans/scn_888888888888888888888888') && init?.method === 'DELETE';
+      }),
+    ).toBe(true);
   });
 });
 

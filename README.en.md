@@ -23,7 +23,7 @@ Three terms have fixed meanings and are not interchangeable: **Guomi** (spelled 
 - **Guomi standard catalog and evidence mapping**: 22 traceable standards and 12 technical controls from GB/T 39786-2021 (level 3/4 subset). Every piece of evidence is marked as direct or supporting, and rejected false positives are excluded.
 - **Plan and validate migration**: seven-dimension dual-target comparison, a task DAG, immutable plans, before/after scan diffs and redacted validation commands.
 - **Export**: JSON, HTML, SARIF 2.1.0 and CycloneDX 1.7 CBOM (bundled official schema, offline validation).
-- **Three ways in**: the CLI, a local Web UI (`127.0.0.1:8765`, 10 pages), and an optional Electron desktop shell.
+- **Three ways in**: the CLI, a local Web UI (`127.0.0.1:8765`, 11 pages), and an optional Electron desktop shell.
 - **Integrate**: wheel, per-user Windows/Linux install scripts, a GitHub composite Action and `SHA256SUMS`.
 
 Rule pack counts and per-rule status: [rule coverage](docs/rules-coverage.md).
@@ -75,7 +75,7 @@ All commands: [CLI guide](docs/user-guide/cli.md). Pages: [Web UI guide](docs/us
 
 ### Desktop shell (optional)
 
-A thin Electron shell. It needs the CLI installed first, then starts `cryptaloom serve`, waits for the health check, loads the loopback Web UI, and on close stops only the backend it started.
+A thin Electron shell. It needs the CLI installed first, then starts `cryptaloom serve`, verifies that the service version matches the shell, waits for the health check, and loads the loopback Web UI. Closing the window hides it to the tray; quitting from the tray or Settings stops only the backend the shell started. Window bounds are remembered, help/about/update checks live in the shell, and update checks only open the GitHub release page — they never install silently.
 
 ```powershell
 npm ci
@@ -106,7 +106,7 @@ The Action uploads reports, not source code. SARIF results are `note` level and 
 
 ## Version
 
-The current version is 1.2.0, published as [v1.2.0](https://github.com/axin0X/CryptaLoom/releases/tag/v1.2.0). Java support, CBOM export and Guomi evidence mapping ship in this version. See [CHANGELOG](CHANGELOG.md) for changes.
+The current version is 1.2.0, published as [v1.2.0](https://github.com/axin0X/CryptaLoom/releases/tag/v1.2.0). Java support, CBOM export and Guomi evidence mapping ship in this version. `main` also carries unreleased UI and desktop-shell fixes (scan paging/deletion, project editing, rule validation, backup restore, window/tray diagnostics); they keep the 1.2.0 version number and are not part of the `v1.2.0` package. See [CHANGELOG](CHANGELOG.md) for changes.
 
 ## Boundaries
 

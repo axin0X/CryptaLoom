@@ -27,7 +27,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from cryptaloom.core.enums import ScanStatus, UsageType
-from cryptaloom.core.errors import ConflictError, ScanCancelledError
+from cryptaloom.core.errors import ConflictError, NotFoundError, ScanCancelledError
 from cryptaloom.core.ids import new_id
 from cryptaloom.core.models import Project, ScanRun, ScanScope
 from cryptaloom.core.processes import process_is_alive
@@ -94,8 +94,41 @@ class ScanService:
         self._lock = threading.Lock()
 
     # -- queries ---------------------------------------------------------
-    def list_runs(self, project_id: str | None = None, limit: int = 50) -> list[ScanRun]:
-        return self._scans.recent(project_id=project_id, limit=limit)
+    def list_runs(
+        self,
+        project_id: str | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[ScanRun]:
+        return self._scans.recent(project_id=project_id, limit=limit, offset=offset)
+
+    def count_runs(self, project_id: str | None = None) -> int:
+        return self._scans.count(project_id=project_id)
+
+    def deletion_block_reason(self, scan: ScanRun) -> str | None:
+        """Why a scan may not be deleted, or ``None`` when it may be.
+
+        The latest completed/partial scan is the project-level asset baseline;
+        deleting it would leave assets and graph rows whose source scan no
+        longer exists. Older terminal scans are safe to prune.
+        """
+        if not scan.status.is_terminal:
+            return "扫描仍在排队或运行中；请先取消并等待结束"
+        latest = self._scans.latest_completed(scan.project_id)
+        if latest is not None and latest.scan_id == scan.scan_id:
+            return "这是项目最新一次产生资产基线的扫描；先重新扫描，再删除旧记录"
+        return None
+
+    def delete(self, scan_id: str) -> None:
+        scan = self._scans.get(scan_id)
+        reason = self.deletion_block_reason(scan)
+        if reason is not None:
+            raise ConflictError(reason)
+        if not self._scans.delete(scan_id):
+            raise NotFoundError(f"scan {scan_id!r} not found")
+
+    def active_count(self) -> int:
+        return self._scans.active_count()
 
     def get(self, scan_id: str) -> ScanRun:
         return self._scans.get(scan_id)

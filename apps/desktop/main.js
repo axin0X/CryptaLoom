@@ -11,27 +11,64 @@
  * security maintenance.
  */
 
-const { app, BrowserWindow, Menu, dialog, ipcMain, session, shell } = require('electron');
+const {
+  app,
+  BrowserWindow,
+  Menu,
+  Tray,
+  dialog,
+  ipcMain,
+  nativeImage,
+  screen,
+  session,
+  shell,
+} = require('electron');
 const { execFileSync, spawn } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
+const https = require('node:https');
 const os = require('node:os');
 const path = require('node:path');
 
 const PORT = Number.parseInt(process.env.CRYPTALOOM_PORT || '8765', 10);
 const HOST = '127.0.0.1';
 const BASE_URL = `http://${HOST}:${PORT}`;
+const TRUSTED_FRAME_ORIGIN = (() => {
+  try {
+    return new URL(process.env.CRYPTALOOM_DESKTOP_URL || BASE_URL).origin;
+  } catch {
+    return BASE_URL;
+  }
+})();
 const HEALTH_URL = `${BASE_URL}/api/health`;
 const START_TIMEOUT_MS = 20_000;
 const DEBUG = process.env.CRYPTALOOM_DESKTOP_DEBUG === '1';
+const RELEASES_URL = 'https://github.com/axin0X/CryptaLoom/releases';
+const LATEST_RELEASE_API =
+  process.env.CRYPTALOOM_UPDATE_API ||
+  'https://api.github.com/repos/axin0X/CryptaLoom/releases/latest';
 
 let backend = null;
 let backendOwned = false;
+let backendLog = '';
+let backendExit = null;
 let mainWindow = null;
+let helpWindow = null;
+let tray = null;
 let quitting = false;
+let bootInProgress = false;
+let trayHintShown = false;
 
 app.setName('CryptaLoom');
 if (process.platform === 'win32') app.setAppUserModelId('io.cryptaloom.desktop');
+if (process.env.CRYPTALOOM_DESKTOP_USER_DATA) {
+  // Keep E2E and portable runs away from the real window/update state.
+  app.setPath('userData', path.resolve(process.env.CRYPTALOOM_DESKTOP_USER_DATA));
+}
+
+// electron-builder injects the package version into app.getVersion(); using it
+// here keeps the status/help pages correct without a second hard-coded copy.
+const APP_VERSION = app.getVersion();
 
 function log(...values) {
   if (DEBUG) console.log('[desktop]', ...values);
@@ -101,14 +138,35 @@ function spawnCli(binary) {
   const options = {
     cwd: os.homedir(),
     env: { ...process.env, PYTHONUNBUFFERED: '1' },
-    stdio: ['ignore', 'ignore', DEBUG ? 'inherit' : 'ignore'],
+    // Keep stderr even when the window is not in debug mode: a failed bind is
+    // the only actionable clue on the status page. stdout stays ignored.
+    stdio: ['ignore', 'ignore', 'pipe'],
     windowsHide: true,
   };
+  let child;
   if (process.platform === 'win32' && /\.(cmd|bat)$/i.test(binary)) {
     const commandLine = `""${binary}" serve --port ${PORT}"`;
-    return spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', commandLine], options);
+    child = spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', commandLine], options);
+  } else {
+    child = spawn(binary, args, options);
   }
-  return spawn(binary, args, options);
+  backendLog = '';
+  if (child.stderr) {
+    child.stderr.setEncoding('utf8');
+    child.stderr.on('data', (chunk) => {
+      backendLog += chunk;
+      if (backendLog.length > 12_000) backendLog = backendLog.slice(-12_000);
+      if (DEBUG) console.error('[backend]', chunk.trimEnd());
+    });
+  }
+  return child;
+}
+
+function backendDiagnostics() {
+  const text = backendLog.trim();
+  if (!text) return '本地服务没有输出 stderr；可能是端口被占用、CLI 缺少依赖或进程立即退出。';
+  const lines = text.split(/\r?\n/).filter(Boolean);
+  return lines.slice(-12).join('\n');
 }
 
 function request(url, timeoutMs = 1_500) {
@@ -127,36 +185,60 @@ function request(url, timeoutMs = 1_500) {
   });
 }
 
-async function healthCheck() {
+async function healthInfo() {
   const response = await request(HEALTH_URL, 800);
-  if (response === null || response.status !== 200) return false;
+  if (response === null || response.status !== 200) return null;
   try {
     const health = JSON.parse(response.body);
-    return (
-      health !== null &&
-      typeof health === 'object' &&
-      health.status === 'ok' &&
-      health.service === 'cryptaloom' &&
-      typeof health.version === 'string' &&
-      health.version.length > 0
-    );
+    if (
+      health === null ||
+      typeof health !== 'object' ||
+      health.status !== 'ok' ||
+      health.service !== 'cryptaloom' ||
+      typeof health.version !== 'string' ||
+      health.version.length === 0
+    ) {
+      return null;
+    }
+    return health;
   } catch {
-    return false;
+    return null;
   }
+}
+
+function healthVersionMessage(health) {
+  return (
+    `桌面壳版本为 ${APP_VERSION}，但 127.0.0.1:${PORT} 上的本地服务报告 ${health.version}。` +
+    '两者不是同一个构建，页面与 API 可能不兼容。请关闭旧服务，安装与桌面壳同版本的 CLI 后重试；' +
+    '如果使用 CRYPTALOOM_PORT，请确认端口指向正确的构建。'
+  );
 }
 
 async function waitForBackend(timeoutMs) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    if (await healthCheck()) return true;
-    if (backend && backend.exitCode !== null) return false;
+    const health = await healthInfo();
+    if (health !== null) return health;
+    if (backend && backend.exitCode !== null) return null;
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  return false;
+  return null;
 }
 
 async function ensureBackend() {
-  if (await healthCheck()) {
+  // A retry can run while the previous child is still winding down. Stop the
+  // tracked child first so two servers cannot race for the same port; an
+  // externally managed service is never touched by stopBackend.
+  if (backendOwned) stopBackend();
+  const existing = await healthInfo();
+  if (existing !== null) {
+    if (existing.version !== APP_VERSION) {
+      log('existing service version mismatch', existing.version);
+      return {
+        ok: false,
+        message: healthVersionMessage(existing),
+      };
+    }
     log('using an existing CryptaLoom service');
     return { ok: true, message: '' };
   }
@@ -169,15 +251,39 @@ async function ensureBackend() {
     };
   }
   log('starting backend', binary);
+  backendExit = null;
+  backendLog = '';
   backend = spawnCli(binary);
   backendOwned = true;
-  backend.once('error', (error) => log('backend spawn error', error.message));
-  backend.once('exit', (code) => log('backend exited', code));
-  if (await waitForBackend(START_TIMEOUT_MS)) return { ok: true, message: '' };
-  return {
-    ok: false,
-    message: `本地服务在 ${Math.round(START_TIMEOUT_MS / 1000)} 秒内没有就绪。请检查 127.0.0.1:${PORT} 是否被占用，或运行 \`cryptaloom serve --port ${PORT}\` 查看错误。`,
-  };
+  backend.once('error', (error) => {
+    backendLog += `\nspawn error: ${error.message}`;
+    log('backend spawn error', error.message);
+  });
+  backend.once('exit', (code, signal) => {
+    backendExit = { code, signal };
+    log('backend exited', code, signal);
+    handleBackendExit(code, signal);
+  });
+  const health = await waitForBackend(START_TIMEOUT_MS);
+  if (health === null) {
+    const exit = backendExit ? `（退出码 ${backendExit.code ?? '—'}）` : '';
+    const diagnostics = backendDiagnostics();
+    stopBackend();
+    return {
+      ok: false,
+      message:
+        `本地服务在 ${Math.round(START_TIMEOUT_MS / 1000)} 秒内没有就绪${exit}。` +
+        `127.0.0.1:${PORT} 可能被占用，或 CLI 启动失败。后端 stderr：\n${diagnostics}`,
+    };
+  }
+  if (health.version !== APP_VERSION) {
+    stopBackend();
+    return {
+      ok: false,
+      message: healthVersionMessage(health),
+    };
+  }
+  return { ok: true, message: '' };
 }
 
 function escapeHtml(value) {
@@ -189,11 +295,17 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
-function statusPage(title, detail, loading = false) {
+function statusPage(title, detail, loading = false, retry = false) {
   const body = loading
     ? `<div class="loader"><div class="spinner" aria-hidden="true"></div><p>正在连接 127.0.0.1 的本地服务…</p></div>`
     : `<p class="detail">${escapeHtml(detail)}</p>
-       <p class="hint">安装说明与故障排查见 <code>docs/user-guide/install.md</code>。此窗口只连接 127.0.0.1，不会上传源码。</p>`;
+       ${
+         retry
+           ? `<div class="actions"><a class="button" href="cryptaloom-retry:">重新尝试</a>
+              <a class="button button--ghost" href="cryptaloom-help:">打开帮助</a></div>`
+           : ''
+       }
+       <p class="hint">使用帮助见菜单「帮助 → 使用帮助」。此窗口只连接 127.0.0.1，不会上传源码。</p>`;
   const html = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:;">
@@ -229,6 +341,13 @@ function statusPage(title, detail, loading = false) {
     color: #8ca3ad; font-size: 12px; line-height: 1.7;
   }
   code { background: #071014; border: 1px solid #233942; padding: 1px 5px; border-radius: 4px; color: #b8eee6; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .button {
+    display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px;
+    border-radius: 8px; border: 1px solid #5be0cd; color: #04211e;
+    background: #5be0cd; font-size: 13px; font-weight: 650; text-decoration: none;
+  }
+  .button--ghost { background: transparent; color: #b8eee6; border-color: #2a414b; }
   .loader { display: flex; align-items: center; gap: 14px; padding: 6px 0 2px; color: #a8bcc4; }
   .loader p { margin: 0; font-size: 13px; }
   .spinner {
@@ -241,7 +360,7 @@ function statusPage(title, detail, loading = false) {
 </style></head>
 <body><main>
   <div class="brand"><span class="mark" aria-hidden="true">CL</span><div><strong>CryptaLoom</strong><span>后量子密码资产工作台</span></div></div>
-  <p class="eyebrow">LOCAL DESKTOP</p>
+  <p class="eyebrow">LOCAL DESKTOP · v${escapeHtml(APP_VERSION)}</p>
   <h1>${escapeHtml(title)}</h1>
   ${body}
   <p class="foot">127.0.0.1 · 本地模式 · 不上传源码</p>
@@ -265,13 +384,16 @@ function isCryptaLoomPage(body) {
   return /<meta[^>]+name=["']cryptaloom-ui["'][^>]*>/i.test(body);
 }
 
+function cryptaLoomUiVersion(body) {
+  const match = /<meta[^>]+name=["']cryptaloom-ui-version["'][^>]*content=["']([^"']+)["']/i.exec(
+    body,
+  );
+  return match?.[1] ?? null;
+}
+
 function isTrustedFrameUrl(value) {
   try {
-    const parsed = new URL(value);
-    return (
-      parsed.protocol === 'http:' &&
-      ['127.0.0.1', 'localhost', '[::1]', '::1'].includes(parsed.hostname)
-    );
+    return new URL(value).origin === TRUSTED_FRAME_ORIGIN;
   } catch {
     return false;
   }
@@ -298,6 +420,298 @@ function installIpc() {
     app.quit();
     return true;
   });
+  ipcMain.handle('cryptaloom:runtime-info', (event) => {
+    if (!isTrustedFrameUrl(event.senderFrame?.url || '')) {
+      throw new Error('untrusted desktop frame');
+    }
+    return {
+      appVersion: APP_VERSION,
+      backendOwned,
+      port: PORT,
+    };
+  });
+  ipcMain.handle('cryptaloom:show-about', async (event) => {
+    if (!isTrustedFrameUrl(event.senderFrame?.url || '')) {
+      throw new Error('untrusted desktop frame');
+    }
+    await showAbout();
+    return true;
+  });
+  ipcMain.handle('cryptaloom:open-help', async (event) => {
+    if (!isTrustedFrameUrl(event.senderFrame?.url || '')) {
+      throw new Error('untrusted desktop frame');
+    }
+    await openHelp();
+    return true;
+  });
+  ipcMain.handle('cryptaloom:check-updates', async (event) => {
+    if (!isTrustedFrameUrl(event.senderFrame?.url || '')) {
+      throw new Error('untrusted desktop frame');
+    }
+    await checkForUpdates(true);
+    return true;
+  });
+}
+
+function windowStatePath() {
+  return path.join(app.getPath('userData'), 'window-state.json');
+}
+
+function readWindowState() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(windowStatePath(), 'utf8'));
+    if (!raw || typeof raw !== 'object' || !raw.bounds) return null;
+    const bounds = raw.bounds;
+    if (
+      !Number.isFinite(bounds.x) ||
+      !Number.isFinite(bounds.y) ||
+      !Number.isFinite(bounds.width) ||
+      !Number.isFinite(bounds.height) ||
+      bounds.width < 960 ||
+      bounds.height < 640
+    ) {
+      return null;
+    }
+    const visible = screen.getAllDisplays().some((display) => {
+      const area = display.workArea;
+      return (
+        bounds.x < area.x + area.width &&
+        bounds.x + bounds.width > area.x &&
+        bounds.y < area.y + area.height &&
+        bounds.y + bounds.height > area.y
+      );
+    });
+    if (!visible) return null;
+    return { bounds, maximized: raw.maximized === true };
+  } catch {
+    return null;
+  }
+}
+
+function saveWindowState() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  try {
+    const maximized = mainWindow.isMaximized();
+    const bounds = maximized ? mainWindow.getNormalBounds() : mainWindow.getBounds();
+    fs.mkdirSync(path.dirname(windowStatePath()), { recursive: true });
+    fs.writeFileSync(windowStatePath(), JSON.stringify({ bounds, maximized }, null, 2), 'utf8');
+  } catch (error) {
+    log('cannot save window state', error.message);
+  }
+}
+
+function showMainWindow() {
+  if (!mainWindow) {
+    void boot();
+    return;
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+async function openHelp() {
+  if (helpWindow && !helpWindow.isDestroyed()) {
+    if (helpWindow.isMinimized()) helpWindow.restore();
+    helpWindow.show();
+    helpWindow.focus();
+    return;
+  }
+  helpWindow = new BrowserWindow({
+    width: 920,
+    height: 760,
+    minWidth: 720,
+    minHeight: 520,
+    title: 'CryptaLoom 使用帮助',
+    autoHideMenuBar: true,
+    backgroundColor: '#0b141a',
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: false,
+    },
+  });
+  helpWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://')) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  helpWindow.webContents.on('will-navigate', (event, url) => {
+    if (!url.startsWith('file://')) {
+      event.preventDefault();
+      if (url.startsWith('https://')) void shell.openExternal(url);
+    }
+  });
+  helpWindow.on('closed', () => {
+    helpWindow = null;
+  });
+  await helpWindow.loadFile(path.join(__dirname, 'help.html'));
+}
+
+async function showMessage(options) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    return await dialog.showMessageBox(mainWindow, options);
+  }
+  return await dialog.showMessageBox(options);
+}
+
+async function showAbout() {
+  const health = await healthInfo();
+  const backendLine = health
+    ? `本地服务 ${health.version} · Python ${health.py_version} · schema v${health.schema_version}`
+    : '本地服务未连接';
+  const response = await showMessage({
+    type: 'info',
+    title: '关于 CryptaLoom',
+    message: `CryptaLoom Desktop ${APP_VERSION}`,
+    detail: [
+      '后量子密码资产发现、评估与迁移工作台。源码与扫描结果只在本机流转。',
+      `Electron ${process.versions.electron} · Chromium ${process.versions.chrome} · Node ${process.versions.node}`,
+      backendLine,
+      `本地地址 127.0.0.1:${PORT}`,
+      '安装包当前未签名；更新采用手动检查，不会静默下载或安装。',
+    ].join('\n'),
+    buttons: ['打开使用帮助', '关闭'],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+  });
+  if (response.response === 0) await openHelp();
+}
+
+function versionTuple(value) {
+  return String(value)
+    .replace(/^v/i, '')
+    .split(/[.-]/)
+    .map((part) => Number.parseInt(part, 10))
+    .map((part) => (Number.isFinite(part) ? part : 0));
+}
+
+function compareVersions(left, right) {
+  const a = versionTuple(left);
+  const b = versionTuple(right);
+  const length = Math.max(a.length, b.length);
+  for (let index = 0; index < length; index += 1) {
+    const difference = (a[index] || 0) - (b[index] || 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
+}
+
+function fetchJson(url, timeoutMs = 6_000) {
+  return new Promise((resolve) => {
+    const request = https.get(
+      url,
+      {
+        timeout: timeoutMs,
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'User-Agent': `CryptaLoom-Desktop/${APP_VERSION}`,
+        },
+      },
+      (response) => {
+        let body = '';
+        response.setEncoding('utf8');
+        response.on('data', (chunk) => {
+          body += chunk;
+          if (body.length > 512 * 1024) response.destroy();
+        });
+        response.on('end', () => {
+          if (response.statusCode !== 200) {
+            resolve(null);
+            return;
+          }
+          try {
+            resolve(JSON.parse(body));
+          } catch {
+            resolve(null);
+          }
+        });
+      },
+    );
+    request.on('timeout', () => request.destroy());
+    request.on('error', () => resolve(null));
+  });
+}
+
+async function checkForUpdates(interactive) {
+  if (quitting) return;
+  const release = await fetchJson(LATEST_RELEASE_API);
+  if (!interactive) {
+    // Startup checks stay silent unless there is a newer release to announce.
+    if (!release || typeof release.tag_name !== 'string') return;
+    if (compareVersions(release.tag_name, APP_VERSION) <= 0) return;
+  }
+  if (!release || typeof release.tag_name !== 'string') {
+    const response = await showMessage({
+      type: 'warning',
+      title: '检查更新',
+      message: '无法读取更新信息',
+      detail:
+        '仓库可能是私有的、网络不可达，或 Releases API 暂时不可用。' +
+        '不会自动下载或安装任何文件；可以手动打开发布页查看。',
+      buttons: ['打开发布页', '关闭'],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+    });
+    if (response.response === 0) void shell.openExternal(RELEASES_URL);
+    return;
+  }
+  const newer = compareVersions(release.tag_name, APP_VERSION) > 0;
+  const response = await showMessage({
+    type: newer ? 'info' : 'none',
+    title: '检查更新',
+    message: newer ? `发现新版本 ${release.tag_name}` : '当前已是最新版本',
+    detail: newer
+      ? `当前 ${APP_VERSION} · 最新 ${release.tag_name}。\n` +
+        '安装包尚未签名，本壳不会自动下载或安装；请从发布页手动获取并校验。'
+      : `当前 ${APP_VERSION}。发布页：${RELEASES_URL}`,
+    buttons: newer ? ['打开发布页', '关闭'] : ['打开发布页', '关闭'],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+  });
+  if (response.response === 0) void shell.openExternal(RELEASES_URL);
+}
+
+function createTray() {
+  if (tray) return;
+  try {
+    const iconPath = path.join(__dirname, 'assets', 'icon.png');
+    let image = nativeImage.createFromPath(iconPath);
+    if (image.isEmpty()) image = nativeImage.createEmpty();
+    tray = new Tray(image.resize({ width: 16, height: 16 }));
+    tray.setToolTip('CryptaLoom · 本地密码资产工作台');
+    tray.setContextMenu(
+      Menu.buildFromTemplate([
+        { label: '显示 CryptaLoom', click: showMainWindow },
+        { label: '检查更新…', click: () => void checkForUpdates(true) },
+        { type: 'separator' },
+        {
+          label: '退出 CryptaLoom',
+          click: () => {
+            app.quit();
+          },
+        },
+      ]),
+    );
+    tray.on('click', showMainWindow);
+    tray.on('double-click', showMainWindow);
+  } catch (error) {
+    log('tray unavailable', error.message);
+    tray = null;
+  }
+}
+
+function handleBackendExit(code, signal) {
+  if (quitting || bootInProgress || !backendOwned) return;
+  const detail =
+    `本地服务已退出（code ${code ?? '—'}${signal ? `, signal ${signal}` : ''}）。` +
+    `\n\n后端 stderr：\n${backendDiagnostics()}`;
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    void mainWindow.loadURL(statusPage('本地服务已退出', detail, false, true));
+  }
 }
 
 function installMenu() {
@@ -322,6 +736,15 @@ function installMenu() {
     ],
   });
   template.push({
+    label: '帮助',
+    submenu: [
+      { label: '使用帮助', click: () => void openHelp() },
+      { label: '检查更新…', click: () => void checkForUpdates(true) },
+      { type: 'separator' },
+      { label: '关于 CryptaLoom', click: () => void showAbout() },
+    ],
+  });
+  template.push({
     label: '窗口',
     submenu: isMac
       ? [{ role: 'minimize' }, { role: 'zoom' }, { role: 'front' }]
@@ -330,10 +753,24 @@ function installMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+function fitBoundsToDisplay(bounds) {
+  const display = screen.getDisplayMatching(bounds);
+  const area = display.workArea;
+  const width = Math.min(Math.max(960, bounds.width), area.width);
+  const height = Math.min(Math.max(640, bounds.height), area.height);
+  return {
+    x: Math.min(Math.max(bounds.x, area.x), area.x + area.width - width),
+    y: Math.min(Math.max(bounds.y, area.y), area.y + area.height - height),
+    width,
+    height,
+  };
+}
+
 function createWindow(initialUrl) {
+  const state = readWindowState();
+  const bounds = state ? fitBoundsToDisplay(state.bounds) : { width: 1320, height: 880 };
   mainWindow = new BrowserWindow({
-    width: 1320,
-    height: 880,
+    ...bounds,
     minWidth: 960,
     minHeight: 640,
     show: false,
@@ -348,7 +785,29 @@ function createWindow(initialUrl) {
       spellcheck: false,
     },
   });
-  mainWindow.once('ready-to-show', () => mainWindow.show());
+  mainWindow.once('ready-to-show', () => {
+    if (state?.maximized) mainWindow.maximize();
+    mainWindow.show();
+  });
+  mainWindow.on('close', (event) => {
+    saveWindowState();
+    if (quitting || !tray) return;
+    // Close hides to the tray; the tray menu is the explicit exit path. This
+    // keeps the local backend and in-flight scans alive across a window close.
+    event.preventDefault();
+    mainWindow.hide();
+    if (process.platform === 'win32' && !trayHintShown) {
+      trayHintShown = true;
+      try {
+        tray.displayBalloon({
+          title: 'CryptaLoom 仍在运行',
+          content: '窗口已隐藏到托盘。使用托盘菜单可以重新打开或退出。',
+        });
+      } catch {
+        // Balloons are best effort; the tray menu still works.
+      }
+    }
+  });
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
@@ -357,8 +816,23 @@ function createWindow(initialUrl) {
     return { action: 'deny' };
   });
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    const target = new URL(url);
-    if (target.origin !== BASE_URL && !url.startsWith('data:text/html')) event.preventDefault();
+    if (url.startsWith('cryptaloom-retry:')) {
+      event.preventDefault();
+      void boot();
+      return;
+    }
+    if (url.startsWith('cryptaloom-help:')) {
+      event.preventDefault();
+      void openHelp();
+      return;
+    }
+    try {
+      const target = new URL(url);
+      if (target.origin !== TRUSTED_FRAME_ORIGIN && !url.startsWith('data:text/html'))
+        event.preventDefault();
+    } catch {
+      event.preventDefault();
+    }
   });
   void mainWindow.loadURL(initialUrl);
 }
@@ -366,13 +840,30 @@ function createWindow(initialUrl) {
 async function showApp() {
   const page = await request(`${BASE_URL}/`, 2_000);
   if (page !== null && page.status === 200 && isCryptaLoomPage(page.body)) {
+    const uiVersion = cryptaLoomUiVersion(page.body);
+    if (uiVersion !== APP_VERSION) {
+      await mainWindow.loadURL(
+        statusPage(
+          'Web UI 版本不一致',
+          `桌面壳版本 ${APP_VERSION}，Web UI 标记为 ${uiVersion ?? '未声明'}。` +
+            `这通常是源码树里残留了旧 \`apps/web/dist\`，或被其他服务替换了页面。` +
+            '请重新构建 Web UI，或安装与桌面壳版本匹配的完整包。',
+          false,
+          true,
+        ),
+      );
+      return;
+    }
     await mainWindow.loadURL(BASE_URL);
     return;
   }
   await mainWindow.loadURL(
     statusPage(
       'Web UI 资源缺失或端口被占用',
-      `127.0.0.1:${PORT} 响应了请求，但它不是完整的 CryptaLoom 工作台。请确认端口未被其他服务占用，并安装与桌面壳版本匹配、包含 Web 资源的完整包（当前版本为 1.2.0）。`,
+      `127.0.0.1:${PORT} 响应了请求，但它不是完整的 CryptaLoom 工作台。` +
+        `请确认端口未被其他服务占用，并安装与桌面壳 ${APP_VERSION} 匹配、包含 Web 资源的完整包。`,
+      false,
+      true,
     ),
   );
 }
@@ -380,13 +871,21 @@ async function showApp() {
 async function boot() {
   const devUrl = process.env.CRYPTALOOM_DESKTOP_URL;
   if (devUrl) {
-    createWindow(devUrl);
+    if (!mainWindow) createWindow(devUrl);
+    else await mainWindow.loadURL(devUrl);
     return;
   }
-  createWindow(statusPage('正在启动本地服务…', '', true));
+  const loadingUrl = statusPage('正在启动本地服务…', '', true);
+  if (!mainWindow) createWindow(loadingUrl);
+  else await mainWindow.loadURL(loadingUrl);
+  bootInProgress = true;
   const result = await ensureBackend();
+  bootInProgress = false;
+  if (!mainWindow) return;
   if (!result.ok) {
-    await mainWindow.loadURL(statusPage('无法启动 CryptaLoom 本地服务', result.message));
+    await mainWindow.loadURL(
+      statusPage('无法启动 CryptaLoom 本地服务', result.message, false, true),
+    );
     return;
   }
   await showApp();
@@ -420,25 +919,41 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (!mainWindow) return;
+    if (!mainWindow) {
+      void boot();
+      return;
+    }
     if (mainWindow.isMinimized()) mainWindow.restore();
+    if (!mainWindow.isVisible()) mainWindow.show();
     mainWindow.focus();
   });
 
   app.whenReady().then(() => {
     installMenu();
     installIpc();
+    createTray();
     if (!process.env.CRYPTALOOM_DESKTOP_URL) installCsp();
     void boot();
+    if (!process.env.CRYPTALOOM_DESKTOP_URL) {
+      // Check once in the background; only a newer release opens a dialog.
+      const timer = setTimeout(() => void checkForUpdates(false), 3_000);
+      timer.unref?.();
+    }
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) void boot();
+      else showMainWindow();
     });
   });
 
   app.on('before-quit', () => {
     if (quitting) return;
     quitting = true;
+    saveWindowState();
     stopBackend();
+    if (tray) {
+      tray.destroy();
+      tray = null;
+    }
   });
 
   app.on('window-all-closed', () => {

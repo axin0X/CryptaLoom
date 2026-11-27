@@ -3,6 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Settings } from './Settings';
 import type { Health, ScanConfig } from '../types';
 
+const requestUrl = (input: RequestInfo | URL) =>
+  typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
 const CONFIG: ScanConfig = {
   excluded_dirs: [],
   enabled_languages: [],
@@ -34,7 +37,7 @@ function response(body: unknown): Response {
 }
 
 function installRoutes(extra?: (url: string) => Response | undefined) {
-  const fetchMock = vi.fn((input: RequestInfo | URL) => {
+  const fetchMock = vi.fn((input: RequestInfo | URL, _init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     if (url.endsWith('/api/health')) return Promise.resolve(response(HEALTH));
     if (url.endsWith('/api/settings'))
@@ -101,5 +104,80 @@ describe('Settings data safety', () => {
 
     await waitFor(() => expect(quit).toHaveBeenCalledTimes(1));
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('退出 CryptaLoom 桌面应用'));
+  });
+
+  it('restores from an uploaded snapshot and shows the pre-restore guarantee', async () => {
+    const fetchMock = installRoutes((url) =>
+      url.includes('/api/admin/restore?confirm=true')
+        ? response({
+            ok: true,
+            detail: 'database restored from uploaded backup',
+            pre_restore_path: 'C:/data/backups/pre-restore-1.db',
+            schema_version: 9,
+            recovered_scans: [],
+          })
+        : undefined,
+    );
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    render(<Settings theme="light" onThemeChange={vi.fn()} />);
+    await screen.findByRole('button', { name: '从备份恢复' });
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File(['SQLite format 3'], 'cryptaloom.sqlite3', {
+      type: 'application/vnd.sqlite3',
+    });
+    fireEvent.change(input, { target: { files: [file] } });
+
+    expect(
+      await screen.findByText(/database restored from uploaded backup；schema v9/),
+    ).toBeInTheDocument();
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('pre-restore'));
+    const restoreCall = fetchMock.mock.calls.find(([url]) =>
+      requestUrl(url).includes('/api/admin/restore?confirm=true'),
+    );
+    expect(restoreCall?.[1]).toMatchObject({ method: 'POST' });
+    expect((restoreCall?.[1] as RequestInit).headers).toEqual({
+      'Content-Type': 'application/octet-stream',
+    });
+  });
+
+  it('shows desktop runtime versions and distinguishes an external backend', async () => {
+    const runtimeInfo = vi.fn(() =>
+      Promise.resolve({ appVersion: '1.2.0', backendOwned: false, port: 8765 }),
+    );
+    const showAbout = vi.fn(() => Promise.resolve(true));
+    const openHelp = vi.fn(() => Promise.resolve(true));
+    const checkUpdates = vi.fn(() => Promise.resolve(true));
+    Object.defineProperty(window, 'cryptaloomDesktop', {
+      configurable: true,
+      value: {
+        quit: vi.fn(() => Promise.resolve(true)),
+        platform: 'win32',
+        versions: { electron: '45.5.0', chrome: '140.0.0', node: '22.23.2' },
+        runtimeInfo,
+        showAbout,
+        openHelp,
+        checkUpdates,
+      },
+    });
+    installRoutes();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    render(<Settings theme="light" onThemeChange={vi.fn()} />);
+    expect(await screen.findByText(/1\.2\.0 · Electron 45\.5\.0/)).toBeInTheDocument();
+    expect(screen.getByText(/Node 22\.23\.2 · win32 · 复用外部本地服务/)).toBeInTheDocument();
+    expect(screen.getByText(/退出桌面不会停止它/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '关于' }));
+    fireEvent.click(screen.getByRole('button', { name: '使用帮助' }));
+    fireEvent.click(screen.getByRole('button', { name: '检查更新' }));
+    expect(showAbout).toHaveBeenCalled();
+    expect(openHelp).toHaveBeenCalled();
+    expect(checkUpdates).toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: '退出桌面应用' }));
+    await waitFor(() =>
+      expect(confirm).toHaveBeenCalledWith(expect.stringContaining('退出桌面不会停止它')),
+    );
   });
 });

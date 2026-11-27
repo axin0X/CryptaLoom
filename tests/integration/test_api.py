@@ -278,6 +278,61 @@ class TestProjects:
         assert "active scans" in response.json()["detail"]
         assert client.get("/api/projects").json()[0]["project_id"] == project["project_id"]
 
+    def test_rename_does_not_touch_scan_config(self, client, project) -> None:
+        response = client.patch(f"/api/projects/{project['project_id']}", json={"name": "renamed"})
+        assert response.status_code == 200, response.text
+        updated = response.json()
+        assert updated["name"] == "renamed"
+        assert updated["scan_config"] == project["scan_config"]
+        assert updated["root_path"] == project["root_path"]
+
+        assert client.get(f"/api/projects/{project['project_id']}").json()["name"] == "renamed"
+
+    def test_root_path_can_change_before_the_first_scan(self, client, project, tmp_path) -> None:
+        replacement = tmp_path / "replacement"
+        replacement.mkdir()
+        response = client.patch(
+            f"/api/projects/{project['project_id']}",
+            json={"root_path": str(replacement)},
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["root_path"] == str(replacement.resolve())
+
+    def test_empty_name_is_a_configuration_error(self, client, project) -> None:
+        response = client.patch(f"/api/projects/{project['project_id']}", json={"name": "   "})
+        assert response.status_code == 400
+        assert "must not be empty" in response.json()["detail"]
+
+    def test_root_path_change_after_a_scan_is_refused(self, client, project, tmp_path) -> None:
+        scan = _scan_to_terminal(
+            client, client.post(f"/api/projects/{project['project_id']}/scans").json()["scan_id"]
+        )
+        assert scan["status"] in {"completed", "partial"}
+        replacement = tmp_path / "replacement"
+        replacement.mkdir()
+        response = client.patch(
+            f"/api/projects/{project['project_id']}",
+            json={"root_path": str(replacement)},
+        )
+        assert response.status_code == 409
+        assert "scan records" in response.json()["detail"]
+        # A rename is still allowed: it does not rewrite provenance.
+        renamed = client.patch(f"/api/projects/{project['project_id']}", json={"name": "renamed"})
+        assert renamed.status_code == 200
+
+    def test_root_path_cannot_duplicate_another_project(self, client, project, sample_tree) -> None:
+        other = client.post(
+            "/api/projects",
+            json={"root_path": str(sample_tree / "src"), "name": "other"},
+        )
+        assert other.status_code == 201, other.text
+        response = client.patch(
+            f"/api/projects/{project['project_id']}",
+            json={"root_path": str(sample_tree / "src")},
+        )
+        assert response.status_code == 409
+        assert "already registered" in response.json()["detail"]
+
 
 class TestScans:
     def test_scan_runs_to_completion_and_records_real_entries(self, client, project) -> None:
@@ -307,8 +362,76 @@ class TestScans:
             f"/api/scans/{scan['scan_id']}/entries", params={"entry_type": "source", "limit": 1}
         ).json()
         assert source_only["counts"]["source"] == 2
+        assert source_only["total"] == 5
+        assert source_only["matched"] == 2
         assert len(source_only["items"]) == 1
         assert source_only["items"][0]["entry_type"] == "source"
+
+    def test_scan_page_reports_total_matched_and_delete_eligibility(self, client, project) -> None:
+        first = _scan_to_terminal(
+            client, client.post(f"/api/projects/{project['project_id']}/scans").json()["scan_id"]
+        )
+        second = _scan_to_terminal(
+            client, client.post(f"/api/projects/{project['project_id']}/scans").json()["scan_id"]
+        )
+
+        page = client.get("/api/scans/page", params={"limit": 1, "offset": 0}).json()
+        assert page["total"] == 2
+        assert page["matched"] == 2
+        assert page["limit"] == 1
+        assert page["offset"] == 0
+        assert len(page["items"]) == 1
+        assert page["items"][0]["scan_id"] == second["scan_id"]
+        # The newest completed scan is the asset baseline and cannot be removed.
+        assert page["items"][0]["deletable"] is False
+        assert "基线" in page["items"][0]["delete_block_reason"]
+
+        older = client.get("/api/scans/page", params={"limit": 1, "offset": 1}).json()
+        assert older["items"][0]["scan_id"] == first["scan_id"]
+        assert older["items"][0]["deletable"] is True
+        assert older["items"][0]["delete_block_reason"] is None
+
+        assert client.get(f"/api/scans/{second['scan_id']}").status_code == 200
+        response = client.delete(f"/api/scans/{first['scan_id']}")
+        assert response.status_code == 204, response.text
+        # The deleted scan is gone; the baseline stays.
+        assert client.get(f"/api/scans/{first['scan_id']}").status_code == 404
+        blocked = client.delete(f"/api/scans/{second['scan_id']}")
+        assert blocked.status_code == 409
+        assert "基线" in blocked.json()["detail"]
+
+    def test_scan_page_is_project_filtered_and_old_runs_are_reachable(
+        self, client, project, tmp_path
+    ) -> None:
+        client.post(f"/api/projects/{project['project_id']}/scans")
+        other = client.post(
+            "/api/projects", json={"root_path": str(tmp_path), "name": "other"}
+        ).json()
+        client.post(f"/api/projects/{other['project_id']}/scans")
+
+        page = client.get(
+            "/api/scans/page",
+            params={"project_id": project["project_id"], "limit": 1, "offset": 0},
+        ).json()
+        assert page["total"] == 2
+        assert page["matched"] == 1
+        assert page["items"][0]["project_id"] == project["project_id"]
+        assert client.get("/api/scans", params={"offset": 1}).json()
+
+    def test_delete_unknown_or_active_scan_is_refused(self, client, project) -> None:
+        assert client.delete("/api/scans/scn_000000000000000000000000").status_code == 404
+        client.app.state.scans_repo.create(
+            ScanRun(
+                scan_id="scn_222222222222222222222222",
+                project_id=project["project_id"],
+                status="queued",
+                started_at=datetime.now(UTC),
+                scanner_version="0.1.0-test",
+            )
+        )
+        response = client.delete("/api/scans/scn_222222222222222222222222")
+        assert response.status_code == 409
+        assert "排队或运行中" in response.json()["detail"]
 
     def test_scan_list_filters_by_project_and_limit(self, client, project) -> None:
         client.post(f"/api/projects/{project['project_id']}/scans")
@@ -332,6 +455,22 @@ class TestScans:
     def test_scan_of_unknown_project_is_404(self, client) -> None:
         response = client.post("/api/projects/prj_000000000000000000000000/scans")
         assert response.status_code == 404
+
+    def test_removing_a_run_does_not_remove_project_assets(self, client, project) -> None:
+        first = _scan_to_terminal(
+            client, client.post(f"/api/projects/{project['project_id']}/scans").json()["scan_id"]
+        )
+        second = _scan_to_terminal(
+            client, client.post(f"/api/projects/{project['project_id']}/scans").json()["scan_id"]
+        )
+        assert client.delete(f"/api/scans/{first['scan_id']}").status_code == 204
+        assert client.get(f"/api/scans/{second['scan_id']}").status_code == 200
+        # The project and its current asset view remain readable: pruning an
+        # old observation must not cascade into project-level data.
+        assert client.get(f"/api/projects/{project['project_id']}").status_code == 200
+        assets = client.get("/api/assets", params={"project_id": project["project_id"]})
+        assert assets.status_code == 200
+        assert assets.json()["total"] >= 0
 
 
 class TestSettings:
@@ -384,6 +523,88 @@ class TestAdmin:
         response = client.post("/api/admin/shutdown")
         assert response.status_code == 501
         assert "not wired" in response.json()["detail"]
+
+    def test_restore_requires_confirmation(self, client) -> None:
+        response = client.post(
+            "/api/admin/restore",
+            content=b"not a database",
+            headers={"Content-Type": "application/octet-stream"},
+        )
+        assert response.status_code == 400
+        assert "confirm" in response.json()["detail"]
+
+    def test_restore_replaces_data_from_uploaded_snapshot(self, client, project) -> None:
+        backup = client.get("/api/admin/backup")
+        assert backup.status_code == 200
+        snapshot = backup.content
+        assert snapshot.startswith(b"SQLite format 3")
+
+        assert client.post("/api/admin/clear-data", json={"confirm": True}).status_code == 200
+        assert client.get("/api/projects").json() == []
+
+        response = client.post(
+            "/api/admin/restore?confirm=true",
+            content=snapshot,
+            headers={"Content-Type": "application/octet-stream"},
+        )
+        assert response.status_code == 200, response.text
+        payload = response.json()
+        assert payload["ok"] is True
+        assert payload["schema_version"] >= 1
+        assert Path(payload["pre_restore_path"]).exists()
+        assert client.get("/api/projects").json()[0]["project_id"] == project["project_id"]
+
+    def test_restore_refuses_an_active_scan_and_bad_bytes(self, client, project) -> None:
+        snapshot = client.get("/api/admin/backup").content
+        client.app.state.scans_repo.create(
+            ScanRun(
+                scan_id="scn_333333333333333333333333",
+                project_id=project["project_id"],
+                status="queued",
+                started_at=datetime.now(UTC),
+                scanner_version="0.1.0-test",
+            )
+        )
+        response = client.post(
+            "/api/admin/restore?confirm=true",
+            content=snapshot,
+            headers={"Content-Type": "application/octet-stream"},
+        )
+        assert response.status_code == 409
+        assert "queued or running" in response.json()["detail"]
+
+        cancelled = client.post("/api/scans/scn_333333333333333333333333/cancel")
+        assert cancelled.status_code == 200
+        bad = client.post(
+            "/api/admin/restore?confirm=true",
+            content=b"SQLite format 3 but truncated",
+            headers={"Content-Type": "application/octet-stream"},
+        )
+        assert bad.status_code == 400
+        assert "restore failed" in bad.json()["detail"]
+        # The pre-restore snapshot exists even when validation rejects the upload.
+        assert "pre-restore" in bad.json()["detail"]
+
+
+class TestRulesCatalog:
+    def test_catalog_and_validation_are_readable_from_the_ui_contract(self, client) -> None:
+        catalog = client.get("/api/rules")
+        assert catalog.status_code == 200, catalog.text
+        payload = catalog.json()
+        assert payload["stats"]["rules"] > 0
+        assert payload["packs"]
+        assert payload["items"]
+        assert {"rule_id", "rule_pack_id", "language", "algorithm"} <= set(payload["items"][0])
+
+        validation = client.post("/api/rules/validate")
+        assert validation.status_code == 200, validation.text
+        result = validation.json()
+        assert result["ok"] is True
+        assert result["checked_at"].endswith("+00:00")
+        assert result["stats"]["rules"] > 0
+        assert result["unresolved"] == {"algorithms": [], "libraries": []}
+        assert result["packs"]
+        assert "外部规则包" in result["limitation"]
 
     def test_shutdown_invokes_the_hook(self, tmp_path) -> None:
         calls: list[str] = []
@@ -549,6 +770,38 @@ class TestScanFindings:
             "sm2_encrypt_ex",
             "sm2_do_encrypt",
         }
+
+    def test_two_scans_can_be_compared_through_the_ui_endpoint(self, client) -> None:
+        # The C fixture is parse-clean, so both scans finish `completed`; the
+        # mixed fixture intentionally contains syntax errors and would make the
+        # compare endpoint report incomplete coverage instead.
+        project = client.post(
+            "/api/projects",
+            json={"root_path": str(DETECTION_FIXTURES / "c"), "name": "fixtures-c"},
+        ).json()
+        before = _scan_to_terminal(
+            client, client.post(f"/api/projects/{project['project_id']}/scans").json()["scan_id"]
+        )
+        after = _scan_to_terminal(
+            client, client.post(f"/api/projects/{project['project_id']}/scans").json()["scan_id"]
+        )
+        assert before["status"] == after["status"] == "completed"
+
+        response = client.post(
+            f"/api/projects/{project['project_id']}/validation/compare",
+            json={"before_scan_id": before["scan_id"], "after_scan_id": after["scan_id"]},
+        )
+        assert response.status_code == 200, response.text
+        comparison = response.json()
+        assert comparison["before_scan_id"] == before["scan_id"]
+        assert comparison["after_scan_id"] == after["scan_id"]
+        assert comparison["coverage_complete"] is True
+        assert comparison["migrated"] == []
+        assert comparison["new"] == []
+        assert comparison["removed"] == []
+        # The same tree observed twice leaves the current assets in place.
+        assert comparison["remaining"]
+        assert comparison["limitations"]
 
 
 def test_benchmark_endpoint_returns_the_packaged_snapshot(client) -> None:

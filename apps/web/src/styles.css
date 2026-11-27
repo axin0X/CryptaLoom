@@ -561,6 +561,20 @@ code {
   white-space: nowrap;
 }
 
+.cell__actions--stack {
+  align-items: center;
+  flex-wrap: wrap;
+  max-width: 220px;
+}
+
+.cell__action-note {
+  color: var(--muted);
+  flex-basis: 100%;
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: normal;
+}
+
 .cell__warn {
   color: var(--warning-border);
   display: block;
@@ -910,6 +924,17 @@ code {
   display: flex;
   gap: 14px;
   justify-content: center;
+}
+
+.pagination__summary {
+  color: var(--muted);
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+.table-toolbar .pagination {
+  justify-content: flex-end;
+  margin-left: auto;
 }
 
 .pagination__size {

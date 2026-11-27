@@ -1,9 +1,9 @@
 # 网页界面使用指南
 
-> **适用范围。** 本页对应 1.2.0（已发布）。页面只读本机扫描结果；Java 源码命中出现在资产与报告页，JAR 字节码检查只在 CLI `jar inspect`，不进 Web。
+> **适用范围。** 本页对应当前 1.2.0 源码树，包含尚未发布的扫描分页/删除、项目编辑、规则校验、备份恢复与桌面壳修复；已发布 `v1.2.0` 安装包仍是发布时的功能集。Java 源码命中出现在资产与报告页，JAR 字节码检查只在 CLI `jar inspect`，不进 Web。
 
 界面由本地 API 提供，默认地址 **http://127.0.0.1:8765/**。它不是云端应用：所有数据在
-本机数据库里，页面不发起任何外部请求，也没有遥测。
+本机数据库里，Web 页面本身不发起任何外部请求，也没有遥测；桌面壳的版本检查是独立的外部请求（见[安装指南](install.md#12-安装-electron-桌面壳可选)）。
 
 > **当前版本的一条硬规则**：页面所有数字都来自本机 SQLite 中的真实扫描、findings、图和去重资产。
 > 原始命中与跨扫描去重资产分开统计；命中不代表运行时执行，`confidence` 是证据强度而非风险等级。
@@ -16,7 +16,8 @@
 >
 > 资产页支持搜索、七类筛选、排序、分页、批量复核、详情和报告导出；PQC 与 Guomi 页分别支持独立上下文与
 > 项目级评估；迁移计划页支持双目标比较、任务 DAG、人工决定与报告下载；迁移验证页支持工具探测、任务运行、
-> 证据查看与 JSON 报告；图页支持类型/关系过滤与局部展开。
+> 证据查看、跨扫描比较与 JSON 报告；扫描记录页支持记录分页、详情条目/命中分页、SARIF 下载与旧记录删除；
+> 规则页支持规则包/规则清单与运行时一致性校验；图页支持类型/关系过滤与局部展开。
 > `depends_on` 只表示清单声明，不能显示成“已使用”；协议过滤没有数据时明确说明运行时证据尚未采集。
 > 证书、TLCP 静态配置与外部工具探测目前只在 CLI 显式提供。
 
@@ -49,7 +50,7 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 
 ## 页面结构
 
-侧边栏按“工作台 / 资产与评估 / 迁移与验证 / 系统”分组，共十页；路由仍是 hash 形式（`#/projects`），因此深链接在静态文件服务下直接可用，不需要服务端重写规则。
+侧边栏按“工作台 / 资产与评估 / 迁移与验证 / 系统”分组，共十一页；路由仍是 hash 形式（`#/projects`），因此深链接在静态文件服务下直接可用，不需要服务端重写规则。
 
 顶栏显示当前分组、面包屑、**“当前项目”全局选择器**、本地服务在线状态和主题切换。全局选择写入 hash 的 `project` 查询参数，刷新与深链接可恢复；选择后资产、PQC、Guomi、迁移计划、迁移验证和图页面默认跟随。选择“全部项目 / 各页面分别选择”时，资产页展示全部项目，评估类页面保留自己的项目选择（全局为空时回退页面本地选择或第一个项目）。
 
@@ -119,6 +120,8 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 ### 6. 迁移验证（`#/validation`）
 
 - 选择项目、计划版本并加载：页面显示验证计划摘要（六态任务计数与证据计数）、测试范围声明、限制，以及每项任务的目标、模板、状态、证据状态、运行次数和原因。
+- 任务表支持目标/模板搜索、测试状态筛选、证据状态筛选和每页 50 条分页；筛选作用于整份验证计划，分页标题显示筛选后/总数。
+- “跨扫描比较”面板读取项目最近 100 次扫描，选择 before/after 后调用 `POST /api/projects/{id}/validation/compare`，展示 migrated/remaining/uncovered/new/removed、覆盖是否完整及限制；不完整覆盖不会被渲染成“全部迁移”。
 - 工具能力卡显示 OpenSSL/GmSSL/Tongsuo/liboqs 的 `available`/`missing`/`error`、版本、可执行路径、签名/KEM 算法与支持的测试类型；“刷新探测”重新执行版本/能力探测，不假定工具已安装。
 - 选择任务后显示运行面板：适配器选择、可选 before/after 扫描、TLS 握手任务的网络目标与 SNI 输入；页面明确说明未填写授权目标时不会建立任何连接。
 - 运行后显示输入版本/摘要、检查项、命令 argv（临时路径与密码已脱敏）、退出码、输出摘要与 digest、测试范围、比较计数、日志 digest 与限制；失败或 `partial` 不会被渲染成通过。
@@ -142,41 +145,52 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 
 提交后由服务端校验：目录不存在 → 400；是文件而非目录 → 400；已登记 → 409。错误原文直接显示在表单下方，不做美化，便于对照 CLI 输出。添加成功后刷新全局项目列表并选中新项目。
 
-下半部是项目列表，每行提供“开始扫描”“配置”“删除”：
+下半部是项目列表，每行提供“开始扫描”“编辑”“配置”“删除”：
 
 - “开始扫描”把任务投到后台线程，然后自动跳到**扫描记录**页跟踪进度；
+- “编辑”打开项目身份弹窗，可改显示名称与根目录。名称不能为空；根目录必须是已存在的目录。项目已有任何扫描记录时根目录输入被锁定并说明原因——旧 findings/assets 是对旧目录的观测，改根路径会把它们错误重标到新目录；需要换目录时新建项目或删除旧项目。弹窗打开时先读取项目详情与扫描记录，读取未完成时保存按钮禁用；根路径重复返回 409。
 - “配置”打开项目级扫描配置弹窗，复用全局配置字段（额外排除目录、最大深度、单文件大小、跟随符号链接、遵循 `.gitignore`），保存走 `PUT /api/projects/{id}/scan-config`，只影响该项目后续扫描；打开弹窗时同样启用焦点循环和 Escape 关闭；
 - “删除”需要确认；若项目有 `queued` / `running` 扫描，API 返回 409，页面显示“有活动扫描”的错误，必须先等扫描结束或取消；删除当前选中项目后会清空全局选择并刷新列表。
 
 ### 9. 扫描记录（`#/scans`）
 
-左侧是运行列表（状态徽章 + 开始时间 + 文件数），右侧是选中运行的详情：
+左侧是运行列表（状态徽章 + 项目 + 开始时间 + 文件数），右侧是选中运行的详情：
 
-- 状态、开始/结束时间、扫描器版本；提供当前扫描的 JSON/HTML 报告下载；
+- 运行列表读取 `GET /api/scans/page`，每页 50 条，显示“第 x / y 页 · 匹配 N / 共 M 次扫描”；可按项目过滤，列表带项目列。没有“最近 100 条”截断，旧记录也能翻到。
+- 状态、开始/结束时间、扫描器版本；提供当前扫描的 JSON/HTML/SARIF 报告下载；
 - 统一覆盖统计：`eligible`（含 manifest）/`scanned`/`parsed`/`parse_failed`/`unsupported`/`skipped`/`excluded`/`truncated`，以及 confirmed/candidate/unknown/degraded 分开的命中状态与规则加载/评估数；与 JSON/HTML/SARIF 报告同源。旧版本扫描没有 `files_unsupported`/`findings_unknown`，界面当前按 0 展示（已知限制），应解读为“未记录”，不能当作确认为零；
 - `错误` 与 `提示` 两个分组（有内容才显示）；
-- **条目表**：按类型（`source` / `manifest` / `excluded_dir` / `skipped` / `error`）分页列出扫描实际看到的路径、语言、大小；
-- **密码语义命中表**：从 `/api/scans/{id}/findings` 读取前 100 条，展示位置、算法/用途/操作、参数、证据类型、置信度/状态、判定依据与限制。`needs_review` 与「静态分析无法证明运行时执行」会直接显示，不折叠。构造器显示 `operation=configuration`；熵源/TLS 上下文的算法显示 `not_applicable`，两者都不应被误读为 `unknown`。
+- **条目表**：按类型（`source` / `manifest` / `excluded_dir` / `skipped` / `error`）列出扫描实际看到的路径、语言、大小；条目按 50 条分页，标题显示匹配数/总数，不再只显示前 200 条；
+- **密码语义命中表**：从 `/api/scans/{id}/findings` 读取，按 50 条独立分页，标题显示匹配数/总数；展示位置、算法/用途/操作、参数、证据类型、置信度/状态、判定依据与限制。`needs_review` 与「静态分析无法证明运行时执行」会直接显示，不折叠。构造器显示 `operation=configuration`；熵源/TLS 上下文的算法显示 `not_applicable`，两者都不应被误读为 `unknown`。
+
+列表每行有“删除”。只允许删除终态、且不是项目最新一次 `completed`/`partial` 扫描的旧记录：最新完整扫描是项目资产和图当前基线的来源，删掉会让当前资产失去可追溯来源；`queued`/`running` 与受保护记录显示禁用及原因。删除会移除该扫描的 entries、findings 和图构建，项目去重资产/图节点保留，但资产或图节点中指向该扫描的 `first_seen`/`last_seen` 来源将不再可解析。删除不可撤销。
 
 状态徽章的含义与 CLI 一致：`completed` 是完整遍历，`partial` 是有损覆盖，二者颜色不同，
 不应被读成"差不多"。
 
-页面每 2 秒轮询一次正在运行的扫描；扫描不会因为关掉页面而中断（它在服务端线程里跑），
+页面每 1.5 秒轮询一次正在运行的扫描；扫描不会因为关掉页面而中断（它在服务端线程里跑），
 但服务进程退出会让它变成 `failed`（下一次启动时标记）。`completed`/`partial` 只在 entries、findings、图和资产投影全部写完后才出现；finalisation 失败会把扫描落为 `failed`，不会提前显示完成。
 
-### 10. 设置（`#/settings`）
+### 10. 规则（`#/rules`）
+
+- 显示当前进程已加载的规则包表（包 ID、版本、规则数）与规则详情表；规则详情支持按规则 ID/算法/库/符号搜索，以及按语言筛选。
+- “运行时一致性校验”调用 `POST /api/rules/validate`，展示 `ok`、检查时间、启用/规则/符号统计、未解析算法引用、未解析库引用，以及各规则包计数。
+- 校验只针对当前进程已加载的注册表：YAML schema、重复 ID 与引擎版本在加载时已强制；外部规则包不会因为点击校验而自动启用或重新加载。规则编辑与夹具校验仍走 CLI `cryptaloom rules validate`。
+
+### 11. 设置（`#/settings`）
 
 **界面主题**：浅色/深色卡片选择，只保存在本机 `localStorage['cryptaloom.theme']`。首帧由 `theme-bootstrap.js` 在 React 挂载前写入 `data-theme`，因此刷新或重新打开窗口不会先闪浅色再切深色。
 
-**运行环境**（只读）：版本、Python 版本、平台、数据目录、数据库路径、schema 版本；可一键复制数据目录。
+**运行环境**（只读）：版本、Python 版本、平台、数据目录、数据库路径、schema 版本；桌面端额外显示桌面应用版本、Electron/Chromium/Node 版本与本地服务来源（桌面壳启动或复用外部服务）；可一键复制数据目录。桌面端还提供“关于”“使用帮助”“检查更新”：更新只检查 GitHub Releases 并提示打开 Release 页，不自动下载或安装。
 
 **默认扫描配置**：新建项目时使用的默认值——最大深度、单文件大小上限、是否跟随符号链接、是否遵循项目内 `.gitignore`（默认开启）、额外排除目录。保存走 `PUT /api/settings`，非法值（例如 `max_depth: 0`）会被拒绝并回显原因，不会写进数据库。进程池的 `workers` 是单次扫描参数，当前只在 CLI `scan --workers` 暴露；Web UI 使用默认 `0`（自动，最多 8 进程，≥32 个文件才启用）。
 
 **数据与服务**：
 
 - **下载数据备份**：调用 `GET /api/admin/backup` 下载 SQLite 一致性快照（`cryptaloom-backup-*.sqlite3`），包含项目、扫描、证据、评估、计划和设置；临时快照在响应完成后删除。
+- **从备份恢复**：浏览器选择一个备份文件上传，调用 `POST /api/admin/restore?confirm=true`。请求体是原始 SQLite 字节，不是服务器路径，因此不能借恢复接口读取主机任意文件；上限 512 MB。有 `queued`/`running` 扫描时返回 409；恢复前自动写 `data_dir/backups/pre-restore-*.db`，恢复失败返回 400 并给出该快照路径。成功后会重新加载页面，不自动重启服务。
 - **清理全部数据**：需要显式确认，清空项目/扫描/设置后保留 schema；确认文案明确“不会自动备份”，要求先下载备份。
-- **关闭服务**：浏览器中调用 `POST /api/admin/shutdown` 请求本机服务优雅退出；桌面端识别到桥接后，按钮变为“退出桌面应用”，确认后调用受限 IPC `cryptaloom:quit` 关闭窗口并停止桌面壳启动的服务。
+- **关闭服务**：浏览器中调用 `POST /api/admin/shutdown` 请求本机服务优雅退出；桌面端识别到桥接后，按钮变为“退出桌面应用”，确认后调用受限 IPC `cryptaloom:quit` 真正退出。若桌面壳复用了外部 `cryptaloom serve`，退出桌面不会停止该服务；只有桌面壳自己启动的服务会一并停止。普通关闭窗口只是隐藏到托盘，不停止服务。
 - 桌面端项目表单的“选择目录”走 `cryptaloom:choose-directory` 原生目录选择器；浏览器不启用该按钮。
 
 顶部有一条**隐私默认值**说明：仅绑定 127.0.0.1、无认证、不上传源代码、无遥测。无认证的补偿是 Host/Origin 请求守卫，而不是 CORS 头。
@@ -211,6 +225,7 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 | `POST /api/projects/{project_id}/assessments/guomi` | 以可选 Guomi 上下文运行独立项目级评估；支持 `limit`/`offset`，不写数据库，证书/TLCP/工具证据仅 CLI |
 | `GET /api/standards/guomi` | 22 条国密标准目录（编号、角色、状态、日期、官方来源） |
 | `POST /api/projects/{project_id}/assessments/guomi-evidence?level=3` | 只读 Control/Evidence 映射；只用项目资产，不接收文件路径，固定 `compliance_claimed=false` |
+| `PATCH /api/projects/{project_id}` | 修改 `name` / `root_path`；名称不能为空，根目录必须存在且为目录；项目已有扫描时改根目录返回 409 |
 | `POST /api/projects/{project_id}/assessments/combined` | 以 `profile` + 两套上下文运行双目标比较；支持 `limit`/`offset`，不写数据库 |
 | `POST/GET /api/projects/{project_id}/migration-plans` | 生成/列出不可变迁移计划版本；同版本不同输入返回 409 |
 | `POST /api/projects/{project_id}/migration-plans/{plan_version}/decisions/batch` | 对显式任务列表批量写入同一决定（单事务）；任一任务不属于本计划返回 404，拒绝必须 `not_applicable` |
@@ -221,9 +236,14 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 | `GET /api/projects/{project_id}/validation-plans/{plan_version}/runs` | 列出该计划版本的运行记录；`GET /api/validation-runs/{run_id}` 读取单条完整证据 |
 | `GET /api/projects/{project_id}/validation-plans/{plan_version}/report` | 下载 `cryptaloom.validation-report/v1` JSON |
 | `POST /api/projects/{project_id}/validation/compare` | 比较两次真实扫描的资产差异；拒绝相同扫描 ID |
-| `GET /api/scans/{scan_id}/report?format=json\|html&limit=N` | 可下载的 JSON/HTML 报告；`limit` 限制 findings 导出量并写入截断标记 |
+| `GET /api/scans/{scan_id}/report?format=json\|html\|sarif\|cbom&limit=N` | 可下载的 JSON/HTML/SARIF/CBOM 报告；`limit` 限制 findings 导出量并写入截断标记 |
+| `GET /api/scans/page?project_id=&limit=50&offset=0` | 扫描记录分页：`total` 为全部扫描，`matched` 为项目过滤后的条数；每项附 `deletable` 与 `delete_block_reason` |
+| `DELETE /api/scans/{scan_id}` | 删除终态旧扫描；最新 `completed`/`partial` 或 `queued`/`running` 返回 409；同时删除 entries、findings 与图构建 |
+| `GET /api/scans/{scan_id}/entries?limit=&offset=` | 扫描条目分页；`total`/`matched` 用于导航，覆盖 source/manifest/excluded/skipped/error |
 | `GET /api/rules` | 规则包与规则清单（与 `cryptaloom rules list --json` 同源） |
+| `POST /api/rules/validate` | 校验当前进程已加载注册表：`ok`、统计、未解析算法/库引用与规则包计数；不重新加载外部包 |
 | `GET /api/admin/backup` | 下载 SQLite 一致性快照；文件名 `cryptaloom-backup-YYYYMMDD-HHMMSS.sqlite3`，响应完成后删除临时文件 |
+| `POST /api/admin/restore?confirm=true` | 上传原始 SQLite 字节恢复数据库；上限 512 MB，活动扫描 409，恢复前写 `pre-restore-*.db` |
 | `GET /api/health` | 健康检查；返回 `status=ok`、`service=cryptaloom` 与非空 `version` |
 | `GET /api/scans/{scan_id}/findings` | 某次扫描的命中条目，可按状态/语言/规则过滤与分页。`total` 是整次扫描的条目数，`matched` 是过滤后的条目数——分页要用 `matched`。`counts` 额外给出 `by_operation` / `by_usage`；每条 finding 含 `operation`、`parameters`、`semantic_basis`、`unknown_fields`、`evidence_types` 与 `limitations` |
 
@@ -237,12 +257,14 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 | 请求守卫 | `Host` 必须是回环名；不安全方法带非回环 `Origin` 或 `Sec-Fetch-Site: cross-site` 返回 403；`GET` 不检查 `Origin`，但 CORS 仍阻止跨源读取响应 |
 | 认证 | 无（因此默认不可从网络访问）；公开绑定必须自行加防火墙/反向代理认证 |
 | 遥测 | 无 |
-| 外部请求 | 无：页面不加载任何 CDN 资源，字体与图标本地化 |
+| 外部请求 | Web 页面本身无外部请求：不加载 CDN、字体与图标本地化。桌面壳独立检查 GitHub Releases（仅提示更新，不自动下载） |
 | 源代码上传 | 无。数据库只存路径、语言、大小，不存文件内容 |
 | 命中内容 | 只存片段摘要（`sha256:` + 摘要）与长度，不落原文；语义字段只保留可证明的参数值和短表达式，敏感参数不保留源表达式；`limitations` 与 `degraded` 随行保存 |
 | 扫描写入 | 只写用户数据目录，绝不写入被扫描目录 |
 | 符号链接 | 默认不跟随；指向根目录外的链接被拒绝并记录 |
-| 数据删除 | 运行中项目拒绝删除（409）；清理全部数据前可下载 SQLite 一致性备份，但清理本身不自动备份 |
+| 数据删除 | 运行中项目拒绝删除（409）；清理全部数据与扫描记录删除都不可撤销；清理前可下载备份，但清理本身不自动备份 |
+| 扫描记录删除 | 只允许终态旧记录；最新 `completed`/`partial` 是项目资产基线来源，拒绝删除；删除前二次确认 |
+| 备份恢复 | 只接受浏览器上传的原始 SQLite 字节，不接受任意服务器路径；上限 512 MB；活动扫描 409；写 pre-restore 快照后才替换 |
 
 ---
 
@@ -258,7 +280,13 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 正常不会。资产表按 986px 最小宽度排布，1320 窗口内容区约 1016px；Playwright 在 1320×880 下断言 `.table-scroll` 的 `scrollWidth` 不超过 `clientWidth`。若用户缩放页面或改用更窄窗口，仍可能出现横向滚动或列内换行。
 
 **清理数据后能恢复吗**
-只有事先下载了“数据备份”才能恢复；清理前不会自动生成备份。备份是 SQLite 快照，可用 `cryptaloom data restore` 恢复；不要拿扫描项目目录当备份。
+只有事先下载了“数据备份”才能恢复；清理前不会自动生成备份。备份是 SQLite 快照，可在设置页“从备份恢复”上传，也可用 `cryptaloom data restore` 恢复；不要拿扫描项目目录当备份。
+
+**为什么删不掉最新一条完整扫描**
+最新 `completed`/`partial` 扫描是项目当前资产与图的基线来源；删掉它会让资产失去可追溯来源。先跑一次新的完整扫描，或用它之前的旧记录；非终态扫描需先取消。
+
+**关闭桌面窗口后服务还在吗**
+默认关闭窗口只是隐藏到托盘，服务继续运行；托盘菜单“退出”或设置页“退出桌面应用”才会退出。若桌面壳复用的是外部 `cryptaloom serve`，退出桌面不会停止该服务。
 
 **数字一直不变**
 总览不自动刷新（避免数据库被无意义轮询），点右上角"刷新"。扫描记录页对进行中的任务会自动轮询。

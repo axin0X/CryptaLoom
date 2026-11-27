@@ -50,7 +50,7 @@ CryptaLoom 1.2.0
   data dir      C:\Users\you\AppData\Local\CryptaLoom
   data dir      writable
   database      C:\Users\you\AppData\Local\CryptaLoom\cryptaloom.sqlite3
-  schema        v8
+  schema        v9
   web ui        C:\...\apps\web\dist
   languages     discovered: c, cpp, go, java, javascript, python, rust, typescript; analysed: python, c, cpp, java
   excluded dirs 16
@@ -687,7 +687,7 @@ CryptaLoom 1.0.0
 | `--log-level` | `info` | `critical`/`error`/`warning`/`info`/`debug` |
 | `--no-ui` | 关 | 只提供 API，不挂载网页 |
 
-健康检查返回 `status=ok`、`service=cryptaloom`、非空 `version` 与 schema 版本；桌面壳据此识别本地 API。HTTP 服务还会校验 `Host` 必须是回环名，并对非安全方法拒绝外部 `Origin` 与 `Sec-Fetch-Site: cross-site`。`GET /api/admin/backup` 可下载 Web 设置页使用的 SQLite 快照；CLI 侧仍推荐 `cryptaloom data backup`。
+健康检查返回 `status=ok`、`service=cryptaloom`、非空 `version` 与 schema 版本；桌面壳还要求 `version` 与自身 `app.getVersion()` 严格一致，不一致拒绝复用并在错误页显示双方版本。HTTP 服务还会校验 `Host` 必须是回环名，并对非安全方法拒绝外部 `Origin` 与 `Sec-Fetch-Site: cross-site`。`GET /api/admin/backup` 可下载 Web 设置页使用的 SQLite 快照；`POST /api/admin/restore?confirm=true` 接受浏览器上传的原始 SQLite 字节并自动写 pre-restore 快照。CLI 侧仍推荐 `cryptaloom data backup` / `cryptaloom data restore`。
 
 `--host 0.0.0.0` 会在启动前打印警告：**本工具没有认证**，绑定到网络接口等于把项目路径和扫描记录暴露给同网段任何人。它不是不能改，而是改了必须知情。
 
@@ -727,7 +727,7 @@ restored database from D:\safe\cryptaloom-2026-11-22.db
 - 非本产品的“外来库”；
 - schema 版本高于当前程序可迁移上限的库。
 
-成功恢复前会先用 online backup 生成 `pre-restore-<timestamp>.db` 安全副本；恢复失败时原库保留。`data restore` 必须带 `--yes`，否则退出码 `2`。
+成功恢复前会先用 online backup 生成 `pre-restore-<timestamp>.db` 安全副本；恢复失败时原库保留。`data restore` 必须带 `--yes`，否则退出码 `2`。Web 设置页的“从备份恢复”走同一校验，但请求体是上传的 SQLite 字节，不接受服务器路径；活动扫描存在时返回 409。
 
 ```console
 $ cryptaloom data clear --yes

@@ -24,6 +24,7 @@ export function Projects({ onScanStarted }: { readonly onScanStarted?: () => voi
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [configProject, setConfigProject] = useState<Project | null>(null);
+  const [editProject, setEditProject] = useState<Project | null>(null);
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   const refreshProjects = () => {
@@ -262,6 +263,14 @@ export function Projects({ onScanStarted }: { readonly onScanStarted?: () => voi
                       <button
                         type="button"
                         className="button button--small"
+                        onClick={() => setEditProject(project)}
+                        disabled={busy}
+                      >
+                        编辑
+                      </button>
+                      <button
+                        type="button"
+                        className="button button--small"
                         onClick={() => setConfigProject(project)}
                         disabled={busy}
                       >
@@ -298,6 +307,203 @@ export function Projects({ onScanStarted }: { readonly onScanStarted?: () => voi
           }}
         />
       ) : null}
+
+      {editProject ? (
+        <ProjectEditDialog
+          project={editProject}
+          canChooseDirectory={canChooseDirectory}
+          onClose={() => setEditProject(null)}
+          onSaved={(updated) => {
+            setEditProject(null);
+            setMessage({ kind: 'ok', text: `已更新项目 ${updated.name}。` });
+            refreshProjects();
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function ProjectEditDialog({
+  project,
+  canChooseDirectory,
+  onClose,
+  onSaved,
+}: {
+  readonly project: Project;
+  readonly canChooseDirectory: boolean;
+  readonly onClose: () => void;
+  readonly onSaved: (project: Project) => void;
+}) {
+  const details = useAsync(
+    useCallback(() => api.projects.get(project.project_id), [project.project_id]),
+  );
+  const scans = useAsync(
+    useCallback(() => api.scans.page(project.project_id, 1, 0), [project.project_id]),
+  );
+  const [name, setName] = useState(project.name);
+  const [rootPath, setRootPath] = useState(project.root_path);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const dialogRef = useDialogFocus(onClose);
+  const latest = details.data ?? project;
+  const scansKnown = scans.data !== undefined;
+  const hasScans = (scans.data?.matched ?? 0) > 0;
+
+  const chooseDirectory = async () => {
+    const bridge = getDesktopBridge();
+    if (!bridge?.chooseDirectory) {
+      setError('浏览器中无法打开原生目录选择器；请填写绝对路径，或使用桌面端。');
+      return;
+    }
+    try {
+      const selected = await bridge.chooseDirectory();
+      if (selected) setRootPath(selected);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '选择目录失败');
+    }
+  };
+
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!name.trim()) {
+      setError('项目名称不能为空。');
+      return;
+    }
+    if (!scansKnown) {
+      setError('正在读取该项目的扫描记录，请稍候再保存。');
+      return;
+    }
+    if (!hasScans && !rootPath.trim()) {
+      setError('项目目录不能为空。');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      const patch: { name?: string; root_path?: string } = { name: name.trim() };
+      if (!hasScans && rootPath.trim() !== latest.root_path) {
+        patch.root_path = rootPath.trim();
+      }
+      const updated = await api.projects.update(project.project_id, patch);
+      onSaved(updated);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '保存项目失败');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div
+      className="modal-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      role="presentation"
+    >
+      <section
+        ref={dialogRef}
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="project-edit-title"
+        tabIndex={-1}
+      >
+        <header className="modal__header">
+          <div>
+            <p className="eyebrow">PROJECT IDENTITY</p>
+            <h2 id="project-edit-title">项目详情</h2>
+            <p className="panel__subtitle mono">{latest.project_id}</p>
+          </div>
+          <button type="button" className="button button--small" onClick={onClose}>
+            关闭
+          </button>
+        </header>
+        <form onSubmit={(event) => void save(event)}>
+          <dl className="facts">
+            <dt>添加时间</dt>
+            <dd>{formatTime(latest.created_at)}</dd>
+            <dt>更新时间</dt>
+            <dd>{formatTime(latest.updated_at)}</dd>
+            <dt>扫描记录</dt>
+            <dd>
+              {scansKnown ? `${scans.data?.matched ?? 0} 条` : '读取中…'}
+              {!scansKnown
+                ? ' · 读取完成后才能决定根路径是否可改'
+                : hasScans
+                  ? ' · 已有扫描，根路径不可变更'
+                  : ' · 尚无扫描，可调整根路径'}
+            </dd>
+          </dl>
+          {details.error ? (
+            <p className="notice notice--warning">项目详情读取失败：{details.error}</p>
+          ) : null}
+          {scans.error ? (
+            <p className="notice notice--warning">扫描记录读取失败：{scans.error}</p>
+          ) : null}
+          <div className="form__row">
+            <label className="form__label" htmlFor="project-edit-name">
+              显示名称
+            </label>
+            <input
+              id="project-edit-name"
+              className="input"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              maxLength={200}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </div>
+          <div className="form__row">
+            <label className="form__label" htmlFor="project-edit-root">
+              项目目录（绝对路径）
+            </label>
+            <div className="input-with-action">
+              <input
+                id="project-edit-root"
+                className="input"
+                value={rootPath}
+                onChange={(event) => setRootPath(event.target.value)}
+                readOnly={!scansKnown || hasScans}
+                disabled={!scansKnown || hasScans}
+                autoComplete="off"
+                spellCheck={false}
+              />
+              {scansKnown && !hasScans ? (
+                <button
+                  type="button"
+                  className="button button--ghost button--small"
+                  onClick={() => void chooseDirectory()}
+                  disabled={!canChooseDirectory}
+                >
+                  选择目录
+                </button>
+              ) : null}
+            </div>
+            <span className="form__hint">
+              {hasScans
+                ? '项目已经产生扫描观测；改根路径会把旧目录的资产错误地重新归属。请新建项目，或删除旧项目后重新登记。'
+                : '尚未扫描时才能修改根路径；目录必须已存在且不能被其他项目登记。'}
+            </span>
+          </div>
+          {error ? (
+            <p className="flash flash--error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div className="form__actions">
+            <span className="form__note">重命名只影响界面显示。</span>
+            <button type="button" className="button" onClick={onClose} disabled={saving}>
+              取消
+            </button>
+            <button type="submit" className="button button--primary" disabled={saving}>
+              {saving ? '保存中…' : '保存项目'}
+            </button>
+          </div>
+        </form>
+      </section>
     </div>
   );
 }

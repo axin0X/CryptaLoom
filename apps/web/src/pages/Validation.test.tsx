@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Validation } from './Validation';
 import type {
   Project,
+  ScanComparison,
+  ScanPage,
+  ScanRun,
   ToolCapability,
   ValidationPlanView,
   ValidationRunRecord,
@@ -235,6 +238,75 @@ const DETAIL: ValidationTaskDetail = {
   runs: [RUN],
 };
 
+const SCAN_BEFORE: ScanRun = {
+  scan_id: 'scn_before_0000000000000000',
+  project_id: PROJECT.project_id,
+  status: 'completed',
+  started_at: '2026-11-22T07:00:00+00:00',
+  finished_at: '2026-11-22T07:00:02+00:00',
+  scanner_version: '1.2.0',
+  summary: { files_scanned: 4, bytes_scanned: 1024 },
+  errors: [],
+  warnings: [],
+  scope: {
+    scanned_paths: ['src'],
+    excluded_paths: [],
+    languages: ['python'],
+    file_count: 1,
+    total_bytes: 1024,
+    truncated: false,
+  },
+};
+
+const SCAN_AFTER: ScanRun = {
+  ...SCAN_BEFORE,
+  scan_id: 'scn_after_00000000000000000',
+  started_at: '2026-11-22T09:00:00+00:00',
+  finished_at: '2026-11-22T09:00:02+00:00',
+};
+
+const SCAN_PAGE: ScanPage = {
+  total: 2,
+  matched: 2,
+  items: [
+    { ...SCAN_AFTER, deletable: false, delete_block_reason: '最新扫描基线' },
+    { ...SCAN_BEFORE, deletable: true, delete_block_reason: null },
+  ],
+  limit: 100,
+  offset: 0,
+};
+
+const COMPARISON: ScanComparison = {
+  before_scan_id: SCAN_BEFORE.scan_id,
+  after_scan_id: SCAN_AFTER.scan_id,
+  before_status: 'completed',
+  after_status: 'completed',
+  migrated: [
+    {
+      source: {
+        asset_id: 'ast_rsa',
+        algorithm_id: 'rsa',
+        usage_type: 'digital_signature',
+        paths: ['src/sign.py'],
+      },
+      target: {
+        asset_id: 'ast_mldsa',
+        algorithm_id: 'ml-dsa',
+        usage_type: 'digital_signature',
+        paths: ['src/sign.py'],
+      },
+      shared_paths: ['src/sign.py'],
+    },
+  ],
+  remaining: [],
+  uncovered: [],
+  new: [],
+  removed: [],
+  coverage_complete: true,
+  limitations: ['migrated 只表示同一路径上算法发生变化，不证明迁移由操作者完成。'],
+  computed_at: '2026-11-22T09:01:00+00:00',
+};
+
 function response(payload: unknown): Response {
   return {
     ok: true,
@@ -251,6 +323,8 @@ function installFetch() {
     const method = init?.method ?? 'GET';
     if (url.endsWith('/api/projects')) return response([PROJECT]);
     if (url.startsWith('/api/validation/tools')) return response(TOOLS);
+    if (url.includes('/api/scans/page')) return response(SCAN_PAGE);
+    if (url.endsWith('/validation/compare') && method === 'POST') return response(COMPARISON);
     if (url.endsWith('/api/projects/prj_validation/validation-plans/1?refresh_tools=false')) {
       return response(PLAN);
     }
@@ -297,6 +371,30 @@ describe('Validation', () => {
     expect(screen.getByText(/OpenSSL 3.5.5 上通过 2\/2 项检查/)).toBeInTheDocument();
     expect(screen.getByText(/迁移差异缺失/)).toBeInTheDocument();
     expect(screen.getAllByText('测试通过').length).toBeGreaterThan(0);
-    expect(screen.getByText(/部分证据/)).toBeInTheDocument();
+    expect(screen.getAllByText('部分证据', { selector: '.badge' }).length).toBeGreaterThan(0);
+  });
+
+  it('compares two scans from the project history and explains migrated assets', async () => {
+    render(<Validation />);
+
+    expect(await screen.findByText('validation-demo')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '加载验证计划' }));
+    expect(await screen.findByText('跨扫描比较')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('比较的 before 扫描'), {
+      target: { value: SCAN_BEFORE.scan_id },
+    });
+    fireEvent.change(screen.getByLabelText('比较的 after 扫描'), {
+      target: { value: SCAN_AFTER.scan_id },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '比较资产差异' }));
+
+    expect(
+      await screen.findByText(`比较结果 · ${SCAN_BEFORE.scan_id} → ${SCAN_AFTER.scan_id}`),
+    ).toBeInTheDocument();
+    expect(screen.getByText('已迁移候选')).toBeInTheDocument();
+    expect(screen.getByText('rsa')).toBeInTheDocument();
+    expect(screen.getByText('ml-dsa')).toBeInTheDocument();
+    expect(screen.getByText(/不证明迁移由操作者完成/)).toBeInTheDocument();
   });
 });

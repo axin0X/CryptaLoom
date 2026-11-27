@@ -39,6 +39,21 @@ class ProjectCreateRequest(ApiModel):
     scan_config: ScanConfig | None = None
 
 
+class ProjectUpdateRequest(ApiModel):
+    """Only human-facing identity fields; scans and config have their own routes."""
+
+    name: str | None = Field(default=None, max_length=200)
+    root_path: str | None = Field(default=None, min_length=1, max_length=4096)
+
+
+class RestoreResponse(ApiModel):
+    ok: bool
+    detail: str
+    pre_restore_path: str
+    schema_version: int
+    recovered_scans: list[str] = Field(default_factory=list)
+
+
 class ProjectScanConfigRequest(ApiModel):
     scan_config: ScanConfig
 

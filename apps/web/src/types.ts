@@ -118,6 +118,19 @@ export interface ScanRun {
   scope: ScanScope | null;
 }
 
+export interface ScanPageItem extends ScanRun {
+  readonly deletable: boolean;
+  readonly delete_block_reason: string | null;
+}
+
+export interface ScanPage {
+  total: number;
+  matched: number;
+  items: ScanPageItem[];
+  limit: number;
+  offset: number;
+}
+
 export interface ScanEntry {
   path: string;
   entry_type: string;
@@ -128,6 +141,8 @@ export interface ScanEntry {
 
 export interface ScanEntries {
   scan_id: string;
+  total: number;
+  matched: number;
   counts: Record<string, number>;
   items: ScanEntry[];
   limit: number;
@@ -184,6 +199,68 @@ export interface Health {
   data_dir: string;
   db_path: string;
   schema_version: number;
+}
+
+export interface RestoreResponse {
+  ok: boolean;
+  detail: string;
+  pre_restore_path: string;
+  schema_version: number;
+  recovered_scans: string[];
+}
+
+export interface DesktopRuntimeInfo {
+  appVersion: string;
+  backendOwned: boolean;
+  port: number;
+}
+
+export interface RuleCatalogItem {
+  rule_id: string;
+  rule_pack_id: string;
+  rule_version: number;
+  rule_type: string;
+  language: string;
+  library: string | null;
+  symbols: string[];
+  match_kind: string;
+  algorithm: string;
+  usage: string;
+  operation_type: string;
+  api_role: string;
+  confidence_requirement: string;
+  limitations: string[];
+  enabled: boolean;
+}
+
+export interface RulePackSummary {
+  rule_pack_id: string;
+  rule_pack_version: number;
+  description: string;
+  rule_count: number;
+  languages: string[];
+}
+
+export interface RuleCatalog {
+  stats: Record<string, number>;
+  packs: RulePackSummary[];
+  items: RuleCatalogItem[];
+}
+
+export interface RuleValidation {
+  ok: boolean;
+  checked_at: string;
+  stats: Record<string, number>;
+  unresolved: {
+    algorithms: string[];
+    libraries: string[];
+  };
+  packs: Array<{
+    rule_pack_id: string;
+    rule_pack_version: number;
+    rule_count: number;
+  }>;
+  limitation: string;
 }
 
 /** Rule-hit counters written by a scan that had detection wired. */
@@ -1112,6 +1189,34 @@ export interface ValidationEnvironment {
   captured_at: string;
   tools: ToolCapability[];
   notes: string[];
+}
+
+export interface ScanAssetRef {
+  asset_id: string;
+  algorithm_id: string;
+  usage_type: string;
+  paths: string[];
+}
+
+export interface ScanMigrationPair {
+  source: ScanAssetRef;
+  target: ScanAssetRef;
+  shared_paths: string[];
+}
+
+export interface ScanComparison {
+  before_scan_id: string;
+  after_scan_id: string;
+  before_status: string;
+  after_status: string;
+  migrated: ScanMigrationPair[];
+  remaining: ScanAssetRef[];
+  uncovered: ScanAssetRef[];
+  new: ScanAssetRef[];
+  removed: ScanAssetRef[];
+  coverage_complete: boolean;
+  limitations: string[];
+  computed_at: string;
 }
 
 export interface ScanComparisonSummary {
