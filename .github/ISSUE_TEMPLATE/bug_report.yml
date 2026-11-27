@@ -6,7 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Do **not** report security vulnerabilities here. Follow `SECURITY.md` instead.
+        Do **not** report security vulnerabilities here. Use the repository Security tab
+        ("Report a vulnerability") instead.
 
         Please do not paste private keys, production certificates, customer source
         code or unredacted scan output into this issue.

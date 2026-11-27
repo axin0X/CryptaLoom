@@ -106,7 +106,7 @@ pwsh -NoProfile -File .\examples\demo-project\scan.ps1
 
 - 试用由维护者自行邀请，不自动联系外部人员或代为提交 Issue；
 - 源码和扫描结果留在试用者本机；反馈只提交脱敏片段或合成复现。
-- 安全问题按 [`SECURITY.md`](../../SECURITY.md) 私下报告，不打开公开 Issue。
+- 安全漏洞用仓库 Security 标签页的私下报告功能提交，不打开公开 Issue。
 - 没有真实参与者时，状态只写“尚无外部反馈”，不生成模拟用户、模拟评分或模拟结论。
 
 ## 7. 状态

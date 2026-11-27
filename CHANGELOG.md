@@ -64,6 +64,7 @@
 
 - 跟踪的 Markdown 由 89 份合并为 32 份：ADR 合并为 [decisions.md](docs/decisions.md)，历史报告合并为 [reports/history.md](docs/reports/history.md)，环境、规则快速开始、试用模板、首次五分钟、数据模型、CBOM 字段映射并入各自的主文档。旧路径对照见[文档索引](docs/README.md#doc-moves)。
 - 开发路线图改为面向维护者的版本目标与验收标准；CHANGELOG 改为面向用户的变更记录。
+- 移除 `SECURITY.md` 与 `CODE_OF_CONDUCT.md`：漏洞报告渠道并入 [CONTRIBUTING](CONTRIBUTING.md) 的「报告问题」一节，行为准则不再单独维护；Issue 模板、README、文档索引与安全边界页的引用同步改写。
 
 ### Verification
 

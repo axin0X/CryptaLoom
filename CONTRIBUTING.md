@@ -105,13 +105,9 @@ bash scripts/check.sh
 ## 6. 报告问题
 
 - 缺陷与需求用 Issue 模板；
-- 安全问题按 [`SECURITY.md`](SECURITY.md) 私下报告，**不要**开公开 Issue；
+- 安全漏洞用仓库 Security 标签页的「Report a vulnerability」私下提交，**不要**开公开 Issue；
 - 报告时请勿附带真实密钥、证书或客户源码；必要时用合成 fixture 复现。
 
-## 7. 行为准则
-
-参与本项目即表示同意遵守 [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)。
-
-## 8. 许可证
+## 7. 许可证
 
 贡献内容按 [Apache-2.0](LICENSE) 授权。

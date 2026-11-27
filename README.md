@@ -133,6 +133,6 @@ CryptaLoom 不会：
 
 ## 贡献与许可证
 
-先读 [CONTRIBUTING.md](CONTRIBUTING.md)。规则变更遵循[规则开发指南](docs/rules-authoring.md)。安全问题按 [SECURITY.md](SECURITY.md) 私下报告。
+先读 [CONTRIBUTING.md](CONTRIBUTING.md)。规则变更遵循[规则开发指南](docs/rules-authoring.md)。安全漏洞用仓库 Security 标签页的私下报告功能提交。
 
 [Apache-2.0](LICENSE) © 2026 The CryptaLoom Authors.

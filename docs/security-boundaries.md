@@ -109,4 +109,4 @@ Maven/Gradle 只读 `pom.xml`、Gradle 声明与可读 lockfile；不执行构�
 
 ## 8. 安全报告
 
-漏洞请按 [`SECURITY.md`](../SECURITY.md) 私下报告，不要开公开 Issue。报告中不要附带生产密钥、客户源码或未脱敏扫描输出。
+漏洞请用仓库 Security 标签页的「Report a vulnerability」私下提交，不要开公开 Issue。报告中不要附带生产密钥、客户源码或未脱敏扫描输出。

@@ -173,7 +173,7 @@ bash scripts/check.sh
 
 ## 8. 贡献
 
-先读 [CONTRIBUTING.md](../../CONTRIBUTING.md)。安全漏洞按 [SECURITY.md](../../SECURITY.md) 私下报告；不要在 Issue/PR 中粘贴真实密钥或完整源码。
+先读 [CONTRIBUTING.md](../../CONTRIBUTING.md)。安全漏洞用仓库 Security 标签页的私下报告功能提交；不要在 Issue/PR 中粘贴真实密钥或完整源码。
 
 ---
 

@@ -134,6 +134,6 @@ Most documentation is written in Chinese.
 
 ## Contributing and license
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Rule changes follow the [rule development guide](docs/rules-authoring.md). Report security issues privately per [SECURITY.md](SECURITY.md).
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Rule changes follow the [rule development guide](docs/rules-authoring.md). Report security issues privately through the repository Security tab.
 
 [Apache-2.0](LICENSE) © 2026 The CryptaLoom Authors.
