@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Migration } from './Migration';
 import type {
   AssessmentDifference,
+  BlockerClosure,
   CryptoAsset,
   DecisionUpdateResponse,
   DualProjectAssessmentPage,
@@ -16,6 +17,7 @@ import type {
   PlanTask,
   PQCAssessment,
   Project,
+  TaskBlocker,
   TaskDecisionState,
   TaskStatus,
 } from '../types';
@@ -397,6 +399,8 @@ function makeStates(decisions: MigrationPlanPage['decisions'] = []): TaskDecisio
       unmet_dependencies: task.depends_on,
       rejected_ancestors: [],
       active_blockers: task.blockers,
+      resolved_blockers: [],
+      blocker_closures: [],
     };
   });
 }
@@ -430,6 +434,8 @@ function makePage(decisions: MigrationPlanPage['decisions'] = []): MigrationPlan
     items: TASKS,
     task_states: makeStates(decisions),
     decisions,
+    blockers_open: 1,
+    blockers_closed: 0,
     limitations: ['不自动改码或改配置'],
   };
 }
@@ -632,7 +638,7 @@ describe('Migration', () => {
     expect(screen.getByText('影响范围图')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '迁移影响范围图' })).toBeInTheDocument();
 
-    const decisionButton = screen.getAllByRole('button', { name: '记录决策' })[0];
+    const decisionButton = screen.getAllByRole('button', { name: '决策 / 证据' })[0];
     if (!decisionButton) throw new Error('missing decision button');
     fireEvent.click(decisionButton);
     fireEvent.change(screen.getByLabelText('决策负责人'), { target: { value: 'alice' } });
@@ -649,6 +655,133 @@ describe('Migration', () => {
       'href',
       '/api/projects/prj_migration/migration-plans/1/report?format=json',
     );
+  });
+
+  it('records a human evidence closure and reopens it', async () => {
+    const blocker: TaskBlocker = {
+      blocker_id: 'block_unknown',
+      kind: 'unknown_fact',
+      description: '部署协议未确认',
+      rule_ids: [],
+      required_evidence: ['说明部署协议来源'],
+    };
+    const closure: BlockerClosure = {
+      closure_id: 'bclose_demo',
+      project_id: PROJECT.project_id,
+      plan_id: 'mplan_demo',
+      plan_version: 1,
+      task_id: 'task_guomi_design',
+      blocker_id: blocker.blocker_id,
+      resolved_by: 'manual',
+      run_id: null,
+      run_digest: null,
+      run_status: null,
+      note: '已核对部署文档，协议为 TLS 1.3',
+      owner: 'alice',
+      created_at: '2026-11-21T11:30:00+00:00',
+      updated_at: '2026-11-21T11:30:00+00:00',
+    };
+    const basePage = makePage();
+    const openState: TaskDecisionState = {
+      ...basePage.task_states[1]!,
+      active_blockers: [blocker],
+    };
+    const closedState: TaskDecisionState = {
+      ...openState,
+      active_blockers: [],
+      resolved_blockers: [blocker],
+      blocker_closures: [closure],
+    };
+    const openPage: MigrationPlanPage = {
+      ...basePage,
+      task_states: basePage.task_states.map((state) =>
+        state.task_id === openState.task_id ? openState : state,
+      ),
+      blockers_open: 1,
+      blockers_closed: 0,
+    };
+    const closedPage: MigrationPlanPage = {
+      ...openPage,
+      task_states: openPage.task_states.map((state) =>
+        state.task_id === closedState.task_id ? closedState : state,
+      ),
+      blockers_open: 0,
+      blockers_closed: 1,
+    };
+    let page = openPage;
+
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const method = init?.method ?? 'GET';
+      if (url.endsWith('/api/projects')) return Promise.resolve(response([PROJECT]));
+      if (url.match(/\/migration-plans(\?|$)/)) {
+        if (method === 'POST') return Promise.resolve(response(page));
+        return Promise.resolve(response([]));
+      }
+      if (url.match(/\/migration-plans\/1\/snapshot$/)) {
+        return Promise.resolve(response(makeView()));
+      }
+      if (url.match(/\/migration-plans\/1(\?|$)/)) {
+        return Promise.resolve(response(page));
+      }
+      if (url.endsWith('/api/projects/prj_migration/assessments/combined?limit=50&offset=0')) {
+        return Promise.resolve(response(ASSESSMENT));
+      }
+      if (url.includes('/blockers/block_unknown/close')) {
+        if (method === 'DELETE') {
+          page = openPage;
+          return Promise.resolve(
+            response({
+              closure: null,
+              task_state: openState,
+              plan_status: 'blocked_by_evidence',
+            }),
+          );
+        }
+        if (typeof init?.body !== 'string') throw new Error('expected a JSON body');
+        const body = JSON.parse(init.body) as { resolved_by: string; note: string; owner: string };
+        expect(body).toMatchObject({
+          resolved_by: 'manual',
+          note: '已核对部署文档，协议为 TLS 1.3',
+          owner: 'alice',
+        });
+        page = closedPage;
+        return Promise.resolve(
+          response({
+            closure,
+            task_state: closedState,
+            plan_status: 'decision_in_progress',
+          }),
+        );
+      }
+      return Promise.reject(new Error(`unexpected request: ${method} ${url}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<Migration />);
+    await screen.findByText('migration-demo');
+    fireEvent.click(screen.getByRole('button', { name: '生成迁移计划' }));
+    await screen.findByText('计划状态');
+    fireEvent.click(screen.getAllByRole('button', { name: '决策 / 证据' })[1]!);
+
+    expect(screen.getByText(/证据阻塞（1 未解除/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '解除此证据' }));
+    fireEvent.change(screen.getByLabelText('人工声明'), {
+      target: { value: '已核对部署文档，协议为 TLS 1.3' },
+    });
+    fireEvent.change(screen.getByLabelText('证据解除人'), { target: { value: 'alice' } });
+    fireEvent.click(screen.getByRole('button', { name: '提交解除' }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/已解除「未知事实」：人工声明/)).toBeInTheDocument();
+    });
+    expect(screen.getByText(/证据阻塞（0 未解除 \/ 1 已解除）/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '撤销解除' }));
+    await waitFor(() => {
+      expect(screen.getByText('已撤销解除，该证据重新计为未解除。')).toBeInTheDocument();
+    });
+    expect(screen.getByText(/证据阻塞（1 未解除/)).toBeInTheDocument();
   });
 
   it('keeps the plan page usable when the default assessment has no project yet', async () => {

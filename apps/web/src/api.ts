@@ -11,6 +11,8 @@ import type {
   AssetList,
   AssetQuery,
   BenchmarkStatus,
+  BlockerCloseRequest,
+  BlockerUpdateResponse,
   CbomEnvelope,
   DecisionUpdateResponse,
   DualAssessmentRequest,
@@ -200,6 +202,30 @@ export const api = {
           method: 'PUT',
           body: JSON.stringify(decision),
         },
+      ),
+    closeMigrationBlocker: (
+      projectId: string,
+      planVersion: number,
+      taskId: string,
+      blockerId: string,
+      requestBody: BlockerCloseRequest,
+    ) =>
+      request<BlockerUpdateResponse>(
+        `/projects/${projectId}/migration-plans/${planVersion}/tasks/${taskId}/blockers/${blockerId}/close`,
+        {
+          method: 'POST',
+          body: JSON.stringify(requestBody),
+        },
+      ),
+    reopenMigrationBlocker: (
+      projectId: string,
+      planVersion: number,
+      taskId: string,
+      blockerId: string,
+    ) =>
+      request<BlockerUpdateResponse>(
+        `/projects/${projectId}/migration-plans/${planVersion}/tasks/${taskId}/blockers/${blockerId}/close`,
+        { method: 'DELETE' },
       ),
     migrationReportUrl: (projectId: string, planVersion: number, format: 'json' | 'html') =>
       `${BASE}/projects/${projectId}/migration-plans/${planVersion}/report?format=${format}`,

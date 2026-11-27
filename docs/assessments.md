@@ -57,6 +57,8 @@
 - 计划是静态 DAG 加人工决策清单，不是执行器。任务按拓扑序排列，每个任务带 `TaskTrace`（资产、评估、规则 ID 与版本）。
 - 计划快照不可变；接受/拒绝按 `(project_id, plan_version, task_id)` 单独持久化，记录理由与负责人。
 - 计划状态不含「迁移完成」。接受任务只表示计划层同意，执行与验证在下一阶段。
+- 证据阻塞可被显式解除：`protocol_proof` 可引用同一项目、计划版本与任务下 `status=passed` 的 `protocol_handshake` 运行；`unknown_fact` / `conflict` 只能提交人工声明（说明 ≥ 10 字，附负责人）。解除按 `(project_id, plan_version, task_id, blocker_id)` 持久化并可撤销；解除只说明「有依据」，不代表迁移完成。
+- 任务状态为 `done` 时仍受未解除证据与未满足依赖约束：任一存在即回落为 `blocked`。计划状态在未解除证据清空后按决策进度推进，不会因 `done` 跳过证据。
 
 <a id="assessment-validation"></a>
 
@@ -72,6 +74,7 @@
 - 功能测试模板固定输入与覆盖声明；运行记录保存输入摘要、环境、脱敏命令、退出码与输出 digest。模板不承诺覆盖所有路径。
 - 外部命令用固定 argv、`shell=False`、超时与临时目录；临时路径与口令在入库前替换。
 - 协议握手即使成功，证据最高只到 `partial`；单次握手不能证明迁移完成。
+- 迁移侧只订阅 `protocol_handshake` 且 `status=passed` 的运行，用于自动解除 `protocol_proof` 阻塞；其他测试类型即使通过也不自动解除，需人工声明。回写钩子异常不影响验证运行落库。
 - after scan 不完整或路径被截断时，消失的资产不得归为 `migrated`。
 
 <a id="assessment-evidence"></a>

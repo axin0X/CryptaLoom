@@ -45,7 +45,7 @@ from cryptaloom.core.models import (
     SourceLocation,
 )
 from cryptaloom.inventory.assets import AssetAggregate
-from cryptaloom.migration.models import MigrationPlan, PlanDecision
+from cryptaloom.migration.models import BlockerClosure, MigrationPlan, PlanDecision
 from cryptaloom.storage.db import Database, StorageError
 from cryptaloom.validation.models import ValidationRunRecord
 
@@ -1805,6 +1805,88 @@ class MigrationPlanRepository:
             owner=_row_text(row, "owner"),
             status=_row_text(row, "status"),
             decided_at=_parse_dt(_row_text(row, "decided_at")),
+            updated_at=_parse_dt(_row_text(row, "updated_at")),
+        )
+
+    def closures(self, project_id: str, plan_version: int) -> tuple[BlockerClosure, ...]:
+        with self._db.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM migration_blocker_closures "
+                "WHERE project_id = ? AND plan_version = ? ORDER BY task_id, blocker_id",
+                (project_id, plan_version),
+            ).fetchall()
+        return tuple(self._to_closure(row) for row in rows)
+
+    def closure(
+        self, project_id: str, plan_version: int, task_id: str, blocker_id: str
+    ) -> BlockerClosure | None:
+        with self._db.connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM migration_blocker_closures "
+                "WHERE project_id = ? AND plan_version = ? AND task_id = ? AND blocker_id = ?",
+                (project_id, plan_version, task_id, blocker_id),
+            ).fetchone()
+        return None if row is None else self._to_closure(row)
+
+    def upsert_closure(self, closure: BlockerClosure) -> BlockerClosure:
+        with self._db.transaction() as conn:
+            conn.execute(
+                "INSERT INTO migration_blocker_closures (project_id, plan_version, plan_id, "
+                "task_id, blocker_id, closure_id, resolved_by, run_id, run_digest, run_status, "
+                "note, owner, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT(project_id, plan_version, task_id, blocker_id) DO UPDATE SET "
+                "plan_id = excluded.plan_id, closure_id = excluded.closure_id, "
+                "resolved_by = excluded.resolved_by, run_id = excluded.run_id, "
+                "run_digest = excluded.run_digest, run_status = excluded.run_status, "
+                "note = excluded.note, owner = excluded.owner, "
+                "created_at = excluded.created_at, updated_at = excluded.updated_at",
+                (
+                    closure.project_id,
+                    closure.plan_version,
+                    closure.plan_id,
+                    closure.task_id,
+                    closure.blocker_id,
+                    closure.closure_id,
+                    closure.resolved_by.value,
+                    closure.run_id,
+                    closure.run_digest,
+                    closure.run_status,
+                    closure.note,
+                    closure.owner,
+                    _iso(closure.created_at),
+                    _iso(closure.updated_at),
+                ),
+            )
+        return closure
+
+    def delete_closure(
+        self, project_id: str, plan_version: int, task_id: str, blocker_id: str
+    ) -> bool:
+        with self._db.transaction() as conn:
+            cursor = conn.execute(
+                "DELETE FROM migration_blocker_closures "
+                "WHERE project_id = ? AND plan_version = ? AND task_id = ? AND blocker_id = ?",
+                (project_id, plan_version, task_id, blocker_id),
+            )
+        return cursor.rowcount > 0
+
+    @staticmethod
+    def _to_closure(row: sqlite3.Row) -> BlockerClosure:
+        return BlockerClosure(
+            closure_id=_row_text(row, "closure_id"),
+            project_id=_row_text(row, "project_id"),
+            plan_id=_row_text(row, "plan_id"),
+            plan_version=_row_int(row, "plan_version"),
+            task_id=_row_text(row, "task_id"),
+            blocker_id=_row_text(row, "blocker_id"),
+            resolved_by=_row_text(row, "resolved_by"),
+            run_id=_row_text(row, "run_id") if row["run_id"] is not None else None,
+            run_digest=_row_text(row, "run_digest") if row["run_digest"] is not None else None,
+            run_status=_row_text(row, "run_status") if row["run_status"] is not None else None,
+            note=_row_text(row, "note"),
+            owner=_row_text(row, "owner"),
+            created_at=_parse_dt(_row_text(row, "created_at")),
             updated_at=_parse_dt(_row_text(row, "updated_at")),
         )
 

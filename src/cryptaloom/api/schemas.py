@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from cryptaloom.core.enums import PolicyProfile, ReviewStatus
 from cryptaloom.core.models import ScanConfig
-from cryptaloom.migration.models import DecisionOutcome, TaskStatus
+from cryptaloom.migration.models import BlockerResolvedBy, DecisionOutcome, TaskStatus
 from cryptaloom.policies.guomi import GuomiAssessmentContext
 from cryptaloom.policies.pqc import PQCAssessmentContext
 
@@ -106,6 +106,26 @@ class TaskDecisionRequest(ApiModel):
             and self.status is not TaskStatus.NOT_APPLICABLE
         ):
             raise ValueError("rejected task must use status not_applicable")
+        return self
+
+
+class BlockerCloseRequest(ApiModel):
+    """Clear one evidence blocker with a passed run or a manual statement."""
+
+    resolved_by: BlockerResolvedBy
+    run_id: str | None = Field(default=None, min_length=1, max_length=128)
+    note: str | None = Field(default=None, max_length=1000)
+    owner: str = Field(min_length=1, max_length=120)
+
+    @model_validator(mode="after")
+    def _check_source(self) -> Self:
+        if self.resolved_by is BlockerResolvedBy.VALIDATION_RUN and self.run_id is None:
+            raise ValueError("validation_run closure requires run_id")
+        if self.resolved_by is BlockerResolvedBy.MANUAL:
+            if self.note is None or len(self.note.strip()) < 10:
+                raise ValueError("manual closure requires a note of at least 10 characters")
+            if self.run_id is not None:
+                raise ValueError("manual closure must not reference run_id")
         return self
 
 

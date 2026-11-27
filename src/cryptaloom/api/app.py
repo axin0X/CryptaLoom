@@ -33,6 +33,7 @@ from cryptaloom import __version__
 from cryptaloom.api.schemas import (
     ActionResponse,
     AssetReviewRequest,
+    BlockerCloseRequest,
     ClearDataRequest,
     DualAssessmentRequest,
     HealthResponse,
@@ -64,6 +65,7 @@ from cryptaloom.core.errors import (
 from cryptaloom.core.models import Project, ScanRun
 from cryptaloom.detection.benchmark import benchmark_status
 from cryptaloom.migration.models import (
+    BlockerUpdateResponse,
     DecisionUpdateResponse,
     DualProjectAssessmentPage,
     MigrationPlanPage,
@@ -149,6 +151,7 @@ def create_app(
         pqc_service,
         guomi_service,
         plan_repo,
+        runs=validation_runs_repo,
     )
     validation_service = ValidationService(
         projects_repo,
@@ -158,6 +161,7 @@ def create_app(
         validation_runs_repo,
         detector=validation_detector,
         adapter_factory=validation_adapter_factory,
+        evidence_listener=migration_service.auto_close_for_validation_run,
     )
     migration_reports = MigrationReportService(version=version)
     graph_service = GraphService(projects_repo, graph_repo)
@@ -524,6 +528,42 @@ def create_app(
             owner=payload.owner,
             status=payload.status,
         )
+
+    @app.post(
+        "/api/projects/{project_id}/migration-plans/{plan_version}/tasks/{task_id}"
+        "/blockers/{blocker_id}/close",
+        response_model=BlockerUpdateResponse,
+    )
+    def close_migration_blocker(
+        project_id: str,
+        plan_version: int,
+        task_id: str,
+        blocker_id: str,
+        payload: BlockerCloseRequest,
+    ) -> BlockerUpdateResponse:
+        return migration_service.close_blocker(
+            project_id,
+            plan_version,
+            task_id,
+            blocker_id,
+            resolved_by=payload.resolved_by,
+            run_id=payload.run_id,
+            note=payload.note,
+            owner=payload.owner,
+        )
+
+    @app.delete(
+        "/api/projects/{project_id}/migration-plans/{plan_version}/tasks/{task_id}"
+        "/blockers/{blocker_id}/close",
+        response_model=BlockerUpdateResponse,
+    )
+    def reopen_migration_blocker(
+        project_id: str,
+        plan_version: int,
+        task_id: str,
+        blocker_id: str,
+    ) -> BlockerUpdateResponse:
+        return migration_service.reopen_blocker(project_id, plan_version, task_id, blocker_id)
 
     @app.get("/api/projects/{project_id}/migration-plans/{plan_version}/report")
     def download_migration_plan_report(

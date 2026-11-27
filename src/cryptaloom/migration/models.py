@@ -120,6 +120,18 @@ class BlockerKind(StrEnum):
     MANUAL_DECISION = "manual_decision"
 
 
+class BlockerResolvedBy(StrEnum):
+    """How a stored evidence blocker was cleared.
+
+    ``VALIDATION_RUN`` references an existing passed validation run; ``MANUAL``
+    is an explicit human statement with a note. Neither means the migration is
+    complete, and neither clears a ``manual_decision`` blocker.
+    """
+
+    VALIDATION_RUN = "validation_run"
+    MANUAL = "manual"
+
+
 class PlanStatus(StrEnum):
     NEEDS_DECISION = "needs_decision"
     DECISION_IN_PROGRESS = "decision_in_progress"
@@ -579,6 +591,47 @@ class PlanDecision(DomainModel):
         return self
 
 
+class BlockerClosure(DomainModel):
+    """A stored statement that one evidence blocker has been cleared.
+
+    Stored separately from the immutable plan snapshot. A closure never
+    clears ``manual_decision`` blockers and never asserts migration completion.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    closure_id: ShortText
+    project_id: ShortText
+    plan_id: ShortText
+    plan_version: PlanVersion
+    task_id: ShortText
+    blocker_id: ShortText
+    resolved_by: BlockerResolvedBy
+    run_id: ShortText | None = None
+    run_digest: ShortText | None = None
+    run_status: ShortText | None = None
+    note: Annotated[str, Field(min_length=10, max_length=1000)]
+    owner: Annotated[str, Field(min_length=1, max_length=120)]
+    created_at: AwareDatetime
+    updated_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def _check_closure(self) -> Self:
+        if self.closure_id != stable_id(
+            "bclose", self.project_id, str(self.plan_version), self.task_id, self.blocker_id
+        ):
+            raise ValueError("closure id does not match project, plan version, task and blocker")
+        if self.plan_id != stable_id("mplan", self.project_id, str(self.plan_version)):
+            raise ValueError("closure plan id does not match project and plan version")
+        if self.resolved_by is BlockerResolvedBy.VALIDATION_RUN and self.run_id is None:
+            raise ValueError("a validation-run closure requires run_id")
+        if self.resolved_by is BlockerResolvedBy.MANUAL and self.run_id is not None:
+            raise ValueError("a manual closure must not claim a validation run")
+        if self.updated_at < self.created_at:
+            raise ValueError("closure updated_at cannot predate created_at")
+        return self
+
+
 class TaskDecisionState(DomainModel):
     model_config = ConfigDict(frozen=True)
 
@@ -588,6 +641,8 @@ class TaskDecisionState(DomainModel):
     unmet_dependencies: tuple[ShortText, ...] = ()
     rejected_ancestors: tuple[ShortText, ...] = ()
     active_blockers: tuple[TaskBlocker, ...] = ()
+    resolved_blockers: tuple[TaskBlocker, ...] = ()
+    blocker_closures: tuple[BlockerClosure, ...] = ()
 
     @model_validator(mode="after")
     def _check_state(self) -> Self:
@@ -714,6 +769,8 @@ class MigrationPlanPage(DomainModel):
     items: tuple[PlanTask, ...]
     task_states: tuple[TaskDecisionState, ...]
     decisions: tuple[PlanDecision, ...] = ()
+    blockers_open: int = Field(default=0, ge=0)
+    blockers_closed: int = Field(default=0, ge=0)
     limitations: tuple[ShortText, ...] = Field(min_length=1)
 
     @model_validator(mode="after")
@@ -760,10 +817,23 @@ class DecisionUpdateResponse(DomainModel):
     plan_status: PlanStatus
 
 
+class BlockerUpdateResponse(DomainModel):
+    """Result of closing or reopening one evidence blocker."""
+
+    model_config = ConfigDict(frozen=True)
+
+    closure: BlockerClosure | None = None
+    task_state: TaskDecisionState
+    plan_status: PlanStatus
+
+
 __all__ = [
     "AssessmentDifference",
     "AssetComparison",
+    "BlockerClosure",
     "BlockerKind",
+    "BlockerResolvedBy",
+    "BlockerUpdateResponse",
     "ComparisonOutcome",
     "ConflictKind",
     "ConflictSeverity",

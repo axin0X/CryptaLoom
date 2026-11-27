@@ -5,6 +5,8 @@ import { useAsync } from '../hooks/useAsync';
 import { useOptionalProjectScope } from '../project-scope-context';
 import type {
   AssetComparison,
+  BlockerClosure,
+  BlockerResolvedBy,
   DecisionOutcome,
   DualAssetAssessment,
   DualAssessmentRequest,
@@ -14,8 +16,10 @@ import type {
   MigrationPlanView,
   PlanTask,
   PolicyProfile,
+  TaskBlocker,
   TaskDecisionState,
   TaskStatus,
+  ValidationRunRecord,
 } from '../types';
 
 const PAGE_SIZE = 50;
@@ -93,6 +97,22 @@ const BLOCKER_KIND_LABELS: Record<string, string> = {
   protocol_proof: '协议证明',
   manual_decision: '人工决策',
 };
+
+const EVIDENCE_SOURCE_LABELS: Record<BlockerResolvedBy, string> = {
+  validation_run: '验证运行',
+  manual: '人工声明',
+};
+
+function evidenceBlockers(state: TaskDecisionState | undefined): TaskBlocker[] {
+  return (state?.active_blockers ?? []).filter((blocker) => blocker.kind !== 'manual_decision');
+}
+
+function closureFor(
+  state: TaskDecisionState | undefined,
+  blockerId: string,
+): BlockerClosure | undefined {
+  return state?.blocker_closures.find((closure) => closure.blocker_id === blockerId);
+}
 
 function initialProject(): string {
   const query = window.location.hash.split('?')[1] ?? '';
@@ -425,6 +445,15 @@ export function Migration() {
   const [deciding, setDeciding] = useState(false);
   const [taskTarget, setTaskTarget] = useState<'all' | 'pqc' | 'guomi' | 'shared'>('all');
   const [assetFilter, setAssetFilter] = useState('');
+  const [blockerTarget, setBlockerTarget] = useState<TaskBlocker | null>(null);
+  const [closeSource, setCloseSource] = useState<BlockerResolvedBy>('manual');
+  const [closeRunId, setCloseRunId] = useState('');
+  const [closeNote, setCloseNote] = useState('');
+  const [closeOwner, setCloseOwner] = useState('');
+  const [closeMessage, setCloseMessage] = useState('');
+  const [closingBlocker, setClosingBlocker] = useState(false);
+  const [taskRuns, setTaskRuns] = useState<ValidationRunRecord[]>([]);
+  const [runsNote, setRunsNote] = useState('');
 
   const effectiveProjectId =
     scope?.selectedProjectId || '' || projectId || projects?.[0]?.project_id || '';
@@ -546,6 +575,96 @@ export function Migration() {
     setDecisionOwner(existing?.owner ?? '');
     setDecisionStatus(existing?.status ?? 'not_started');
     setDecisionMessage('');
+    setBlockerTarget(null);
+    setCloseMessage('');
+  };
+
+  const openBlockerForm = async (task: PlanTask, blocker: TaskBlocker) => {
+    setBlockerTarget(blocker);
+    setCloseSource(blocker.kind === 'protocol_proof' ? 'validation_run' : 'manual');
+    setCloseRunId('');
+    setCloseNote('');
+    setCloseOwner(decisionOwner || '');
+    setCloseMessage('');
+    setTaskRuns([]);
+    setRunsNote('');
+    if (blocker.kind !== 'protocol_proof' || !planPage) return;
+    try {
+      const detail = await api.validation.task(
+        effectiveProjectId,
+        planPage.plan_version,
+        task.task_id,
+      );
+      const passed = detail.runs.filter(
+        (run) => run.status === 'passed' && run.test_type === 'protocol_handshake',
+      );
+      setTaskRuns(passed);
+      if (!passed.length) {
+        setRunsNote('该任务还没有通过的协议握手运行；可先去迁移验证页运行，或改用人工声明。');
+      }
+    } catch (error) {
+      setRunsNote(errorMessage(error));
+    }
+  };
+
+  const submitBlockerClosure = async () => {
+    if (!selectedTask || !planPage || !blockerTarget) return;
+    setCloseMessage('');
+    if (!closeOwner.trim()) {
+      setCloseMessage('解除人不能为空');
+      return;
+    }
+    if (closeSource === 'validation_run') {
+      if (!closeRunId) {
+        setCloseMessage('请选择一条通过的协议握手运行');
+        return;
+      }
+    } else {
+      if (closeNote.trim().length < 10) {
+        setCloseMessage('人工声明至少 10 个字符，需说明事实来源或已核对的范围');
+        return;
+      }
+    }
+    setClosingBlocker(true);
+    try {
+      const response = await api.projects.closeMigrationBlocker(
+        effectiveProjectId,
+        planPage.plan_version,
+        selectedTask.task_id,
+        blockerTarget.blocker_id,
+        closeSource === 'validation_run'
+          ? { resolved_by: 'validation_run', run_id: closeRunId, owner: closeOwner.trim() }
+          : { resolved_by: 'manual', note: closeNote.trim(), owner: closeOwner.trim() },
+      );
+      setCloseMessage(
+        `已解除「${BLOCKER_KIND_LABELS[blockerTarget.kind] ?? blockerTarget.kind}」：${
+          EVIDENCE_SOURCE_LABELS[response.closure?.resolved_by ?? closeSource]
+        }；计划状态 ${PLAN_STATUS_LABELS[response.plan_status]}`,
+      );
+      setBlockerTarget(null);
+      await loadPlan(planPage.plan_version);
+    } catch (error) {
+      setCloseMessage(errorMessage(error));
+    } finally {
+      setClosingBlocker(false);
+    }
+  };
+
+  const reopenBlockerClosure = async (task: PlanTask, blockerId: string) => {
+    if (!planPage) return;
+    setCloseMessage('');
+    try {
+      await api.projects.reopenMigrationBlocker(
+        effectiveProjectId,
+        planPage.plan_version,
+        task.task_id,
+        blockerId,
+      );
+      setCloseMessage('已撤销解除，该证据重新计为未解除。');
+      await loadPlan(planPage.plan_version);
+    } catch (error) {
+      setCloseMessage(errorMessage(error));
+    }
   };
 
   const submitDecision = async () => {
@@ -590,6 +709,9 @@ export function Migration() {
       (taskTarget === 'all' || task.target === taskTarget) &&
       (assetQuery === '' || task.asset_id.toLowerCase().includes(assetQuery)),
   );
+  const selectedState = selectedTask ? stateById.get(selectedTask.task_id) : undefined;
+  const selectedEvidence = evidenceBlockers(selectedState);
+  const selectedResolved = selectedState?.resolved_blockers ?? [];
 
   return (
     <div className="page page--wide">
@@ -841,6 +963,8 @@ export function Migration() {
               </span>
               <span className="metric__hint">
                 v{planPage.plan_version} · {planPage.profile}
+                <br />
+                证据未解除 {planPage.blockers_open} · 已解除 {planPage.blockers_closed}
               </span>
             </div>
             <div className="metric">
@@ -921,8 +1045,9 @@ export function Migration() {
                   ))}
                 </ul>
                 <p className="muted">
-                  “证据不足阻塞”来自计划内的未知事实、冲突与协议证明缺口；本版本不提供提交或解除这些证据的入口，
-                  该状态不会因为把任务标记为完成而消失。真正执行迁移（改代码、换算法）不在本版本内，迁移验证页产生的证据也不会回写这里。
+                  “证据不足阻塞”来自计划内的未知事实、冲突与协议证明缺口。下方任务面板可解除这些证据：
+                  协议证明可引用同一任务通过的协议握手运行，其余类型需提交人工声明；解除只说明“有依据”，
+                  不代表迁移完成，也不会自动改码。任务标记完成不会越过未解除的证据。
                 </p>
               </div>
             ) : null}
@@ -969,6 +1094,7 @@ export function Migration() {
                   <tbody>
                     {tasks.map((task) => {
                       const state = stateById.get(task.task_id);
+                      const openEvidence = evidenceBlockers(state);
                       return (
                         <tr key={task.task_id}>
                           <td>
@@ -992,13 +1118,21 @@ export function Migration() {
                           </td>
                           <td>{task.depends_on.length}</td>
                           <td>
-                            {state?.active_blockers.length
-                              ? state.active_blockers
+                            {openEvidence.length
+                              ? openEvidence
                                   .map(
                                     (blocker) => BLOCKER_KIND_LABELS[blocker.kind] ?? blocker.kind,
                                   )
                                   .join('、')
                               : '—'}
+                            {(state?.resolved_blockers.length ?? 0) > 0 ? (
+                              <>
+                                <br />
+                                <span className="muted">
+                                  已解除 {state?.resolved_blockers.length}
+                                </span>
+                              </>
+                            ) : null}
                           </td>
                           <td>
                             <span
@@ -1033,7 +1167,7 @@ export function Migration() {
                               className="button button--small"
                               onClick={() => openDecision(task)}
                             >
-                              记录决策
+                              决策 / 证据
                             </button>
                           </td>
                         </tr>
@@ -1054,12 +1188,152 @@ export function Migration() {
 
           {selectedTask ? (
             <section className="panel">
-              <h2 className="panel__title">记录人工决策 · {selectedTask.title}</h2>
+              <h2 className="panel__title">任务决策与证据 · {selectedTask.title}</h2>
               <p className="panel__note">
                 任务 {shortId(selectedTask.task_id)} · 资产 {shortId(selectedTask.asset_id)}。
                 拒绝必须标记为 not_applicable；接受不能标记为 not_applicable。
-                把状态标为“已完成”只是人工标记，不会解除证据阻塞，也不代表验证通过。
+                把状态标为“已完成”只是人工标记，不会越过未解除的证据，也不代表验证通过。
               </p>
+
+              <h3>
+                证据阻塞（{selectedEvidence.length} 未解除 / {selectedResolved.length} 已解除）
+              </h3>
+              {selectedEvidence.length ? (
+                <ul className="list">
+                  {selectedEvidence.map((blocker) => (
+                    <li key={blocker.blocker_id}>
+                      <strong>{BLOCKER_KIND_LABELS[blocker.kind] ?? blocker.kind}</strong>
+                      <span className="muted mono"> {shortId(blocker.blocker_id)}</span>
+                      <div>{blocker.description}</div>
+                      {blocker.required_evidence.length ? (
+                        <div className="muted">需提供：{blocker.required_evidence.join('；')}</div>
+                      ) : null}
+                      <div className="muted">
+                        {blocker.kind === 'protocol_proof'
+                          ? '解除方式：引用该任务通过的协议握手运行，或提交人工声明。'
+                          : '解除方式：提交人工声明，说明事实来源与已核对的范围。'}
+                      </div>
+                      <button
+                        type="button"
+                        className="button button--small"
+                        onClick={() => void openBlockerForm(selectedTask, blocker)}
+                      >
+                        解除此证据
+                      </button>
+                      {blockerTarget?.blocker_id === blocker.blocker_id ? (
+                        <div className="notice notice--info">
+                          <div className="filter-bar">
+                            {blocker.kind === 'protocol_proof' ? (
+                              <label>
+                                依据
+                                <select
+                                  aria-label="证据解除依据"
+                                  value={closeSource}
+                                  onChange={(event) => {
+                                    setCloseSource(event.target.value as BlockerResolvedBy);
+                                    setCloseRunId('');
+                                  }}
+                                >
+                                  <option value="validation_run">引用通过的协议握手运行</option>
+                                  <option value="manual">人工声明</option>
+                                </select>
+                              </label>
+                            ) : null}
+                            {closeSource === 'validation_run' ? (
+                              <label>
+                                运行
+                                <select
+                                  aria-label="引用验证运行"
+                                  value={closeRunId}
+                                  onChange={(event) => setCloseRunId(event.target.value)}
+                                >
+                                  <option value="">请选择</option>
+                                  {taskRuns.map((run) => (
+                                    <option key={run.run_id} value={run.run_id}>
+                                      {shortId(run.run_id)}
+                                      {run.finished_at ? ` · ${run.finished_at}` : ''}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+                            ) : (
+                              <label>
+                                声明
+                                <input
+                                  aria-label="人工声明"
+                                  value={closeNote}
+                                  onChange={(event) => setCloseNote(event.target.value)}
+                                  placeholder="至少 10 个字符：事实来源、核对范围"
+                                />
+                              </label>
+                            )}
+                            <label>
+                              解除人
+                              <input
+                                aria-label="证据解除人"
+                                value={closeOwner}
+                                onChange={(event) => setCloseOwner(event.target.value)}
+                                placeholder="例如 alice"
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              className="button button--primary"
+                              disabled={closingBlocker}
+                              onClick={() => void submitBlockerClosure()}
+                            >
+                              {closingBlocker ? '提交中…' : '提交解除'}
+                            </button>
+                            <button
+                              type="button"
+                              className="button"
+                              onClick={() => setBlockerTarget(null)}
+                            >
+                              取消
+                            </button>
+                          </div>
+                          {runsNote ? <p className="muted">{runsNote}</p> : null}
+                        </div>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="muted">该任务没有未解除的证据阻塞。</p>
+              )}
+              {selectedResolved.length ? (
+                <ul className="list">
+                  {selectedResolved.map((blocker) => {
+                    const closure = closureFor(selectedState, blocker.blocker_id);
+                    return (
+                      <li key={blocker.blocker_id}>
+                        <strong>{BLOCKER_KIND_LABELS[blocker.kind] ?? blocker.kind}</strong> ·{' '}
+                        {closure ? EVIDENCE_SOURCE_LABELS[closure.resolved_by] : '已解除'}
+                        <div>{blocker.description}</div>
+                        {closure ? (
+                          <div className="muted">
+                            {closure.owner} · {closure.created_at}
+                            {closure.run_id ? ` · 运行 ${shortId(closure.run_id)}` : ''}
+                            {closure.note ? ` · ${closure.note}` : ''}
+                          </div>
+                        ) : null}
+                        <button
+                          type="button"
+                          className="button button--small"
+                          onClick={() =>
+                            void reopenBlockerClosure(selectedTask, blocker.blocker_id)
+                          }
+                        >
+                          撤销解除
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+              {closeMessage ? <p className="notice notice--info">{closeMessage}</p> : null}
+
+              <h3>记录人工决策</h3>
               <div className="filter-bar">
                 <label>
                   决定

@@ -318,6 +318,35 @@ _VALIDATION_SCHEMA = (
     "(project_id, plan_version, task_id, started_at DESC)",
 )
 
+#: Evidence-blocker closures. One row per (plan version, task, blocker); a
+#: closure records who cleared the blocker and on what basis (a passed
+#: validation run or an explicit manual statement). Rows are deletable so a
+#: closure can be reopened; deleting the plan cascades them.
+_BLOCKER_CLOSURE_SCHEMA = (
+    """
+    CREATE TABLE migration_blocker_closures (
+        project_id      TEXT NOT NULL,
+        plan_version    INTEGER NOT NULL,
+        plan_id         TEXT NOT NULL,
+        task_id         TEXT NOT NULL,
+        blocker_id      TEXT NOT NULL,
+        closure_id      TEXT NOT NULL,
+        resolved_by     TEXT NOT NULL,
+        run_id          TEXT,
+        run_digest      TEXT,
+        run_status      TEXT,
+        note            TEXT NOT NULL,
+        owner           TEXT NOT NULL,
+        created_at      TEXT NOT NULL,
+        updated_at      TEXT NOT NULL,
+        PRIMARY KEY (project_id, plan_version, task_id, blocker_id),
+        FOREIGN KEY (project_id, plan_version)
+            REFERENCES migration_plans (project_id, plan_version) ON DELETE CASCADE
+    )
+    """,
+    "CREATE UNIQUE INDEX idx_blocker_closures_id ON migration_blocker_closures (closure_id)",
+)
+
 MIGRATIONS: tuple[Migration, ...] = (
     Migration(version=1, name="initial_schema", statements=_INITIAL_SCHEMA),
     Migration(version=2, name="detection_findings", statements=_FINDINGS_SCHEMA),
@@ -327,6 +356,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     Migration(version=6, name="identity_metadata", statements=_IDENTITY_METADATA),
     Migration(version=7, name="migration_plans", statements=_MIGRATION_PLAN_SCHEMA),
     Migration(version=8, name="validation_runs", statements=_VALIDATION_SCHEMA),
+    Migration(version=9, name="blocker_closures", statements=_BLOCKER_CLOSURE_SCHEMA),
 )
 
 LATEST_VERSION = MIGRATIONS[-1].version

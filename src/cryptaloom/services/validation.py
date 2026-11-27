@@ -86,6 +86,7 @@ class ValidationService:
         adapter_factory: Callable[[ToolCapability], ValidationAdapter] | None = None,
         clock: Callable[[], datetime] | None = None,
         id_factory: Callable[[str], str] | None = None,
+        evidence_listener: Callable[[ValidationRunRecord], None] | None = None,
     ) -> None:
         self._projects = projects
         self._plans = plans
@@ -98,6 +99,7 @@ class ValidationService:
         self._adapter_factory = adapter_factory
         self._clock = clock or (lambda: datetime.now(UTC))
         self._id_factory = id_factory or new_id
+        self._evidence_listener = evidence_listener
 
     # -- read surfaces ----------------------------------------------------
     def tools(self, *, refresh: bool = False) -> tuple[ToolCapability, ...]:
@@ -375,6 +377,7 @@ class ValidationService:
                 finished_at=self._finished_after(started),
             )
             self._runs.add(record)
+            self._notify(record)
             return record
 
         template = self._template_for_view(task_view)
@@ -413,6 +416,7 @@ class ValidationService:
                 finished_at=self._finished_after(started),
             )
             self._runs.add(record)
+            self._notify(record)
             return record
 
         capability, adapter_instance = self._select_adapter(capabilities, task_view, adapter)
@@ -462,6 +466,7 @@ class ValidationService:
                 finished_at=self._finished_after(started),
             )
             self._runs.add(record)
+            self._notify(record)
             return record
         running = ValidationRunRecord(
             run_id=run_id,
@@ -548,9 +553,23 @@ class ValidationService:
             finished_at=finished,
         )
         self._runs.update(record)
+        self._notify(record)
         return record
 
     # -- adapter selection -------------------------------------------------
+    def _notify(self, record: ValidationRunRecord) -> None:
+        """Notify an optional listener after a run is persisted.
+
+        Listener failures are swallowed: a recorded run must remain valid even
+        if the migration-side evidence hook fails.
+        """
+        if self._evidence_listener is None:
+            return
+        try:
+            self._evidence_listener(record)
+        except Exception:  # pragma: no cover - listener boundary
+            return
+
     def _select_adapter(
         self,
         capabilities: tuple[ToolCapability, ...],

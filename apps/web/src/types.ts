@@ -724,6 +724,25 @@ export interface TaskBlocker {
   required_evidence: string[];
 }
 
+export type BlockerResolvedBy = 'validation_run' | 'manual';
+
+export interface BlockerClosure {
+  closure_id: string;
+  project_id: string;
+  plan_id: string;
+  plan_version: number;
+  task_id: string;
+  blocker_id: string;
+  resolved_by: BlockerResolvedBy;
+  run_id: string | null;
+  run_digest: string | null;
+  run_status: string | null;
+  note: string;
+  owner: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface PlanTask {
   task_id: string;
   plan_version: number;
@@ -760,6 +779,8 @@ export interface TaskDecisionState {
   unmet_dependencies: string[];
   rejected_ancestors: string[];
   active_blockers: TaskBlocker[];
+  resolved_blockers: TaskBlocker[];
+  blocker_closures: BlockerClosure[];
 }
 
 export interface PlanSummary {
@@ -802,7 +823,22 @@ export interface MigrationPlanPage {
   items: PlanTask[];
   task_states: TaskDecisionState[];
   decisions: PlanDecision[];
+  blockers_open: number;
+  blockers_closed: number;
   limitations: string[];
+}
+
+export interface BlockerCloseRequest {
+  resolved_by: BlockerResolvedBy;
+  run_id?: string | null;
+  note?: string | null;
+  owner: string;
+}
+
+export interface BlockerUpdateResponse {
+  closure: BlockerClosure | null;
+  task_state: TaskDecisionState;
+  plan_status: PlanStatus;
 }
 
 export interface ImpactNode {

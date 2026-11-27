@@ -412,12 +412,17 @@ Migration plan   prj_aefed0c9f883476daa37bd2f · v1
 | `plan decide PROJECT_ID PLAN_VERSION TASK_ID` | 记录人工决定；`--decision accept / reject`、`--reason`、`--owner` 必填；`--status` 默认拒绝 `not_applicable`、接受 `not_started` |
 | `plan report PROJECT_ID PLAN_VERSION` | 导出路线报告；`--format json / html`，`--output PATH` |
 | `plan list PROJECT_ID` | 列出计划版本；`--json` |
+| `plan blockers PROJECT_ID PLAN_VERSION` | 列出每个任务的证据阻塞与解除记录；`--task` 限定任务，`--json` 输出结构化结果 |
+| `plan close-blocker PROJECT_ID PLAN_VERSION TASK_ID BLOCKER_ID` | 解除一个证据阻塞：`--run RUN_ID` 引用同任务的通过协议握手运行，或 `--note`（≥ 10 字）+ `--owner` 提交人工声明；两种来源互斥 |
+| `plan reopen-blocker PROJECT_ID PLAN_VERSION TASK_ID BLOCKER_ID` | 撤销解除，证据重新计为未解除 |
 
 `create` 的上下文参数按目标分开：PQC 为 `--pqc-data-years`、`--pqc-migration-years`、`--pqc-protocol`、`--pqc-performance`、`--pqc-max-signature-bytes`、`--pqc-max-public-key-bytes`、`--pqc-max-ciphertext-bytes`；Guomi 为 `--guomi-protocol`、`--target-runtime`、`--key-constraint`、`--data-format`。profile 与上下文必须匹配，例如 `--profile pqc` 不能带 Guomi 上下文。
 
 同版本同输入会返回原计划（digest 相同）；同版本不同输入会被拒绝，需要新 `--plan-version`。计划的 `plan_status` 只取 `needs_decision`/`decision_in_progress`/`decisions_recorded`/`blocked_by_evidence`，没有“迁移完成”。拒绝会固定任务为 `not_applicable`，且不会自动推进后继任务。
 
-HTTP 对应 `POST /api/projects/{id}/assessments/combined`、`POST/GET /api/projects/{id}/migration-plans`、`GET .../{version}/snapshot`、`PUT .../tasks/{task_id}/decision`、`GET .../{version}/report`。完整契约、混合方案限制与 DAG 规则见 [迁移计划](../assessments.md#assessment-migration)。
+证据阻塞可以逐个解除：`unknown_fact` 与 `conflict` 只接受人工声明（`--note` 至少 10 字，`--owner` 必填）；`protocol_proof` 还可引用同一项目、计划版本与任务下 `status=passed` 的 `protocol_handshake` 运行（`--run`）。解除只说明“有依据”，不代表迁移完成；任务状态标为 `done` 仍会被未解除证据或未满足依赖压回 `blocked`。
+
+HTTP 对应 `POST /api/projects/{id}/assessments/combined`、`POST/GET /api/projects/{id}/migration-plans`、`GET .../{version}/snapshot`、`PUT .../tasks/{task_id}/decision`、`POST/DELETE .../tasks/{task_id}/blockers/{blocker_id}/close`、`GET .../{version}/report`。完整契约、混合方案限制与 DAG 规则见 [迁移计划](../assessments.md#assessment-migration)。
 
 ---
 

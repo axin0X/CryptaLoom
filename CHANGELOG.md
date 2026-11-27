@@ -4,10 +4,16 @@
 
 ## [Unreleased]
 
+### 新增
+
+- **证据阻塞可解除（schema v9）**：新增 `migration_blocker_closures`，按 `(project_id, plan_version, task_id, blocker_id)` 记录解除来源、运行 ID/digest、声明、负责人与时间，可撤销。`protocol_proof` 可引用同一项目/版本/任务下 `status=passed` 的 `protocol_handshake` 运行；`unknown_fact` / `conflict` 只接受人工声明（≥ 10 字 + 负责人）。入口包括 API `POST/DELETE .../blockers/{blocker_id}/close`、CLI `plan blockers` / `close-blocker` / `reopen-blocker`、Web“任务决策与证据”面板，报告 JSON/HTML 同步输出解除记录。
+- **验证运行自动回写**：`protocol_handshake` 且 `status=passed` 的运行经 `ValidationService` 钩子自动解除对应 `protocol_proof` 阻塞（`resolved_by=validation_run`）；其他测试类型不自动解除，回写钩子异常不影响验证运行落库。
+- **状态机修正**：任务 `done` 不再越过未解除证据或未满足依赖，任一存在即回落 `blocked`；`blocked_by_evidence` 只由未解除证据触发，清空后按决策进度推进。页面统计 `blockers_open` / `blockers_closed` 只计证据类阻塞，放在页面顶层，避免改变计划 `computed_input_digest`。
+
 ### 变更
 
-- **迁移计划页**：直接展示计划快照自带的边界说明（含“执行与验证留待后续阶段”），并解释 `blocked_by_evidence` 不会因任务标记完成而消失；任务表新增资产列与资产筛选，决策状态选项改为中文并注明“已完成”只是人工标记。
-- **口径修正**：README 与架构总览把“验证闭环”改为“验证证据”——验证任务由迁移计划派生，但运行结果不回写迁移任务或计划状态；侧边栏分组与验证页文案同步改为“迁移与验证”“迁移验证证据”。
+- **迁移计划页**：直接展示计划快照自带的边界说明（含“执行与验证留待后续阶段”），并解释 `blocked_by_evidence` 的来源与解除入口——任务标记完成不会越过证据；任务表新增资产列与资产筛选，决策状态选项改为中文并注明“已完成”只是人工标记。
+- **口径修正**：README 与架构总览把“验证闭环”改为“验证证据”——验证任务由迁移计划派生，协议握手通过只解除对应的 `protocol_proof` 阻塞，不推进任务执行状态；侧边栏分组与验证页文案同步改为“迁移与验证”“迁移验证证据”。
 
 ## [1.2.0] - 2026-11-27
 

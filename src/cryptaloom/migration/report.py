@@ -12,6 +12,7 @@ from html import escape
 from typing import Any, Literal
 
 from cryptaloom.migration.models import (
+    BlockerKind,
     DecisionOutcome,
     MigrationPlanView,
     PlanStatus,
@@ -63,6 +64,12 @@ class MigrationReportService:
                 "active_blockers": [
                     blocker.model_dump(mode="json") for blocker in state.active_blockers
                 ],
+                "resolved_blockers": [
+                    blocker.model_dump(mode="json") for blocker in state.resolved_blockers
+                ],
+                "blocker_closures": [
+                    closure.model_dump(mode="json") for closure in state.blocker_closures
+                ],
             }
 
         tasks = [_task_row(task) for task in plan.tasks]
@@ -99,6 +106,15 @@ class MigrationReportService:
                 },
             },
             "summary": summary.model_dump(mode="json"),
+            "blockers": {
+                "open": sum(
+                    1
+                    for state in view.task_states
+                    for blocker in state.active_blockers
+                    if blocker.kind is not BlockerKind.MANUAL_DECISION
+                ),
+                "closed": sum(len(state.resolved_blockers) for state in view.task_states),
+            },
             "route": tasks,
             "assessment": plan.assessment.model_dump(mode="json"),
             "comparisons": comparisons,
@@ -110,6 +126,8 @@ class MigrationReportService:
                 "automatic_config_change": False,
                 "automatic_mixed_scheme_activation": False,
                 "validation_loop_implemented": False,
+                "blocker_closure_implemented": True,
+                "validation_run_auto_closure": "protocol_proof_only",
             },
         }
 
@@ -181,6 +199,9 @@ def _render_html(payload: dict[str, Any]) -> str:
             blockers = (
                 "<br>".join(_cell(item["description"]) for item in task["active_blockers"]) or "—"
             )
+            resolved_count = len(task.get("resolved_blockers") or [])
+            if resolved_count:
+                blockers = f"{blockers}<br><small>已解除 {resolved_count} 项</small>"
             dependencies = (
                 "<br>".join(f"<code>{escape(dep)}</code>" for dep in task["depends_on"]) or "—"
             )

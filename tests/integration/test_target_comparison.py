@@ -37,8 +37,8 @@ def _database_at_version(path: Path, target: int) -> Database:
     return db
 
 
-def test_v7_database_upgrades_to_v8_and_keeps_the_project(tmp_path) -> None:
-    assert LATEST_VERSION == 8
+def test_v7_database_upgrades_to_v9_and_keeps_the_project(tmp_path) -> None:
+    assert LATEST_VERSION == 9
 
     old = _database_at_version(tmp_path / "old" / "cryptaloom.sqlite3", 7)
     assert old.current_version() == 7
@@ -50,12 +50,12 @@ def test_v7_database_upgrades_to_v8_and_keeps_the_project(tmp_path) -> None:
     project = project_service.add(root)
 
     applied = old.migrate()
-    assert applied == [8]
-    assert old.current_version() == 8
+    assert applied == [8, 9]
+    assert old.current_version() == 9
     assert ProjectRepository(old).get(project.project_id).name == project.name
 
 
-def test_v7_database_serves_api_after_upgrade(tmp_path) -> None:
+def test_v7_database_serves_api_after_v9_upgrade(tmp_path) -> None:
     old = _database_at_version(tmp_path / "old" / "cryptaloom.sqlite3", 7)
     root = tmp_path / "project"
     root.mkdir()
@@ -66,12 +66,12 @@ def test_v7_database_serves_api_after_upgrade(tmp_path) -> None:
     with TestClient(app, base_url="http://127.0.0.1") as client:
         health = client.get("/api/health").json()
         assert health["version"] == __version__
-        assert health["schema_version"] == 8
+        assert health["schema_version"] == 9
         projects = client.get("/api/projects").json()
         assert any(item["project_id"] == project.project_id for item in projects)
 
 
-def test_v7_backup_restores_into_v8_and_migrates_forward(tmp_path) -> None:
+def test_v7_backup_restores_into_v9_and_migrates_forward(tmp_path) -> None:
     old = _database_at_version(tmp_path / "old" / "cryptaloom.sqlite3", 7)
     root = tmp_path / "project"
     root.mkdir()
@@ -84,5 +84,5 @@ def test_v7_backup_restores_into_v8_and_migrates_forward(tmp_path) -> None:
     new.path.parent.mkdir(parents=True)
     new.migrate()
     new.restore_from(backup)
-    assert new.current_version() == 8
+    assert new.current_version() == 9
     assert ProjectRepository(new).get(project.project_id).name == project.name

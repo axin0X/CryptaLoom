@@ -588,7 +588,7 @@ erDiagram
 
 | 规划对象 | 状态 |
 |---|---|
-| 持久化表结构 / SQLite DDL | ✅ 已落地：迁移 v8 含 `crypto_assets` / `asset_findings`、`findings.scope`、`projects.is_fixture` / `asset_identity_version`、`migration_plans` / `migration_plan_decisions`、`validation_runs`，以及项目/扫描/findings/settings/图表 |
+| 持久化表结构 / SQLite DDL | ✅ 已落地：迁移 v9 含 `crypto_assets` / `asset_findings`、`findings.scope`、`projects.is_fixture` / `asset_identity_version`、`migration_plans` / `migration_plan_decisions` / `migration_blocker_closures`、`validation_runs`，以及项目/扫描/findings/settings/图表 |
 | `Finding` 落库 | ✅ 已落地：位置、语义字段、状态/置信度/复核三轴、证据列表、摘要、`degraded`、`limitations` |
 | `GraphNode` / `GraphEdge` 落库 | ✅ 已落地：项目级增量图、证据边、去重/环检测/限额 |
 | 清单解析（Python/Node/C） | ✅ 首批：pyproject/requirements/poetry/Pipfile/setup.cfg；package.json/package-lock/pnpm；CMake/conan/vcpkg/meson/Makefile；不执行 setup.py/conanfile.py |
@@ -598,7 +598,7 @@ erDiagram
 | PQC 评估契约 | ✅ 已落地：独立规则包、用途匹配、上下文摘要、固定未迁移状态；只读不落库 |
 | Guomi 评估契约 | ✅ 已落地：独立规则包、SM2 用途、五类影响、固定 `compliance_claimed=false`；只读不落库 |
 | 双目标比较契约 | ✅ 已落地：`DualAssetAssessment`/`AssetComparison`；不落库，计划快照内嵌 |
-| 迁移计划与人工决定 | ✅ 已落地：`migration_plans.snapshot` 存不可变计划，`migration_plan_decisions` 按 `(project_id, plan_version, task_id)` 存最新人工决定；无“迁移完成”状态。快照里的 `status` 固定为生成时的值（`needs_decision`），实时状态以 `plan_status` 为准；`blocked_by_evidence` 来自计划内的静态证据缺口，人工决策不会自动解除 |
-| 验证证据 | ✅ 已落地：`validation_runs` 保存运行快照；功能模板、工具探测、协议握手、扫描差异与证据状态已完成。验证任务由迁移计划派生（共用 `plan_version` 与任务 ID），运行结果只更新自身证据状态，不回写迁移任务或计划状态，**未形成自动闭环**；GmSSL/Tongsuo/liboqs 适配器待真实安装环境复验 |
+| 迁移计划与人工决定 | ✅ 已落地：`migration_plans.snapshot` 存不可变计划，`migration_plan_decisions` 按 `(project_id, plan_version, task_id)` 存最新人工决定；无“迁移完成”状态。快照里的 `status` 固定为生成时的值（`needs_decision`），实时状态以 `plan_status` 为准；`blocked_by_evidence` 只来自未解除的证据阻塞（`unknown_fact` / `conflict` / `protocol_proof`）。证据可逐个解除或撤销：协议证明只接受同项目/版本/任务的通过协议握手运行，其余类型只接受人工声明（≥ 10 字 + 负责人）。`done` 仍受未解除证据与未满足依赖约束 |
+| 验证证据 | ✅ 已落地：`validation_runs` 保存运行快照；功能模板、工具探测、协议握手、扫描差异与证据状态已完成。验证任务由迁移计划派生（共用 `plan_version` 与任务 ID），运行结果更新自身证据状态；`protocol_handshake` 且 `status=passed` 的运行会经钩子自动解除对应 `protocol_proof` 阻塞（其他测试类型不自动解除）。仍未形成全自动闭环：验证证据不推进任务执行状态，也不代表迁移完成；GmSSL/Tongsuo/liboqs 适配器待真实安装环境复验 |
 | SM2 证书 / TLCP 静态证据 | ✅ 已落地：手写 DER/PEM 解析、名称链、TLCP 配置检查、显式工具探测；仅 CLI 暴露，不落库 |
 | 数据库迁移框架 | ✅ 已落地（Python 描述的版本化迁移，只向前） |

@@ -52,7 +52,7 @@ from cryptaloom.guomi_evidence import (
     GuomiEvidenceError,
     load_standard_catalog,
 )
-from cryptaloom.migration.models import DecisionOutcome, TaskStatus
+from cryptaloom.migration.models import BlockerResolvedBy, DecisionOutcome, TaskStatus
 from cryptaloom.migration.report import MigrationReportService
 from cryptaloom.policies.guomi import GuomiAssessmentContext
 from cryptaloom.policies.pqc import PQCAssessmentContext
@@ -200,6 +200,7 @@ def _migration_service(
         pqc,
         guomi,
         MigrationPlanRepository(db),
+        runs=ValidationRunRepository(db),
     )
 
 
@@ -211,6 +212,7 @@ def _validation_service(paths: AppPaths) -> ValidationService:
     scans = ScanRepository(db)
     findings = FindingRepository(db)
     runs = ValidationRunRepository(db)
+    migration = _migration_service(paths)
     return ValidationService(
         projects,
         plans,
@@ -218,6 +220,7 @@ def _validation_service(paths: AppPaths) -> ValidationService:
         findings,
         runs,
         detector=ToolDetector(),
+        evidence_listener=migration.auto_close_for_validation_run,
     )
 
 
@@ -741,6 +744,112 @@ def cmd_plan_list(args: argparse.Namespace) -> int:
             f"{plan['plan_id']}  v{plan['plan_version']}  {plan['profile']}  "
             f"{plan['generated_at']}  {plan['input_digest']}"
         )
+    return EXIT_OK
+
+
+def cmd_plan_blockers(args: argparse.Namespace) -> int:
+    service = _migration_service(_paths(args))
+    view = service.get_plan(args.project_id, args.plan_version)
+    rows: list[dict[str, object]] = []
+    for state in view.task_states:
+        if args.task is not None and state.task_id != args.task:
+            continue
+        closures = {closure.blocker_id: closure for closure in state.blocker_closures}
+        for blocker in state.active_blockers:
+            rows.append(
+                {
+                    "task_id": state.task_id,
+                    "blocker_id": blocker.blocker_id,
+                    "kind": blocker.kind.value,
+                    "description": blocker.description,
+                    "state": "open",
+                    "resolved_by": None,
+                    "owner": None,
+                    "note": None,
+                }
+            )
+        for blocker in state.resolved_blockers:
+            closure = closures.get(blocker.blocker_id)
+            rows.append(
+                {
+                    "task_id": state.task_id,
+                    "blocker_id": blocker.blocker_id,
+                    "kind": blocker.kind.value,
+                    "description": blocker.description,
+                    "state": "closed",
+                    "resolved_by": None if closure is None else closure.resolved_by.value,
+                    "owner": None if closure is None else closure.owner,
+                    "note": None if closure is None else closure.note,
+                }
+            )
+    if args.json:
+        print(
+            json.dumps(
+                {"plan_status": view.plan_status.value, "blockers": rows},
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return EXIT_OK
+    if not rows:
+        print("no evidence blockers")
+        return EXIT_OK
+    print(f"plan status    {view.plan_status.value}")
+    for row in rows:
+        print(f"{row['task_id']}  {row['blocker_id']}  {row['kind']}  {row['state']}")
+        print(f"  {row['description']}")
+        if row["state"] == "closed":
+            print(f"  resolved_by={row['resolved_by']} owner={row['owner']}")
+            print(f"  note={row['note']}")
+    return EXIT_OK
+
+
+def cmd_plan_blocker_close(args: argparse.Namespace) -> int:
+    if (args.run is None) == (args.note is None):
+        raise ConflictError(
+            "give exactly one of --run (a passed protocol-handshake run) "
+            "or --note (a manual statement)"
+        )
+    service = _migration_service(_paths(args))
+    resolved_by = BlockerResolvedBy.VALIDATION_RUN if args.run else BlockerResolvedBy.MANUAL
+    response = service.close_blocker(
+        args.project_id,
+        args.plan_version,
+        args.task_id,
+        args.blocker_id,
+        resolved_by=resolved_by,
+        run_id=args.run,
+        note=args.note,
+        owner=args.owner,
+    )
+    if args.json:
+        print(json.dumps(response.model_dump(mode="json"), ensure_ascii=False, indent=2))
+        return EXIT_OK
+    closure = response.closure
+    if closure is not None:
+        print(f"closure        {closure.task_id} / {closure.blocker_id}")
+        print(f"  resolved_by  {closure.resolved_by.value}")
+        print(f"  owner        {closure.owner}")
+        print(f"  note         {closure.note}")
+    print(f"  task state   {response.task_state.effective_status.value}")
+    print(f"  plan status  {response.plan_status.value}")
+    return EXIT_OK
+
+
+def cmd_plan_blocker_reopen(args: argparse.Namespace) -> int:
+    service = _migration_service(_paths(args))
+    response = service.reopen_blocker(
+        args.project_id,
+        args.plan_version,
+        args.task_id,
+        args.blocker_id,
+    )
+    if args.json:
+        print(json.dumps(response.model_dump(mode="json"), ensure_ascii=False, indent=2))
+        return EXIT_OK
+    print(f"reopened       {args.task_id} / {args.blocker_id}")
+    print(f"  task state   {response.task_state.effective_status.value}")
+    print(f"  plan status  {response.plan_status.value}")
     return EXIT_OK
 
 
@@ -2081,6 +2190,42 @@ def build_parser() -> argparse.ArgumentParser:
     plan_list.add_argument("project_id")
     plan_list.add_argument("--json", action="store_true")
     plan_list.set_defaults(handler=cmd_plan_list)
+
+    plan_blockers = plan_sub.add_parser(
+        "blockers", help="list evidence blockers and their closures"
+    )
+    plan_blockers.add_argument("project_id")
+    plan_blockers.add_argument("plan_version", type=_positive_int)
+    plan_blockers.add_argument("--task", default=None, help="only this plan task id")
+    plan_blockers.add_argument("--json", action="store_true")
+    plan_blockers.set_defaults(handler=cmd_plan_blockers)
+
+    plan_blocker_close = plan_sub.add_parser(
+        "close-blocker", help="clear one evidence blocker with a run or a manual statement"
+    )
+    plan_blocker_close.add_argument("project_id")
+    plan_blocker_close.add_argument("plan_version", type=_positive_int)
+    plan_blocker_close.add_argument("task_id")
+    plan_blocker_close.add_argument("blocker_id")
+    plan_blocker_close.add_argument(
+        "--run", default=None, help="passed protocol-handshake validation run id"
+    )
+    plan_blocker_close.add_argument(
+        "--note", default=None, help="manual statement of at least 10 characters"
+    )
+    plan_blocker_close.add_argument("--owner", required=True)
+    plan_blocker_close.add_argument("--json", action="store_true")
+    plan_blocker_close.set_defaults(handler=cmd_plan_blocker_close)
+
+    plan_blocker_reopen = plan_sub.add_parser(
+        "reopen-blocker", help="remove a stored blocker closure"
+    )
+    plan_blocker_reopen.add_argument("project_id")
+    plan_blocker_reopen.add_argument("plan_version", type=_positive_int)
+    plan_blocker_reopen.add_argument("task_id")
+    plan_blocker_reopen.add_argument("blocker_id")
+    plan_blocker_reopen.add_argument("--json", action="store_true")
+    plan_blocker_reopen.set_defaults(handler=cmd_plan_blocker_reopen)
 
     report = sub.add_parser("report", help="print a detection report for a scan")
     report.add_argument("scan_id")

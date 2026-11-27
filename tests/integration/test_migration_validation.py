@@ -6,6 +6,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from cryptaloom.api.app import create_app
@@ -371,3 +372,51 @@ def test_missing_external_tool_degrades_to_not_applicable_without_commands(
         assert run["checks"] == []
         assert any("不可用" in item for item in run["limitations"])
         assert "not_applicable" in run["result_summary"]
+
+
+def test_passed_handshake_run_auto_clears_protocol_proof_blocker(tmp_path: Path) -> None:
+    with _client(tmp_path) as client:
+        scanned = _scanned(tmp_path, client)
+        project_id = scanned["project"]["project_id"]
+        _plan(client, project_id)
+        page = client.get(f"/api/projects/{project_id}/migration-plans/1").json()
+        proof_state = next(
+            (
+                state
+                for state in page["task_states"]
+                if any(
+                    blocker["kind"] == "protocol_proof" for blocker in state["active_blockers"]
+                )
+            ),
+            None,
+        )
+        if proof_state is None:
+            pytest.skip("fixture produced no mixed-scheme protocol proof task")
+
+        run_response = client.post(
+            (
+                f"/api/projects/{project_id}/validation-plans/1/tasks/"
+                f"{proof_state['task_id']}/run"
+            ),
+            json={
+                "network_authorized": True,
+                "network_host": "127.0.0.1",
+                "network_port": 8443,
+            },
+        )
+        assert run_response.status_code == 200, run_response.text
+        run = run_response.json()
+        assert run["status"] == "passed"
+
+        after = next(
+            state
+            for state in client.get(
+                f"/api/projects/{project_id}/migration-plans/1"
+            ).json()["task_states"]
+            if state["task_id"] == proof_state["task_id"]
+        )
+        assert not any(blocker["kind"] == "protocol_proof" for blocker in after["active_blockers"])
+        assert any(
+            closure["resolved_by"] == "validation_run" and closure["run_id"] == run["run_id"]
+            for closure in after["blocker_closures"]
+        )
