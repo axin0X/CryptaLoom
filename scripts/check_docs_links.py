@@ -17,6 +17,7 @@ SKIP_DIRS = {
     "node_modules",
     ".venv",
     "build",
+    "release",
     "release-test",
     ".pytest_cache",
     "__pycache__",

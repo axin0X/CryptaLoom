@@ -424,6 +424,7 @@ export function Migration() {
   const [decisionMessage, setDecisionMessage] = useState('');
   const [deciding, setDeciding] = useState(false);
   const [taskTarget, setTaskTarget] = useState<'all' | 'pqc' | 'guomi' | 'shared'>('all');
+  const [assetFilter, setAssetFilter] = useState('');
 
   const effectiveProjectId =
     scope?.selectedProjectId || '' || projectId || projects?.[0]?.project_id || '';
@@ -583,8 +584,11 @@ export function Migration() {
     }
   };
 
+  const assetQuery = assetFilter.trim().toLowerCase();
   const tasks = (planPage?.items ?? []).filter(
-    (task) => taskTarget === 'all' || task.target === taskTarget,
+    (task) =>
+      (taskTarget === 'all' || task.target === taskTarget) &&
+      (assetQuery === '' || task.asset_id.toLowerCase().includes(assetQuery)),
   );
 
   return (
@@ -908,6 +912,20 @@ export function Migration() {
               本页只记录计划与人工决定；不会修改代码、配置、证书或密钥，也不会自动启用混合方案。
               任务标记“已完成”仅表示人工状态，不是迁移验证通过。
             </p>
+            {planPage.limitations.length ? (
+              <div className="notice notice--warning">
+                <strong>本版本的边界（计划快照自带）</strong>
+                <ul className="list">
+                  {planPage.limitations.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+                <p className="muted">
+                  “证据不足阻塞”来自计划内的未知事实、冲突与协议证明缺口；本版本不提供提交或解除这些证据的入口，
+                  该状态不会因为把任务标记为完成而消失。真正执行迁移（改代码、换算法）不在本版本内，迁移验证页产生的证据也不会回写这里。
+                </p>
+              </div>
+            ) : null}
             <div className="filter-bar filter-bar--secondary">
               <label>
                 任务目标
@@ -922,6 +940,15 @@ export function Migration() {
                   <option value="shared">共同</option>
                 </select>
               </label>
+              <label>
+                资产
+                <input
+                  aria-label="任务资产筛选"
+                  value={assetFilter}
+                  onChange={(event) => setAssetFilter(event.target.value)}
+                  placeholder="资产 ID 片段"
+                />
+              </label>
             </div>
             {tasks.length ? (
               <div className="table-scroll">
@@ -929,6 +956,7 @@ export function Migration() {
                   <thead>
                     <tr>
                       <th>任务</th>
+                      <th>资产</th>
                       <th>目标</th>
                       <th>阶段 / 类型</th>
                       <th>依赖</th>
@@ -954,6 +982,9 @@ export function Migration() {
                                 ? ` +${String(task.source.traces.length - 1)}`
                                 : ''}
                             </span>
+                          </td>
+                          <td>
+                            <span className="mono">{shortId(task.asset_id)}</span>
                           </td>
                           <td>{TARGET_LABELS[task.target]}</td>
                           <td>
@@ -1027,6 +1058,7 @@ export function Migration() {
               <p className="panel__note">
                 任务 {shortId(selectedTask.task_id)} · 资产 {shortId(selectedTask.asset_id)}。
                 拒绝必须标记为 not_applicable；接受不能标记为 not_applicable。
+                把状态标为“已完成”只是人工标记，不会解除证据阻塞，也不代表验证通过。
               </p>
               <div className="filter-bar">
                 <label>
@@ -1051,11 +1083,11 @@ export function Migration() {
                     value={decisionStatus}
                     onChange={(event) => setDecisionStatus(event.target.value as TaskStatus)}
                   >
-                    <option value="not_started">not_started</option>
-                    <option value="blocked">blocked</option>
-                    <option value="in_progress">in_progress</option>
-                    <option value="done">done</option>
-                    <option value="not_applicable">not_applicable</option>
+                    <option value="not_started">未开始（not_started）</option>
+                    <option value="blocked">阻塞（blocked）</option>
+                    <option value="in_progress">进行中（in_progress）</option>
+                    <option value="done">已完成（done，仅人工标记）</option>
+                    <option value="not_applicable">不适用（not_applicable）</option>
                   </select>
                 </label>
                 <label>

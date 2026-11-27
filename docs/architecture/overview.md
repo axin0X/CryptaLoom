@@ -598,7 +598,7 @@ erDiagram
 | PQC 评估契约 | ✅ 已落地：独立规则包、用途匹配、上下文摘要、固定未迁移状态；只读不落库 |
 | Guomi 评估契约 | ✅ 已落地：独立规则包、SM2 用途、五类影响、固定 `compliance_claimed=false`；只读不落库 |
 | 双目标比较契约 | ✅ 已落地：`DualAssetAssessment`/`AssetComparison`；不落库，计划快照内嵌 |
-| 迁移计划与人工决定 | ✅ 已落地：`migration_plans.snapshot` 存不可变计划，`migration_plan_decisions` 按 `(project_id, plan_version, task_id)` 存最新人工决定；无“迁移完成”状态 |
-| 验证闭环 | ✅ 已落地：`validation_runs` 保存运行快照；功能模板、工具探测、协议握手、扫描差异与证据状态已完成；GmSSL/Tongsuo/liboqs 适配器待真实安装环境复验 |
+| 迁移计划与人工决定 | ✅ 已落地：`migration_plans.snapshot` 存不可变计划，`migration_plan_decisions` 按 `(project_id, plan_version, task_id)` 存最新人工决定；无“迁移完成”状态。快照里的 `status` 固定为生成时的值（`needs_decision`），实时状态以 `plan_status` 为准；`blocked_by_evidence` 来自计划内的静态证据缺口，人工决策不会自动解除 |
+| 验证证据 | ✅ 已落地：`validation_runs` 保存运行快照；功能模板、工具探测、协议握手、扫描差异与证据状态已完成。验证任务由迁移计划派生（共用 `plan_version` 与任务 ID），运行结果只更新自身证据状态，不回写迁移任务或计划状态，**未形成自动闭环**；GmSSL/Tongsuo/liboqs 适配器待真实安装环境复验 |
 | SM2 证书 / TLCP 静态证据 | ✅ 已落地：手写 DER/PEM 解析、名称链、TLCP 配置检查、显式工具探测；仅 CLI 暴露，不落库 |
 | 数据库迁移框架 | ✅ 已落地（Python 描述的版本化迁移，只向前） |

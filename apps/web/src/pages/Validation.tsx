@@ -440,7 +440,8 @@ export function Validation() {
           <span className="page__eyebrow">VALIDATION EVIDENCE</span>
           <h1 className="page__title">迁移验证</h1>
           <p className="page__subtitle">
-            功能测试、外部工具能力与迁移前后扫描差异组成的证据闭环；每次运行都保留环境与命令记录。
+            功能测试、外部工具能力与迁移前后扫描差异组成的验证证据；每次运行都保留环境与命令记录，
+            验证结果不回写迁移计划任务。
           </p>
         </div>
         <span className="badge badge--queued">证据驱动</span>
@@ -449,7 +450,7 @@ export function Validation() {
       <section className="panel">
         <div className="panel__header">
           <div>
-            <h2 className="panel__title">迁移验证闭环</h2>
+            <h2 className="panel__title">迁移验证证据</h2>
             <p className="panel__note">
               功能测试 + 外部工具能力 +
               前后扫描差异；每次运行保存环境、命令、退出码、日志摘要与测试范围。

@@ -53,13 +53,13 @@ const ROUTES: ReadonlyArray<Route> = [
   { key: 'assets', label: '资产', group: '资产与评估', icon: 'assets' },
   { key: 'pqc', label: 'PQC 评估', group: '资产与评估', icon: 'pqc' },
   { key: 'guomi', label: '国密评估', group: '资产与评估', icon: 'guomi' },
-  { key: 'migration', label: '迁移计划', group: '迁移闭环', icon: 'migration' },
-  { key: 'validation', label: '迁移验证', group: '迁移闭环', icon: 'validation' },
-  { key: 'graph', label: '关系图', group: '迁移闭环', icon: 'graph' },
+  { key: 'migration', label: '迁移计划', group: '迁移与验证', icon: 'migration' },
+  { key: 'validation', label: '迁移验证', group: '迁移与验证', icon: 'validation' },
+  { key: 'graph', label: '关系图', group: '迁移与验证', icon: 'graph' },
   { key: 'settings', label: '设置', group: '系统', icon: 'settings' },
 ];
 
-const GROUPS = ['工作台', '资产与评估', '迁移闭环', '系统'] as const;
+const GROUPS = ['工作台', '资产与评估', '迁移与验证', '系统'] as const;
 
 type Theme = 'light' | 'dark';
 type OnlineState = 'checking' | 'online' | 'offline';
@@ -404,6 +404,7 @@ function AppShell() {
                 当前版本展示跨扫描去重资产、证据、依赖关系、PQC 迁移评估、独立 Guomi
                 工程评估、双目标迁移任务
                 DAG、人工决策记录，以及功能测试、外部工具能力与迁移前后扫描差异组成的验证证据；
+                验证任务虽由迁移计划派生，运行结果不回写任务与计划状态；
                 单次测试通过不代表全系统安全，外部工具缺失会显式降级，验证状态只由运行记录更新。
               </p>
             </details>

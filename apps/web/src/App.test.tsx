@@ -351,7 +351,7 @@ describe('Migration route', () => {
 
     render(<App />);
 
-    expect(await screen.findByText('迁移验证闭环')).toBeInTheDocument();
+    expect(await screen.findByText('迁移验证证据')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '迁移验证' })).toHaveAttribute(
       'aria-current',
       'page',

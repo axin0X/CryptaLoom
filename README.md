@@ -131,7 +131,7 @@ CryptaLoom 不会：
 | [兼容性矩阵](docs/compatibility.md) | Python / OS / Electron / 数据库版本边界 |
 | [架构总览](docs/architecture/overview.md) | 分层、模块边界、数据模型 |
 | [检测边界](docs/detection-boundaries.md) | 证据等级、结论规范、已知误报漏报 |
-| [评估与迁移](docs/assessments.md) | PQC、国密、双目标计划、验证闭环 |
+| [评估与迁移](docs/assessments.md) | PQC、国密、双目标计划、人工决策台账、由计划派生的验证证据（不回写计划状态） |
 | [规则开发](docs/rules-authoring.md) | 规则结构、夹具要求、外部规则包 |
 | [技术决策](docs/decisions.md) | 影响后续改动的取舍 |
 | [开发](docs/development/README.md) | 环境、本地门禁、跨平台约定 |

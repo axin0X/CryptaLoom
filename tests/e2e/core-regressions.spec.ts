@@ -87,7 +87,7 @@ test('validation page discloses tools, tasks, scope and evidence boundaries', as
   page,
 }) => {
   await page.goto('/#/validation');
-  await expect(page.getByRole('heading', { name: '迁移验证闭环', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '迁移验证证据', exact: true })).toBeVisible();
   await expect(page.getByText(/外部工具缺失会降级为 not_applicable/)).toBeVisible();
 
   const projectsResponse = await page.request.get('/api/projects');
