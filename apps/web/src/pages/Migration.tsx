@@ -434,6 +434,8 @@ export function Migration() {
   const [planPage, setPlanPage] = useState<MigrationPlanPage | null>(null);
   const [planProjectId, setPlanProjectId] = useState('');
   const [planSnapshot, setPlanSnapshot] = useState<MigrationPlanView | null>(null);
+  const [allStates, setAllStates] = useState<TaskDecisionState[]>([]);
+  const [pageIndex, setPageIndex] = useState(0);
   const [planLoading, setPlanLoading] = useState(false);
   const [planError, setPlanError] = useState('');
   const [selectedTask, setSelectedTask] = useState<PlanTask | null>(null);
@@ -459,8 +461,6 @@ export function Migration() {
   const [batchStatus, setBatchStatus] = useState<TaskStatus>('not_started');
   const [batchOwner, setBatchOwner] = useState('');
   const [batchReason, setBatchReason] = useState('');
-  const [batchTarget, setBatchTarget] = useState<'all' | 'pqc' | 'guomi' | 'shared'>('all');
-  const [batchAsset, setBatchAsset] = useState('');
   const [batchConfirmed, setBatchConfirmed] = useState(false);
   const [batchMessage, setBatchMessage] = useState('');
   const [batching, setBatching] = useState(false);
@@ -488,9 +488,9 @@ export function Migration() {
   } = useAsync(planVersionsLoader);
   const stateById = useMemo(() => {
     const map = new Map<string, TaskDecisionState>();
-    for (const state of planPage?.task_states ?? []) map.set(state.task_id, state);
+    for (const state of allStates) map.set(state.task_id, state);
     return map;
-  }, [planPage]);
+  }, [allStates]);
 
   const buildRequest = (): DualAssessmentRequest => ({
     profile,
@@ -535,17 +535,31 @@ export function Migration() {
     }
   };
 
-  const loadPlan = async (version: number) => {
+  const loadPlan = async (version: number, options: { resetView?: boolean } = {}) => {
+    const resetView = options.resetView ?? true;
     setPlanError('');
     setPlanLoading(true);
     try {
-      const [page, snapshot] = await Promise.all([
-        api.projects.migrationPlanPage(effectiveProjectId, version, PAGE_SIZE, 0),
+      const [collection, snapshot] = await Promise.all([
+        api.projects.migrationPlanTaskStates(effectiveProjectId, version),
         api.projects.migrationPlanSnapshot(effectiveProjectId, version),
       ]);
-      setPlanPage(page);
+      setPlanPage(collection.page);
+      setAllStates(collection.task_states);
       setPlanProjectId(effectiveProjectId);
       setPlanSnapshot(snapshot);
+      if (resetView) {
+        setPageIndex(0);
+        setSelectedTask(null);
+        setBlockerTarget(null);
+        setBatchConfirmed(false);
+      } else {
+        setSelectedTask((current) =>
+          current
+            ? (snapshot.plan.tasks.find((task) => task.task_id === current.task_id) ?? null)
+            : null,
+        );
+      }
     } catch (error) {
       setPlanError(errorMessage(error));
     } finally {
@@ -566,18 +580,27 @@ export function Migration() {
     }
     setPlanLoading(true);
     try {
-      const page = await api.projects.createMigrationPlan(
+      await api.projects.createMigrationPlan(
         effectiveProjectId,
         { ...buildRequest(), plan_version: version },
         PAGE_SIZE,
         0,
       );
-      setPlanPage(page);
+      const [collection, snapshot] = await Promise.all([
+        api.projects.migrationPlanTaskStates(effectiveProjectId, version),
+        api.projects.migrationPlanSnapshot(effectiveProjectId, version),
+      ]);
+      setPlanPage(collection.page);
+      setAllStates(collection.task_states);
       setPlanProjectId(effectiveProjectId);
-      const snapshot = await api.projects.migrationPlanSnapshot(effectiveProjectId, version);
       setPlanSnapshot(snapshot);
+      setPageIndex(0);
+      setSelectedTask(null);
+      setBlockerTarget(null);
+      setBatchConfirmed(false);
       reloadPlanVersions();
       setTaskTarget('all');
+      setAssetFilter('');
     } catch (error) {
       setPlanError(errorMessage(error));
     } finally {
@@ -661,7 +684,7 @@ export function Migration() {
         }；计划状态 ${PLAN_STATUS_LABELS[response.plan_status]}`,
       );
       setBlockerTarget(null);
-      await loadPlan(planPage.plan_version);
+      await loadPlan(planPage.plan_version, { resetView: false });
     } catch (error) {
       setCloseMessage(errorMessage(error));
     } finally {
@@ -680,7 +703,7 @@ export function Migration() {
         blockerId,
       );
       setCloseMessage('已撤销解除，该证据重新计为未解除。');
-      await loadPlan(planPage.plan_version);
+      await loadPlan(planPage.plan_version, { resetView: false });
     } catch (error) {
       setCloseMessage(errorMessage(error));
     }
@@ -720,7 +743,7 @@ export function Migration() {
           `；计划状态 ${PLAN_STATUS_LABELS[response.plan_status]}`,
       );
       setBatchConfirmed(false);
-      await loadPlan(planPage.plan_version);
+      await loadPlan(planPage.plan_version, { resetView: false });
     } catch (error) {
       setBatchMessage(errorMessage(error));
     } finally {
@@ -756,7 +779,7 @@ export function Migration() {
         `已记录：${response.decision.decision} / ${response.decision.status} / ${response.decision.owner}`,
       );
       setDecisionStatus(response.decision.status);
-      await loadPlan(planPage.plan_version);
+      await loadPlan(planPage.plan_version, { resetView: false });
     } catch (error) {
       setDecisionMessage(errorMessage(error));
     } finally {
@@ -765,21 +788,23 @@ export function Migration() {
   };
 
   const assetQuery = assetFilter.trim().toLowerCase();
-  const tasks = (planPage?.items ?? []).filter(
+  const allTasks = planSnapshot?.plan.tasks ?? [];
+  const filteredTasks = allTasks.filter(
     (task) =>
       (taskTarget === 'all' || task.target === taskTarget) &&
       (assetQuery === '' || task.asset_id.toLowerCase().includes(assetQuery)),
   );
+  const totalPages = Math.max(1, Math.ceil(filteredTasks.length / PAGE_SIZE));
+  const currentPage = Math.min(pageIndex, totalPages - 1);
+  const pageTasks = filteredTasks.slice(
+    currentPage * PAGE_SIZE,
+    currentPage * PAGE_SIZE + PAGE_SIZE,
+  );
+  const batchTasks = filteredTasks;
+  const filterActive = taskTarget !== 'all' || assetQuery !== '';
   const selectedState = selectedTask ? stateById.get(selectedTask.task_id) : undefined;
   const selectedEvidence = evidenceBlockers(selectedState);
   const selectedResolved = selectedState?.resolved_blockers ?? [];
-  const snapshotTasks = planSnapshot?.plan.tasks ?? [];
-  const batchAssetQuery = batchAsset.trim().toLowerCase();
-  const batchTasks = snapshotTasks.filter(
-    (task) =>
-      (batchTarget === 'all' || task.target === batchTarget) &&
-      (batchAssetQuery === '' || task.asset_id.toLowerCase().includes(batchAssetQuery)),
-  );
 
   return (
     <div className="page page--wide">
@@ -821,7 +846,11 @@ export function Migration() {
                 setPlanPage(null);
                 setPlanProjectId('');
                 setPlanSnapshot(null);
+                setAllStates([]);
+                setPageIndex(0);
                 setSelectedTask(null);
+                setBlockerTarget(null);
+                setBatchConfirmed(false);
               }}
             >
               <option value="">请选择</option>
@@ -1125,7 +1154,13 @@ export function Migration() {
                 <select
                   aria-label="任务目标筛选"
                   value={taskTarget}
-                  onChange={(event) => setTaskTarget(event.target.value as typeof taskTarget)}
+                  onChange={(event) => {
+                    setTaskTarget(event.target.value as typeof taskTarget);
+                    setPageIndex(0);
+                    setSelectedTask(null);
+                    setBlockerTarget(null);
+                    setBatchConfirmed(false);
+                  }}
                 >
                   <option value="all">全部</option>
                   <option value="pqc">PQC</option>
@@ -1138,15 +1173,21 @@ export function Migration() {
                 <input
                   aria-label="任务资产筛选"
                   value={assetFilter}
-                  onChange={(event) => setAssetFilter(event.target.value)}
+                  onChange={(event) => {
+                    setAssetFilter(event.target.value);
+                    setPageIndex(0);
+                    setSelectedTask(null);
+                    setBlockerTarget(null);
+                    setBatchConfirmed(false);
+                  }}
                   placeholder="资产 ID 片段"
                 />
               </label>
               <button
                 type="button"
                 className="button"
-                disabled={!snapshotTasks.length}
-                title={snapshotTasks.length ? undefined : '计划快照加载后可批量决策'}
+                disabled={!allTasks.length}
+                title={allTasks.length ? undefined : '计划快照加载后可批量决策'}
                 onClick={() => {
                   setBatchOpen((open) => !open);
                   setBatchMessage('');
@@ -1155,12 +1196,16 @@ export function Migration() {
                 {batchOpen ? '收起批量决策' : '批量决策'}
               </button>
             </div>
+            <p className="muted">
+              筛选作用于完整计划快照（{filteredTasks.length} / {allTasks.length} 条任务）；表格每页{' '}
+              {PAGE_SIZE} 条，批量决策与筛选范围一致。
+            </p>
             {batchOpen ? (
               <div className="notice notice--warning">
                 <strong>批量决策</strong>
                 <p className="muted">
-                  对完整计划快照中的任务写入同一条决定（不是当前页 50
-                  条）；会覆盖这些任务已有的决策， 不解除证据，也不改变任务执行状态。
+                  对上方筛选后的完整计划任务写入同一条决定（不是当前页 {PAGE_SIZE}{' '}
+                  条）；会覆盖这些任务已有的决策，不解除证据，也不改变任务执行状态。
                 </p>
                 <div className="filter-bar">
                   <label>
@@ -1213,34 +1258,9 @@ export function Migration() {
                   </label>
                 </div>
                 <div className="filter-bar">
-                  <label>
-                    任务目标
-                    <select
-                      aria-label="批量范围目标"
-                      value={batchTarget}
-                      onChange={(event) => {
-                        setBatchTarget(event.target.value as typeof batchTarget);
-                        setBatchConfirmed(false);
-                      }}
-                    >
-                      <option value="all">全部</option>
-                      <option value="pqc">PQC</option>
-                      <option value="guomi">国密</option>
-                      <option value="shared">共同</option>
-                    </select>
-                  </label>
-                  <label>
-                    资产
-                    <input
-                      aria-label="批量范围资产"
-                      value={batchAsset}
-                      onChange={(event) => {
-                        setBatchAsset(event.target.value);
-                        setBatchConfirmed(false);
-                      }}
-                      placeholder="资产 ID 片段"
-                    />
-                  </label>
+                  <span className="muted">
+                    范围：上方筛选后的 {batchTasks.length} 条（共 {allTasks.length} 个任务）
+                  </span>
                   <button
                     type="button"
                     className="button button--primary"
@@ -1259,14 +1279,14 @@ export function Migration() {
                   <span>
                     <strong>确认覆盖这些任务已有的决策</strong>
                     <small>
-                      范围：{batchTasks.length} 条（共 {snapshotTasks.length} 个任务）
+                      范围：{batchTasks.length} 条（当前筛选，共 {allTasks.length} 个任务）
                     </small>
                   </span>
                 </label>
                 {batchMessage ? <p className="notice notice--info">{batchMessage}</p> : null}
               </div>
             ) : null}
-            {tasks.length ? (
+            {pageTasks.length ? (
               <div className="table-scroll">
                 <table className="table table--compact">
                   <thead>
@@ -1283,7 +1303,7 @@ export function Migration() {
                     </tr>
                   </thead>
                   <tbody>
-                    {tasks.map((task) => {
+                    {pageTasks.map((task) => {
                       const state = stateById.get(task.task_id);
                       const openEvidence = evidenceBlockers(state);
                       return (
@@ -1373,13 +1393,45 @@ export function Migration() {
                 </table>
               </div>
             ) : (
-              <EmptyBlock>当前页没有符合筛选条件的任务。</EmptyBlock>
+              <EmptyBlock>
+                {filteredTasks.length
+                  ? '当前页没有任务，请回到上一页。'
+                  : '没有符合筛选条件的任务。'}
+              </EmptyBlock>
             )}
-            {planPage.total > planPage.returned ? (
-              <p className="muted">
-                当前仅显示前 {planPage.returned} / {planPage.total} 个任务；完整 DAG 与任务见报告。
-              </p>
-            ) : null}
+            <nav className="pagination" aria-label="迁移任务分页">
+              <button
+                type="button"
+                className="button button--small"
+                disabled={currentPage === 0 || planLoading}
+                onClick={() => {
+                  setPageIndex(Math.max(0, currentPage - 1));
+                  setSelectedTask(null);
+                  setBlockerTarget(null);
+                }}
+              >
+                上一页
+              </button>
+              <span>
+                第 {currentPage + 1} / {totalPages} 页 ·{' '}
+                {filterActive
+                  ? `筛选后 ${filteredTasks.length} / 共 ${allTasks.length}`
+                  : `共 ${allTasks.length}`}{' '}
+                个任务
+              </span>
+              <button
+                type="button"
+                className="button button--small"
+                disabled={currentPage + 1 >= totalPages || planLoading}
+                onClick={() => {
+                  setPageIndex(Math.min(totalPages - 1, currentPage + 1));
+                  setSelectedTask(null);
+                  setBlockerTarget(null);
+                }}
+              >
+                下一页
+              </button>
+            </nav>
           </section>
 
           {selectedTask ? (

@@ -529,6 +529,55 @@ function makeView(decisions: MigrationPlanPage['decisions'] = []): MigrationPlan
   };
 }
 
+function makeLargePlan(count: number): {
+  tasks: PlanTask[];
+  page: MigrationPlanPage;
+  view: MigrationPlanView;
+} {
+  const tasks = Array.from({ length: count }, (_, index) =>
+    makeTask(
+      `task_page_${String(index).padStart(3, '0')}`,
+      index % 2 ? 'guomi' : 'pqc',
+      'candidate_review',
+      'review',
+    ),
+  );
+  const base = makePage();
+  const states: TaskDecisionState[] = tasks.map((task, index) => ({
+    task_id: task.task_id,
+    decision: null,
+    effective_status: index === 53 ? 'done' : 'not_started',
+    unmet_dependencies: task.depends_on,
+    rejected_ancestors: [],
+    active_blockers: task.blockers,
+    resolved_blockers: [],
+    blocker_closures: [],
+  }));
+  const pqcCount = tasks.filter((task) => task.target === 'pqc').length;
+  const guomiCount = tasks.filter((task) => task.target === 'guomi').length;
+  const page: MigrationPlanPage = {
+    ...base,
+    total: count,
+    returned: count,
+    items: tasks,
+    task_states: states,
+    summary: {
+      ...base.summary,
+      tasks_total: count,
+      tasks_by_target: { pqc: pqcCount, guomi: guomiCount, shared: 0 },
+      decisions_accepted: 0,
+      decisions_rejected: 0,
+    },
+    blockers_open: 0,
+  };
+  const view = makeView();
+  return {
+    tasks,
+    page,
+    view: { ...view, plan: { ...view.plan, tasks, summary: page.summary }, task_states: states },
+  };
+}
+
 function response(body: unknown, status = 200) {
   return {
     ok: status < 400,
@@ -838,6 +887,72 @@ describe('Migration', () => {
     expect(
       screen.getByText(/已批量记录 3 条（累计 3 条决策）：接受 \/ 未开始/),
     ).toBeInTheDocument();
+  });
+
+  it('pages the full task snapshot and keeps batch scope aligned with filters', async () => {
+    const { tasks, page, view } = makeLargePlan(55);
+    const batchIds: string[] = [];
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const method = init?.method ?? 'GET';
+      if (url.endsWith('/api/projects')) return Promise.resolve(response([PROJECT]));
+      if (url.endsWith('/migration-plans/1/decisions/batch')) {
+        if (typeof init?.body !== 'string') throw new Error('expected a JSON string body');
+        const body = JSON.parse(init.body) as { task_ids: string[] };
+        batchIds.push(...body.task_ids);
+        return Promise.resolve(
+          response({
+            applied: body.task_ids.length,
+            decisions_total: body.task_ids.length,
+            plan_status: 'decision_in_progress',
+          }),
+        );
+      }
+      if (url.endsWith('/migration-plans/1/snapshot')) return Promise.resolve(response(view));
+      if (url.match(/\/migration-plans\/1(\?|$)/)) return Promise.resolve(response(page));
+      if (url.match(/\/migration-plans(\?|$)/)) {
+        return Promise.resolve(response(method === 'POST' ? page : []));
+      }
+      return Promise.reject(new Error(`unexpected request: ${method} ${url}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<Migration />);
+    await screen.findByText('migration-demo');
+    fireEvent.click(screen.getByRole('button', { name: '生成迁移计划' }));
+    expect(await screen.findByText('计划状态')).toBeInTheDocument();
+
+    expect(screen.getByText(/第 1 \/ 2 页 · 共 55 个任务/)).toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(51);
+
+    fireEvent.click(screen.getByRole('button', { name: '下一页' }));
+    expect(screen.getByText(/第 2 \/ 2 页 · 共 55 个任务/)).toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(6);
+    fireEvent.click(screen.getByRole('button', { name: '上一页' }));
+
+    fireEvent.change(screen.getByLabelText('任务目标筛选'), { target: { value: 'guomi' } });
+    expect(screen.getByText(/第 1 \/ 1 页 · 筛选后 27 \/ 共 55 个任务/)).toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(28);
+    expect(screen.getByText('已完成')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '批量决策' }));
+    expect(screen.getByText(/范围：上方筛选后的 27 条（共 55 个任务）/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('批量决策负责人'), { target: { value: 'alice' } });
+    fireEvent.change(screen.getByLabelText('批量决策理由'), {
+      target: { value: '只接受国密任务' },
+    });
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: '批量写入 27 条' }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/已批量记录 27 条/)).toBeInTheDocument();
+    });
+    const guomiTaskIds = tasks
+      .filter((task) => task.target === 'guomi')
+      .map((task) => task.task_id);
+    expect(batchIds).toHaveLength(27);
+    expect(new Set(batchIds).size).toBe(27);
+    expect([...batchIds].sort()).toEqual([...guomiTaskIds].sort());
   });
 
   it('keeps the plan page usable when the default assessment has no project yet', async () => {

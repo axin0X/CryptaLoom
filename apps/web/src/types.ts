@@ -466,6 +466,109 @@ export interface GuomiContextInput {
   data_format_constraints?: string[];
 }
 
+export type GuomiStandardKind = 'national' | 'industry';
+export type GuomiStandardRole =
+  'requirements' | 'testing' | 'process' | 'protocol' | 'algorithm' | 'certificate';
+export type GuomiStandardStatus = 'current' | 'superseded' | 'draft' | 'withdrawn';
+
+export interface GuomiStandardEntry {
+  standard_id: string;
+  title: string;
+  kind: GuomiStandardKind;
+  role: GuomiStandardRole;
+  status: GuomiStandardStatus;
+  published_at: string | null;
+  effective_at: string | null;
+  replaces: string[];
+  scope: string;
+  source_url: string;
+  verified_at: string;
+  notes: string[];
+}
+
+export interface GuomiStandardCatalog {
+  catalog_id: string;
+  catalog_version: string;
+  verification_date: string;
+  description: string;
+  standards: GuomiStandardEntry[];
+}
+
+export type GuomiEvidenceStatus =
+  'evidence_observed' | 'no_evidence_in_scope' | 'manual_review' | 'not_assessable';
+export type GuomiEvidenceCoverage = 'full' | 'partial' | 'none';
+export type GuomiEvidenceKind = 'asset' | 'certificate' | 'tlcp_config';
+export type GuomiEvidenceRole = 'direct' | 'supporting' | 'ambiguous' | 'traditional';
+export type GuomiControlLayer = 'application_data' | 'network_communication' | 'device_compute';
+
+export interface GuomiEvidenceReference {
+  kind: GuomiEvidenceKind;
+  ref_id: string;
+  summary: string;
+  evidence_role: GuomiEvidenceRole;
+  confidence: string | null;
+}
+
+export interface GuomiControlEvidence {
+  control_id: string;
+  title: string;
+  layer: GuomiControlLayer;
+  requirement: string;
+  standard_id: string;
+  clause: string;
+  level: 3 | 4;
+  strength: '应' | '宜' | '可';
+  status: GuomiEvidenceStatus;
+  coverage: GuomiEvidenceCoverage;
+  evidence: GuomiEvidenceReference[];
+  scope: string[];
+  limitations: string[];
+  manual_review: string[];
+  rationale: string;
+  not_assessable_reason: string | null;
+}
+
+export interface GuomiEvidenceScope {
+  source_asset_count: number;
+  certificate_status: 'not_requested' | 'completed' | 'partial';
+  certificate_count: number;
+  tlcp_status: 'not_requested' | 'completed' | 'partial';
+  tlcp_config_count: number;
+  tlcp_error_count: number;
+  tools_probed: boolean;
+  tool_available: string[];
+  note: string;
+}
+
+export interface GuomiEvidenceReport {
+  report_id: string;
+  project_id: string;
+  profile: 'guomi_evidence';
+  status: 'evaluated';
+  compliance_claimed: false;
+  catalog_id: string;
+  catalog_version: string;
+  mapping_id: string;
+  mapping_version: string;
+  requirements_standard_id: string;
+  assessment_standard_ids: string[];
+  process_standard_ids: string[];
+  context: {
+    system_level: 3 | 4;
+    source_assets: 'project_assets';
+    certificate_input: boolean;
+    tlcp_input: boolean;
+    tools_probed: boolean;
+  };
+  context_digest: string;
+  input_digest: string;
+  scope: GuomiEvidenceScope;
+  total_controls: number;
+  status_counts: Record<string, number>;
+  items: GuomiControlEvidence[];
+  limitation: string;
+}
+
 export interface AssetList {
   project_id?: string | null;
   total: number;
@@ -826,6 +929,11 @@ export interface MigrationPlanPage {
   blockers_open: number;
   blockers_closed: number;
   limitations: string[];
+}
+
+export interface MigrationPlanTaskStates {
+  page: MigrationPlanPage;
+  task_states: TaskDecisionState[];
 }
 
 export interface BlockerCloseRequest {

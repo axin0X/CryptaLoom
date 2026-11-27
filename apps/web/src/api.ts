@@ -21,10 +21,13 @@ import type {
   DualProjectAssessmentPage,
   GraphView,
   GuomiContextInput,
+  GuomiEvidenceReport,
   GuomiProjectAssessment,
+  GuomiStandardCatalog,
   Health,
   MigrationPlanListItem,
   MigrationPlanPage,
+  MigrationPlanTaskStates,
   MigrationPlanView,
   PQCContextInput,
   PQCProjectAssessment,
@@ -112,6 +115,9 @@ export const api = {
   health: () => request<Health>('/health'),
   summary: () => request<Summary>('/summary'),
   benchmark: () => request<BenchmarkStatus>('/benchmark'),
+  standards: {
+    guomi: () => request<GuomiStandardCatalog>('/standards/guomi'),
+  },
 
   projects: {
     list: () => request<Project[]>('/projects'),
@@ -158,6 +164,11 @@ export const api = {
           body: JSON.stringify(context),
         },
       ),
+    assessGuomiEvidence: (projectId: string, level: 3 | 4 = 3) =>
+      request<GuomiEvidenceReport>(
+        `/projects/${projectId}/assessments/guomi-evidence${queryString({ level })}`,
+        { method: 'POST' },
+      ),
     assessCombined: (
       projectId: string,
       requestBody: DualAssessmentRequest,
@@ -190,6 +201,31 @@ export const api = {
       request<MigrationPlanPage>(
         `/projects/${projectId}/migration-plans/${planVersion}${queryString({ limit, offset })}`,
       ),
+    migrationPlanTaskStates: async (
+      projectId: string,
+      planVersion: number,
+      pageSize = 500,
+    ): Promise<MigrationPlanTaskStates> => {
+      let page = await request<MigrationPlanPage>(
+        `/projects/${projectId}/migration-plans/${planVersion}${queryString({
+          limit: pageSize,
+          offset: 0,
+        })}`,
+      );
+      const taskStates = [...page.task_states];
+      let offset = page.returned;
+      while (offset < page.total && page.returned > 0) {
+        page = await request<MigrationPlanPage>(
+          `/projects/${projectId}/migration-plans/${planVersion}${queryString({
+            limit: pageSize,
+            offset,
+          })}`,
+        );
+        taskStates.push(...page.task_states);
+        offset += page.returned;
+      }
+      return { page, task_states: taskStates };
+    },
     migrationPlanSnapshot: (projectId: string, planVersion: number) =>
       request<MigrationPlanView>(`/projects/${projectId}/migration-plans/${planVersion}/snapshot`),
     decideMigrationTask: (

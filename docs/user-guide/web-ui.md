@@ -98,8 +98,9 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 - 选择项目并填写可选上下文：部署协议、目标运行时（gmssl/tongsuo/openssl/other/unknown）、密钥管理约束、数据格式约束；留空不会填默认值，缺失进入 unknown。
 - 点击“运行评估”调用真实 `POST /api/projects/{id}/assessments/guomi?limit=50&offset=0`，显示独立规则包 `cryptaloom.guomi.policy`、上下文摘要、`status=evaluated` 与 `compliance_claimed=false`。
 - 每行展示 Guomi verdict/exposure、SM2 用途（signature/key_exchange/public_key_encryption/certificate）、候选、interface/certificate/protocol/key_management/data_format 五类影响、unknown、人工复核和版本化来源；可跳到精确资产抽屉。
+- “国密标准与控制项证据”面板自动加载 `GET /api/standards/guomi`，折叠展示 22 条标准的编号、名称、角色、状态、生效日期与官方来源；选择第三级或第四级后调用 `POST /api/projects/{id}/assessments/guomi-evidence?level=3|4`，显示控制项总数、状态计数、证据引用、限制与人工复核，并固定标注“合规声明：否”。切换项目会隐藏旧项目报告，避免把上一个项目的证据当成当前结论。
 - 候选固定 `requires_manual_decision=true`，页面不自动选参数集、不声称已合规；规则包不存在或无法解析时显示错误，不回退到 PQC 结论。
-- 证书/TLCP 配置/工具探测不在 Web 上传，页面只展示资产级静态规则结论；这些证据需用 `assess guomi --certificate/--tlcp-config/--probe-tools`。
+- 证书/TLCP 配置/工具探测不在 Web 上传；控制项证据面板只使用当前项目资产，证书与 TLCP 证据仍需用 `assess guomi --certificate/--tlcp-config/--probe-tools`。
 - 深链接：`#/guomi?project=prj_...`。
 
 ### 5. 迁移计划（`#/migration`）
@@ -107,8 +108,9 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 - 选择项目、profile（`pqc+guomi` / `pqc` / `guomi`）、两套独立上下文和计划版本；“运行双目标比较”只读评估，不写计划；“生成迁移计划”调用 `POST /api/projects/{id}/migration-plans` 并落库。
 - 比较区对每个资产并列显示 PQC 与 Guomi 两列原始 verdict、候选、未知项，固定展示候选/接口/证书/协议/密钥管理/数据格式/部署 7 维差异、共同前置、冲突（blocking/review）、unknown 与混合方案限制；页面明确写“不合并 verdict”。
 - 计划区显示规则包、输入摘要、状态、资产/任务/冲突计数、拓扑任务表（目标/阶段/类型/依赖/阻塞/有效状态/决定）；每项任务可展开规则追溯与资产来源。统计卡的“证据未解除 / 已解除”只统计证据类阻塞（不含 `manual_decision`）。
+- 任务表加载完整计划快照的任务状态（按 500 条/页循环取完 `task_states`），筛选作用于全量任务，表格每页 50 条并显示“第 x / y 页 · 筛选后 N / 共 M 个任务”；翻页或改筛选会清空当前选择、证据表单与批量确认。
 - “任务决策与证据”面板逐个列出未解除证据：`protocol_proof` 可引用同任务下通过的协议握手运行或提交人工声明；`unknown_fact` / `conflict` 只能人工声明（≥ 10 字，附负责人）。已解除项显示来源（验证运行/人工声明）、负责人、时间与声明，可撤销。提交调用 `POST .../blockers/{blocker_id}/close`，撤销调用同路径 `DELETE`。
-- 任务表上方“批量决策”面板可对完整计划快照按任务目标/资产筛选后一次写入接受或拒绝；提交前显示匹配数量并要求勾选确认“覆盖这些任务已有的决策”，写入后重新加载计划并显示累计决策数。
+- 任务表上方“批量决策”复用同一组任务目标/资产筛选，不再维护独立的批量范围；面板与确认框显示“筛选后的 N 条（共 M 个任务）”，一次写入接受或拒绝，提交前要求勾选“覆盖这些任务已有的决策”，写入后重新加载计划并显示累计决策数。
 - 决策表单提交 `PUT .../tasks/{task_id}/decision`，记录 accept/reject、理由、负责人、状态；拒绝必须 `not_applicable`，接受不能 `not_applicable`。提交成功提示会保留，不因刷新计划而清空。`done` 仍会被未解除证据或未满足依赖压回 `blocked`。
 - JSON/HTML 报告链接直接下载 `cryptaloom-{project}-plan-v{version}.{ext}`；影响范围图用 SVG 展示资产—组件/库/协议/来源—任务关系，最多 120 节点，超出显示截断提示。
 - 没有项目时页面仍可用：列表为空，运行评估会显示“无法连接本地服务：offline”（无本地服务时）或服务端错误，不渲染假数据。

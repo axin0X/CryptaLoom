@@ -489,6 +489,58 @@ code {
   padding: 5px 8px;
 }
 
+.guomi-evidence-table {
+  min-width: 1060px;
+  table-layout: fixed;
+}
+
+.guomi-evidence-table th:nth-child(1) {
+  width: 20%;
+}
+
+.guomi-evidence-table th:nth-child(2) {
+  width: 15%;
+}
+
+.guomi-evidence-table th:nth-child(3) {
+  width: 18%;
+}
+
+.guomi-evidence-table th:nth-child(4) {
+  width: 8%;
+}
+
+.guomi-evidence-table th:nth-child(5) {
+  width: 24%;
+}
+
+.guomi-evidence-table th:nth-child(6) {
+  width: 15%;
+}
+
+.guomi-evidence-table th:nth-child(4),
+.guomi-evidence-table td:nth-child(4) {
+  white-space: nowrap;
+}
+
+.guomi-evidence-table td {
+  overflow-wrap: anywhere;
+}
+
+.evidence-details {
+  margin-top: 6px;
+}
+
+.evidence-details summary {
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.evidence-details .list {
+  margin-top: 4px;
+}
+
 .cell__strong {
   display: block;
   font-weight: 600;

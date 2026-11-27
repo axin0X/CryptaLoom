@@ -3,7 +3,18 @@ import { api } from '../api';
 import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/StateBlock';
 import { useAsync } from '../hooks/useAsync';
 import { useOptionalProjectScope } from '../project-scope-context';
-import type { GuomiAssessment, GuomiContextInput, GuomiImpactScope } from '../types';
+import type {
+  GuomiAssessment,
+  GuomiContextInput,
+  GuomiEvidenceCoverage,
+  GuomiEvidenceReference,
+  GuomiEvidenceReport,
+  GuomiEvidenceRole,
+  GuomiEvidenceStatus,
+  GuomiImpactScope,
+  GuomiStandardRole,
+  GuomiStandardStatus,
+} from '../types';
 
 const PAGE_SIZE = 50;
 
@@ -13,6 +24,67 @@ const IMPACT_LABELS: Record<GuomiImpactScope, string> = {
   protocol: '协议',
   key_management: '密钥管理',
   data_format: '数据格式',
+};
+
+const STANDARD_ROLE_LABELS: Record<GuomiStandardRole, string> = {
+  requirements: '基本要求',
+  testing: '测评要求',
+  process: '过程与管理',
+  protocol: '协议',
+  algorithm: '算法',
+  certificate: '证书',
+};
+
+const STANDARD_STATUS_LABELS: Record<GuomiStandardStatus, string> = {
+  current: '现行',
+  superseded: '被替代',
+  draft: '草案',
+  withdrawn: '废止',
+};
+
+const EVIDENCE_STATUS_LABELS: Record<GuomiEvidenceStatus, string> = {
+  evidence_observed: '已观察到证据',
+  no_evidence_in_scope: '范围内无证据',
+  manual_review: '需人工复核',
+  not_assessable: '不可评估',
+};
+
+const EVIDENCE_STATUS_CLASS: Record<GuomiEvidenceStatus, string> = {
+  evidence_observed: 'badge badge--completed',
+  no_evidence_in_scope: 'badge badge--failed',
+  manual_review: 'badge badge--queued',
+  not_assessable: 'badge badge--failed',
+};
+
+const COVERAGE_LABELS: Record<GuomiEvidenceCoverage, string> = {
+  full: '完整',
+  partial: '部分',
+  none: '无',
+};
+
+const EVIDENCE_ROLE_LABELS: Record<GuomiEvidenceRole, string> = {
+  direct: '直接',
+  supporting: '支持',
+  ambiguous: '不明确',
+  traditional: '传统算法',
+};
+
+const EVIDENCE_KIND_LABELS: Record<string, string> = {
+  asset: '资产',
+  certificate: '证书',
+  tlcp_config: 'TLCP 配置',
+};
+
+const LAYER_LABELS: Record<string, string> = {
+  application_data: '应用与数据',
+  network_communication: '网络通信',
+  device_compute: '设备与计算',
+};
+
+const SCOPE_STATUS_LABELS: Record<'not_requested' | 'completed' | 'partial', string> = {
+  not_requested: '未提供',
+  completed: '已完成',
+  partial: '部分完成',
 };
 
 interface Submission {
@@ -38,6 +110,159 @@ function countBy(items: GuomiAssessment[], key: 'verdict' | 'exposure'): Array<[
   return [...counts.entries()].sort(([left], [right]) => left.localeCompare(right));
 }
 
+function EvidenceReferenceItem({ reference }: { readonly reference: GuomiEvidenceReference }) {
+  return (
+    <li key={`${reference.kind}-${reference.ref_id}`}>
+      <span className="cell__strong">{EVIDENCE_KIND_LABELS[reference.kind] ?? reference.kind}</span>{' '}
+      <span className="mono">{reference.ref_id.slice(0, 12)}…</span>
+      <div className="muted">
+        {EVIDENCE_ROLE_LABELS[reference.evidence_role]} · {reference.summary}
+        {reference.confidence ? ` · ${reference.confidence}` : ''}
+      </div>
+    </li>
+  );
+}
+
+function EvidenceReferences({ references }: { readonly references: GuomiEvidenceReference[] }) {
+  const technical = references.filter((reference) => reference.evidence_role !== 'traditional');
+  const traditional = references.filter((reference) => reference.evidence_role === 'traditional');
+  if (!references.length) return '—';
+  return (
+    <>
+      {technical.length ? (
+        <ul className="list">
+          {technical.map((reference) => (
+            <EvidenceReferenceItem
+              key={`${reference.kind}-${reference.ref_id}`}
+              reference={reference}
+            />
+          ))}
+        </ul>
+      ) : (
+        <p className="muted">无直接/支持性证据</p>
+      )}
+      {traditional.length ? (
+        <details className="evidence-details">
+          <summary>传统算法候选 {traditional.length} 条（不计为国密技术证据）</summary>
+          <ul className="list">
+            {traditional.map((reference) => (
+              <EvidenceReferenceItem
+                key={`${reference.kind}-${reference.ref_id}`}
+                reference={reference}
+              />
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </>
+  );
+}
+
+function EvidenceReportView({ report }: { readonly report: GuomiEvidenceReport }) {
+  const observed = report.status_counts.evidence_observed ?? 0;
+  const manual = report.status_counts.manual_review ?? 0;
+  const noEvidence = report.status_counts.no_evidence_in_scope ?? 0;
+  const notAssessable = report.status_counts.not_assessable ?? 0;
+  return (
+    <>
+      <div className="cards" aria-label="国密控制项证据摘要">
+        <div className="metric">
+          <span className="metric__label">控制项</span>
+          <span className="metric__value">{report.total_controls}</span>
+          <span className="metric__hint">
+            第 {report.context.system_level} 级 · {report.mapping_id}
+          </span>
+        </div>
+        <div className="metric">
+          <span className="metric__label">已观察到证据</span>
+          <span className="metric__value">{observed}</span>
+          <span className="metric__hint">含至少一条直接证据</span>
+        </div>
+        <div className="metric">
+          <span className="metric__label">需人工复核</span>
+          <span className="metric__value">{manual}</span>
+          <span className="metric__hint">静态证据不能单独定性</span>
+        </div>
+        <div className="metric">
+          <span className="metric__label">无证据 / 不可评估</span>
+          <span className="metric__value">
+            {noEvidence} / {notAssessable}
+          </span>
+          <span className="metric__hint">不等于控制项未实施</span>
+        </div>
+      </div>
+      <p className="muted">
+        范围：项目资产 {report.scope.source_asset_count} 个；证书{' '}
+        {SCOPE_STATUS_LABELS[report.scope.certificate_status]}；TLCP{' '}
+        {SCOPE_STATUS_LABELS[report.scope.tlcp_status]}；工具探测{' '}
+        {report.scope.tools_probed ? '是' : '否'}。上下文摘要{' '}
+        <span className="mono">{report.context_digest.slice(0, 19)}…</span>
+      </p>
+      {report.items.length === 0 ? (
+        <EmptyBlock>当前级别没有映射到控制项。</EmptyBlock>
+      ) : (
+        <div className="table-scroll">
+          <table className="table table--compact guomi-evidence-table">
+            <thead>
+              <tr>
+                <th scope="col">控制项</th>
+                <th scope="col">层面 / 条款</th>
+                <th scope="col">状态</th>
+                <th scope="col">覆盖</th>
+                <th scope="col">证据</th>
+                <th scope="col">限制与人工复核</th>
+              </tr>
+            </thead>
+            <tbody>
+              {report.items.map((item) => (
+                <tr key={item.control_id}>
+                  <td>
+                    <strong>{item.control_id}</strong>
+                    <div>{item.title}</div>
+                    <div className="muted">{item.requirement}</div>
+                  </td>
+                  <td>
+                    <div>{LAYER_LABELS[item.layer] ?? item.layer}</div>
+                    <div className="muted">
+                      {item.standard_id} {item.clause} · {item.level} 级 · {item.strength}
+                    </div>
+                  </td>
+                  <td>
+                    <span className={EVIDENCE_STATUS_CLASS[item.status]}>
+                      {EVIDENCE_STATUS_LABELS[item.status]}
+                    </span>
+                    <div className="muted">{item.rationale}</div>
+                    {item.not_assessable_reason ? (
+                      <div className="muted">原因：{item.not_assessable_reason}</div>
+                    ) : null}
+                  </td>
+                  <td>{COVERAGE_LABELS[item.coverage]}</td>
+                  <td>
+                    <EvidenceReferences references={item.evidence} />
+                  </td>
+                  <td>
+                    <ul className="list">
+                      {item.limitations.map((limitation) => (
+                        <li key={limitation}>{limitation}</li>
+                      ))}
+                      {item.manual_review.map((message) => (
+                        <li key={message} className="muted">
+                          复核：{message}
+                        </li>
+                      ))}
+                    </ul>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="muted">{report.limitation}</p>
+    </>
+  );
+}
+
 export function Guomi() {
   const scope = useOptionalProjectScope();
   const scopedProjects = scope?.projects;
@@ -60,6 +285,18 @@ export function Guomi() {
   const [keyConstraints, setKeyConstraints] = useState('');
   const [dataFormat, setDataFormat] = useState('');
   const [formError, setFormError] = useState('');
+
+  const catalogLoader = useCallback(() => api.standards.guomi(), []);
+  const {
+    data: catalog,
+    error: catalogError,
+    loading: catalogLoading,
+    reload: reloadCatalog,
+  } = useAsync(catalogLoader);
+  const [evidenceLevel, setEvidenceLevel] = useState<3 | 4>(3);
+  const [evidence, setEvidence] = useState<GuomiEvidenceReport | null>(null);
+  const [evidenceError, setEvidenceError] = useState('');
+  const [evidenceLoading, setEvidenceLoading] = useState(false);
 
   const effectiveProjectId =
     scope?.selectedProjectId || '' || projectId || projects?.[0]?.project_id || '';
@@ -112,6 +349,23 @@ export function Guomi() {
     setPage(0);
   };
 
+  const runEvidence = async () => {
+    setEvidenceError('');
+    if (!effectiveProjectId) {
+      setEvidenceError('请先选择一个项目');
+      return;
+    }
+    setEvidenceLoading(true);
+    try {
+      const report = await api.projects.assessGuomiEvidence(effectiveProjectId, evidenceLevel);
+      setEvidence(report);
+    } catch (error) {
+      setEvidenceError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setEvidenceLoading(false);
+    }
+  };
+
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE));
 
   return (
@@ -151,6 +405,8 @@ export function Guomi() {
                 scope?.selectProject(event.target.value);
                 setSubmitted(null);
                 setPage(0);
+                setEvidence(null);
+                setEvidenceError('');
               }}
             >
               <option value="">请选择</option>
@@ -226,6 +482,104 @@ export function Guomi() {
           选择项目并运行评估；结果来自独立 Guomi 规则包和当前资产快照。
         </p>
       ) : null}
+
+      <section className="panel" aria-labelledby="guomi-evidence-title">
+        <div className="panel__header">
+          <div>
+            <h2 className="panel__title" id="guomi-evidence-title">
+              国密标准与控制项证据
+            </h2>
+            <p className="panel__note">
+              22 条可追溯标准目录与 GB/T 39786 第三级/第四级技术控制项的只读映射。证书与 TLCP
+              配置、工具探测不在 Web 上传，仍只能通过 CLI 提供。
+            </p>
+          </div>
+          {catalog ? (
+            <span className="badge badge--queued">{catalog.standards.length} 条标准</span>
+          ) : null}
+        </div>
+        <p className="notice notice--info">
+          合规声明：否。这里只记录技术证据与人工复核项，不构成 GB/T 43206 测评或密评结论；
+          未观察到的证据不等于控制项未实施。
+        </p>
+        {catalogLoading ? <LoadingBlock /> : null}
+        {catalogError ? <ErrorBlock message={catalogError} onRetry={reloadCatalog} /> : null}
+        {catalog ? (
+          <details className="notice notice--info">
+            <summary>
+              查看 {catalog.standards.length} 条标准目录（{catalog.catalog_id}{' '}
+              {catalog.catalog_version}，核验于 {catalog.verification_date}）
+            </summary>
+            <div className="table-scroll">
+              <table className="table table--compact">
+                <thead>
+                  <tr>
+                    <th scope="col">标准编号</th>
+                    <th scope="col">名称</th>
+                    <th scope="col">角色</th>
+                    <th scope="col">状态</th>
+                    <th scope="col">生效日期</th>
+                    <th scope="col">来源</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {catalog.standards.map((standard) => (
+                    <tr key={standard.standard_id}>
+                      <td className="mono">{standard.standard_id}</td>
+                      <td>{standard.title}</td>
+                      <td>{STANDARD_ROLE_LABELS[standard.role]}</td>
+                      <td>{STANDARD_STATUS_LABELS[standard.status]}</td>
+                      <td>{standard.effective_at ?? '—'}</td>
+                      <td>
+                        <a href={standard.source_url} target="_blank" rel="noreferrer">
+                          官方来源
+                        </a>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="muted">{catalog.description}</p>
+          </details>
+        ) : null}
+
+        <div className="filter-bar">
+          <label>
+            评估级别
+            <select
+              aria-label="国密证据评估级别"
+              value={evidenceLevel}
+              onChange={(event) => {
+                setEvidenceLevel(Number(event.target.value) as 3 | 4);
+                setEvidence(null);
+                setEvidenceError('');
+              }}
+            >
+              <option value={3}>第三级</option>
+              <option value={4}>第四级</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            className="button button--primary"
+            disabled={!effectiveProjectId || evidenceLoading}
+            onClick={() => void runEvidence()}
+          >
+            {evidenceLoading ? '生成中…' : '生成控制项证据映射'}
+          </button>
+        </div>
+        {evidenceError ? <ErrorBlock message={evidenceError} /> : null}
+        {evidence && evidence.project_id === effectiveProjectId ? (
+          <EvidenceReportView report={evidence} />
+        ) : (
+          <p className="muted">
+            选择项目与级别后生成映射。报告只使用该项目当前资产，不接收证书/TLCP
+            文件，也不会把缺少证据当成“未实施”。
+          </p>
+        )}
+      </section>
+
       {loading && activeSubmission ? <LoadingBlock /> : null}
       {error ? <ErrorBlock message={error} onRetry={reload} /> : null}
 

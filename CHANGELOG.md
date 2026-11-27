@@ -6,7 +6,8 @@
 
 ### 新增
 
-- **批量决策**：API `POST .../migration-plans/{version}/decisions/batch`、CLI `plan decide-batch` 与 Web“批量决策”面板支持对显式任务列表一次写入同一决定（单事务、逐条保留记录，可被后续单条覆盖）。面板按任务目标/资产筛选完整计划快照，显示匹配数量并要求勾选确认覆盖。
+- **批量决策**：API `POST .../migration-plans/{version}/decisions/batch`、CLI `plan decide-batch` 与 Web“批量决策”面板支持对显式任务列表一次写入同一决定（单事务、逐条保留记录，可被后续单条覆盖）。Web 面板复用任务表上方的任务目标/资产筛选，显示筛选后数量并要求勾选确认覆盖。
+- **国密标准与控制项证据面板**：Guomi 页自动读取 `GET /api/standards/guomi`，折叠展示 22 条标准的编号、名称、角色、状态、生效日期与官方来源；选择第三/第四级后调用 `POST .../assessments/guomi-evidence`，展示控制项总数、状态计数、证据引用、限制与人工复核，固定 `compliance_claimed=false`，切换项目隐藏旧报告。
 - **证据阻塞可解除（schema v9）**：新增 `migration_blocker_closures`，按 `(project_id, plan_version, task_id, blocker_id)` 记录解除来源、运行 ID/digest、声明、负责人与时间，可撤销。`protocol_proof` 可引用同一项目/版本/任务下 `status=passed` 的 `protocol_handshake` 运行；`unknown_fact` / `conflict` 只接受人工声明（≥ 10 字 + 负责人）。入口包括 API `POST/DELETE .../blockers/{blocker_id}/close`、CLI `plan blockers` / `close-blocker` / `reopen-blocker`、Web“任务决策与证据”面板，报告 JSON/HTML 同步输出解除记录。
 - **验证运行自动回写**：`protocol_handshake` 且 `status=passed` 的运行经 `ValidationService` 钩子自动解除对应 `protocol_proof` 阻塞（`resolved_by=validation_run`）；其他测试类型不自动解除，回写钩子异常不影响验证运行落库。
 - **状态机修正**：任务 `done` 不再越过未解除证据或未满足依赖，任一存在即回落 `blocked`；`blocked_by_evidence` 只由未解除证据触发，清空后按决策进度推进。页面统计 `blockers_open` / `blockers_closed` 只计证据类阻塞，放在页面顶层，避免改变计划 `computed_input_digest`。
@@ -14,7 +15,12 @@
 ### 变更
 
 - **迁移计划页**：直接展示计划快照自带的边界说明（含“执行与验证留待后续阶段”），并解释 `blocked_by_evidence` 的来源与解除入口——任务标记完成不会越过证据；任务表新增资产列与资产筛选，决策状态选项改为中文并注明“已完成”只是人工标记。
+- **迁移任务分页与范围统一**：计划页改为加载完整 `task_states`（500/页循环），任务表与批量决策共用全量筛选和每页 50 条分页，显示筛选后/总任务数；翻页或筛选清空当前选择，避免“表格前 50 条、批量 481 条”的范围错位。提交决策、解除/撤销证据后重新加载时保留当前任务与页位置。
 - **口径修正**：README 与架构总览把“验证闭环”改为“验证证据”——验证任务由迁移计划派生，协议握手通过只解除对应的 `protocol_proof` 阻塞，不推进任务执行状态；侧边栏分组与验证页文案同步改为“迁移与验证”“迁移验证证据”。
+
+### Verification
+
+2026-11-27，Windows 11 x64：Web `vitest` 42 passed，`tsc --noEmit`、ESLint、Prettier、Vite production build 通过；本地 8765 实机验证计划 v1 为 481 任务 / 10 页，国密筛选 297 条且批量范围一致；国密证据第三级返回 12 个控制项（已观察 0 / 需人工复核 9 / 无证据 1 / 不可评估 2）。
 
 ## [1.2.0] - 2026-11-27
 
