@@ -776,11 +776,11 @@ Java 规则使用 `java_method`，按 `Type.method` 精确匹配。**对象创�
 | `tests/integration/test_parallel_detection.py` | 2 | 串并行结果一致、不可读文件 |
 | `tests/integration/test_cli.py::TestRulesCommand` | 3 | `rules list` 文本 / JSON / verbose |
 
-最近一次完整验证（2026-11-26，Windows 11 / Python 3.14.10；Linux 源码复跑见 [v1.5 汇总](reports/history.md#report-v1.5-summary)）：
+最近一次完整验证（2026-11-27，Windows 11 / Python 3.14.10；Linux 源码复跑 4,502 passed / 5 skipped）：
 
 ```text
 pytest -q
-  4505 passed, 2 skipped
+  4521 passed, 2 skipped
 ```
 
 > 历史证据：v1.1.7 收口（2026-11-22）为 1,991 passed / 2 skipped、覆盖率 86%；v1.2.0 运行时更新重跑为 1,989 passed / 2 skipped、覆盖率 86.48%，见 [开发环境](development/README.md#env)。

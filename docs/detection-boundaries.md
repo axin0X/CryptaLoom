@@ -607,7 +607,7 @@ SQLite 迁移 v3 为 `findings` 增加：
 | UI 展示算法、用途、参数、证据、限制 | `apps/web/src/pages/ScanHistory.tsx`、前端测试 |
 | 明示静态分析不能证明运行时 | 固定 `STATIC_RUNTIME_LIMITATION`，写入每条 finding |
 
-完整测试与命令输出见 [`reports/v1.0-acceptance-report.md`](reports/history.md#report-v1.0-acceptance-report)。
+完整测试与命令输出见[开发指南 §5](development/README.md#5-质量证据)。
 
 ### A.8 本版仍有的边界
 

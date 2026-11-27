@@ -1,6 +1,6 @@
 # CryptaLoom 开发路线图
 
-修订于 2026-11-27。本文是 v1.0 之后的开发路线：方向、工作原则、各版本的范围与验收标准。P0–v1.0 的原始任务书已归档（[PROJECT_PLAN_V1](archive/history.md#archive-plan-v1)），不再更新。
+修订于 2026-11-27。本文是 v1.0 之后的开发路线：方向、工作原则、各版本的范围与验收标准。P0–v1.0 的原始任务书已退役，不再维护。
 
 - **产品定位：** 开发者优先的开源密码资产分析平台
 - **主要开发环境：** Windows 10/11 x64 + PowerShell；Linux x64（Ubuntu LTS）为第二验证平台
@@ -116,13 +116,13 @@
 
 ## 5. 已完成阶段
 
-各版本的详细变更见 [CHANGELOG](../CHANGELOG.md)，时点证据见 [报告索引](reports/README.md)。
+各版本的详细变更见 [CHANGELOG](../CHANGELOG.md)，时点证据见[开发指南 §5](development/README.md#5-质量证据)。
 
 ### v1.1 — 品牌迁移、检测可信度与基础质量（2026-11-22）
 
 | 子版本 | 范围 | 结果 |
 |---|---|---|
-| v1.1.1 | v1.0 基线只读审计 | 16 项能力复核、问题分级，见[基线审计](reports/history.md#report-v1.1.1-baseline-audit) |
+| v1.1.1 | v1.0 基线只读审计 | 16 项能力复核、问题分级 |
 | v1.1.2 | CryptaLoom 品牌统一 | 仓库、包、CLI、报告、安装脚本、桌面名称统一；扫描语义与数据含义不变 |
 | v1.1.3 | 人工标注 benchmark | 22 个合成样本 / 223 个调用点，development/heldout 划分，单人标注标记 `single_review` |
 | v1.1.4 | C/C++ 解析与库归属 | 9 仓库解析率 69.4% → 78.54%；库归属证据门从 OpenSSL 推广到全部已登记 C 库 |
@@ -143,7 +143,7 @@ benchmark 指标定义（后续版本沿用）：`parse_coverage`、`confirmed_p
 | v1.2.4 | 展示与互操作 | Web CBOM 面板、公开 demo fixture、Schema 校验集成测试 |
 | 质量加固 | Python/C/C++ 规则与语义 | +87 条 Python 规则、绑定失效/内联接收者/宏展开/指针追踪；扫描上限 5000 → 20000；Botan/Crypto++/Nettle/libgcrypt/BearSSL/NSS 等 C/C++ 包与 Python 扩展包 |
 
-汇总见 [v1.2 汇总](reports/history.md#report-v1.2-summary) 与 [质量加固报告](reports/history.md#report-v1.2-quality-hardening-2026-11-23)。
+汇总数字见[开发指南 §5](development/README.md#5-质量证据)。
 
 ### v1.4 — Java 密码生态（2026-11-25）
 
@@ -157,7 +157,7 @@ benchmark 指标定义（后续版本沿用）：`parse_coverage`、`confirmed_p
 | v1.4.6 | Java benchmark 与端到端 | 指标独立展示，不并入其他语言 |
 | v1.4.7–v1.4.8 | 规则扩充与真实语料 | JCA 33 → 47、Provider/BC 13 → 21；5 个真实项目 872 → 1,120 findings，0 删除 |
 
-汇总见 [v1.4 汇总](reports/history.md#report-v1.4-summary) 与 [真实语料实测](reports/history.md#report-java-real-corpus-2026-11-25)。
+汇总数字见[开发指南 §5](development/README.md#5-质量证据)。
 
 ### v1.5 — 开发者体验（2026-11-26）
 
@@ -167,9 +167,9 @@ benchmark 指标定义（后续版本沿用）：`parse_coverage`、`confirmed_p
 | v1.5.2 | 官方 Demo | [`examples/demo-project`](../examples/README.md#example-demo)：5 文件 / 27 findings，含负例 |
 | v1.5.3 | 规则开发者体验 | `cryptaloom rules validate`、[最小规则包模板](../rules/_examples/minimal-python-pack/README.md)、[快速开始](rules-authoring.md#quickstart) |
 | v1.5.4 | Electron 处理 | 升级到 45.5.0，复核 sandbox/CSP/IPC，[ADR-0022](decisions.md#adr-0022) |
-| v1.5.5 | 试用与反馈 | [试用说明](trial/README.md)；尚无外部反馈 |
+| v1.5.5 | 试用与反馈 | 尚无外部反馈 |
 
-汇总见 [v1.5 汇总](reports/history.md#report-v1.5-summary)。
+验证数字见[开发指南 §5](development/README.md#5-质量证据)。
 
 ### v1.6.1–v1.6.2 — 国密标准目录与技术证据映射（2026-11-27）
 
@@ -184,7 +184,7 @@ benchmark 指标定义（后续版本沿用）：`parse_coverage`、`confirmed_p
 
 这些工作不在原计划的版本号内，但已合入主线：
 
-- 2026-11-24 检测校准：C++ `auto` 推断、同作用域接收者类型绑定、`using` 导入声明；Python fluent 接收者链与参数注解绑定。9 个真实项目 1,183 → 1,207 findings，0 删除，见[算法对照与消融](reports/history.md#report-algorithm-benchmark-2026-11-24)。
+- 2026-11-24 检测校准：C++ `auto` 推断、同作用域接收者类型绑定、`using` 导入声明；Python fluent 接收者链与参数注解绑定。9 个真实项目 1,183 → 1,207 findings，0 删除。
 - 2026-11-25 本地 API 与工作台：Host/Origin 请求守卫、SQLite 备份端点、运行中项目删除保护、全局项目上下文、主题首帧、桌面 IPC，[ADR-0020](decisions.md#adr-0020)。
 - Electron 桌面壳恢复本地运行与本地打包（2026-11-24），[ADR-0019](decisions.md#adr-0019)。
 

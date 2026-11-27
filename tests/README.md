@@ -2,7 +2,7 @@
 
 > **合并说明（2026-11-26）：** 本文件合并了原 `tests/e2e/README.md`、`tests/fixtures/README.md` 与 `tests/integration/README.md`。测试结构、夹具约定和运行方式只在这里维护；精确通过数、覆盖率与当前门禁以 [开发指南](../docs/development/README.md) 为单一事实源。
 
-本目录按“验证目标”分层，不按框架分。测试通过数会随版本变化，因此本页不复制易漂移的总数；需要当前证据时直接看开发指南与 [v1.5 汇总](../docs/reports/history.md#report-v1.5-summary)。
+本目录按“验证目标”分层，不按框架分。测试通过数会随版本变化，因此本页不复制易漂移的总数；需要当前证据时看[开发指南 §5 质量证据](../docs/development/README.md#5-质量证据)。
 
 ## 1. 分层与职责
 

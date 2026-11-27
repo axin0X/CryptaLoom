@@ -55,7 +55,7 @@ CryptaLoom 是静态密码资产发现与迁移辅助工具，不是渗透测试
 - 单次扫描条目上限 `MAX_ENTRIES_PER_SCAN`；
 - 不跟随符号链接；权限错误、编码错误、超大文件、解析失败显式计入 skipped/partial；
 - 扫描资源耗尽或取消时落为 `failed`/`cancelled`，不伪造 completed；
-- 性能基线见 [`reports/performance-baseline-v1.0.md`](reports/history.md#report-performance-baseline-v1.0)。
+- 性能基线见 [`reports/performance-baseline-v1.0.json`](reports/performance-baseline-v1.0.json)。
 
 这些限制是可用性边界，不是安全沙箱。不要在未隔离的宿主上扫描不可信的大型仓库而不监控资源。
 

@@ -25,20 +25,17 @@
 | 本地 API/工作台收口 | Host/Origin 守卫、备份、项目上下文、主题首帧、桌面 IPC | ✅ 2026-11-25 |
 | v1.3 | GitHub Action 与 PR 工作流 | ⏸️ 暂缓（Actions 额度） |
 | v1.4 | Java/JCA/JCE 密码生态 | ✅ 2026-11-25（v1.4.1–v1.4.8；JAR 为独立 CLI 能力；真实 Java 语料 +248 findings） |
-| v1.5 | 首次体验、官方 Demo、规则开发者体验、Electron 复核、试用模板 | ✅ 2026-11-26（v1.5.1–v1.5.5） |
+| v1.5 | 首次体验、官方 Demo、规则开发者体验、Electron 复核 | ✅ 2026-11-26（v1.5.1–v1.5.5） |
 | v1.6 | 国密标准目录与技术证据映射 | 🔶 v1.6.1–v1.6.2 完成（2026-11-27）；v1.6.3 报告展示进行中 |
 
-关键里程碑报告：
+关键里程碑：
 
 - 国密标准目录与技术证据映射：契约见 [Guomi 评估](../assessments.md#assessment-guomi)
-- [v1.5 开发者体验汇总](../reports/history.md#report-v1.5-summary)（首次五分钟、官方 Demo、`rules validate`、Electron 45.5.0 复核、试用模板；含 Windows/Linux 最终验证）
-- [v1.4 Java 支持汇总](../reports/history.md#report-v1.4-summary)（Java AST/JCA/BC、Maven/Gradle、JAR、benchmark 与边界）
-- [v1.2 汇总](../reports/history.md#report-v1.2-summary)（运行时基线 + CBOM）
-- [v1.2 质量加固汇总](../reports/history.md#report-v1.2-quality-hardening-2026-11-23)（规则与语义前后对比，v1.2 质量基线）
-- [算法对照与接收者/类型校准](../reports/history.md#report-algorithm-benchmark-2026-11-24)（当前检测能力；第二轮 9 个项目 1,183 → 1,207）
-- [v1.1 汇总](../reports/history.md#report-v1.1-summary)、[v1.1.7 覆盖报告](../reports/history.md#report-v1.1.7-coverage-report)
-- [v1.0 验收报告](../reports/history.md#report-v1.0-acceptance-report)
-- 全部报告见 [reports 索引](../reports/README.md)
+- v1.5 开发者体验：首次五分钟、官方 Demo、`rules validate`、Electron 45.5.0 复核（含 Windows/Linux 最终验证）
+- v1.4 Java 支持：Java AST/JCA/BC、Maven/Gradle、JAR、benchmark 与边界
+- v1.2：运行时基线 + CBOM；质量加固的规则与语义前后对比
+- v1.2 后检测校准：第二轮 9 个项目 1,183 → 1,207
+- 各版本的验证数字见 [CHANGELOG](../../CHANGELOG.md) 对应版本，质量证据见本文 §5
 
 ## 2. 运行时基线（v1.2.0）
 
@@ -144,11 +141,11 @@ bash scripts/check.sh
   - heldout：confirmed 55/60 = 0.9167，candidate-inclusive 60/60 = 1.0，precision 1.0，missed 0；
   - 质量基线对比：dev 102/118 → 110/118，heldout 42/60 → 55/60。
 - **真实 Python 项目**（[python-oss 快照](../reports/pilots/python-oss-20261123/summary.json)）：jwcrypto 同 commit 45 → 101 条全 confirmed；PyJWT 28；python-ecdsa 32。
-- **算法对照消融**（[algorithm-benchmark-2026-11-24.md](../reports/history.md#report-algorithm-benchmark-2026-11-24)）：分阶段累计 Botan 423 → 608、Crypto++ 35 → 45、7 个 Python 项目 533 → 554；其中第二轮四项在 9 个项目上 **1,183 → 1,207（+24）**：confirmed **734 → 748（+14）**、candidate **449 → 459（+10）**，0 删除；21/24 在生产源码、3/24 在 pyOpenSSL 测试，5/9 项目零变化。**机制可移植不等于覆盖通用。**
+- **算法对照消融**（2026-11-24）：分阶段累计 Botan 423 → 608、Crypto++ 35 → 45、7 个 Python 项目 533 → 554；其中第二轮四项在 9 个项目上 **1,183 → 1,207（+24）**：confirmed **734 → 748（+14）**、candidate **449 → 459（+10）**，0 删除；21/24 在生产源码、3/24 在 pyOpenSSL 测试，5/9 项目零变化。**机制可移植不等于覆盖通用。**
 - **C/C++ 9 仓库矩阵**（[crypto-oss 快照](../reports/pilots/crypto-oss-20261123/summary.json)）：analyzed 9562 / parsed 7510（78.54%），findings 11691（confirmed 3755），宏/指针加固零 FP 增量。
-- **Java 独立 benchmark**（[java-latest.json](../reports/benchmarks/java-latest.json)）：development detection/confirmed/precision 22/22、semantic 15/15、library 22/22、provider 3/3，heldout 14/14、10/10、14/14、1/1，avoidable unknown 均为 0；仅合成单人标注、每分区 1 文件，不外推为 Java 生态总体准确率。详见 [v1.4 汇总](../reports/history.md#report-v1.4-summary)。
+- **Java 独立 benchmark**（[java-latest.json](../reports/benchmarks/java-latest.json)）：development detection/confirmed/precision 22/22、semantic 15/15、library 22/22、provider 3/3，heldout 14/14、10/10、14/14、1/1，avoidable unknown 均为 0；仅合成单人标注、每分区 1 文件，不外推为 Java 生态总体准确率。
 - **规则覆盖**：规则数量、包版本、符号数与夹具状态以 [rules-coverage.md](../rules-coverage.md) 为唯一来源，不在本文复制计数。
-- **性能**：[v1.0 性能基线](../reports/history.md#report-performance-baseline-v1.0)、[v1.1.6 性能治理](../reports/history.md#report-v1.1.6-scan-performance)。
+- **性能**：v1.0 基线见 [performance-baseline-v1.0.json](../reports/performance-baseline-v1.0.json)；v1.1.6 扫描性能治理后 600 文件 auto 4.63 s / 91.8 MB。
 
 ## 6. 发布与桌面壳
 
@@ -259,7 +256,7 @@ npm run test:e2e
 ```
 
 `npm run test:e2e` 使用真实 Python 子进程、真实 SQLite 与 Chromium；首次需 `npm run test:e2e:install`。
-性能基准运行 `.\.venv\Scripts\python.exe scripts\benchmark_scan.py`（600 文件合成项目、真实 CLI 扫描、峰值内存采样、JSON 报告）；v1.0 基线与 v1.1.6 前后对比见 [v1.0 性能基线](../reports/history.md#report-performance-baseline-v1.0) 与 [v1.1.6 性能治理](../reports/history.md#report-v1.1.6-scan-performance)。
+性能基准运行 `.\.venv\Scripts\python.exe scripts\benchmark_scan.py`（600 文件合成项目、真实 CLI 扫描、峰值内存采样、JSON 报告）；v1.0 基线见 [performance-baseline-v1.0.json](../reports/performance-baseline-v1.0.json)。
 
 ### 3. Linux 快速开始（Bash）
 
@@ -396,9 +393,9 @@ sudo apt-get update && sudo apt-get install -y python3-venv
 | 静态检查 | `ruff check` / `ruff format --check` 232 files 通过；mypy 95 source files 通过 |
 | Electron | **45.5.0**；Windows 真实 E2E 1 passed；Linux 在 Xvfb 下补充启动/设置页/退出冒烟通过 |
 | 规则 | 规则数量、包版本与夹具状态以 [`../rules-coverage.md`](../rules-coverage.md) 为准 |
-| 性能 | 沿用 v1.1.6 基线：600 文件 auto 4.63 s / 91.8 MB，见 [v1.1.6 性能治理](../reports/history.md#report-v1.1.6-scan-performance) |
+| 性能 | 沿用 v1.1.6 基线：600 文件 auto 4.63 s / 91.8 MB |
 
-当前检测能力、规则计数与发布状态不在本文复制：检测结果见 [算法对照与消融](../reports/history.md#report-algorithm-benchmark-2026-11-24)，规则见 [`../rules-coverage.md`](../rules-coverage.md)，阶段与发布见 [`README.md`](README.md)。
+当前检测能力、规则计数与发布状态不在本文复制：检测结果见 §5，规则见 [`../rules-coverage.md`](../rules-coverage.md)，阶段与发布见 [`README.md`](README.md)。
 
 #### 9.2 v1.1.7（历史记录）
 

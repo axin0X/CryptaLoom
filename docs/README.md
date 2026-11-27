@@ -13,7 +13,6 @@
 | [CBOM 导出](user-guide/cbom.md) | CycloneDX 1.7 字段、只读映射与校验 |
 | [GitHub Action](user-guide/github-action.md) | 在 CI 中调用、SARIF 上传与权限 |
 | [官方 Demo](../examples/README.md#example-demo) | 5 文件 / 27 findings 的可复现基线、负例与 PQC 边界 |
-| [可选试用与反馈](trial/README.md) | 30–45 分钟试用脚本、反馈分类与隐私边界 |
 | [根 README](../README.md) | 项目定位、功能一览、快速开始 |
 
 ## 2. 我想知道它能说什么、不能说什么
@@ -71,12 +70,11 @@
 
 | 文档 | 说明 |
 |---|---|
-| [报告索引](reports/README.md) | 按「当前基线 / 里程碑 / 试点矩阵 / 性能」分组，标明每份报告的时点与性质 |
-| [历史报告全文](reports/history.md) | 23 份历史报告全文；每节有 `#report-<文件名>` 锚点，时点数字不回填 |
-| [历史归档全文](archive/history.md) | PRD（2026-11）、PROJECT_PLAN_V1 与 v0.5 依赖分析；锚点 `#archive-prd`、`#archive-plan-v1`、`#archive-dependency` |
-| [CHANGELOG](../CHANGELOG.md) | 面向用户的版本变更记录 |
+| [CHANGELOG](../CHANGELOG.md) | 面向用户的版本变更记录，各版本的验证数字在这里 |
+| [技术决策记录](decisions.md) | 决策理由与当时依据 |
+| `docs/reports/` | 基准与试点扫描的原始 JSON，文件名带版本时点，可复现 |
 
-历史报告与归档不再更新；新增结论写进当前文档或新报告，并在 reports/README 登记。
+历史报告、旧任务书与试用说明已在 2026-11-27 移除：结论收进 CHANGELOG 与各自的当前文档，原始数据保留在 `docs/reports/` 和 `docs/reports/benchmarks/`、`docs/reports/pilots/`。
 
 ## 8. 文档维护规则
 
@@ -91,13 +89,12 @@
 | 开发进度与质量证据 | [development/README.md](development/README.md) |
 | 各版本的范围与验收标准 | [PROJECT_PLAN_V2.md](PROJECT_PLAN_V2.md) |
 | 技术决策与历史理由 | [decisions.md](decisions.md) |
-| 历史报告的性质与时点 | [reports/README.md](reports/README.md) |
 
 **准入规则**：
 
 1. 新内容先判断能否作为现有文档的一节；只有回答「一整类新问题」时才新建文件，并同时在本索引登记。
 2. 一份文档只承担一个职责；跨职责的内容用链接指向单一事实源，不复制数字。
-3. 被取代的当前文档并入职责相同的主文档；只有时点性材料才进入 `archive/`。合并历史报告和 ADR 时保留全文、原数字与锚点，旧路径在 §9 登记。
+3. 被取代的当前文档并入职责相同的主文档，不保留全文副本；合并 ADR 时保留原文与锚点，旧路径在 §9 登记。
 4. 提交前在仓库根运行 `python scripts/check_docs_links.py --anchors` 校验相对链接与锚点；改了表格再跑一次列数检查。
 
 <a id="doc-moves"></a>
@@ -109,19 +106,18 @@
 | 原文档 | 现位置 |
 |---|---|
 | `docs/adr/`（README、模板与 22 条 ADR） | [decisions.md](decisions.md)，每节保留 `#adr-XXXX` 锚点，模板在文末 `#adr-template` |
-| `docs/reports/` 下 23 份报告 | [reports/history.md](reports/history.md)，每节 `#report-<原文件名>`；[报告索引](reports/README.md) 保留 |
-| `docs/archive/` 3 份文件 | [archive/history.md](archive/history.md) |
-| `PROJECT_PLAN_V1.md`（docs 根） | [archive/history.md](archive/history.md#archive-plan-v1) |
+| `docs/reports/` 下 23 份历史报告 | 2026-11-27 移除；结论见 [CHANGELOG](../CHANGELOG.md)，基准 JSON 仍在 `docs/reports/` |
+| `docs/archive/` 3 份文件 | 2026-11-27 移除；无现行替代 |
+| `PROJECT_PLAN_V1.md`（docs 根） | 2026-11-27 移除；后续版本见[开发路线图](PROJECT_PLAN_V2.md) |
 | `architecture/distribution.md` | [release-process.md](release-process.md) |
 | `architecture/data-model.md` | [架构总览](architecture/overview.md#data-model) |
 | `architecture/cbom-mapping.md` | [CBOM 导出](user-guide/cbom.md#cbom-mapping) |
 | `pqc-assessment.md`、`guomi-assessment.md`、`migration-planning.md`、`validation.md` | [assessments.md](assessments.md)，保留 `#assessment-*` 锚点 |
 | `development/environment.md` | [开发指南](development/README.md#env) |
 | `rules-quickstart.md` | [规则开发指南](rules-authoring.md#quickstart) |
-| `trial/feedback-template.md` | [试用说明](trial/README.md#feedback) |
 | `user-guide/first-five-minutes.md` | [安装文档](user-guide/install.md#first-five) |
 | `examples/demo-project/README.md`、`examples/cbom-demo/README.md` | [examples/README.md](../examples/README.md) |
 | `tests/e2e/README.md`、`tests/fixtures/README.md`、`tests/integration/README.md` | [tests/README.md](../tests/README.md) |
 | `rules/README.md` | [规则覆盖清单](rules-coverage.md)、[规则开发指南](rules-authoring.md) |
 | `apps/web/README.md` | [开发指南](development/README.md) §3.1 |
-| `reports/crypto-oss-summary-2026-11-22.md` | [crypto-oss-remediation-2026-11-22](reports/history.md#report-crypto-oss-remediation-2026-11-22) §0 |
+| `reports/crypto-oss-summary-2026-11-22.md` | 2026-11-27 移除；原始扫描数据在 `docs/reports/pilots/`，结论见 [CHANGELOG](../CHANGELOG.md) |

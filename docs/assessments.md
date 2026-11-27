@@ -577,7 +577,7 @@ cryptaloom plan list PROJECT_ID [--json]
 | 迁移路线报告与影响范围图 | JSON `cryptaloom.migration-report/v1` + 自包含 HTML + SVG 影响图 |
 | 不合并 verdict、任务可回溯、冲突未知显式、不自动改码/配置 | 模型/服务/报告 `controls` 与集成测试固定断言 |
 
-测试与全量验证数据见 [v1.0 验收报告](reports/history.md#report-v1.0-acceptance-report)。
+测试与全量验证数据见[开发指南 §5](development/README.md#5-质量证据)。
 
 ### 12. 边界
 
