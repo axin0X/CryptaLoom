@@ -717,6 +717,36 @@ def cmd_plan_decide(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_plan_decide_batch(args: argparse.Namespace) -> int:
+    service = _migration_service(_paths(args))
+    decision = DecisionOutcome.ACCEPTED if args.decision == "accept" else DecisionOutcome.REJECTED
+    status = (
+        TaskStatus(args.status)
+        if args.status is not None
+        else TaskStatus.NOT_STARTED
+        if decision is DecisionOutcome.ACCEPTED
+        else TaskStatus.NOT_APPLICABLE
+    )
+    response = service.decide_batch(
+        args.project_id,
+        args.plan_version,
+        tuple(args.task_ids),
+        decision=decision,
+        reason=args.reason,
+        owner=args.owner,
+        status=status,
+    )
+    if args.json:
+        print(json.dumps(response.model_dump(mode="json"), ensure_ascii=False, indent=2))
+        return EXIT_OK
+    print(f"batch decision   applied={response.applied} total={response.decisions_total}")
+    print(f"  decision       {decision.value}")
+    print(f"  status         {status.value}")
+    print(f"  owner          {args.owner}")
+    print(f"  plan status    {response.plan_status.value}")
+    return EXIT_OK
+
+
 def cmd_plan_report(args: argparse.Namespace) -> int:
     service = _migration_service(_paths(args))
     view = service.get_plan(args.project_id, args.plan_version)
@@ -2178,6 +2208,34 @@ def build_parser() -> argparse.ArgumentParser:
     )
     plan_decide.add_argument("--json", action="store_true")
     plan_decide.set_defaults(handler=cmd_plan_decide)
+
+    plan_decide_batch = plan_sub.add_parser(
+        "decide-batch", help="record one decision for several migration tasks"
+    )
+    plan_decide_batch.add_argument("project_id")
+    plan_decide_batch.add_argument("plan_version", type=_positive_int)
+    plan_decide_batch.add_argument(
+        "--task",
+        dest="task_ids",
+        action="append",
+        required=True,
+        metavar="TASK_ID",
+        help="task id to decide; repeat the flag for each task",
+    )
+    plan_decide_batch.add_argument("--decision", choices=("accept", "reject"), required=True)
+    plan_decide_batch.add_argument("--reason", required=True)
+    plan_decide_batch.add_argument("--owner", required=True)
+    plan_decide_batch.add_argument(
+        "--status",
+        choices=[status.value for status in TaskStatus],
+        default=None,
+        help=(
+            "task status after the decision; reject defaults to not_applicable, "
+            "accept defaults to not_started"
+        ),
+    )
+    plan_decide_batch.add_argument("--json", action="store_true")
+    plan_decide_batch.set_defaults(handler=cmd_plan_decide_batch)
 
     plan_report = plan_sub.add_parser("report", help="render a migration route report")
     plan_report.add_argument("project_id")

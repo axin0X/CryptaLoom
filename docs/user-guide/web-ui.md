@@ -108,6 +108,7 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 - 比较区对每个资产并列显示 PQC 与 Guomi 两列原始 verdict、候选、未知项，固定展示候选/接口/证书/协议/密钥管理/数据格式/部署 7 维差异、共同前置、冲突（blocking/review）、unknown 与混合方案限制；页面明确写“不合并 verdict”。
 - 计划区显示规则包、输入摘要、状态、资产/任务/冲突计数、拓扑任务表（目标/阶段/类型/依赖/阻塞/有效状态/决定）；每项任务可展开规则追溯与资产来源。统计卡的“证据未解除 / 已解除”只统计证据类阻塞（不含 `manual_decision`）。
 - “任务决策与证据”面板逐个列出未解除证据：`protocol_proof` 可引用同任务下通过的协议握手运行或提交人工声明；`unknown_fact` / `conflict` 只能人工声明（≥ 10 字，附负责人）。已解除项显示来源（验证运行/人工声明）、负责人、时间与声明，可撤销。提交调用 `POST .../blockers/{blocker_id}/close`，撤销调用同路径 `DELETE`。
+- 任务表上方“批量决策”面板可对完整计划快照按任务目标/资产筛选后一次写入接受或拒绝；提交前显示匹配数量并要求勾选确认“覆盖这些任务已有的决策”，写入后重新加载计划并显示累计决策数。
 - 决策表单提交 `PUT .../tasks/{task_id}/decision`，记录 accept/reject、理由、负责人、状态；拒绝必须 `not_applicable`，接受不能 `not_applicable`。提交成功提示会保留，不因刷新计划而清空。`done` 仍会被未解除证据或未满足依赖压回 `blocked`。
 - JSON/HTML 报告链接直接下载 `cryptaloom-{project}-plan-v{version}.{ext}`；影响范围图用 SVG 展示资产—组件/库/协议/来源—任务关系，最多 120 节点，超出显示截断提示。
 - 没有项目时页面仍可用：列表为空，运行评估会显示“无法连接本地服务：offline”（无本地服务时）或服务端错误，不渲染假数据。
@@ -210,6 +211,7 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 | `POST /api/projects/{project_id}/assessments/guomi-evidence?level=3` | 只读 Control/Evidence 映射；只用项目资产，不接收文件路径，固定 `compliance_claimed=false` |
 | `POST /api/projects/{project_id}/assessments/combined` | 以 `profile` + 两套上下文运行双目标比较；支持 `limit`/`offset`，不写数据库 |
 | `POST/GET /api/projects/{project_id}/migration-plans` | 生成/列出不可变迁移计划版本；同版本不同输入返回 409 |
+| `POST /api/projects/{project_id}/migration-plans/{plan_version}/decisions/batch` | 对显式任务列表批量写入同一决定（单事务）；任一任务不属于本计划返回 404，拒绝必须 `not_applicable` |
 | `POST/DELETE /api/projects/{project_id}/migration-plans/{plan_version}/tasks/{task_id}/blockers/{blocker_id}/close` | 解除/撤销解除一个证据阻塞；`validation_run` 只接受同任务的通过协议握手运行，`manual` 需 ≥ 10 字声明与负责人；不满足返回 422/409 |
 | `GET /api/validation/tools?refresh=` | 探测四种可选工具的版本/能力；缺失、版本失败、列表不可读显式降级 |
 | `GET /api/projects/{project_id}/validation-plans/{plan_version}` | 验证计划视图：任务、六态/证据计数、工具卡、范围与限制 |

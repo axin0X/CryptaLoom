@@ -558,6 +558,38 @@ function installFetch(): void {
     if (url.endsWith('/api/projects/prj_migration/assessments/combined?limit=50&offset=0')) {
       return Promise.resolve(response(ASSESSMENT));
     }
+    if (url.endsWith('/migration-plans/1/decisions/batch')) {
+      const rawBody = init?.body;
+      if (typeof rawBody !== 'string') throw new Error('expected a JSON string body');
+      const requestBody = JSON.parse(rawBody) as {
+        task_ids: string[];
+        decision: 'accepted' | 'rejected';
+        reason: string;
+        owner: string;
+        status: 'not_started' | 'blocked' | 'in_progress' | 'done' | 'not_applicable';
+      };
+      expect(requestBody.task_ids).toHaveLength(3);
+      currentDecisions = requestBody.task_ids.map((taskId, index) => ({
+        decision_id: `dec_batch_${String(index)}`,
+        project_id: PROJECT.project_id,
+        plan_id: 'mplan_demo',
+        plan_version: 1,
+        task_id: taskId,
+        decision: requestBody.decision,
+        reason: requestBody.reason,
+        owner: requestBody.owner,
+        status: requestBody.status,
+        decided_at: '2026-11-21T12:00:00+00:00',
+        updated_at: '2026-11-21T12:00:00+00:00',
+      }));
+      return Promise.resolve(
+        response({
+          applied: requestBody.task_ids.length,
+          decisions_total: currentDecisions.length,
+          plan_status: 'decision_in_progress',
+        }),
+      );
+    }
     if (url.endsWith('/tasks/task_pqc_review/decision')) {
       const rawBody = init?.body;
       if (typeof rawBody !== 'string') throw new Error('expected a JSON string body');
@@ -782,6 +814,30 @@ describe('Migration', () => {
       expect(screen.getByText('已撤销解除，该证据重新计为未解除。')).toBeInTheDocument();
     });
     expect(screen.getByText(/证据阻塞（1 未解除/)).toBeInTheDocument();
+  });
+
+  it('applies one decision to every plan task from the batch panel', async () => {
+    render(<Migration />);
+    await screen.findByText('migration-demo');
+    fireEvent.click(screen.getByRole('button', { name: '生成迁移计划' }));
+    expect(await screen.findByText('计划状态')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '批量决策' }));
+    fireEvent.change(screen.getByLabelText('批量决策负责人'), { target: { value: 'alice' } });
+    fireEvent.change(screen.getByLabelText('批量决策理由'), {
+      target: { value: '批量接受评审' },
+    });
+    const batchButton = screen.getByRole('button', { name: '批量写入 3 条' });
+    expect(batchButton).toBeDisabled();
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(batchButton);
+
+    await waitFor(() => {
+      expect(screen.getByText(/已批量记录 3 条/)).toBeInTheDocument();
+    });
+    expect(
+      screen.getByText(/已批量记录 3 条（累计 3 条决策）：接受 \/ 未开始/),
+    ).toBeInTheDocument();
   });
 
   it('keeps the plan page usable when the default assessment has no project yet', async () => {

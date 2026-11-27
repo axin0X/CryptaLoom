@@ -11,6 +11,7 @@ from cryptaloom.core.ids import stable_id
 from cryptaloom.core.models import CryptoAsset
 from cryptaloom.migration.comparison import DualComparisonEngine
 from cryptaloom.migration.models import (
+    BatchDecisionResponse,
     BlockerClosure,
     BlockerKind,
     BlockerResolvedBy,
@@ -444,6 +445,59 @@ class MigrationService:
         return DecisionUpdateResponse(
             decision=record,
             task_state=state,
+            plan_status=self._plan_status(states, decisions, plan.tasks),
+        )
+
+    def decide_batch(
+        self,
+        project_id: str,
+        plan_version: int,
+        task_ids: tuple[str, ...],
+        *,
+        decision: DecisionOutcome,
+        reason: str,
+        owner: str,
+        status: TaskStatus,
+    ) -> BatchDecisionResponse:
+        """Record the same decision for several tasks in one transaction."""
+        plan = self._plans.get(project_id, plan_version)
+        ids = list(dict.fromkeys(task_ids))
+        if not ids:
+            raise ConflictError("a batch decision requires at least one task id")
+        known = {task.task_id for task in plan.tasks}
+        missing = [task_id for task_id in ids if task_id not in known]
+        if missing:
+            preview = ", ".join(repr(item) for item in missing[:5])
+            raise NotFoundError(
+                f"tasks {preview} are not part of migration plan {project_id}/{plan_version}"
+            )
+        existing = {
+            item.task_id: item for item in self._plans.decisions(project_id, plan_version)
+        }
+        now = self._clock()
+        records = tuple(
+            PlanDecision(
+                decision_id=stable_id("dec", project_id, str(plan_version), task_id),
+                project_id=project_id,
+                plan_id=plan.plan_id,
+                plan_version=plan_version,
+                task_id=task_id,
+                decision=decision,
+                reason=reason,
+                owner=owner,
+                status=status,
+                decided_at=existing[task_id].decided_at if task_id in existing else now,
+                updated_at=now,
+            )
+            for task_id in ids
+        )
+        applied = self._plans.upsert_decisions(records)
+        decisions = self._plans.decisions(project_id, plan_version)
+        closures = self._plans.closures(project_id, plan_version)
+        states = self._task_states(plan.tasks, decisions, closures)
+        return BatchDecisionResponse(
+            applied=applied,
+            decisions_total=len(decisions),
             plan_status=self._plan_status(states, decisions, plan.tasks),
         )
 

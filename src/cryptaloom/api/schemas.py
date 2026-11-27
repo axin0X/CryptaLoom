@@ -109,6 +109,12 @@ class TaskDecisionRequest(ApiModel):
         return self
 
 
+class BatchTaskDecisionRequest(TaskDecisionRequest):
+    """Apply the same decision to an explicit list of plan tasks."""
+
+    task_ids: list[str] = Field(min_length=1, max_length=5_000)
+
+
 class BlockerCloseRequest(ApiModel):
     """Clear one evidence blocker with a passed run or a manual statement."""
 

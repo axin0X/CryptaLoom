@@ -59,6 +59,7 @@
 - 计划状态不含「迁移完成」。接受任务只表示计划层同意，执行与验证在下一阶段。
 - 证据阻塞可被显式解除：`protocol_proof` 可引用同一项目、计划版本与任务下 `status=passed` 的 `protocol_handshake` 运行；`unknown_fact` / `conflict` 只能提交人工声明（说明 ≥ 10 字，附负责人）。解除按 `(project_id, plan_version, task_id, blocker_id)` 持久化并可撤销；解除只说明「有依据」，不代表迁移完成。
 - 任务状态为 `done` 时仍受未解除证据与未满足依赖约束：任一存在即回落为 `blocked`。计划状态在未解除证据清空后按决策进度推进，不会因 `done` 跳过证据。
+- 批量决策一次写入同一条决定（显式任务列表、单事务）；用于数百条任务量级的评审收敛，每条仍单独保留决策记录，可被后续单条决策覆盖。
 
 <a id="assessment-validation"></a>
 

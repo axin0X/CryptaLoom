@@ -1765,32 +1765,48 @@ class MigrationPlanRepository:
             ).fetchone()
         return None if row is None else self._to_decision(row)
 
+    _DECISION_UPSERT_SQL = (
+        "INSERT INTO migration_plan_decisions (project_id, plan_version, plan_id, "
+        "task_id, decision_id, decision, reason, owner, status, decided_at, updated_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+        "ON CONFLICT(project_id, plan_version, task_id) DO UPDATE SET "
+        "plan_id = excluded.plan_id, decision_id = excluded.decision_id, "
+        "decision = excluded.decision, reason = excluded.reason, "
+        "owner = excluded.owner, status = excluded.status, "
+        "decided_at = excluded.decided_at, updated_at = excluded.updated_at"
+    )
+
+    @staticmethod
+    def _decision_values(decision: PlanDecision) -> tuple[object, ...]:
+        return (
+            decision.project_id,
+            decision.plan_version,
+            decision.plan_id,
+            decision.task_id,
+            decision.decision_id,
+            decision.decision.value,
+            decision.reason,
+            decision.owner,
+            decision.status.value,
+            _iso(decision.decided_at),
+            _iso(decision.updated_at),
+        )
+
     def upsert_decision(self, decision: PlanDecision) -> PlanDecision:
         with self._db.transaction() as conn:
-            conn.execute(
-                "INSERT INTO migration_plan_decisions (project_id, plan_version, plan_id, "
-                "task_id, decision_id, decision, reason, owner, status, decided_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
-                "ON CONFLICT(project_id, plan_version, task_id) DO UPDATE SET "
-                "plan_id = excluded.plan_id, decision_id = excluded.decision_id, "
-                "decision = excluded.decision, reason = excluded.reason, "
-                "owner = excluded.owner, status = excluded.status, "
-                "decided_at = excluded.decided_at, updated_at = excluded.updated_at",
-                (
-                    decision.project_id,
-                    decision.plan_version,
-                    decision.plan_id,
-                    decision.task_id,
-                    decision.decision_id,
-                    decision.decision.value,
-                    decision.reason,
-                    decision.owner,
-                    decision.status.value,
-                    _iso(decision.decided_at),
-                    _iso(decision.updated_at),
-                ),
-            )
+            conn.execute(self._DECISION_UPSERT_SQL, self._decision_values(decision))
         return decision
+
+    def upsert_decisions(self, decisions: tuple[PlanDecision, ...]) -> int:
+        """Write several decisions in one transaction; returns the number written."""
+        if not decisions:
+            return 0
+        with self._db.transaction() as conn:
+            conn.executemany(
+                self._DECISION_UPSERT_SQL,
+                [self._decision_values(item) for item in decisions],
+            )
+        return len(decisions)
 
     @staticmethod
     def _to_decision(row: sqlite3.Row) -> PlanDecision:

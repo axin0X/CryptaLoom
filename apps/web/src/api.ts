@@ -10,6 +10,8 @@ import type {
   AssetDetail,
   AssetList,
   AssetQuery,
+  BatchDecisionResponse,
+  BatchTaskDecisionRequest,
   BenchmarkStatus,
   BlockerCloseRequest,
   BlockerUpdateResponse,
@@ -200,6 +202,18 @@ export const api = {
         `/projects/${projectId}/migration-plans/${planVersion}/tasks/${taskId}/decision`,
         {
           method: 'PUT',
+          body: JSON.stringify(decision),
+        },
+      ),
+    decideMigrationTasks: (
+      projectId: string,
+      planVersion: number,
+      decision: BatchTaskDecisionRequest,
+    ) =>
+      request<BatchDecisionResponse>(
+        `/projects/${projectId}/migration-plans/${planVersion}/decisions/batch`,
+        {
+          method: 'POST',
           body: JSON.stringify(decision),
         },
       ),

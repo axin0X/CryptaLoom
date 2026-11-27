@@ -817,6 +817,16 @@ class DecisionUpdateResponse(DomainModel):
     plan_status: PlanStatus
 
 
+class BatchDecisionResponse(DomainModel):
+    """Result of recording the same decision for several plan tasks."""
+
+    model_config = ConfigDict(frozen=True)
+
+    applied: int = Field(ge=1)
+    decisions_total: int = Field(ge=0)
+    plan_status: PlanStatus
+
+
 class BlockerUpdateResponse(DomainModel):
     """Result of closing or reopening one evidence blocker."""
 
@@ -830,6 +840,7 @@ class BlockerUpdateResponse(DomainModel):
 __all__ = [
     "AssessmentDifference",
     "AssetComparison",
+    "BatchDecisionResponse",
     "BlockerClosure",
     "BlockerKind",
     "BlockerResolvedBy",

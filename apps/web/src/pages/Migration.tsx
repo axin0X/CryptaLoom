@@ -454,6 +454,16 @@ export function Migration() {
   const [closingBlocker, setClosingBlocker] = useState(false);
   const [taskRuns, setTaskRuns] = useState<ValidationRunRecord[]>([]);
   const [runsNote, setRunsNote] = useState('');
+  const [batchOpen, setBatchOpen] = useState(false);
+  const [batchDecision, setBatchDecision] = useState<DecisionOutcome>('accepted');
+  const [batchStatus, setBatchStatus] = useState<TaskStatus>('not_started');
+  const [batchOwner, setBatchOwner] = useState('');
+  const [batchReason, setBatchReason] = useState('');
+  const [batchTarget, setBatchTarget] = useState<'all' | 'pqc' | 'guomi' | 'shared'>('all');
+  const [batchAsset, setBatchAsset] = useState('');
+  const [batchConfirmed, setBatchConfirmed] = useState(false);
+  const [batchMessage, setBatchMessage] = useState('');
+  const [batching, setBatching] = useState(false);
   const decisionPanelRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -676,6 +686,48 @@ export function Migration() {
     }
   };
 
+  const submitBatchDecision = async () => {
+    if (!planPage || !batchTasks.length) return;
+    setBatchMessage('');
+    if (batchReason.trim().length < 3) {
+      setBatchMessage('理由至少 3 个字符');
+      return;
+    }
+    if (!batchOwner.trim()) {
+      setBatchMessage('负责人不能为空');
+      return;
+    }
+    if (!batchConfirmed) {
+      setBatchMessage('请先确认：批量写入会覆盖这些任务已有的决策');
+      return;
+    }
+    setBatching(true);
+    try {
+      const response = await api.projects.decideMigrationTasks(
+        effectiveProjectId,
+        planPage.plan_version,
+        {
+          task_ids: batchTasks.map((task) => task.task_id),
+          decision: batchDecision,
+          reason: batchReason.trim(),
+          owner: batchOwner.trim(),
+          status: batchStatus,
+        },
+      );
+      setBatchMessage(
+        `已批量记录 ${response.applied} 条（累计 ${response.decisions_total} 条决策）：` +
+          `${batchDecision === 'accepted' ? '接受' : '拒绝'} / ${STATUS_LABELS[batchStatus]}` +
+          `；计划状态 ${PLAN_STATUS_LABELS[response.plan_status]}`,
+      );
+      setBatchConfirmed(false);
+      await loadPlan(planPage.plan_version);
+    } catch (error) {
+      setBatchMessage(errorMessage(error));
+    } finally {
+      setBatching(false);
+    }
+  };
+
   const submitDecision = async () => {
     if (!selectedTask || !planPage) return;
     setDecisionMessage('');
@@ -721,6 +773,13 @@ export function Migration() {
   const selectedState = selectedTask ? stateById.get(selectedTask.task_id) : undefined;
   const selectedEvidence = evidenceBlockers(selectedState);
   const selectedResolved = selectedState?.resolved_blockers ?? [];
+  const snapshotTasks = planSnapshot?.plan.tasks ?? [];
+  const batchAssetQuery = batchAsset.trim().toLowerCase();
+  const batchTasks = snapshotTasks.filter(
+    (task) =>
+      (batchTarget === 'all' || task.target === batchTarget) &&
+      (batchAssetQuery === '' || task.asset_id.toLowerCase().includes(batchAssetQuery)),
+  );
 
   return (
     <div className="page page--wide">
@@ -1083,7 +1142,130 @@ export function Migration() {
                   placeholder="资产 ID 片段"
                 />
               </label>
+              <button
+                type="button"
+                className="button"
+                disabled={!snapshotTasks.length}
+                title={snapshotTasks.length ? undefined : '计划快照加载后可批量决策'}
+                onClick={() => {
+                  setBatchOpen((open) => !open);
+                  setBatchMessage('');
+                }}
+              >
+                {batchOpen ? '收起批量决策' : '批量决策'}
+              </button>
             </div>
+            {batchOpen ? (
+              <div className="notice notice--warning">
+                <strong>批量决策</strong>
+                <p className="muted">
+                  对完整计划快照中的任务写入同一条决定（不是当前页 50
+                  条）；会覆盖这些任务已有的决策， 不解除证据，也不改变任务执行状态。
+                </p>
+                <div className="filter-bar">
+                  <label>
+                    决定
+                    <select
+                      aria-label="批量决定"
+                      value={batchDecision}
+                      onChange={(event) => {
+                        const next = event.target.value as DecisionOutcome;
+                        setBatchDecision(next);
+                        setBatchStatus(next === 'rejected' ? 'not_applicable' : 'not_started');
+                        setBatchConfirmed(false);
+                      }}
+                    >
+                      <option value="accepted">接受</option>
+                      <option value="rejected">拒绝</option>
+                    </select>
+                  </label>
+                  <label>
+                    状态
+                    <select
+                      aria-label="批量决策后的任务状态"
+                      value={batchStatus}
+                      onChange={(event) => setBatchStatus(event.target.value as TaskStatus)}
+                    >
+                      <option value="not_started">未开始（not_started）</option>
+                      <option value="blocked">阻塞（blocked）</option>
+                      <option value="in_progress">进行中（in_progress）</option>
+                      <option value="done">已完成（done，仅人工标记）</option>
+                      <option value="not_applicable">不适用（not_applicable）</option>
+                    </select>
+                  </label>
+                  <label>
+                    负责人
+                    <input
+                      aria-label="批量决策负责人"
+                      value={batchOwner}
+                      onChange={(event) => setBatchOwner(event.target.value)}
+                      placeholder="例如 alice"
+                    />
+                  </label>
+                  <label>
+                    理由
+                    <input
+                      aria-label="批量决策理由"
+                      value={batchReason}
+                      onChange={(event) => setBatchReason(event.target.value)}
+                      placeholder="至少 3 个字符"
+                    />
+                  </label>
+                </div>
+                <div className="filter-bar">
+                  <label>
+                    任务目标
+                    <select
+                      aria-label="批量范围目标"
+                      value={batchTarget}
+                      onChange={(event) => {
+                        setBatchTarget(event.target.value as typeof batchTarget);
+                        setBatchConfirmed(false);
+                      }}
+                    >
+                      <option value="all">全部</option>
+                      <option value="pqc">PQC</option>
+                      <option value="guomi">国密</option>
+                      <option value="shared">共同</option>
+                    </select>
+                  </label>
+                  <label>
+                    资产
+                    <input
+                      aria-label="批量范围资产"
+                      value={batchAsset}
+                      onChange={(event) => {
+                        setBatchAsset(event.target.value);
+                        setBatchConfirmed(false);
+                      }}
+                      placeholder="资产 ID 片段"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="button button--primary"
+                    disabled={batching || !batchTasks.length || !batchConfirmed}
+                    onClick={() => void submitBatchDecision()}
+                  >
+                    {batching ? '写入中…' : `批量写入 ${batchTasks.length} 条`}
+                  </button>
+                </div>
+                <label className="checkbox">
+                  <input
+                    type="checkbox"
+                    checked={batchConfirmed}
+                    onChange={(event) => setBatchConfirmed(event.target.checked)}
+                  />
+                  <span>
+                    <strong>确认覆盖这些任务已有的决策</strong>
+                    <small>
+                      范围：{batchTasks.length} 条（共 {snapshotTasks.length} 个任务）
+                    </small>
+                  </span>
+                </label>
+                {batchMessage ? <p className="notice notice--info">{batchMessage}</p> : null}
+              </div>
+            ) : null}
             {tasks.length ? (
               <div className="table-scroll">
                 <table className="table table--compact">

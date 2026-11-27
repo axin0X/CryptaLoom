@@ -410,6 +410,7 @@ Migration plan   prj_aefed0c9f883476daa37bd2f · v1
 | `plan create PROJECT_ID` | 运行双目标评估并生成计划；`--plan-version`（默认 1）、`--profile pqc / guomi / pqc+guomi`（默认 `pqc+guomi`）、`--json`、`--limit`/`--offset` |
 | `plan show PROJECT_ID PLAN_VERSION` | 读取已存计划与最新决定；支持 `--json`、分页 |
 | `plan decide PROJECT_ID PLAN_VERSION TASK_ID` | 记录人工决定；`--decision accept / reject`、`--reason`、`--owner` 必填；`--status` 默认拒绝 `not_applicable`、接受 `not_started` |
+| `plan decide-batch PROJECT_ID PLAN_VERSION --task TASK_ID --task TASK_ID` | 对一组任务写入同一决定（单事务）；`--decision`、`--reason`、`--owner` 必填，`--status` 规则与单条一致；`--task` 可重复 |
 | `plan report PROJECT_ID PLAN_VERSION` | 导出路线报告；`--format json / html`，`--output PATH` |
 | `plan list PROJECT_ID` | 列出计划版本；`--json` |
 | `plan blockers PROJECT_ID PLAN_VERSION` | 列出每个任务的证据阻塞与解除记录；`--task` 限定任务，`--json` 输出结构化结果 |

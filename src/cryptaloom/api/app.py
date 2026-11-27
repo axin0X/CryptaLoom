@@ -33,6 +33,7 @@ from cryptaloom import __version__
 from cryptaloom.api.schemas import (
     ActionResponse,
     AssetReviewRequest,
+    BatchTaskDecisionRequest,
     BlockerCloseRequest,
     ClearDataRequest,
     DualAssessmentRequest,
@@ -65,6 +66,7 @@ from cryptaloom.core.errors import (
 from cryptaloom.core.models import Project, ScanRun
 from cryptaloom.detection.benchmark import benchmark_status
 from cryptaloom.migration.models import (
+    BatchDecisionResponse,
     BlockerUpdateResponse,
     DecisionUpdateResponse,
     DualProjectAssessmentPage,
@@ -523,6 +525,25 @@ def create_app(
             project_id,
             plan_version,
             task_id,
+            decision=payload.decision,
+            reason=payload.reason,
+            owner=payload.owner,
+            status=payload.status,
+        )
+
+    @app.post(
+        "/api/projects/{project_id}/migration-plans/{plan_version}/decisions/batch",
+        response_model=BatchDecisionResponse,
+    )
+    def decide_migration_tasks(
+        project_id: str,
+        plan_version: int,
+        payload: BatchTaskDecisionRequest,
+    ) -> BatchDecisionResponse:
+        return migration_service.decide_batch(
+            project_id,
+            plan_version,
+            tuple(payload.task_ids),
             decision=payload.decision,
             reason=payload.reason,
             owner=payload.owner,

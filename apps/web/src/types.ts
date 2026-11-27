@@ -916,9 +916,19 @@ export interface TaskDecisionRequest {
   status: TaskStatus;
 }
 
+export interface BatchTaskDecisionRequest extends TaskDecisionRequest {
+  task_ids: string[];
+}
+
 export interface DecisionUpdateResponse {
   decision: PlanDecision;
   task_state: TaskDecisionState;
+  plan_status: PlanStatus;
+}
+
+export interface BatchDecisionResponse {
+  applied: number;
+  decisions_total: number;
   plan_status: PlanStatus;
 }
 
