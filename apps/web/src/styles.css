@@ -2238,6 +2238,14 @@ summary:focus-visible {
   background: var(--accent-soft);
 }
 
+.table tbody tr.is-selected td {
+  background: var(--accent-soft);
+}
+
+.table tbody tr.is-selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
 .table--compact th,
 .table--compact td {
   padding: 7px 8px;

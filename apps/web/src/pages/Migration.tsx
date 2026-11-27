@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/StateBlock';
 import { useAsync } from '../hooks/useAsync';
@@ -454,6 +454,15 @@ export function Migration() {
   const [closingBlocker, setClosingBlocker] = useState(false);
   const [taskRuns, setTaskRuns] = useState<ValidationRunRecord[]>([]);
   const [runsNote, setRunsNote] = useState('');
+  const decisionPanelRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!selectedTask) return;
+    const handle = window.setTimeout(() => {
+      decisionPanelRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    }, 0);
+    return () => window.clearTimeout(handle);
+  }, [selectedTask]);
 
   const effectiveProjectId =
     scope?.selectedProjectId || '' || projectId || projects?.[0]?.project_id || '';
@@ -1096,7 +1105,12 @@ export function Migration() {
                       const state = stateById.get(task.task_id);
                       const openEvidence = evidenceBlockers(state);
                       return (
-                        <tr key={task.task_id}>
+                        <tr
+                          key={task.task_id}
+                          className={
+                            selectedTask?.task_id === task.task_id ? 'is-selected' : undefined
+                          }
+                        >
                           <td>
                             <strong>{task.title}</strong>
                             <br />
@@ -1187,7 +1201,7 @@ export function Migration() {
           </section>
 
           {selectedTask ? (
-            <section className="panel">
+            <section className="panel" ref={decisionPanelRef} style={{ scrollMarginTop: '84px' }}>
               <h2 className="panel__title">任务决策与证据 · {selectedTask.title}</h2>
               <p className="panel__note">
                 任务 {shortId(selectedTask.task_id)} · 资产 {shortId(selectedTask.asset_id)}。
