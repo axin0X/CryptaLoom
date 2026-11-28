@@ -38,7 +38,7 @@
 - Web E2E：核心回归 10 个、UI 冒烟 12 个；Electron 8 个（含真实内嵌 Web UI 的函数影响面板与资产抽屉）。Electron 使用重建后的 `apps/web/dist`，不是开发态 Vite 页面。
 - 真实项目抽查：Python `jwcrypto 1.5.6`（9 个源文件、420 个函数、578 条调用边、590 resolved / 1,604 unresolved / 0 ambiguous / 611 external）与 Java `nimbus-jose-jwt 9.40`（282 个源文件、1,839 个符号、1,374 条调用边、1,382 resolved / 3,846 unresolved / 551 ambiguous / 531 external）。两个项目分两轮各抽查 15 条调用边，端点与源码调用位置一致，未发现伪造或同名误连边；这是抽样精度，不是全量 precision/recall。
 - Linux 一致性：Linux x64（内核 6.6，Debian），CPython 3.14.10，同一源码快照 `pytest -q` 4,572 passed / 5 skipped（355.90 秒）。跳过 3 个 Windows 路径语义、Poco 回归和本机 OpenSSL 未启用 ML-DSA-65；与 Windows 的 4,575 passed / 2 skipped 同为 4,577 个用例，差异仅为按平台跳过。首次运行 1 failed 是源码包漏带 `benchmarks/runs/v1.2-quality-after.json`，补归档后全绿，不是代码差异。
-- 桌面安装包重建与回归：NSIS `CryptaLoom-1.3.0-win-x64.exe` 144,003,153 字节（blockmap 151,504 字节），`app.asar` 109,451 字节，`resources/backend` 344 个文件 / 52,501,152 字节（`cryptaloom.exe` 11,992,009 字节）。未设 `CRYPTALOOM_BIN` 启动安装版时使用随包后端，`/api/health` 返回 1.3.0 / CPython 3.14.10 / schema 9，UI meta 为 1.3.0，打包的 JS 包含函数影响与未决原因文案。静默安装与卸载均返回 0，安装目录、开始菜单/桌面快捷方式和卸载注册项被移除。安装包仍未签名。
+- 桌面安装包重建与回归：从 `c5bf19c` 干净工作树构建 NSIS `CryptaLoom-1.3.0-win-x64.exe` 144,003,423 字节（blockmap 151,547 字节），`app.asar` 109,451 字节，`resources/backend` 344 个文件 / 52,501,152 字节（`cryptaloom.exe` 11,992,009 字节）。未设 `CRYPTALOOM_BIN` 启动安装版时使用随包后端，`/api/health` 返回 1.3.0 / CPython 3.14.10 / schema 9，UI meta 为 1.3.0，打包的 JS 包含函数影响与未决原因文案。静默安装与卸载均返回 0，安装目录、开始菜单/桌面快捷方式和卸载注册项被移除。安装包仍未签名。
 
 ### 修复
 
