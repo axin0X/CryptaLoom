@@ -57,4 +57,10 @@ v1.3.2 引入 libclang 作为**可选**后端（`pip install cryptaloom[clang]`�
 
 真实 CMake 数据库还暴露了三处路径/命令行问题，均已在收口前修复并补单测：绝对 `file` 必须优先相对扫描根映射；解析时必须使用加载时保存的绝对源路径，不能用「build directory + 已归一化 file」重拼；Windows `command` 串的反斜杠不能被 POSIX `shlex` 当转义符吃掉，GCC 专属 `-W*` 旗标（含 `-Werror`）必须剥离，否则 libclang 会把未知告警升级为错误并终止 TU 解析。修复后 108/108 TU 解析成功。
 
-C++ 真实语料尝试（fmt 10.2.1）因本机缺 C++ 标准库头、libclang 解析 3 个 TU 中有 2 个得到 0 个函数定义而终止；C++ 覆盖仍由 fixture 单测承担，发布说明如实披露。跨 TU 只连调用边，不做跨翻译单元的数据流传播。
+### ADR-0026 补充：Crypto++ 真实 C++ 语料 gate（2026-11-29）
+
+为验证 C++ 而非仅 fixture，另用 Crypto++ `CRYPTOPP_8_9_0` 的 `libcryptopp.a` 目标做 gate。数据库由项目自身 GNUmakefile 的 `make -n -j1 libcryptopp.a` 干跑得到 174 条真实编译命令，再附加 `--gcc-toolchain` 与 GCC include 搜索参数供 libclang 发现 C++ 标准库头；未执行编译、链接或运行。为避免测试 TU 影响图规模，只保留该库目标的 174 个 `.cpp` 与 192 个 `.h`（366 个文件、5,340,171 B）。
+
+before/after：resolved 3,088→3,273（+185，全部 `clang_cross_translation_unit`），unresolved 5,487→5,302，findings 43→43、资产源码覆盖 42→42、`contains 367`/`defines 3,833` 不变；`calls_function` 2,999→3,176（+177/−0）。177 条新边覆盖 47 个调用方文件和 70 个被调函数，全部通过「调用行含目标名 + 目标定义在另一文件且可定位」机械校验，7 条人工抽查正确；图 4,201 节点/7,376 边完整落库（`truncated=false`）。before 59.3 s、after 18 分 51 秒（workers=1，174 个 C++ TU 的 libclang 开销）。C++ 跨 TU 由 fixture + 真实语料双覆盖；扫描仍只连调用边，不做跨翻译单元的数据流传播。
+
+此前 fmt 10.2.1 探测失败的原因是合成数据库未带 GCC 工具链系统 include，且 fmt 的模板实现多为头文件内联、跨 TU 定义少；不是本机缺 C++ 标准库头或编译器。该失败只作为工具输入问题的排查记录，不作为 C++ 能力结论。

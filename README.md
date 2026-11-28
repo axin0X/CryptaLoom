@@ -108,7 +108,7 @@ Action 只上传报告，不上传源码；SARIF 结果为 `note` 级并标明�
 
 ## 版本
 
-当前开发版本 1.3.2，**尚未发布、未创建 Release**；最近发布版本仍是 [v1.2.1](https://github.com/axin0X/CryptaLoom/releases/tag/v1.2.1)。1.3.0 新增四语言函数符号索引、保守的直接调用图、Python 有界跨函数密码上下文传播、函数级资产关联与方向性影响查询；1.3.1 把 Java 有界传播推进到深度 3，并加入 JCA transformation 拆分、类型感知重载收窄、工厂接收者上下文与构造器参数→final 字段桥接；1.3.2 新增 C/C++ 跨翻译单元调用图：项目提供 `compile_commands.json` 且安装可选 libclang 时按 clang USR 唯一证明连边，否则保持 unresolved。mbedtls 3.6.8 用自身 CMake 工程生成编译数据库的真实语料 gate 新增 2,655 条调用边，finding 与资产覆盖零回归；真实 C++ 语料未纳入、C++ 仅 fixture 覆盖。动态分派和全程序分析仍不支持。变更记录见 [CHANGELOG](CHANGELOG.md)。
+当前开发版本 1.3.2，**尚未发布、未创建 Release**；最近发布版本仍是 [v1.2.1](https://github.com/axin0X/CryptaLoom/releases/tag/v1.2.1)。1.3.0 新增四语言函数符号索引、保守的直接调用图、Python 有界跨函数密码上下文传播、函数级资产关联与方向性影响查询；1.3.1 把 Java 有界传播推进到深度 3，并加入 JCA transformation 拆分、类型感知重载收窄、工厂接收者上下文与构造器参数→final 字段桥接；1.3.2 新增 C/C++ 跨翻译单元调用图：项目提供 `compile_commands.json` 且安装可选 libclang 时按 clang USR 唯一证明连边，否则保持 unresolved。mbedtls 3.6.8 用自身 CMake 工程生成编译数据库的真实语料 gate 新增 2,655 条调用边，finding 与资产覆盖零回归；Crypto++ 8.9 的 174 个 C++ 库 TU 真实语料 gate 新增 177 条调用边，finding 与资产覆盖零回归，C++ 不再只有 fixture。动态分派和全程序分析仍不支持。变更记录见 [CHANGELOG](CHANGELOG.md)。
 
 ## 边界
 
