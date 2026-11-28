@@ -10,7 +10,7 @@ from cryptaloom.core.models import GraphEdge, GraphNode
 
 __all__ = ["GraphValidation", "validate_graph"]
 
-DEFAULT_MAX_NODES = 4000
+DEFAULT_MAX_NODES = 8000
 DEFAULT_MAX_EDGES = 12000
 
 #: When the edge cap has to drop something, bulk call edges go first. A dropped
@@ -120,7 +120,7 @@ def validate_graph(
 ) -> GraphValidation:
     """Return a graph that is safe to persist and render.
 
-    The order is deliberate: size cap, node dedupe, edge dedupe, endpoint check,
+    The order is deliberate: node cap, edge dedupe, edge cap, endpoint check,
     cycle removal. Only structural relations participate in cycle removal; a
     recursive call is preserved rather than mistaken for a container cycle.
     When the edge cap is exceeded, low-priority bulk call edges are dropped
@@ -143,18 +143,25 @@ def validate_graph(
     known = {node.node_id for node in result.nodes}
     original = {node.node_id for node in nodes}
     node_by_id = {node.node_id: node for node in result.nodes}
-    # Stable sort: within the same priority the builder's order is kept, so the
-    # over-cap case only changes which edges survive, not how they read.
-    capped = (
-        sorted(edges, key=lambda edge: _CAP_RELATION_PRIORITY.get(edge.relation, 1))
-        if len(edges) > max_edges
-        else edges
-    )
+    # Deduplicate before applying the size cap: repeated edges (for example a
+    # call site emitted twice by different builders) are not new graph size and
+    # must not make a graph look truncated when its unique edge set fits.
+    unique_edges: list[GraphEdge] = []
     seen_edges: set[str] = set()
-    for edge in capped:
+    for edge in edges:
         if edge.edge_id in seen_edges:
             result.dropped_duplicate_edges += 1
             continue
+        seen_edges.add(edge.edge_id)
+        unique_edges.append(edge)
+    # Stable sort: within the same priority the builder's order is kept, so the
+    # over-cap case only changes which edges survive, not how they read.
+    capped = (
+        sorted(unique_edges, key=lambda edge: _CAP_RELATION_PRIORITY.get(edge.relation, 1))
+        if len(unique_edges) > max_edges
+        else unique_edges
+    )
+    for edge in capped:
         if edge.source_id not in known or edge.target_id not in known:
             # A capped build legitimately drops the far endpoint of an edge.
             # That is truncation, not corrupt data; only a reference absent from
@@ -183,7 +190,6 @@ def validate_graph(
                 f"graph edge limit {max_edges} reached; remaining edges were not stored"
             )
             break
-        seen_edges.add(edge.edge_id)
         result.edges.append(edge)
 
     if result.dropped_truncated_edges:

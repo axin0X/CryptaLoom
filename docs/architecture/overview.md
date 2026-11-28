@@ -429,7 +429,7 @@ erDiagram
 `propagates_crypto_context`/`uses_asset` 也固定证据类型且不携带 rule_id。
 
 **完整性与限额**：`validate_graph` 去重边、丢弃真正悬空的端点、按 relation 固定两端节点类型
-（错配即丢弃并记 error）、检测结构环并丢弃闭环边、按 `max_nodes=4000` / `max_edges=12000` 截断。
+（错配即丢弃并记 error）、检测结构环并丢弃闭环边、按 `max_nodes=8000` / `max_edges=12000` 截断。
 边超限时按「密码证据 > 结构 > 批量 calls_function」的稳定优先级裁剪，避免先丢 finding/资产的图锚点。
 递归函数与互相调用产生的 `calls_function` 环是真实代码属性，不参与环删除。节点上限导致的
 端点缺失按截断处理（不记为错误，只合并为一条 warning）。所有丢弃和截断都写入扫描

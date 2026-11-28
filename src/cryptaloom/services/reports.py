@@ -19,6 +19,7 @@ from cryptaloom.core.models import CryptoAsset, Finding
 from cryptaloom.detection.benchmark import benchmark_status
 from cryptaloom.discovery.walker import MAX_ENTRIES_PER_SCAN
 from cryptaloom.inventory.assets import aggregate_assets
+from cryptaloom.inventory.validation import DEFAULT_MAX_EDGES, DEFAULT_MAX_NODES
 from cryptaloom.policies.guomi import GuomiAssessmentContext
 from cryptaloom.policies.pqc import PQCAssessmentContext
 from cryptaloom.services.assets import AssetService
@@ -148,10 +149,12 @@ class ReportService:
             guomi_payload = guomi_by_asset[item["asset_id"]].model_dump(mode="json")
             guomi_payload["context_scope"] = "default"
             item["guomi_assessment"] = guomi_payload
-        graph = self._graph.view(run.project_id, node_limit=4000, edge_limit=12000)
+        graph = self._graph.view(
+            run.project_id, node_limit=DEFAULT_MAX_NODES, edge_limit=DEFAULT_MAX_EDGES
+        )
         graph_scan_id = None if graph.build is None else graph.build.scan_id
         graph_from_report_scan = graph_scan_id == run.scan_id
-        # The view's own flag only covers paging past 4000/12000. A graph that was
+        # The view's own flag only covers paging past the builder caps. A graph
         # stored under the builder's cap must still report truncation here,
         # otherwise a report silently drops the cap warning the scan recorded.
         graph_truncated = graph.truncated or bool(graph.build is not None and graph.build.truncated)

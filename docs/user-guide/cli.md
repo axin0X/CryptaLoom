@@ -141,7 +141,7 @@ scan scn_58ef7a188fb14dbc8dc0d96a  status=completed
 | `files analysed` | 其中真正进入解析器的源码文件数（清单文件不解析） |
 | `findings` | `confirmed` = 解析到的调用（C2/`AST_CALL` 或 C3/`AST_CALL`+`DATA_FLOW`）；`candidate` = 线索（C1 或降级）；`(3 degraded)` = 只能靠标识符记号的条目（C0/`SOURCE_TEXT`） |
 | `rules` | 本次实际评估的**去重**规则数：Python 39 + C 41；C++ 继承 C 的 41，不重复计数；合计 80 |
-| `graph` | 本次扫描写入的项目级节点/边总数（含 `asset` 节点；受 4000/12000 限额约束，截断会写 warning） |
+| `graph` | 本次扫描写入的项目级节点/边总数（含 `asset` 节点；受 8000/12000 限额约束，截断会写 warning） |
 | `dependencies` | 清单声明：`direct` 直接依赖、`transitive` 传递依赖、`link hints` 构建文件静态链接线索 |
 
 `findings` 是**命中条目**（每个调用点、每次扫描各一条）；扫描完成后会另建项目级去重资产，同一调用点重扫保持稳定 `ast_...` ID。图节点、原始命中与去重资产是三种不同数据。每条 finding 的用途/参数/依据和每个资产的证据可用 `report --format json` 查看。

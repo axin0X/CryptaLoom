@@ -57,7 +57,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
 
 #: Hard caps enforced before persistence by ``inventory.validation``. The
 #: repository uses them to fetch a complete graph for neighborhood traversal.
-_GRAPH_MAX_NODES = 4000
+_GRAPH_MAX_NODES = 8000
 _GRAPH_MAX_EDGES = 12000
 
 

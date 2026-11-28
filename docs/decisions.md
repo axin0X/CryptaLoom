@@ -63,4 +63,6 @@ v1.3.2 引入 libclang 作为**可选**后端（`pip install cryptaloom[clang]`�
 
 before/after：resolved 3,088→3,273（+185，全部 `clang_cross_translation_unit`），unresolved 5,487→5,302，findings 43→43、资产源码覆盖 42→42、`contains 367`/`defines 3,833` 不变；`calls_function` 2,999→3,176（+177/−0）。177 条新边覆盖 47 个调用方文件和 70 个被调函数，全部通过「调用行含目标名 + 目标定义在另一文件且可定位」机械校验，7 条人工抽查正确；图 4,201 节点/7,376 边完整落库（`truncated=false`）。before 59.3 s、after 18 分 51 秒（workers=1，174 个 C++ TU 的 libclang 开销）。C++ 跨 TU 由 fixture + 真实语料双覆盖；扫描仍只连调用边，不做跨翻译单元的数据流传播。
 
+该 gate 同时暴露了旧图节点上限：4,201 个节点超过 4,000，若不调整会在保存前截断。修复为 `DEFAULT_MAX_NODES` 4,000→8,000（校验、仓库读取、报告视图同步），并把边去重移到 `max_edges` 裁剪之前，重复边不再占用额度或制造虚假截断；新增集成测试固定该行为。
+
 此前 fmt 10.2.1 探测失败的原因是合成数据库未带 GCC 工具链系统 include，且 fmt 的模板实现多为头文件内联、跨 TU 定义少；不是本机缺 C++ 标准库头或编译器。该失败只作为工具输入问题的排查记录，不作为 C++ 能力结论。

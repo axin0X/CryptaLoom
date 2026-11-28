@@ -408,6 +408,36 @@ def test_validation_dedupes_and_breaks_cycles() -> None:
     assert any("cycle" in warning for warning in result.warnings)
 
 
+def test_validation_deduplicates_before_edge_limit() -> None:
+    """Duplicate edges are not graph size and must not trigger truncation."""
+    project_id = stable_id("prj", "dedupe-limit")
+    a = _node(project_id, "s", GraphNodeKind.MODULE, "module:a")
+    b = _node(project_id, "s", GraphNodeKind.MODULE, "module:b")
+    c = _node(project_id, "s", GraphNodeKind.MODULE, "module:c")
+    ab = _edge(
+        project_id,
+        "s",
+        a,
+        b,
+        source_uri="a.py",
+        relation=GraphRelation.CONTAINS,
+        evidence_type=EvidenceType.SOURCE_TEXT,
+    )
+    bc = _edge(
+        project_id,
+        "s",
+        b,
+        c,
+        source_uri="b.py",
+        relation=GraphRelation.CONTAINS,
+        evidence_type=EvidenceType.SOURCE_TEXT,
+    )
+    result = validate_graph([a, b, c], [ab, bc, ab], max_edges=2)
+    assert result.dropped_duplicate_edges == 1
+    assert not result.truncated
+    assert len(result.edges) == 2
+
+
 def test_validation_enforces_limits() -> None:
     project_id = stable_id("prj", "limit")
     nodes = [_node(project_id, "s", GraphNodeKind.MODULE, f"module:m{i}") for i in range(5)]

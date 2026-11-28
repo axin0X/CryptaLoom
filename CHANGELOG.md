@@ -15,13 +15,14 @@
 - **可选依赖**：`pyproject.toml` 新增 `clang` extra（`libclang>=18.1,<19`），核心安装不强依赖；`requirements-dev.txt` 钉住 `libclang==18.1.1` 供本地/CI 复现。冻结桌面后端默认不含 libclang，桌面端启用跨 TU 需另行打包该可选库。
 - **检测边界与 ADR**：detection-boundaries 更新 C/C++ 跨 TU 的条件支持说明；decisions 新增 ADR-0026。
 - **图存储上限与截断披露**：`max_edges` 由 8,000 提到 12,000（校验、仓库读取、报告分页同步）。真实语料验收发现 8,000 上限按追加顺序截断时会把 `calls_api`/`uses_asset` 等密码证据边全部挤出图，而报告 `graph.truncated` 只反映分页截断、显示为 `false`；现改为超限时按「密码证据 > 结构 > 批量 calls_function」优先级裁剪（同优先级保序、仅在超限时重排），报告合并存储构建的截断标记。新增两个单测固定该行为。
+- **图节点上限与去重顺序**：`DEFAULT_MAX_NODES` 由 4,000 提到 8,000（校验、仓库读取、报告视图同步）；边去重移到 `max_edges` 裁剪之前，重复边不再占用额度或触发虚假截断。Crypto++ gate 的 4,201 节点/7,376 边因此完整落库。新增集成测试固定「重复边不触发上限」。
 - **报告限制文案**：不再笼统写“C/C++ 跨翻译单元调用不连边”，改为按扫描是否启用 `compile_commands.json` + libclang 说明条件支持。
 - **版本号**：`1.3.2`（Python 包与 npm 工作区一致）。
 
 ### 验证
 
-- 新增单元/集成测试 15 个（编译数据库两种格式解析、Windows `command` 串分词、编译器/告警旗标清洗、绝对路径按扫描根相对化、CMake 式「绝对 file + 独立 build directory」解析真实文件、缺失/malformed 容错、C 跨 TU USR 解析、C++ namespace 跨 TU、确定性、未证明同名不连边、无后端保持 unresolved、引擎接线与无数据库回归、图上限证据边优先、报告披露存储截断）；libclang 缺失时相关用例自动跳过，核心保守行为用例无条件运行。
-- **全量门禁**：`pytest` 4,598 passed / 2 skipped（542.11 s）；`ruff check`、`ruff format --check`、`mypy src`、前端 `lint`/`typecheck`/55 个单测均通过。
+- 新增单元/集成测试 16 个（编译数据库两种格式解析、Windows `command` 串分词、编译器/告警旗标清洗、绝对路径按扫描根相对化、CMake 式「绝对 file + 独立 build directory」解析真实文件、缺失/malformed 容错、C 跨 TU USR 解析、C++ namespace 跨 TU、确定性、未证明同名不连边、无后端保持 unresolved、引擎接线与无数据库回归、图上限证据边优先、重复边先去重再触发裁剪、报告披露存储截断）；libclang 缺失时相关用例自动跳过，核心保守行为用例无条件运行。
+- **全量门禁**：`pytest -q` 4,592 passed / 9 skipped（608.99 s；跳过 1 个 POSIX 路径语义、1 个未设置 `CRYPTALOOM_POCO_DIR` 的 Poco 回归和 7 个 Windows 宿主无法创建符号链接的用例）；`ruff check`、`ruff format --check`、`mypy src`、前端 `lint`/`typecheck`/55 个单测均通过。被测用例总数 4,601，含本轮新增的 1 个图去重用例。
 - **真实语料 gate（mbedtls 3.6.8，109 个 `.c`）**：用 mbedtls 自身 CMake 工程（cmake 4.4.5 + ninja 1.13 + 系统 gcc）在 `library/build` **configure** 生成真实 `compile_commands.json`（113 条，其中 108 条属于 library 目标），未执行 build/link/run。该库解析 108/108 个 TU，得到 2,168 个定义、9,021 个调用引用。resolved 2,947→5,623（+2,676 全为 `clang_cross_translation_unit`），unresolved 5,663→2,987；findings 52→52、资产源码覆盖 52→52、其余图关系计数逐项相等；`calls_function` 边 2,924→5,579（+2,655/−0）。2,655 条新边全部通过「调用行含目标名 + 目标定义跨文件且可定位」机械校验，7 条人工抽查正确。扫描耗时 35.8 s→59.7 s（workers=1，108 个 TU 的 libclang 解析开销）。另以按真实 include 布局合成的 109 条等价上下文交叉复核，两套输入的定义/调用数、resolved 与新增边完全一致。这是单项目真实语料验证，不是普遍 precision/recall 结论。
 - **真实语料 gate（Crypto++ 8.9，174 个 C++ 库 TU）**：从 Crypto++ `CRYPTOPP_8_9_0` 的 GNUmakefile 干跑命令生成 `libcryptopp.a` 目标的 174 条编译命令（只 `make -n`，未编译/链接/运行），保留该库目标的 174 个 `.cpp` 与 192 个 `.h`（366 个文件、5,340,171 B）作为独立语料。启用 libclang 后 resolved 3,088→3,273（+185 全为 `clang_cross_translation_unit`），unresolved 5,487→5,302；findings 43→43、资产源码覆盖 42→42、非调用图关系 `contains 367`/`defines 3,833` 逐项相等；`calls_function` 边 2,999→3,176（+177/−0）。177 条新边覆盖 47 个调用方文件、70 个被调函数，全部通过「调用行含目标名 + 目标定义跨文件且可定位」机械校验，7 条人工抽查正确。before 59.3 s、after 18 分 51 秒（workers=1，174 个 C++ TU 的 libclang 解析开销），图 4,201 节点/7,376 边完整落库（`truncated=false`）。C++ 跨 TU 不再只有 fixture；此前 fmt 10.2.1 探测失败是合成 DB 未带 GCC 工具链系统 include、且其模板实现多为内联，不是本机缺 C++ 标准库头。
 
