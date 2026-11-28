@@ -25,7 +25,100 @@ def _scan(project_service, scan_service, root: Path):
     return project, run
 
 
-def test_scan_builds_evidence_backed_graph(project_service, scan_service, repos) -> None:
+def test_graph_contains_functions_calls_and_impact(
+    tmp_path: Path, project_service, scan_service, repos
+) -> None:
+    (tmp_path / "app.py").write_text(
+        "import hashlib\n"
+        "\n"
+        "def hash_it(data, algorithm):\n"
+        "    return hashlib.new(algorithm, data)\n"
+        "\n"
+        "def caller(data):\n"
+        "    return hash_it(data, 'md5')\n",
+        encoding="utf-8",
+    )
+    project, run = _scan(project_service, scan_service, tmp_path)
+    assert run.status.value in {"completed", "partial"}
+    assert run.summary["symbols_total"] >= 2
+    assert run.summary["call_sites_total"] >= 2
+    assert run.summary["call_sites_resolved"] >= 1
+    assert run.summary["call_sites_external"] >= 1
+    assert run.summary["call_graph_edges"] >= 1
+    view = repos["graph"].get(project.project_id, node_limit=1000, edge_limit=5000)
+    assert view.by_kind.get("function", 0) >= 2
+    assert view.by_relation.get("defines", 0) >= 2
+    assert view.by_relation.get("calls_function", 0) >= 1
+    assert view.by_relation.get("uses_asset", 0) >= 1
+    assert view.by_relation.get("propagates_crypto_context", 0) >= 1
+
+    functions = [node for node in view.nodes if node.kind is GraphNodeKind.FUNCTION]
+    caller = next(node for node in functions if node.label.endswith(".caller"))
+    assert caller.properties["language"] == "python"
+    assert caller.properties["signature_fingerprint"]
+    assert caller.properties["parameter_count"] == 1
+    assert isinstance(caller.properties["limitations"], str)
+    assert caller.properties["call_sites_total"] >= 1
+    assert caller.properties["call_sites_resolved"] >= 1
+    assert isinstance(caller.properties.get("unresolved_reasons"), str)
+    callee = next(node for node in functions if node.label.endswith(".hash_it"))
+    assert callee.properties["call_sites_external"] >= 1
+    project_node = next(node for node in view.nodes if node.kind is GraphNodeKind.PROJECT)
+    assert project_node.properties["call_sites_external"] >= 1
+    impact = repos["graph"].impact(project.project_id, caller.node_id, direction="callees", depth=2)
+    assert impact.requested_depth == 2
+    assert impact.actual_depth >= 1
+    assert any(node.label.endswith(".hash_it") for node in impact.nodes)
+    assert any(node.kind is GraphNodeKind.ASSET for node in impact.nodes)
+    assert any(edge.relation is GraphRelation.USES_ASSET for edge in impact.edges)
+    assert impact.unresolved_call_sites >= 0
+
+    callers = repos["graph"].impact(
+        project.project_id,
+        next(node for node in functions if node.label.endswith(".hash_it")).node_id,
+        direction="callers",
+        depth=1,
+    )
+    assert any(node.label.endswith(".caller") for node in callers.nodes)
+    assert all(
+        edge.relation is GraphRelation.CALLS_FUNCTION
+        for edge in callers.edges
+        if edge.relation is not GraphRelation.USES_ASSET
+    )
+    assert not any(
+        edge.target_id == callers.focus_node_id and edge.source_id == callers.focus_node_id
+        for edge in callers.edges
+    )
+
+
+def test_graph_is_identical_in_serial_and_parallel_scans(
+    tmp_path: Path, project_service, scan_service, repos
+) -> None:
+    (tmp_path / "app.py").write_text(
+        "import hashlib\n"
+        "def hash_it(data, algorithm):\n"
+        "    return hashlib.new(algorithm, data)\n"
+        "def caller(data):\n"
+        "    return hash_it(data, 'md5')\n",
+        encoding="utf-8",
+    )
+    project = project_service.add(str(tmp_path), name="graph-determinism")
+    scan_service.run_sync(project.project_id)
+    serial = repos["graph"].get(project.project_id, node_limit=1000, edge_limit=5000)
+    serial_nodes = {(node.kind.value, node.key) for node in serial.nodes}
+    serial_edges = {(edge.relation.value, edge.source_id, edge.target_id) for edge in serial.edges}
+
+    config = project.scan_config.model_copy(update={"workers": 2})
+    project_service.update_scan_config(project.project_id, config)
+    scan_service.run_sync(project.project_id)
+    parallel = repos["graph"].get(project.project_id, node_limit=1000, edge_limit=5000)
+    assert {(node.kind.value, node.key) for node in parallel.nodes} == serial_nodes
+    assert {
+        (edge.relation.value, edge.source_id, edge.target_id) for edge in parallel.edges
+    } == serial_edges
+
+
+def test_graph_builds_evidence_backed_graph(project_service, scan_service, repos) -> None:
     project, run = _scan(project_service, scan_service, FIXTURES)
     assert run.status.value in {"completed", "partial"}
     view = repos["graph"].get(project.project_id, node_limit=1000, edge_limit=5000)
@@ -45,6 +138,9 @@ def test_scan_builds_evidence_backed_graph(project_service, scan_service, repos)
             EvidenceType.SOURCE_TEXT,
             EvidenceType.DEPENDENCY_MANIFEST,
             EvidenceType.AST_CALL,
+            EvidenceType.AST_DECLARATION,
+            EvidenceType.CALL_GRAPH,
+            EvidenceType.DATA_FLOW,
         }
     edge_by_relation = {edge.relation for edge in view.edges}
     assert GraphRelation.DEPENDS_ON in edge_by_relation
@@ -233,6 +329,43 @@ def test_graph_repository_rejects_dangling_edges(repos, project_service) -> None
             edges=[edge],
             built_at=datetime(2026, 1, 1, tzinfo=UTC),
         )
+
+
+def test_validation_treats_capped_endpoints_as_truncation_not_errors() -> None:
+    project_id = stable_id("prj", "cap")
+    a = _node(project_id, "s", GraphNodeKind.SOURCE_FILE, "file:a")
+    b = _node(project_id, "s", GraphNodeKind.FUNCTION, "function:b")
+    defines = _edge(
+        project_id,
+        "s",
+        a,
+        b,
+        source_uri="a.py",
+        relation=GraphRelation.DEFINES,
+        evidence_type=EvidenceType.AST_DECLARATION,
+    )
+    result = validate_graph([a, b], [defines], max_nodes=1)
+    assert result.truncated is True
+    assert result.errors == []
+    assert result.dropped_truncated_edges == 1
+    assert any("outside the node limit" in warning for warning in result.warnings)
+
+
+def test_validation_keeps_recursive_calls_and_only_breaks_structural_cycles() -> None:
+    project_id = stable_id("prj", "recursive")
+    function = _node(project_id, "s", GraphNodeKind.FUNCTION, "function:recursive")
+    self_call = _edge(
+        project_id,
+        "s",
+        function,
+        function,
+        source_uri="a.py",
+        relation=GraphRelation.CALLS_FUNCTION,
+        evidence_type=EvidenceType.CALL_GRAPH,
+    )
+    result = validate_graph([function], [self_call])
+    assert len(result.edges) == 1
+    assert result.dropped_cycles == 0
 
 
 def test_validation_dedupes_and_breaks_cycles() -> None:

@@ -700,6 +700,49 @@ class TestGraph:
         assert filtered["edges"]
         assert all(edge["relation"] == "calls_api" for edge in filtered["edges"])
 
+    def test_function_impact_endpoint_uses_directed_calls(self, client, tmp_path) -> None:
+        (tmp_path / "app.py").write_text(
+            "import hashlib\n"
+            "def hash_it(data, algorithm):\n"
+            "    return hashlib.new(algorithm, data)\n"
+            "def caller(data):\n"
+            "    missing(data)\n"
+            "    return hash_it(data, 'md5')\n"
+            "def outsider(data):\n"
+            "    missing(data)\n",
+            encoding="utf-8",
+        )
+        project = client.post(
+            "/api/projects", json={"root_path": str(tmp_path), "name": "impact"}
+        ).json()
+        _scan_to_terminal(
+            client, client.post(f"/api/projects/{project['project_id']}/scans").json()["scan_id"]
+        )
+        graph = client.get(
+            f"/api/projects/{project['project_id']}/graph",
+            params={"node_limit": 1000, "edge_limit": 3000},
+        ).json()
+        caller = next(
+            node
+            for node in graph["nodes"]
+            if node["kind"] == "function" and node["label"].endswith(".caller")
+        )
+        impact = client.get(
+            f"/api/projects/{project['project_id']}/graph/impact/{caller['node_id']}",
+            params={"direction": "callees", "depth": 2},
+        ).json()
+        assert impact["focus_node_id"] == caller["node_id"]
+        assert impact["direction"] == "callees"
+        assert impact["requested_depth"] == 2
+        assert impact["unresolved_call_sites"] == 1
+        assert "no_project_symbol" in caller["properties"]["unresolved_reasons"]
+        assert any(node["label"].endswith(".hash_it") for node in impact["nodes"])
+        assert all(
+            edge["relation"] == "calls_function"
+            for edge in impact["edges"]
+            if edge["relation"] != "uses_asset"
+        )
+
     def test_focus_trace_returns_connected_evidence_neighborhood(self, client) -> None:
         project = client.post(
             "/api/projects", json={"root_path": str(GRAPH_FIXTURES), "name": "trace"}

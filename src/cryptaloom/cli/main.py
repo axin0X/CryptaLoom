@@ -478,6 +478,22 @@ def cmd_scan(args: argparse.Namespace) -> int:
                 f"{run.summary.get('graph_transitive_dependencies', 0)} transitive, "
                 f"{run.summary.get('graph_link_hints', 0)} link hints"
             )
+        if "symbols_total" in run.summary:
+            print(
+                f"  symbols        {run.summary.get('symbols_total', 0)} total "
+                f"(py {run.summary.get('symbols_python', 0)}, "
+                f"c {run.summary.get('symbols_c', 0)}, "
+                f"cpp {run.summary.get('symbols_cpp', 0)}, "
+                f"java {run.summary.get('symbols_java', 0)})"
+            )
+            print(
+                f"  call sites     {run.summary.get('call_sites_total', 0)} total, "
+                f"{run.summary.get('call_sites_resolved', 0)} resolved, "
+                f"{run.summary.get('call_sites_ambiguous', 0)} ambiguous, "
+                f"{run.summary.get('call_sites_unresolved', 0)} unresolved, "
+                f"{run.summary.get('call_sites_external', 0)} external"
+            )
+            print(f"  call graph     {run.summary.get('call_graph_edges', 0)} edges")
         if run.warnings:
             print("  warnings:")
             for warning in run.warnings[:10]:
@@ -1252,6 +1268,57 @@ def cmd_graph_trace(args: argparse.Namespace) -> int:
         print(json.dumps(_graph_payload(view), indent=2, ensure_ascii=False))
     else:
         _print_graph(view)
+    return EXIT_OK
+
+
+def cmd_graph_impact(args: argparse.Namespace) -> int:
+    paths = _paths(args)
+    db = Database.for_paths(paths)
+    db.migrate()
+    service = GraphService(ProjectRepository(db), GraphRepository(db))
+    impact = service.impact(
+        args.project_id,
+        args.node_id,
+        direction=args.direction,
+        depth=args.depth,
+        node_limit=args.nodes,
+        edge_limit=args.edges,
+    )
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "project_id": impact.project_id,
+                    "focus_node_id": impact.focus_node_id,
+                    "direction": impact.direction,
+                    "requested_depth": impact.requested_depth,
+                    "actual_depth": impact.actual_depth,
+                    "counts": {"nodes": impact.node_count, "edges": impact.edge_count},
+                    "unresolved_call_sites": impact.unresolved_call_sites,
+                    "ambiguous_call_sites": impact.ambiguous_call_sites,
+                    "nodes": [node.model_dump(mode="json") for node in impact.nodes],
+                    "edges": [edge.model_dump(mode="json") for edge in impact.edges],
+                    "truncated": impact.truncated,
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
+        return EXIT_OK
+    print(f"impact {impact.focus_node_id} ({impact.direction}, depth {impact.actual_depth})")
+    print(f"  nodes       {impact.node_count}")
+    print(f"  edges       {impact.edge_count}")
+    print(f"  unresolved  {impact.unresolved_call_sites}")
+    print(f"  ambiguous   {impact.ambiguous_call_sites}")
+    for node in impact.nodes:
+        print(f"  {node.kind.value:<12} {node.label}  ({node.node_id})")
+    for edge in impact.edges:
+        location = (
+            "" if edge.location is None else f"  {edge.location.path}:{edge.location.line_start}"
+        )
+        print(f"  {edge.relation.value:<20} {edge.source_id} -> {edge.target_id}{location}")
+    if impact.truncated:
+        print("  (truncated; narrow the direction or depth)")
     return EXIT_OK
 
 
@@ -2370,6 +2437,22 @@ def build_parser() -> argparse.ArgumentParser:
         "--edges", type=_positive_int, default=200, help="maximum edges (default: 200)"
     )
     graph_trace.set_defaults(handler=cmd_graph_trace)
+
+    graph_impact = graph_sub.add_parser(
+        "impact", help="show callers/callees and downstream assets of one function"
+    )
+    graph_impact.add_argument("project_id")
+    graph_impact.add_argument("node_id", help="function node id, e.g. nod_...")
+    graph_impact.add_argument(
+        "--direction",
+        choices=["callers", "callees", "both"],
+        default="both",
+    )
+    graph_impact.add_argument("--depth", type=_positive_int, default=3)
+    graph_impact.add_argument("--nodes", type=_positive_int, default=100)
+    graph_impact.add_argument("--edges", type=_positive_int, default=200)
+    graph_impact.add_argument("--json", action="store_true")
+    graph_impact.set_defaults(handler=cmd_graph_impact)
 
     rules = sub.add_parser("rules", help="inspect and validate rule packs")
     rules_sub = rules.add_subparsers(dest="rules_command", required=True)

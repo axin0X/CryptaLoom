@@ -576,6 +576,49 @@ class TestGraphCommand:
         assert payload["counts"]["edges"] > 0
         assert any(node["kind"] == "package" for node in payload["nodes"])
 
+    def test_graph_impact_reports_directed_callees(self, cli, tmp_path) -> None:
+        (tmp_path / "app.py").write_text(
+            "import hashlib\n"
+            "def hash_it(data, algorithm):\n"
+            "    return hashlib.new(algorithm, data)\n"
+            "def caller(data):\n"
+            "    return hash_it(data, 'md5')\n",
+            encoding="utf-8",
+        )
+        _, raw, _ = cli("project", "add", str(tmp_path), "--json")
+        project_id = json.loads(raw)["project_id"]
+        cli("scan", project_id, "--quiet")
+        _, raw, _ = cli(
+            "graph", "show", project_id, "--json", "--kind", "function", "--nodes", "50"
+        )
+        graph = json.loads(raw)
+        caller = next(node for node in graph["nodes"] if node["label"].endswith(".caller"))
+
+        code, out, _ = cli(
+            "graph", "impact", project_id, caller["node_id"], "--direction", "callees"
+        )
+        assert code == EXIT_OK
+        assert "impact" in out
+        assert "calls_function" in out
+
+        code, raw, _ = cli(
+            "graph",
+            "impact",
+            project_id,
+            caller["node_id"],
+            "--direction",
+            "callees",
+            "--json",
+        )
+        assert code == EXIT_OK
+        payload = json.loads(raw)
+        assert payload["direction"] == "callees"
+        assert any(node["label"].endswith(".hash_it") for node in payload["nodes"])
+
+        code, _, err = cli("graph", "impact", project_id, "nod_missing")
+        assert code == EXIT_NOT_FOUND
+        assert "does not exist" in err
+
     def test_graph_trace_reaches_source_and_library_from_algorithm(self, cli) -> None:
         _, raw, _ = cli("project", "add", str(GRAPH_FIXTURES), "--json")
         project_id = json.loads(raw)["project_id"]

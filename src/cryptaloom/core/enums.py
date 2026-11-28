@@ -82,6 +82,9 @@ class EvidenceType(StrEnum):
 
     SOURCE_TEXT = "SOURCE_TEXT"
     AST_CALL = "AST_CALL"
+    #: A declaration read from parsed source; it proves the symbol exists but
+    #: says nothing about runtime execution.
+    AST_DECLARATION = "AST_DECLARATION"
     TYPE_REFERENCE = "TYPE_REFERENCE"
     IMPORT_REFERENCE = "IMPORT_REFERENCE"
     CALL_GRAPH = "CALL_GRAPH"
@@ -307,6 +310,9 @@ class GraphNodeKind(StrEnum):
     PROJECT = "project"
     MODULE = "module"
     SOURCE_FILE = "source_file"
+    #: A parsed function, method or constructor declaration. The node carries
+    #: a stable symbol key, not a line number.
+    FUNCTION = "function"
     PACKAGE = "package"
     LIBRARY = "library"
     API = "api"
@@ -334,6 +340,14 @@ class GraphRelation(StrEnum):
     CALLS_API = "calls_api"
     USES_LIBRARY = "uses_library"
     IMPLEMENTS_ALGORITHM = "implements_algorithm"
+    #: Source file -> function declaration, backed by parsed source only.
+    DEFINES = "defines"
+    #: Function -> function direct call, only when the resolver proved one target.
+    CALLS_FUNCTION = "calls_function"
+    #: Function -> function whitelisted crypto configuration fact.
+    PROPAGATES_CRYPTO_CONTEXT = "propagates_crypto_context"
+    #: Function contains a call site that produced the linked crypto asset.
+    USES_ASSET = "uses_asset"
 
 
 class MatchKind(StrEnum):

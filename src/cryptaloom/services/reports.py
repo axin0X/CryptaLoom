@@ -14,7 +14,7 @@ from typing import Any, Literal
 from urllib.parse import quote
 
 from cryptaloom.cbom import CbomExport, build_cbom, validate_cbom
-from cryptaloom.core.enums import ScanStatus
+from cryptaloom.core.enums import GraphNodeKind, ScanStatus
 from cryptaloom.core.models import CryptoAsset, Finding
 from cryptaloom.detection.benchmark import benchmark_status
 from cryptaloom.discovery.walker import MAX_ENTRIES_PER_SCAN
@@ -45,6 +45,7 @@ _LIMITATIONS = [
     "资产清单在 completed/partial 扫描时是从项目起点到本报告扫描的 findings 重算出的时点快照；非权威扫描只展示项目当前权威基线，不代表该扫描结果。",
     "复核状态取报告生成时的项目级最新人工决定，不是所选扫描时点的历史值；同一扫描在不同时间导出可能不同。",
     "关系图是项目当前图；若图中 scan_id 与本报告不同，报告会明确标出，不能把该图当作本次扫描的独立图。",
+    "函数调用图只包含静态解析到唯一目标的直接调用；动态分派、函数指针、反射和 C/C++ 跨翻译单元调用不连边，不代表完整程序分析或运行时调用证明。",
     "证据只保留脱敏摘要，不包含密钥、口令或完整敏感源码。",
 ]
 
@@ -155,6 +156,40 @@ class ReportService:
             "matched_edges": graph.matched_edges,
             "by_kind": graph.by_kind,
             "by_relation": graph.by_relation,
+        }
+        project_node = next(
+            (node for node in graph.nodes if node.kind is GraphNodeKind.PROJECT), None
+        )
+        project_graph_properties = {} if project_node is None else project_node.properties
+        call_graph = {
+            "symbols_total": run.summary.get("symbols_total", graph.by_kind.get("function", 0)),
+            "functions": graph.by_kind.get("function", 0),
+            "defines": graph.by_relation.get("defines", 0),
+            "calls_function": graph.by_relation.get("calls_function", 0),
+            "call_graph_edges": graph.by_relation.get("calls_function", 0),
+            "propagates_crypto_context": graph.by_relation.get("propagates_crypto_context", 0),
+            "uses_asset": graph.by_relation.get("uses_asset", 0),
+            "call_sites_total": run.summary.get(
+                "call_sites_total", project_graph_properties.get("call_sites_total")
+            ),
+            "call_sites_resolved": run.summary.get(
+                "call_sites_resolved", project_graph_properties.get("call_sites_resolved")
+            ),
+            "call_sites_unresolved": run.summary.get(
+                "call_sites_unresolved", project_graph_properties.get("call_sites_unresolved")
+            ),
+            "call_sites_ambiguous": run.summary.get(
+                "call_sites_ambiguous", project_graph_properties.get("call_sites_ambiguous")
+            ),
+            "call_sites_external": run.summary.get(
+                "call_sites_external", project_graph_properties.get("call_sites_external")
+            ),
+            "counts_may_be_page_limited": graph.truncated,
+            "note": (
+                "只包含静态解析到唯一目标的直接调用；动态分派、函数指针、反射和 "
+                "C/C++ 跨翻译单元调用不连边。unresolved/ambiguous/external 是未连边的调用点计数，"
+                "不是缺陷数。"
+            ),
         }
         current_summary = self._assets.summary(run.project_id)
         detection_enabled = "findings_total" in run.summary
@@ -304,6 +339,7 @@ class ReportService:
                 "scan_id": graph_scan_id,
                 "matches_selected_scan": graph_from_report_scan,
                 "counts": graph_counts,
+                "call_graph": call_graph,
                 "nodes": [node.model_dump(mode="json") for node in graph.nodes],
                 "edges": [edge.model_dump(mode="json") for edge in graph.edges],
                 "truncated": graph.truncated,
@@ -766,6 +802,7 @@ def render_html(payload: dict[str, Any]) -> str:
         )
 
     graph = payload["graph"]
+    call_graph = graph.get("call_graph") or {}
     graph_groups = _group_edges(graph["edges"])
     graph_nodes = "".join(
         f"<tr><td>{_cell(node['kind'])}</td><td class=path>{_cell(node['label'])}</td>"
@@ -936,6 +973,8 @@ h1{{font-size:25px;margin:0 0 6px}}h2{{font-size:19px;margin-top:0}}small,.muted
 <section><h2>资产清单</h2><table><thead><tr><th>算法/参数</th><th>用途/操作</th><th>文件/位置</th><th>密码库</th><th>证据/状态</th><th>PQC</th><th>Guomi</th><th>复核</th></tr></thead>
 <tbody>{"".join(rows) or '<tr><td colspan="8">没有去重资产；这不等于项目不存在密码使用。</td></tr>'}</tbody></table></section>
 <section><h2>依赖关系图</h2><p>{graph["counts"]["nodes"]} 节点 / {graph["counts"]["edges"]} 边；truncated={_cell(graph["truncated"])}；图来源扫描：<code>{_cell(graph["scan_id"] or "无")}</code>；与本报告一致：{_cell(graph["matches_selected_scan"])}</p>
+<p>符号 {_cell(call_graph.get("symbols_total"))} 个；函数 {_cell(call_graph.get("functions", 0))} 个；defines {_cell(call_graph.get("defines", 0))} 条；直接调用 {_cell(call_graph.get("calls_function", 0))} 条；跨函数上下文传播 {_cell(call_graph.get("propagates_crypto_context", 0))} 条；函数到资产 {_cell(call_graph.get("uses_asset", 0))} 条；调用点 resolved {_cell(call_graph.get("call_sites_resolved"))} / unresolved {_cell(call_graph.get("call_sites_unresolved"))} / ambiguous {_cell(call_graph.get("call_sites_ambiguous"))} / external {_cell(call_graph.get("call_sites_external"))}。</p>
+<p class="muted">{_cell(call_graph.get("note"))}{" 统计可能受页面截断影响。" if call_graph.get("counts_may_be_page_limited") else ""}</p>
 <details><summary>节点</summary><table><thead><tr><th>类型</th><th>名称</th><th>ID</th></tr></thead><tbody>{graph_nodes}</tbody></table></details>
 <details><summary>边（按关系/端点合并）</summary><table><thead><tr><th>关系</th><th>源</th><th>目标</th><th>条数</th><th>证据/位置</th></tr></thead><tbody>{graph_edges}</tbody></table></details></section>
 <section><h2>规则版本与运行记录</h2><ul>{packs or "<li>无规则包记录</li>"}</ul>

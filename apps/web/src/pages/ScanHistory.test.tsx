@@ -45,6 +45,23 @@ const SCAN: ScanRun = {
     findings_degraded: 0,
     rules_loaded: 143,
     rules_evaluated: 41,
+    symbols_total: 33,
+    symbols_python: 20,
+    symbols_c: 5,
+    symbols_cpp: 4,
+    symbols_java: 4,
+    call_sites_total: 12,
+    call_sites_resolved: 8,
+    call_sites_ambiguous: 1,
+    call_sites_unresolved: 2,
+    call_sites_external: 1,
+    calls_python_resolved: 6,
+    calls_c_resolved: 1,
+    calls_cpp_resolved: 1,
+    calls_java_resolved: 0,
+    call_graph_edges: 8,
+    flow_facts_unique: 2,
+    flow_facts_conflict: 0,
   },
   errors: [],
   warnings: ['entry limit reached (20000); further entries are counted but not stored'],
@@ -183,6 +200,15 @@ describe('ScanHistory coverage statistics', () => {
     expect(screen.getByText('excluded files（忽略文件）')).toBeInTheDocument();
     expect(screen.getByText('条目上限丢弃源文件数')).toBeInTheDocument();
     expect(screen.getByText('max_depth 剪枝目录数')).toBeInTheDocument();
+    expect(screen.getByText('符号、调用与传播统计')).toBeInTheDocument();
+    const symbolsRow = screen.getByText('符号总数').closest('tr');
+    expect(symbolsRow).toHaveTextContent('33');
+    const callsRow = screen.getByText('调用点总数').closest('tr');
+    expect(callsRow).toHaveTextContent('12');
+    const externalRow = screen.getByText('external').closest('tr');
+    expect(externalRow).toHaveTextContent('1');
+    const graphEdgesRow = screen.getByText('调用图边').closest('tr');
+    expect(graphEdgesRow).toHaveTextContent('8');
     // The truncated row reflects scope.truncated, and the dropped-source
     // count comes from the summary (4), not a fabricated number.
     const truncatedRow = screen.getByText('truncated（截断）').closest('tr');

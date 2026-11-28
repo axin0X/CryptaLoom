@@ -217,6 +217,49 @@ test('real inventory, graph, reports and review refresh', async ({ page }) => {
   );
 });
 
+test('scan detail exposes the persisted symbol and call statistics', async ({ page }) => {
+  await page.goto('/#/scans');
+  await expect(page.getByRole('heading', { name: '扫描记录', exact: true })).toBeVisible();
+  await page.locator('tbody tr').first().getByRole('button', { name: '详情', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '统一覆盖统计' })).toBeVisible();
+  await expect(page.getByText('符号、调用与传播统计')).toBeVisible();
+
+  const symbolsRow = page.getByRole('row', { name: /符号总数/ });
+  await expect(symbolsRow).toContainText('27');
+  const callsRow = page.getByRole('row', { name: /调用点总数/ });
+  await expect(callsRow).not.toContainText('—');
+  const graphEdgesRow = page.getByRole('row', { name: /调用图边/ });
+  await expect(graphEdgesRow).toContainText('2');
+});
+
+test('function detail exposes signature, limits and asset-bearing call impact', async ({ page }) => {
+  await page.goto('/#/graph');
+  await expect(page.getByRole('heading', { name: '依赖关系图', exact: true })).toBeVisible();
+  await page.getByLabel('图项目').selectOption({ label: '[FIXTURE] v05-playwright' });
+  await page.getByLabel('按节点类型过滤').selectOption('function');
+
+  await page.getByRole('button', { name: '展开节点 app.chain_01' }).click();
+  await expect(page.getByText('局部邻域：2 层', { exact: true })).toBeVisible();
+  await expect(page.getByText('python / function', { exact: true })).toBeVisible();
+  await expect(page.getByText('签名摘要', { exact: true })).toBeVisible();
+  await expect(page.getByText('参数数量', { exact: true })).toBeVisible();
+  await expect(page.getByText('解析限制', { exact: true })).toBeVisible();
+  await expect(page.getByText('无额外限制', { exact: true })).toBeVisible();
+  await expect(page.getByText('未决调用点', { exact: true })).toBeVisible();
+
+  const impactPanel = page.locator('.panel--inset');
+  await expect(impactPanel.getByText(/调用边 2 条/)).toBeVisible();
+  await expect(impactPanel.getByText(/资产边 1 条/)).toBeVisible();
+  await expect(impactPanel.getByText(/未解析调用点/)).toBeVisible();
+  await expect(impactPanel.getByText(/ambiguous/)).not.toBeVisible();
+
+  const assetLink = impactPanel.getByRole('link', { name: /打开资产/ }).first();
+  await expect(assetLink).toBeVisible();
+  await assetLink.click();
+  await expect(page.getByRole('heading', { name: '密码资产', exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
 test('graph asset node opens the exact asset drawer', async ({ page }) => {
   await page.goto('/#/graph');
   await expect(page.getByRole('heading', { name: '依赖关系图', exact: true })).toBeVisible();

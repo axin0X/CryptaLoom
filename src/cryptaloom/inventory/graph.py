@@ -25,6 +25,13 @@ from cryptaloom.core.errors import CryptaLoomError
 from cryptaloom.core.ids import stable_id
 from cryptaloom.core.models import Finding, GraphEdge, GraphNode, Project
 from cryptaloom.core.paths import ensure_within_root
+from cryptaloom.detection.symbols import (
+    CallSiteRecord,
+    FileSymbols,
+    FlowFact,
+    ResolutionStatus,
+    SymbolIndex,
+)
 from cryptaloom.inventory.assets import aggregate_assets
 from cryptaloom.inventory.manifests import (
     DependencyRecord,
@@ -56,6 +63,10 @@ class GraphBuildResult:
     direct_dependencies: int = 0
     transitive_dependencies: int = 0
     link_hints: int = 0
+    functions: int = 0
+    call_edges: int = 0
+    propagation_edges: int = 0
+    asset_function_edges: int = 0
 
     def counts(self) -> dict[str, int]:
         return {
@@ -65,6 +76,11 @@ class GraphBuildResult:
             "graph_direct_dependencies": self.direct_dependencies,
             "graph_transitive_dependencies": self.transitive_dependencies,
             "graph_link_hints": self.link_hints,
+            "graph_functions": self.functions,
+            "graph_call_edges": self.call_edges,
+            "call_graph_edges": self.call_edges,
+            "graph_propagation_edges": self.propagation_edges,
+            "graph_asset_function_edges": self.asset_function_edges,
             "graph_truncated": 1 if self.truncated else 0,
         }
 
@@ -95,6 +111,10 @@ class GraphBuilder:
         source_paths: list[str],
         manifest_paths: list[str],
         findings: list[Finding],
+        symbol_files: list[FileSymbols] | None = None,
+        callsites: list[CallSiteRecord] | None = None,
+        flow_facts: list[FlowFact] | None = None,
+        propagation_edges: list[tuple[str, str]] | None = None,
     ) -> GraphBuildResult:
         result = GraphBuildResult()
         root = Path(project.root_path)
@@ -166,7 +186,27 @@ class GraphBuilder:
                 )
             )
 
-        project_node = add_node(GraphNodeKind.PROJECT, project.project_id, project.name)
+        calls = list(callsites or ())
+        project_node = add_node(
+            GraphNodeKind.PROJECT,
+            project.project_id,
+            project.name,
+            {
+                "call_sites_total": len(calls),
+                "call_sites_resolved": sum(
+                    1 for call in calls if call.resolution_status is ResolutionStatus.RESOLVED
+                ),
+                "call_sites_unresolved": sum(
+                    1 for call in calls if call.resolution_status is ResolutionStatus.UNRESOLVED
+                ),
+                "call_sites_ambiguous": sum(
+                    1 for call in calls if call.resolution_status is ResolutionStatus.AMBIGUOUS
+                ),
+                "call_sites_external": sum(
+                    1 for call in calls if call.resolution_status is ResolutionStatus.EXTERNAL
+                ),
+            },
+        )
         source_set = sorted(
             {
                 path.replace("\\", "/")
@@ -175,6 +215,7 @@ class GraphBuilder:
             }
         )
         module_sources: dict[str, list[str]] = defaultdict(list)
+        file_nodes: dict[str, str] = {}
         for path in source_set:
             parent = PurePosixPath(path).parent.as_posix()
             module_sources[parent].append(path)
@@ -202,6 +243,7 @@ class GraphBuilder:
                     path,
                     {"path": path},
                 )
+                file_nodes[path] = file_id
                 add_edge(
                     module_id,
                     file_id,
@@ -211,8 +253,151 @@ class GraphBuilder:
                     limitations=("文件归属按路径前缀推导，不代表构建产物包含该文件",),
                 )
 
-        # Ensure a finding's file exists even if the caller supplied a partial
-        # source list (for example a direct unit-test invocation).
+        # Function nodes and call edges come from parsed declarations and only
+        # resolved calls. A declaration without a body is indexed for resolution
+        # hints but never becomes a graph node.
+        symbol_files = list(symbol_files or ())
+        symbol_index = SymbolIndex(symbol_files)
+        function_nodes: dict[str, str] = {}
+        for file in sorted(symbol_files, key=lambda item: item.path):
+            symbol_file_id = file_nodes.get(file.path)
+            if symbol_file_id is None:
+                symbol_file_id = add_node(
+                    GraphNodeKind.SOURCE_FILE,
+                    f"file:{file.path}",
+                    file.path,
+                    {"path": file.path},
+                )
+                file_nodes[file.path] = symbol_file_id
+            for symbol in file.symbols:
+                if not symbol.has_body:
+                    continue
+                own_calls = [call for call in calls if call.caller_symbol_key == symbol.symbol_key]
+                unresolved_reasons: defaultdict[str, int] = defaultdict(int)
+                for call in own_calls:
+                    if call.resolution_status in {
+                        ResolutionStatus.UNRESOLVED,
+                        ResolutionStatus.AMBIGUOUS,
+                    }:
+                        unresolved_reasons[call.resolution_reason] += 1
+                reason_summary = "; ".join(
+                    f"{reason} ({count})"
+                    for reason, count in sorted(
+                        unresolved_reasons.items(), key=lambda item: (-item[1], item[0])
+                    )
+                )
+                function_id = add_node(
+                    GraphNodeKind.FUNCTION,
+                    f"function:{symbol.symbol_key}",
+                    symbol.qualified_name,
+                    {
+                        "symbol_key": symbol.symbol_key,
+                        "qualified_name": symbol.qualified_name,
+                        "path": symbol.path,
+                        "language": symbol.language.value,
+                        "symbol_kind": symbol.symbol_kind.value,
+                        "signature_fingerprint": symbol.signature_fingerprint,
+                        "line_start": symbol.line_start,
+                        "line_end": symbol.line_end,
+                        "parameter_count": symbol.parameter_count,
+                        "limitations": "; ".join(symbol.limitations),
+                        "call_sites_total": len(own_calls),
+                        "call_sites_resolved": sum(
+                            1
+                            for call in own_calls
+                            if call.resolution_status is ResolutionStatus.RESOLVED
+                        ),
+                        "call_sites_unresolved": sum(
+                            1
+                            for call in own_calls
+                            if call.resolution_status is ResolutionStatus.UNRESOLVED
+                        ),
+                        "call_sites_ambiguous": sum(
+                            1
+                            for call in own_calls
+                            if call.resolution_status is ResolutionStatus.AMBIGUOUS
+                        ),
+                        "call_sites_external": sum(
+                            1
+                            for call in own_calls
+                            if call.resolution_status is ResolutionStatus.EXTERNAL
+                        ),
+                        "unresolved_reasons": reason_summary,
+                        "return_type": symbol.return_type or "",
+                    },
+                )
+                function_nodes[symbol.symbol_key] = function_id
+                add_edge(
+                    symbol_file_id,
+                    function_id,
+                    GraphRelation.DEFINES,
+                    evidence_type=EvidenceType.AST_DECLARATION,
+                    source_uri=symbol.path,
+                    location=(symbol.path, symbol.line_start),
+                    limitations=(
+                        "仅证明源码中解析到该声明；未证明运行时分派或实际执行",
+                        *(
+                            ("跨文件类型、宏和模板未解析",)
+                            if file.language.value in {"c", "cpp"}
+                            else ()
+                        ),
+                    ),
+                )
+
+        for call in calls:
+            if call.resolution_status is not ResolutionStatus.RESOLVED:
+                continue
+            caller_id = (
+                None
+                if call.caller_symbol_key is None
+                else function_nodes.get(call.caller_symbol_key)
+            )
+            target_id = (
+                None
+                if call.target_symbol_key is None
+                else function_nodes.get(call.target_symbol_key)
+            )
+            if caller_id is None or target_id is None:
+                continue
+            add_edge(
+                caller_id,
+                target_id,
+                GraphRelation.CALLS_FUNCTION,
+                evidence_type=EvidenceType.CALL_GRAPH,
+                source_uri=call.path,
+                location=(call.path, call.line_start),
+                limitations=("仅表示静态解析到的直接调用；动态分派、反射和函数指针未证明",),
+                properties={
+                    "call_kind": call.call_kind,
+                    "resolution_reason": call.resolution_reason,
+                },
+            )
+
+        facts = list(flow_facts or ())
+        for caller_key, callee_key in propagation_edges or ():
+            caller_id = function_nodes.get(caller_key)
+            target_id = function_nodes.get(callee_key)
+            callee_symbol = symbol_index.get(callee_key)
+            if caller_id is None or target_id is None or callee_symbol is None:
+                continue
+            related = [fact for fact in facts if fact.callee_symbol_key == callee_key]
+            add_edge(
+                caller_id,
+                target_id,
+                GraphRelation.PROPAGATES_CRYPTO_CONTEXT,
+                evidence_type=EvidenceType.DATA_FLOW,
+                source_uri=callee_symbol.path,
+                properties={
+                    "fields": ",".join(sorted({fact.field for fact in related})),
+                    "fact_count": len(related),
+                    "max_depth": max((fact.depth for fact in related), default=0),
+                },
+                limitations=(
+                    "只传播白名单配置字面量，且仅当值抵达密码 API 调用点",
+                    "不代表运行时一定传入该值",
+                ),
+            )
+
         package_groups: dict[str, list[DependencyRecord]] = defaultdict(list)
         unsupported: set[str] = set()
         for manifest_path in sorted({path.replace("\\", "/") for path in manifest_paths if path}):
@@ -335,6 +520,12 @@ class GraphBuilder:
                 continue
             asset = asset_by_finding.get(finding.finding_id)
             asset_id = None if asset is None else asset.asset_id
+            finding_symbol = symbol_index.enclosing(
+                finding.location.path, finding.location.line_start
+            )
+            finding_function_id = (
+                None if finding_symbol is None else function_nodes.get(finding_symbol.symbol_key)
+            )
             source_id = add_node(
                 GraphNodeKind.SOURCE_FILE,
                 f"file:{finding.location.path}",
@@ -420,6 +611,21 @@ class GraphBuilder:
                 },
             )
             node_asset_refs[asset_node_id].add(asset_id)
+            if finding_function_id is not None:
+                add_edge(
+                    finding_function_id,
+                    asset_node_id,
+                    GraphRelation.USES_ASSET,
+                    evidence_type=EvidenceType.AST_CALL,
+                    source_uri=finding.location.path,
+                    location=(finding.location.path, finding.location.line_start),
+                    limitations=("函数包含指向该资产的密码调用点；不表示函数拥有资产或运行时执行",),
+                    properties={
+                        "finding_id": finding.finding_id,
+                        "rule_id": finding.rule_id,
+                        "asset_id": asset_id,
+                    },
+                )
             add_edge(
                 source_id,
                 asset_node_id,
@@ -486,6 +692,18 @@ class GraphBuilder:
         result.edges = validated.edges
         result.link_hints = sum(
             1 for edge in validated.edges if edge.relation is GraphRelation.LINK_HINT
+        )
+        result.functions = sum(1 for node in validated.nodes if node.kind is GraphNodeKind.FUNCTION)
+        result.call_edges = sum(
+            1 for edge in validated.edges if edge.relation is GraphRelation.CALLS_FUNCTION
+        )
+        result.propagation_edges = sum(
+            1
+            for edge in validated.edges
+            if edge.relation is GraphRelation.PROPAGATES_CRYPTO_CONTEXT
+        )
+        result.asset_function_edges = sum(
+            1 for edge in validated.edges if edge.relation is GraphRelation.USES_ASSET
         )
         result.warnings.extend(validated.warnings)
         result.errors.extend(validated.errors)

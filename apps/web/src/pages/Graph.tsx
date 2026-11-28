@@ -9,6 +9,7 @@ const KIND_LABELS: Record<string, string> = {
   project: '项目',
   module: '模块',
   source_file: '源码文件',
+  function: '函数',
   package: '依赖包',
   library: '密码库',
   api: 'API',
@@ -126,10 +127,14 @@ export function Graph() {
             <option value="">全部关系</option>
             {[
               'contains',
+              'defines',
               'depends_on',
               'link_hint',
               'provides_library',
               'calls_api',
+              'calls_function',
+              'propagates_crypto_context',
+              'uses_asset',
               'uses_library',
               'implements_algorithm',
             ].map((value) => (
@@ -180,6 +185,17 @@ function GraphBrowser({
   readonly onExpand: (nodeId: string) => void;
   readonly focusedNode?: GraphNode | undefined;
 }) {
+  const focusIsFunction = focusedNode?.kind === 'function';
+  const [impactDirection, setImpactDirection] = useState<'callers' | 'callees' | 'both'>('both');
+  const [impactDepth, setImpactDepth] = useState(2);
+  const impactLoader = useCallback(() => {
+    if (!focusIsFunction || !focusedNode) return Promise.resolve(null);
+    return api.projects.graphImpact(graph.project_id, focusedNode.node_id, {
+      direction: impactDirection,
+      depth: impactDepth,
+    });
+  }, [focusIsFunction, focusedNode, graph.project_id, impactDirection, impactDepth]);
+  const { data: impact, error: impactError, loading: impactLoading } = useAsync(impactLoader);
   const algorithmId =
     focusedNode?.kind === 'algorithm' && typeof focusedNode.properties.algorithm_id === 'string'
       ? focusedNode.properties.algorithm_id
@@ -191,6 +207,23 @@ function GraphBrowser({
     : typeof focusedNode?.properties.asset_ids === 'string'
       ? focusedNode.properties.asset_ids.split(',').filter(Boolean)
       : [];
+  const nodeById = useMemo(
+    () => new Map(graph.nodes.map((node) => [node.node_id, node])),
+    [graph.nodes],
+  );
+  const labelFor = (nodeId: string) => nodeById.get(nodeId)?.label ?? nodeId;
+  const functionLimitations =
+    typeof focusedNode?.properties.limitations === 'string'
+      ? focusedNode.properties.limitations.split(/;\s*/).filter(Boolean)
+      : Array.isArray(focusedNode?.properties.limitations)
+        ? focusedNode.properties.limitations.filter(
+            (item): item is string => typeof item === 'string',
+          )
+        : [];
+  const unresolvedReasons =
+    typeof focusedNode?.properties.unresolved_reasons === 'string'
+      ? focusedNode.properties.unresolved_reasons
+      : '';
   const edgeGroups = useMemo(() => {
     const groups = new Map<
       string,
@@ -201,6 +234,7 @@ function GraphBrowser({
         count: number;
         evidence: string;
         locations: string[];
+        limitations: string[];
       }
     >();
     for (const edge of graph.edges) {
@@ -218,11 +252,20 @@ function GraphBrowser({
           count: 1,
           evidence: edge.evidence_type,
           locations: location ? [location] : [],
+          limitations: edge.limitations.slice(0, 1),
         });
       }
     }
     return [...groups.values()];
   }, [graph.edges]);
+  const impactCallEdges = useMemo(
+    () => (impact?.edges ?? []).filter((edge) => edge.relation === 'calls_function'),
+    [impact],
+  );
+  const impactAssetEdges = useMemo(
+    () => (impact?.edges ?? []).filter((edge) => edge.relation === 'uses_asset'),
+    [impact],
+  );
   return (
     <>
       <div className="stats-row graph-stats">
@@ -252,9 +295,213 @@ function GraphBrowser({
             </dd>
             <dt>节点 ID</dt>
             <dd className="mono">{focusedNode.node_id}</dd>
-            <dt>属性</dt>
-            <dd className="mono">{JSON.stringify(focusedNode.properties)}</dd>
+            {focusIsFunction ? (
+              <>
+                <dt>语言 / 类型</dt>
+                <dd>
+                  {typeof focusedNode.properties.language === 'string'
+                    ? focusedNode.properties.language
+                    : '—'}
+                  {' / '}
+                  {typeof focusedNode.properties.symbol_kind === 'string'
+                    ? focusedNode.properties.symbol_kind
+                    : 'function'}
+                </dd>
+                <dt>签名摘要</dt>
+                <dd className="mono">
+                  {typeof focusedNode.properties.signature_fingerprint === 'string'
+                    ? focusedNode.properties.signature_fingerprint
+                    : '—'}
+                </dd>
+                <dt>源码位置</dt>
+                <dd className="mono">
+                  {typeof focusedNode.properties.path === 'string'
+                    ? focusedNode.properties.path
+                    : '—'}
+                  {typeof focusedNode.properties.line_start === 'number'
+                    ? `:${focusedNode.properties.line_start}`
+                    : ''}
+                  {typeof focusedNode.properties.line_end === 'number' &&
+                  focusedNode.properties.line_end !== focusedNode.properties.line_start
+                    ? `–${focusedNode.properties.line_end}`
+                    : ''}
+                </dd>
+                <dt>参数数量</dt>
+                <dd>
+                  {typeof focusedNode.properties.parameter_count === 'number'
+                    ? focusedNode.properties.parameter_count
+                    : '—'}
+                </dd>
+                <dt>返回类型</dt>
+                <dd className="mono">
+                  {typeof focusedNode.properties.return_type === 'string' &&
+                  focusedNode.properties.return_type
+                    ? focusedNode.properties.return_type
+                    : '未显式声明'}
+                </dd>
+                <dt>解析限制</dt>
+                <dd>
+                  {functionLimitations.length ? (
+                    <ul className="list">
+                      {functionLimitations.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    '无额外限制'
+                  )}
+                </dd>
+                <dt>未决调用点</dt>
+                <dd className="mono">
+                  {typeof focusedNode.properties.call_sites_unresolved === 'number'
+                    ? focusedNode.properties.call_sites_unresolved
+                    : '—'}{' '}
+                  未解析 /{' '}
+                  {typeof focusedNode.properties.call_sites_ambiguous === 'number'
+                    ? focusedNode.properties.call_sites_ambiguous
+                    : '—'}{' '}
+                  歧义 /{' '}
+                  {typeof focusedNode.properties.call_sites_external === 'number'
+                    ? focusedNode.properties.call_sites_external
+                    : '—'}{' '}
+                  外部
+                </dd>
+                {unresolvedReasons ? (
+                  <>
+                    <dt>未决原因</dt>
+                    <dd className="mono">{unresolvedReasons}</dd>
+                  </>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <dt>属性</dt>
+                <dd className="mono">{JSON.stringify(focusedNode.properties)}</dd>
+              </>
+            )}
           </dl>
+          {focusIsFunction ? (
+            <div className="panel panel--inset">
+              <h3 className="panel__title">调用影响</h3>
+              <div className="filter-bar" role="group" aria-label="影响方向">
+                {(
+                  [
+                    ['callers', '查看调用者'],
+                    ['callees', '查看被调用者'],
+                    ['both', '查看双向影响'],
+                  ] as const
+                ).map(([direction, label]) => (
+                  <button
+                    className={
+                      impactDirection === direction
+                        ? 'button button--small button--primary'
+                        : 'button button--small'
+                    }
+                    type="button"
+                    aria-pressed={impactDirection === direction}
+                    onClick={() => setImpactDirection(direction)}
+                    key={direction}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="filter-bar">
+                <label>
+                  深度
+                  <select
+                    aria-label="影响深度"
+                    value={impactDepth}
+                    onChange={(event) => setImpactDepth(Number(event.target.value))}
+                  >
+                    {[1, 2, 3, 4, 5, 6].map((value) => (
+                      <option value={value} key={value}>
+                        {value} 层
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              {impactLoading ? <LoadingBlock /> : null}
+              {impactError ? <ErrorBlock message={impactError} /> : null}
+              {impact ? (
+                <>
+                  <p className="muted">
+                    只沿已解析的直接调用边；深度 {impact.actual_depth} / {impact.requested_depth}，
+                    节点 {impact.counts.nodes}（含资产），调用边 {impactCallEdges.length} 条，资产边{' '}
+                    {impactAssetEdges.length} 条{impact.truncated ? '，结果已截断' : ''}。
+                  </p>
+                  <p className="muted">
+                    邻域内未解析调用点 {impact.unresolved_call_sites}，歧义调用点{' '}
+                    {impact.ambiguous_call_sites}；这些不连边。
+                  </p>
+                  {impact.nodes.length ? (
+                    <ul className="list">
+                      {impact.nodes.map((node) => {
+                        const path =
+                          typeof node.properties.path === 'string' ? node.properties.path : null;
+                        const line =
+                          typeof node.properties.line_start === 'number'
+                            ? node.properties.line_start
+                            : null;
+                        const assetId =
+                          typeof node.properties.asset_id === 'string'
+                            ? node.properties.asset_id
+                            : null;
+                        return (
+                          <li key={node.node_id}>
+                            <span className="mono">{node.label}</span>
+                            <span className="muted"> · {KIND_LABELS[node.kind] ?? node.kind}</span>
+                            {path ? (
+                              <span className="muted">
+                                {' '}
+                                · {path}
+                                {line === null ? '' : `:${line}`}
+                              </span>
+                            ) : null}
+                            {assetId ? (
+                              <>
+                                {' '}
+                                <a
+                                  className="button button--small"
+                                  href={`#/assets?project=${encodeURIComponent(graph.project_id)}&asset=${encodeURIComponent(assetId)}`}
+                                >
+                                  打开资产 {assetId.slice(4, 12)}
+                                </a>
+                              </>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <p className="muted">该方向没有已解析的调用节点。</p>
+                  )}
+                  {impact.edges.length ? (
+                    <ul className="list" aria-label="影响边">
+                      {impact.edges.map((edge) => (
+                        <li key={edge.edge_id}>
+                          <span className="mono">{edge.relation}</span>
+                          <span className="muted">
+                            {' '}
+                            · {labelFor(edge.source_id)} → {labelFor(edge.target_id)}
+                          </span>
+                          <span className="muted">
+                            {' '}
+                            · {edge.evidence_type}
+                            {edge.path ? ` · ${edge.path}:${edge.line_start ?? '—'}` : ''}
+                          </span>
+                          {edge.limitations.length ? (
+                            <div className="muted">{edge.limitations.join('；')}</div>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </>
+              ) : null}
+            </div>
+          ) : null}
           {algorithmId ? (
             <a
               className="button"
@@ -286,8 +533,8 @@ function GraphBrowser({
             <thead>
               <tr>
                 <th scope="col">关系</th>
-                <th scope="col">源</th>
-                <th scope="col">目标</th>
+                <th scope="col">起点</th>
+                <th scope="col">终点</th>
                 <th scope="col">条数</th>
                 <th scope="col">证据 / 位置</th>
               </tr>
@@ -296,8 +543,14 @@ function GraphBrowser({
               {edgeGroups.map((edge) => (
                 <tr key={`${edge.relation}:${edge.source}:${edge.target}`}>
                   <td>{edge.relation}</td>
-                  <td className="mono">{edge.source}</td>
-                  <td className="mono">{edge.target}</td>
+                  <td>
+                    <span>{labelFor(edge.source)}</span>
+                    <div className="mono muted">{edge.source}</div>
+                  </td>
+                  <td>
+                    <span>{labelFor(edge.target)}</span>
+                    <div className="mono muted">{edge.target}</div>
+                  </td>
                   <td>{edge.count}</td>
                   <td>
                     {edge.evidence}
@@ -305,6 +558,9 @@ function GraphBrowser({
                       {edge.locations.length ? edge.locations.join('；') : '—'}
                       {edge.count > edge.locations.length ? ` 等 ${edge.count} 处` : ''}
                     </div>
+                    {edge.limitations.length ? (
+                      <div className="muted">{edge.limitations.join('；')}</div>
+                    ) : null}
                   </td>
                 </tr>
               ))}
@@ -320,6 +576,7 @@ const KIND_ORDER = [
   'project',
   'module',
   'source_file',
+  'function',
   'package',
   'library',
   'api',
@@ -387,7 +644,7 @@ function GraphCanvas({
               y1={source.y}
               x2={target.x}
               y2={target.y}
-              className="graph-edge"
+              className={`graph-edge graph-edge--${edge.relation}`}
               markerEnd="url(#graph-arrow)"
             >
               <title>

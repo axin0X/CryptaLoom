@@ -46,9 +46,14 @@ from cryptaloom.core.hashing import excerpt_digest
 from cryptaloom.core.ids import stable_id
 from cryptaloom.core.models import Finding, RuleDefinition, ScanConfig
 from cryptaloom.detection.c_detector import detect_c
+from cryptaloom.detection.call_resolver import resolve_calls
 from cryptaloom.detection.java_detector import detect_java
 from cryptaloom.detection.models import DetectionReport, FileAnalysis, Hit
+from cryptaloom.detection.project_index import build_symbol_index
+from cryptaloom.detection.propagation import propagate_crypto_context
 from cryptaloom.detection.python_detector import detect_python
+from cryptaloom.detection.symbol_extractors import extract_c, extract_java, extract_python
+from cryptaloom.detection.symbols import ResolutionStatus
 from cryptaloom.discovery.walker import ENTRY_SOURCE, ScanEntry
 from cryptaloom.rules.registry import RuleRegistry
 from cryptaloom.semantic import evaluate_semantics
@@ -288,7 +293,7 @@ class DetectionEngine:
             count > 1 and len(active) >= 2 and (not automatic or len(active) >= PARALLEL_MIN_FILES)
         )
         if parallel:
-            return self._run_parallel(
+            report = self._run_parallel(
                 root,
                 active,
                 scan_id=scan_id,
@@ -296,13 +301,59 @@ class DetectionEngine:
                 report=report,
                 workers=count,
             )
-        return self._run_serial(
-            root,
-            active,
-            scan_id=scan_id,
-            cancel_event=cancel_event,
-            report=report,
-        )
+        else:
+            report = self._run_serial(
+                root,
+                active,
+                scan_id=scan_id,
+                cancel_event=cancel_event,
+                report=report,
+            )
+        self._link_symbols(report)
+        return report
+
+    def _link_symbols(self, report: DetectionReport) -> None:
+        """Resolve project-internal calls after every file has been analysed."""
+        if not report.symbol_files:
+            return
+        index = build_symbol_index(report.symbol_files)
+        resolution = resolve_calls(index)
+        report.callsites = list(resolution.callsites)
+        report.call_sites_total = len(resolution.callsites)
+        report.call_sites_resolved = resolution.resolved
+        report.call_sites_ambiguous = resolution.ambiguous
+        report.call_sites_unresolved = resolution.unresolved
+        report.call_sites_external = resolution.external
+        report.call_graph_edges = len(resolution.edges)
+        propagation = propagate_crypto_context(index, resolution.callsites, report.findings)
+        report.findings = propagation.findings
+        report.flow_facts = propagation.facts
+        report.propagation_edges = propagation.edges
+        report.flow_facts_unique = propagation.unique
+        report.flow_facts_conflict = propagation.conflict
+        report.truncated = report.truncated or propagation.truncated
+        file_languages = {file.path: file.language for file in report.symbol_files}
+        for file in report.symbol_files:
+            if file.language is SourceLanguage.PYTHON:
+                report.symbols_python += len(file.symbols)
+            elif file.language is SourceLanguage.C:
+                report.symbols_c += len(file.symbols)
+            elif file.language is SourceLanguage.CPP:
+                report.symbols_cpp += len(file.symbols)
+            elif file.language is SourceLanguage.JAVA:
+                report.symbols_java += len(file.symbols)
+        for call in resolution.callsites:
+            if call.resolution_status is not ResolutionStatus.RESOLVED:
+                continue
+            language = file_languages.get(call.path)
+            if language is SourceLanguage.PYTHON:
+                report.calls_python_resolved += 1
+            elif language is SourceLanguage.C:
+                report.calls_c_resolved += 1
+            elif language is SourceLanguage.CPP:
+                report.calls_cpp_resolved += 1
+            elif language is SourceLanguage.JAVA:
+                report.calls_java_resolved += 1
 
     def analyze_entry(self, root: Path, entry: ScanEntry, *, scan_id: str) -> FileAnalysis:
         """Analyse one already-filtered source entry.
@@ -329,6 +380,20 @@ class DetectionEngine:
         if text is None:
             analysis.read_ok = False
             return analysis
+
+        try:
+            analysis.symbols = (
+                extract_python(text, entry.path)
+                if language is SourceLanguage.PYTHON
+                else extract_java(text, entry.path)
+                if language is SourceLanguage.JAVA
+                else extract_c(text, entry.path, language)
+            )
+        except Exception as exc:  # pragma: no cover - defensive worker boundary
+            _record(
+                analysis.errors,
+                f"{entry.path}: symbol extraction failed: {type(exc).__name__}: {exc}",
+            )
 
         result = (
             detect_python(text, rules)
@@ -487,6 +552,11 @@ class DetectionEngine:
             _record(report.errors, message)
         for message in analysis.warnings:
             _record(report.warnings, message)
+        if analysis.symbols is not None:
+            report.symbol_files.append(analysis.symbols)
+            report.symbols_total += len(analysis.symbols.symbols)
+            report.call_sites_total += len(analysis.symbols.calls)
+            report.callsites.extend(analysis.symbols.calls)
 
         remaining = self._max_findings - len(report.findings)
         if remaining <= 0:

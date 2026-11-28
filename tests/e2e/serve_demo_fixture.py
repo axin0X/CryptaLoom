@@ -28,8 +28,15 @@ def main() -> None:
     return context.finalize()"""
         for index in range(25)
     )
+    chained = (
+        "\n\ndef chain_00(data: bytes) -> bytes:\n"
+        "    return digest_00(data)\n"
+        "\n"
+        "def chain_01(data: bytes) -> bytes:\n"
+        "    return chain_00(data)\n"
+    )
     (project_root / "app.py").write_text(
-        "from cryptography.hazmat.primitives import hashes\n\n\n" + functions + "\n",
+        "from cryptography.hazmat.primitives import hashes\n\n\n" + functions + chained + "\n",
         encoding="utf-8",
     )
     (project_root / "pyproject.toml").write_text(

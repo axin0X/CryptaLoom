@@ -5,6 +5,7 @@ import App from './App';
 import type {
   AssetDetail,
   AssetList,
+  GraphImpactView,
   GraphView,
   GuomiAssessment,
   GuomiProjectAssessment,
@@ -757,6 +758,121 @@ const GRAPH: GraphView = {
   limitation: '依赖声明不等于使用',
 };
 
+const FUNCTION_GRAPH: GraphView = {
+  ...GRAPH,
+  focus_node_id: 'nod_function_caller',
+  depth: 2,
+  counts: {
+    ...GRAPH.counts,
+    nodes: 2,
+    edges: 1,
+    matched_nodes: 2,
+    matched_edges: 1,
+    by_kind: { function: 2 },
+    by_relation: { calls_function: 1 },
+  },
+  nodes: [
+    {
+      node_id: 'nod_function_caller',
+      kind: 'function',
+      key: 'function:caller',
+      label: 'app.caller',
+      properties: {
+        path: 'app.py',
+        language: 'python',
+        symbol_kind: 'function',
+        signature_fingerprint: 'f00dcafe12345678',
+        line_start: 4,
+        line_end: 9,
+        parameter_count: 1,
+        return_type: 'bytes',
+        limitations: ['动态分派和反射未解析'],
+        call_sites_total: 2,
+        call_sites_resolved: 1,
+        call_sites_unresolved: 1,
+        call_sites_ambiguous: 0,
+        call_sites_external: 0,
+        unresolved_reasons: 'dynamic_receiver (1)',
+      },
+      first_seen_scan_id: SCAN.scan_id,
+      last_seen_scan_id: SCAN.scan_id,
+    },
+    {
+      node_id: 'nod_function_callee',
+      kind: 'function',
+      key: 'function:hash_it',
+      label: 'app.hash_it',
+      properties: {
+        path: 'app.py',
+        language: 'python',
+        symbol_kind: 'function',
+        signature_fingerprint: 'beefdead87654321',
+        line_start: 1,
+        line_end: 2,
+        parameter_count: 1,
+        limitations: [],
+      },
+      first_seen_scan_id: SCAN.scan_id,
+      last_seen_scan_id: SCAN.scan_id,
+    },
+  ],
+  edges: [
+    {
+      edge_id: 'edg_call',
+      source_id: 'nod_function_caller',
+      target_id: 'nod_function_callee',
+      relation: 'calls_function',
+      evidence_type: 'CALL_GRAPH',
+      source_uri: 'app.py',
+      path: 'app.py',
+      line_start: 5,
+      line_end: 5,
+      limitations: [],
+      properties: {},
+    },
+  ],
+};
+
+const IMPACT: GraphImpactView = {
+  project_id: PROJECT.project_id,
+  focus_node_id: 'nod_function_caller',
+  direction: 'callees',
+  requested_depth: 2,
+  actual_depth: 1,
+  counts: { nodes: 3, edges: 2 },
+  nodes: [
+    ...FUNCTION_GRAPH.nodes,
+    {
+      node_id: 'nod_impact_asset',
+      kind: 'asset',
+      key: ASSET.asset_id,
+      label: 'sha256 asset',
+      properties: { asset_id: ASSET.asset_id, algorithm_id: 'sha256' },
+      first_seen_scan_id: SCAN.scan_id,
+      last_seen_scan_id: SCAN.scan_id,
+    },
+  ],
+  edges: [
+    ...FUNCTION_GRAPH.edges,
+    {
+      edge_id: 'edg_uses_asset',
+      source_id: 'nod_function_callee',
+      target_id: 'nod_impact_asset',
+      relation: 'uses_asset',
+      evidence_type: 'AST_CALL',
+      source_uri: 'app.py',
+      path: 'app.py',
+      line_start: 2,
+      line_end: 2,
+      limitations: ['静态调用归属，不代表运行时执行'],
+      properties: {},
+    },
+  ],
+  truncated: false,
+  unresolved_call_sites: 1,
+  ambiguous_call_sites: 0,
+};
+
 describe('PQC assessment', () => {
   const projectAssessment: PQCProjectAssessment = {
     project_id: PROJECT.project_id,
@@ -912,6 +1028,45 @@ describe('Graph asset navigation', () => {
       'href',
       `#/assets?project=${PROJECT.project_id}&asset=${ASSET.asset_id}`,
     );
+  });
+
+  it('shows directed call impact and unresolved counts for a function node', async () => {
+    window.location.hash = '#/graph';
+    const fetchMock = installFetch([
+      [/\/api\/projects$/, { body: [PROJECT] }],
+      [/\/api\/projects\/.+\/graph\/impact\/nod_function_caller/, { body: IMPACT }],
+      [/\/api\/projects\/.+\/graph\?/, { body: FUNCTION_GRAPH }],
+    ]);
+
+    render(<App />);
+    await screen.findByText('依赖关系图');
+    fireEvent.click(await screen.findByRole('button', { name: '展开节点 app.caller' }));
+
+    expect(await screen.findByText('调用影响')).toBeInTheDocument();
+    expect(await screen.findByText('f00dcafe12345678')).toBeInTheDocument();
+    expect(screen.getByText('动态分派和反射未解析')).toBeInTheDocument();
+    expect(screen.getByText('未决调用点')).toBeInTheDocument();
+    expect(screen.getByText('未决原因')).toBeInTheDocument();
+    expect(screen.getByText('dynamic_receiver (1)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '查看调用者' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '查看双向影响' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '查看被调用者' }));
+    expect(await screen.findByText(/未解析调用点 1/)).toBeInTheDocument();
+    expect((await screen.findAllByText('app.hash_it')).length).toBeGreaterThan(0);
+    expect(await screen.findByRole('link', { name: /打开资产/ })).toHaveAttribute(
+      'href',
+      `#/assets?project=${PROJECT.project_id}&asset=${ASSET.asset_id}`,
+    );
+    expect(await screen.findByText(/调用边 1 条/)).toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.some(([input]) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        return (
+          url.includes('/graph/impact/nod_function_caller') && url.includes('direction=callees')
+        );
+      }),
+    ).toBe(true);
   });
 });
 

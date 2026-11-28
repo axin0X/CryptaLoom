@@ -100,9 +100,7 @@ def test_manual_closure_unblocks_task_and_done_respects_evidence(tmp_path: Path)
             if any(blocker["kind"] != "manual_decision" for blocker in state["active_blockers"])
         )
         evidence = [
-            blocker
-            for blocker in target["active_blockers"]
-            if blocker["kind"] != "manual_decision"
+            blocker for blocker in target["active_blockers"] if blocker["kind"] != "manual_decision"
         ]
         assert evidence
 
@@ -230,10 +228,7 @@ def test_validation_run_reference_rejects_unpassed_runs(tmp_path: Path) -> None:
             if blocker["kind"] == "protocol_proof"
         )
         run_response = client.post(
-            (
-                f"/api/projects/{project_id}/validation-plans/1/tasks/"
-                f"{proof_state['task_id']}/run"
-            ),
+            (f"/api/projects/{project_id}/validation-plans/1/tasks/{proof_state['task_id']}/run"),
             json={},
         )
         assert run_response.status_code == 200, run_response.text

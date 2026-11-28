@@ -307,7 +307,10 @@ class GraphEdge(DomainModel):
 
     @model_validator(mode="after")
     def _check_relation_evidence(self) -> Self:
-        if self.source_id == self.target_id:
+        if self.source_id == self.target_id and self.relation not in {
+            GraphRelation.CALLS_FUNCTION,
+            GraphRelation.PROPAGATES_CRYPTO_CONTEXT,
+        }:
             raise ValueError("a graph edge must connect two different nodes")
         if self.relation is GraphRelation.CONTAINS:
             if self.evidence_type is not EvidenceType.SOURCE_TEXT:
@@ -315,6 +318,26 @@ class GraphEdge(DomainModel):
         elif self.relation in {GraphRelation.DEPENDS_ON, GraphRelation.LINK_HINT}:
             if self.evidence_type is not EvidenceType.DEPENDENCY_MANIFEST:
                 raise ValueError("dependency and link edges must be backed by DEPENDENCY_MANIFEST")
+        elif self.relation is GraphRelation.DEFINES:
+            if self.evidence_type is not EvidenceType.AST_DECLARATION:
+                raise ValueError("defines must be backed by a parsed declaration")
+            if self.rule_id:
+                raise ValueError("defines is not a rule match")
+        elif self.relation is GraphRelation.CALLS_FUNCTION:
+            if self.evidence_type is not EvidenceType.CALL_GRAPH:
+                raise ValueError("function calls must be backed by CALL_GRAPH")
+            if self.rule_id:
+                raise ValueError("function calls are not a rule match")
+        elif self.relation is GraphRelation.PROPAGATES_CRYPTO_CONTEXT:
+            if self.evidence_type is not EvidenceType.DATA_FLOW:
+                raise ValueError("crypto context propagation must be backed by DATA_FLOW")
+            if self.rule_id:
+                raise ValueError("crypto context propagation is not a rule match")
+        elif self.relation is GraphRelation.USES_ASSET:
+            if self.evidence_type is not EvidenceType.AST_CALL:
+                raise ValueError("function asset use must be backed by AST_CALL")
+            if self.rule_id:
+                raise ValueError("uses_asset stays rule-agnostic")
         elif self.relation in {
             GraphRelation.CALLS_API,
             GraphRelation.USES_LIBRARY,

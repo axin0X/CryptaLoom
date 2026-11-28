@@ -464,6 +464,68 @@ function CoverageStats({
         不支持的语言与解析失败单独列出，不计入扫描成功；
         <strong>未发现密码调用不代表代码中不存在密码学</strong>。
       </p>
+      <h4>符号、调用与传播统计</h4>
+      <p className="muted">
+        以下数字直接取自本次扫描记录，与 API、CLI 和报告同源；旧扫描未记录时显示“—”。
+      </p>
+      <table className="table table--compact">
+        <thead>
+          <tr>
+            <th scope="col">指标</th>
+            <th scope="col">数量</th>
+            <th scope="col">按语言</th>
+            <th scope="col">数量</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>符号总数</td>
+            <td>{optional('symbols_total')}</td>
+            <td>Python / C</td>
+            <td>
+              {optional('symbols_python')} / {optional('symbols_c')}
+            </td>
+          </tr>
+          <tr>
+            <td>调用点总数</td>
+            <td>{optional('call_sites_total')}</td>
+            <td>C++ / Java</td>
+            <td>
+              {optional('symbols_cpp')} / {optional('symbols_java')}
+            </td>
+          </tr>
+          <tr>
+            <td>resolved</td>
+            <td>{optional('call_sites_resolved')}</td>
+            <td>Python / C 解析</td>
+            <td>
+              {optional('calls_python_resolved')} / {optional('calls_c_resolved')}
+            </td>
+          </tr>
+          <tr>
+            <td>ambiguous</td>
+            <td>{optional('call_sites_ambiguous')}</td>
+            <td>C++ / Java 解析</td>
+            <td>
+              {optional('calls_cpp_resolved')} / {optional('calls_java_resolved')}
+            </td>
+          </tr>
+          <tr>
+            <td>unresolved</td>
+            <td>{optional('call_sites_unresolved')}</td>
+            <td>调用图边</td>
+            <td>{optional('call_graph_edges')}</td>
+          </tr>
+          <tr>
+            <td>external</td>
+            <td>{optional('call_sites_external')}</td>
+            <td>传播事实（唯一 / 冲突）</td>
+            <td>
+              {optional('flow_facts_unique')} / {optional('flow_facts_conflict')}
+            </td>
+          </tr>
+        </tbody>
+      </table>
       <BenchmarkNote />
     </section>
   );

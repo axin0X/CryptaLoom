@@ -153,10 +153,11 @@ sequenceDiagram
 
 1. `project add` 只登记路径与忽略规则，不读取、不上传源码；
 2. `scan` 遍历文件（受大小、深度、条目数与二进制检测限制），按语言分发到检测器；
-3. 检测结果进入语义求值，确定用途、参数与置信度，再落成 finding；
-4. finding 汇总为去重资产与资产图；只有 confirmed 调用才产生算法节点和 `calls_api` 边；
-5. 评估层读资产做 PQC / Guomi 判定；迁移层只读消费两套评估，比较并生成计划；验证层从计划派生任务；
-6. 报告层从同一份 summary 派生 JSON / HTML / SARIF / CBOM，CLI 与 Web 共用这条链路。
+3. 同一遍解析同时产出函数/方法符号与调用点；项目级解析器只在目标唯一时连 `calls_function`，并对密码配置字面量做有界跨函数传播；
+4. 检测结果进入语义求值，确定用途、参数与置信度，再落成 finding；
+5. finding 汇总为去重资产与资产图；只有 confirmed 调用才产生算法节点和 `calls_api` 边；函数节点通过 `uses_asset` 指向其调用点对应的去重资产，传播结果写入 `propagates_crypto_context`；
+6. 评估层读资产做 PQC / Guomi 判定；迁移层只读消费两套评估，比较并生成计划；验证层从计划派生任务；
+7. 报告层从同一份 summary 派生 JSON / HTML / SARIF / CBOM，CLI 与 Web 共用这条链路。
 
 ## 6. 关键设计决策
 
@@ -399,6 +400,7 @@ erDiagram
 | `project` | `prj_...` | 项目根 |
 | `module` | `module:src/app` | 扫描路径推导出的目录归属 |
 | `source_file` | `file:src/app/sign.py` | 被扫描的源码文件 |
+| `function` | `function:sym_...` | 有函数体的函数/方法定义；key 为稳定符号键，属性含路径、语言与符号类型 |
 | `package` | `package:python:cryptography` | 清单声明的包，带生态与版本 |
 | `library` | `library:openssl` | 规则注册表中的密码库 |
 | `api` | `api:openssl:EVP_DigestInit_ex` | 具体 API 符号 |
@@ -415,21 +417,33 @@ erDiagram
 | `calls_api` | source_file → api | `AST_CALL` | 已解析的源码调用点；不证明运行时执行 |
 | `uses_library` | source_file → library | `AST_CALL` | 规则声明的库归属；不证明链接来源 |
 | `implements_algorithm` | api/asset → algorithm | `AST_CALL` | 该调用点/去重资产语义指向的算法；不证明强度或运行时行为 |
+| `defines` | source_file → function | `AST_DECLARATION` | 源码中的函数定义；只证明解析到该声明，不证明运行时分派或执行 |
+| `calls_function` | function → function | `CALL_GRAPH` | 静态解析到唯一目标的直接调用；动态分派、函数指针、反射和 C/C++ 跨翻译单元不连边 |
+| `propagates_crypto_context` | function → function | `DATA_FLOW` | 白名单配置字面量经参数抵达密码 API；只覆盖有界 1–3 层传播 |
+| `uses_asset` | function → asset | `AST_CALL` | 函数体内含指向该去重资产的密码调用点；不表示函数拥有资产 |
 
 **负向不变量**：`depends_on` / `link_hint` 不得产生算法节点；只有 `confirmed_static` 的
 `Finding` 能产生 `calls_api`、`uses_library`、`implements_algorithm`。`GraphEdge` 构造器在
 模型层拒绝「API 边无 rule_id」「API 边证据不是 `AST_CALL`」「`provides_library` 证据不是
-`DEPENDENCY_MANIFEST`」以及「非 API 边携带 rule_id」。
+`DEPENDENCY_MANIFEST`」以及「非 API 边携带 rule_id」；`defines`/`calls_function`/
+`propagates_crypto_context`/`uses_asset` 也固定证据类型且不携带 rule_id。
 
-**完整性与限额**：`validate_graph` 去重边、丢弃悬空端点、按 relation 固定两端节点类型（错配即
-丢弃并记 error）、检测环并丢弃闭环边、按 `max_nodes=4000` / `max_edges=8000` 截断；所有丢弃和
-截断都写入扫描 warnings/errors，不静默。
+**完整性与限额**：`validate_graph` 去重边、丢弃真正悬空的端点、按 relation 固定两端节点类型
+（错配即丢弃并记 error）、检测结构环并丢弃闭环边、按 `max_nodes=4000` / `max_edges=8000` 截断。
+递归函数与互相调用产生的 `calls_function` 环是真实代码属性，不参与环删除。节点上限导致的
+端点缺失按截断处理（不记为错误，只合并为一条 warning）。所有丢弃和截断都写入扫描
+warnings/errors，不静默。
+
+**影响查询**：`GET /api/projects/{id}/graph/impact/{node_id}` 只沿已解析的 `calls_function`
+有向边做 BFS，支持 `callers` / `callees` / `both` 与 `depth=1..8`，返回实际深度、截断状态、
+所选子图内 unresolved/ambiguous 调用点数，并附带子图内函数的 `uses_asset` 资产边。非函数节点拒绝查询；
+调用/传播边不会混入依赖方向。
 
 ---
 
 #### 3.6 证据类型
 
-`SOURCE_TEXT`、`AST_CALL`、`TYPE_REFERENCE`、`IMPORT_REFERENCE`、`CALL_GRAPH`、`DATA_FLOW`、`DEPENDENCY_MANIFEST`、`BINARY_SYMBOL`、`BYTECODE_CALL`、`CONFIGURATION`、`CERTIFICATE`、`NETWORK_PROBE`、`RUNTIME_TRACE`、`TEST_RESULT`、`MANUAL_REVIEW`。
+`SOURCE_TEXT`、`AST_CALL`、`AST_DECLARATION`、`TYPE_REFERENCE`、`IMPORT_REFERENCE`、`CALL_GRAPH`、`DATA_FLOW`、`DEPENDENCY_MANIFEST`、`BINARY_SYMBOL`、`BYTECODE_CALL`、`CONFIGURATION`、`CERTIFICATE`、`NETWORK_PROBE`、`RUNTIME_TRACE`、`TEST_RESULT`、`MANUAL_REVIEW`。
 
 类型决定「能支撑多强的结论」：例如 `SOURCE_TEXT` 最高只能支撑 C1，`DATA_FLOW` 在受限局部绑定的条件下支撑 C3，`RUNTIME_TRACE` / `TEST_RESULT` 才能支撑 C4。静态扫描不产出 C4。
 

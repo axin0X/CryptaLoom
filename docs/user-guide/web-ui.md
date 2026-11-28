@@ -131,9 +131,10 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 
 ### 7. 关系图（`#/graph`）
 
-- 按项目、节点类型和边关系过滤；节点/边总数与匹配数分别展示，截断状态可见。
+- 按项目、节点类型和边关系过滤；节点/边总数与匹配数分别展示，截断状态可见。节点类型新增“函数”，关系过滤含 `defines`、`calls_function`、`propagates_crypto_context`、`uses_asset`。
 - 首屏请求 400 节点 / 800 边（后端上限 2,000 / 5,000）；点击节点只请求 `focus + depth` 的局部邻域，因此不会一次性渲染整张 4,000 节点上限的图。
-- 点击节点后，当前节点属性与边证据位置在下方展示；`source_file` 节点属性含相对路径，边证据列含路径/行号，但本版本没有源码查看器。
+- 点击节点后，当前节点属性与边证据位置在下方展示；函数节点显示语言/类型、签名摘要、源码路径与起止行、参数数量、返回类型、解析限制、本函数的未解析/歧义/外部调用点数及未决原因摘要，边证据表显示关系、起止节点名称、证据类型、路径/行号、调用点数量与限制原因；本版本没有源码查看器。
+- 选中函数节点时显示“调用影响”面板：通过“查看调用者 / 查看被调用者 / 查看双向影响”三个快捷按钮切换方向，并可选择 1–6 层深度；只沿已解析调用边返回局部调用链，并展示实际深度、节点/边数、截断状态、邻域内 unresolved/ambiguous 调用点数量、函数到资产的边及资产深链接。方向不会混用，非函数节点不显示该面板。
 - 资产节点提供“打开资产”精确抽屉深链接；算法节点保留“在资产清单中查看”。重叠边按 `(relation, source, target)` 合并并显示条数。协议过滤为空时说明运行时/协议证据尚未采集；证书节点同样未采集。
 
 ### 8. 项目（`#/projects`）
@@ -159,6 +160,7 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 - 运行列表读取 `GET /api/scans/page`，每页 50 条，显示“第 x / y 页 · 匹配 N / 共 M 次扫描”；可按项目过滤，列表带项目列。没有“最近 100 条”截断，旧记录也能翻到。
 - 状态、开始/结束时间、扫描器版本；提供当前扫描的 JSON/HTML/SARIF 报告下载；
 - 统一覆盖统计：`eligible`（含 manifest）/`scanned`/`parsed`/`parse_failed`/`unsupported`/`skipped`/`excluded`/`truncated`，以及 confirmed/candidate/unknown/degraded 分开的命中状态与规则加载/评估数；与 JSON/HTML/SARIF 报告同源。旧版本扫描没有 `files_unsupported`/`findings_unknown`，界面当前按 0 展示（已知限制），应解读为“未记录”，不能当作确认为零；
+- 符号、调用与传播统计直接读取本次扫描记录：`symbols_total` 与 Python/C/C++/Java 分语言符号数，`call_sites_total/resolved/ambiguous/unresolved/external`、分语言解析数、`call_graph_edges` 与传播事实唯一/冲突数；旧扫描缺字段显示“—”，不补零。统计与 API、CLI、JSON/HTML 报告同源，页面不重新计算；
 - `错误` 与 `提示` 两个分组（有内容才显示）；
 - **条目表**：按类型（`source` / `manifest` / `excluded_dir` / `skipped` / `error`）列出扫描实际看到的路径、语言、大小；条目按 50 条分页，标题显示匹配数/总数，不再只显示前 200 条；
 - **密码语义命中表**：从 `/api/scans/{id}/findings` 读取，按 50 条独立分页，标题显示匹配数/总数；展示位置、算法/用途/操作、参数、证据类型、置信度/状态、判定依据与限制。`needs_review` 与「静态分析无法证明运行时执行」会直接显示，不折叠。构造器显示 `operation=configuration`；熵源/TLS 上下文的算法显示 `not_applicable`，两者都不应被误读为 `unknown`。
@@ -230,6 +232,7 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 | `POST/GET /api/projects/{project_id}/migration-plans` | 生成/列出不可变迁移计划版本；同版本不同输入返回 409 |
 | `POST /api/projects/{project_id}/migration-plans/{plan_version}/decisions/batch` | 对显式任务列表批量写入同一决定（单事务）；任一任务不属于本计划返回 404，拒绝必须 `not_applicable` |
 | `POST/DELETE /api/projects/{project_id}/migration-plans/{plan_version}/tasks/{task_id}/blockers/{blocker_id}/close` | 解除/撤销解除一个证据阻塞；`validation_run` 只接受同任务的通过协议握手运行，`manual` 需 ≥ 10 字声明与负责人；不满足返回 422/409 |
+| `GET /api/projects/{project_id}/graph/impact/{node_id}?direction=callers\|callees\|both&depth=1..8` | 函数调用影响查询：只沿已解析 `calls_function` 边，返回节点/边、实际深度、截断、邻域内 unresolved/ambiguous 与资产边；非函数节点 400，不存在 404 |
 | `GET /api/validation/tools?refresh=` | 探测四种可选工具的版本/能力；缺失、版本失败、列表不可读显式降级 |
 | `GET /api/projects/{project_id}/validation-plans/{plan_version}` | 验证计划视图：任务、六态/证据计数、工具卡、范围与限制 |
 | `POST /api/projects/{project_id}/validation-plans/{plan_version}/tasks/{task_id}/run` | 运行一个验证任务；可带 adapter、before/after 扫描与显式网络授权 |

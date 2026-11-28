@@ -120,6 +120,12 @@ def test_json_and_html_reports_share_the_asset_inventory(scanned: dict, client: 
     assert payload["coverage"]["findings_total"] == 2
     assert payload["rule_pack_versions"]
     assert payload["graph"]["counts"]["nodes"] > 0
+    call_graph = payload["graph"]["call_graph"]
+    assert call_graph["symbols_total"] >= 0
+    assert call_graph["call_sites_total"] >= 1
+    assert call_graph["call_sites_resolved"] >= 0
+    assert call_graph["call_sites_external"] >= 1
+    assert call_graph["call_graph_edges"] >= 0
     assert payload["report_scope"]["asset_as_of_scan_id"] == scan_id
     assert payload["report_scope"]["asset_scope"] == "selected_scan"
     assert payload["asset_inventory"]["asset_scope"] == "selected_scan"

@@ -59,6 +59,7 @@
       "enum": [
         "SOURCE_TEXT",
         "AST_CALL",
+        "AST_DECLARATION",
         "TYPE_REFERENCE",
         "IMPORT_REFERENCE",
         "CALL_GRAPH",

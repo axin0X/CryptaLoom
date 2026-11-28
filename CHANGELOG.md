@@ -6,6 +6,46 @@
 
 暂无。
 
+## [1.3.0] - 2026-11-28
+
+把源码扫描从“单文件调用点”推进到“项目级函数与调用图”，并把结果接入图查询、影响分析、报告和 Web 页面。不改变数据库 schema（仍为 v9）。
+
+### 新增
+
+- **项目符号索引**：Python / Java / C / C++ 在原有解析遍内提取函数与方法符号（位置、符号类型、所属类型、签名参数），按文件聚合后建立项目级索引，供跨文件解析使用。
+- **直接调用解析**：新增保守的项目级调用解析器，只在候选唯一时连边；支持 Python 模块/导入别名/方法接收者、Java 类限定与静态导入、C/C++ 同文件声明与局部函数指针。C/C++ 跨翻译单元显式记为 `cross_translation_unit_not_supported`，禁止同名连边；动态分派、反射、无法证明的指针调用保持 unresolved，并统计 ambiguous。
+- **有界密码上下文传播**：`algorithm` 等白名单配置字段沿唯一调用目标传播跨函数字面量，Python 上限 3 层、Java/C/C++ 默认 1 层；多调用者冲突、重赋值与动态值降级为未知，不跨模块追通用数据流。
+- **函数级资产图**：新增 `function` 节点、`defines` / `calls_function` / `propagates_crypto_context` / `uses_asset` 四种关系，证据类型新增 `AST_DECLARATION`；调用与传播边允许自环/互调，结构关系仍做环检测。
+- **调用影响查询**：API `GET /api/projects/{project_id}/graph/impact/{node_id}` 与 CLI `graph impact`，支持 callers / callees / both 与 1–8 层，只沿已解析 `calls_function` 有向边，返回实际深度、节点/边上限截断、所选子图内 unresolved/ambiguous 调用点与函数到资产的边；非函数节点 400，不存在 404。
+- **扫描调用图统计**：扫描 summary 持久化 `symbols_total`、分语言符号数、`call_sites_total/resolved/ambiguous/unresolved/external`、分语言解析数、`call_graph_edges` 与传播事实计数；CLI 扫描输出、Web 扫描详情、API 和报告读取同一份记录，不在各端重算。
+- **图页面函数视图**：关系过滤增加四种新关系，函数节点显示语言/类型、签名摘要、源码起止行、参数数量、返回类型、解析限制、本函数未决调用点数与未决原因摘要；边表显示起止名称、证据类型、位置、条数与限制原因；`calls_function` 用实线、`propagates_crypto_context` 用虚线区分，不只靠颜色。
+- **报告调用图统计**：JSON/HTML 报告新增 `graph.call_graph`（函数、defines、调用、传播、资产边、`call_graph_edges`、resolved/unresolved/ambiguous/external 与页面截断），并声明“只包含静态解析到唯一目标的直接调用”。
+
+### 变更
+
+- **图截断语义**：节点达到上限被截掉后，指向这些节点的边不再逐条报 “endpoint node is missing” error，而是合并为一条 warning 并计入 `dropped_truncated_edges`；只有真正不存在的端点仍记 error。大型项目扫描不会再因上限截断被打成 `partial` 之外的错误状态。
+- **检测边界文档**：把“跨文件数据流不追”改为有界跨函数传播，并新增直接调用图的动态分派/反射/函数指针/C++ 跨 TU 边界说明；架构总览补充函数节点、四种关系、证据类型与 impact API。
+- **CLI / Web 文档**：补充 `graph impact` 用法和函数节点、影响面板说明。
+- **版本号**：`1.3.0`（Python 包与 npm 工作区一致）。
+
+### 验证
+
+2026-11-28，Windows 11 x64，CPython 3.14.10：
+
+- `pytest -q`：4,575 passed / 2 skipped（688.20 秒）；跳过项为 POSIX 路径语义和未设置 `CRYPTALOOM_POCO_DIR` 的 Poco 回归。
+- `ruff check`、`ruff format --check`（236 个文件）、`mypy src`（100 个源文件）通过。
+- 前端 `npm run lint`、`npm run typecheck`、`npm run build` 通过；Vitest 9 个文件 55 个用例通过。
+- Web E2E：核心回归 10 个、UI 冒烟 12 个；Electron 8 个（含真实内嵌 Web UI 的函数影响面板与资产抽屉）。Electron 使用重建后的 `apps/web/dist`，不是开发态 Vite 页面。
+- 真实项目抽查：Python `jwcrypto 1.5.6`（9 个源文件、420 个函数、578 条调用边、590 resolved / 1,604 unresolved / 0 ambiguous / 611 external）与 Java `nimbus-jose-jwt 9.40`（282 个源文件、1,839 个符号、1,374 条调用边、1,382 resolved / 3,846 unresolved / 551 ambiguous / 531 external）。两个项目分两轮各抽查 15 条调用边，端点与源码调用位置一致，未发现伪造或同名误连边；这是抽样精度，不是全量 precision/recall。
+- Linux 一致性：Linux x64（内核 6.6，Debian），CPython 3.14.10，同一源码快照 `pytest -q` 4,572 passed / 5 skipped（355.90 秒）。跳过 3 个 Windows 路径语义、Poco 回归和本机 OpenSSL 未启用 ML-DSA-65；与 Windows 的 4,575 passed / 2 skipped 同为 4,577 个用例，差异仅为按平台跳过。首次运行 1 failed 是源码包漏带 `benchmarks/runs/v1.2-quality-after.json`，补归档后全绿，不是代码差异。
+- 桌面安装包重建与回归：NSIS `CryptaLoom-1.3.0-win-x64.exe` 144,003,153 字节（blockmap 151,504 字节），`app.asar` 109,451 字节，`resources/backend` 344 个文件 / 52,501,152 字节（`cryptaloom.exe` 11,992,009 字节）。未设 `CRYPTALOOM_BIN` 启动安装版时使用随包后端，`/api/health` 返回 1.3.0 / CPython 3.14.10 / schema 9，UI meta 为 1.3.0，打包的 JS 包含函数影响与未决原因文案。静默安装与卸载均返回 0，安装目录、开始菜单/桌面快捷方式和卸载注册项被移除。安装包仍未签名。
+
+### 修复
+
+- **图删除方法被覆盖**：`GraphRepository.delete_for_project()` 曾被同名 `impact()` 定义覆盖，导致项目删除逻辑不可达；恢复为独立方法。
+- **传播事实字段遮蔽**：传播内部 `_Fact.field` 改名 `field_name`，避免遮蔽 dataclass `field`。
+- **类型与静态检查**：清理 tree-sitter 节点、调用参数、符号文件 ID 等 99 个 mypy 错误；规则 schema 的 `evidence_type` 枚举补齐 `AST_DECLARATION`。
+
 ## [1.2.1] - 2026-11-28
 
 把 1.2.0 之后合入的界面、数据维护与桌面壳改动收进一个版本。

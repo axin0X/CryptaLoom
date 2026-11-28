@@ -19,6 +19,7 @@ import type {
   DecisionUpdateResponse,
   DualAssessmentRequest,
   DualProjectAssessmentPage,
+  GraphImpactView,
   GraphView,
   GuomiContextInput,
   GuomiEvidenceReport,
@@ -173,6 +174,22 @@ export const api = {
           ...options,
           node_limit: 400,
           edge_limit: 800,
+        })}`,
+      ),
+    graphImpact: (
+      projectId: string,
+      nodeId: string,
+      options: {
+        direction?: 'callers' | 'callees' | 'both' | undefined;
+        depth?: number | undefined;
+      } = {},
+    ) =>
+      request<GraphImpactView>(
+        `/projects/${projectId}/graph/impact/${encodeURIComponent(nodeId)}${queryString({
+          direction: options.direction ?? 'both',
+          depth: options.depth ?? 3,
+          node_limit: 200,
+          edge_limit: 400,
         })}`,
       ),
     assessPqc: (projectId: string, context: PQCContextInput, limit = 50, offset = 0) =>

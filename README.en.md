@@ -4,7 +4,7 @@
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-1.2.1-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.0-blue.svg)](CHANGELOG.md)
 
 **Language:** [中文](README.md) ｜ English
 
@@ -19,6 +19,7 @@ Three terms have fixed meanings and are not interchangeable: **Guomi** (spelled 
 ## What it does
 
 - **Discover crypto assets**: cryptographic APIs, algorithms, libraries and usages in C/C++, Python and Java. Calls such as `getInstance` count as configuration; `sign` / `verify` / `doFinal` count as execution; dynamic algorithms that cannot be resolved stay unknown.
+- **Project-local call graph and impact analysis**: function symbols for all four languages, conservative direct-call resolution only when the target is uniquely provable, and up to three layers of crypto-configuration propagation in Python. The Web graph page exposes callers, callees and linked assets; unresolved/ambiguous call sites are counted, never turned into edges. C/C++ cross-translation-unit calls are not linked in this release.
 - **Assess two migration tracks**: PQC and Guomi each use their own rule packs and policy engines and output candidates, gaps and prerequisites, never rewrite instructions.
 - **Guomi standard catalog and evidence mapping**: 22 traceable standards and 12 technical controls from GB/T 39786-2021 (level 3/4 subset). Every piece of evidence is marked as direct or supporting, and rejected false positives are excluded.
 - **Plan and validate migration**: seven-dimension dual-target comparison, a task DAG, immutable plans, before/after scan diffs and redacted validation commands.
@@ -106,7 +107,7 @@ The Action uploads reports, not source code. SARIF results are `note` level and 
 
 ## Version
 
-The current version is 1.2.1, published as [v1.2.1](https://github.com/axin0X/CryptaLoom/releases/tag/v1.2.1). It adds scan paging/deletion, project editing, rule validation, backup restore, batch decisions, evidence closures and a self-contained desktop installer on top of 1.2.0; Java support, CBOM export and Guomi evidence mapping are unchanged. See [CHANGELOG](CHANGELOG.md) for changes.
+The current development version is 1.3.0 and is **not released yet**; the latest published release remains [v1.2.1](https://github.com/axin0X/CryptaLoom/releases/tag/v1.2.1). 1.3.0 adds four-language function symbol indexing, a conservative direct call graph, bounded Python cross-function crypto-context propagation, function-level asset links and directed impact queries, and exposes call-graph statistics through the CLI, Web UI and reports. C/C++ cross-file calls, dynamic dispatch and whole-program analysis remain unsupported. See [CHANGELOG](CHANGELOG.md) for changes.
 
 ## Boundaries
 

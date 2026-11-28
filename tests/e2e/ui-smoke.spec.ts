@@ -647,9 +647,9 @@ test('08 关系图：过滤、节点计数、邻域展开、边证据与资产�
   await page.goto('/#/graph');
   await expect(page.getByRole('heading', { name: '依赖关系图', exact: true })).toBeVisible();
   await selectSmoke(page, '图项目');
-  await expect(page.getByText(/节点/).first()).toBeVisible();
-  await expect(page.getByText(/151/).first()).toBeVisible();
-  await expect(page.getByText(/332/).first()).toBeVisible();
+  const graphStats = page.locator('.graph-stats');
+  await expect(graphStats).toContainText('节点 184 / 184');
+  await expect(graphStats).toContainText('边 433 / 433');
 
   await page.getByLabel('按节点类型过滤').selectOption('algorithm');
   await expect(page.locator('.graph-node').first()).toBeVisible();

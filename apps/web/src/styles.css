@@ -1176,6 +1176,15 @@ code {
   stroke-width: 1.4;
 }
 
+.graph-edge--calls_function {
+  stroke-width: 1.9;
+}
+
+.graph-edge--propagates_crypto_context {
+  stroke-dasharray: 6 4;
+  stroke-width: 1.1;
+}
+
 .graph-arrow {
   fill: var(--muted);
 }

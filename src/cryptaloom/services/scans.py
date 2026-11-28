@@ -283,6 +283,10 @@ class ScanService:
                         entry.path for entry in result.entries if entry.entry_type == ENTRY_MANIFEST
                     ],
                     findings=[] if detection is None else detection.findings,
+                    symbol_files=[] if detection is None else detection.symbol_files,
+                    callsites=[] if detection is None else detection.callsites,
+                    flow_facts=[] if detection is None else detection.flow_facts,
+                    propagation_edges=([] if detection is None else detection.propagation_edges),
                 )
         except ScanCancelledError:
             status = ScanStatus.CANCELLED
@@ -418,6 +422,22 @@ class ScanService:
                     "findings_degraded": detection.degraded_findings,
                     "rules_evaluated": detection.rules_evaluated,
                     "rules_loaded": detection.rules_loaded,
+                    "symbols_total": detection.symbols_total,
+                    "symbols_python": detection.symbols_python,
+                    "symbols_c": detection.symbols_c,
+                    "symbols_cpp": detection.symbols_cpp,
+                    "symbols_java": detection.symbols_java,
+                    "call_sites_total": detection.call_sites_total,
+                    "call_sites_resolved": detection.call_sites_resolved,
+                    "call_sites_ambiguous": detection.call_sites_ambiguous,
+                    "call_sites_unresolved": detection.call_sites_unresolved,
+                    "call_sites_external": detection.call_sites_external,
+                    "calls_python_resolved": detection.calls_python_resolved,
+                    "calls_c_resolved": detection.calls_c_resolved,
+                    "calls_cpp_resolved": detection.calls_cpp_resolved,
+                    "calls_java_resolved": detection.calls_java_resolved,
+                    "flow_facts_unique": detection.flow_facts_unique,
+                    "flow_facts_conflict": detection.flow_facts_conflict,
                 }
             )
         if graph is not None:

@@ -467,6 +467,44 @@ def create_app(
             "limitation": "依赖声明与链接线索不等于使用；算法节点只来自已确认调用",
         }
 
+    @app.get("/api/projects/{project_id}/graph/impact/{node_id}")
+    def get_graph_impact(
+        project_id: str,
+        node_id: str,
+        direction: str = Query(default="both", pattern="^(callers|callees|both)$"),
+        depth: int = Query(default=3, ge=1, le=8),
+        node_limit: int = Query(default=500, ge=1, le=2000),
+        edge_limit: int = Query(default=1000, ge=1, le=5000),
+    ) -> dict[str, Any]:
+        try:
+            impact = graph_service.impact(
+                project_id,
+                node_id,
+                direction=direction,
+                depth=depth,
+                node_limit=node_limit,
+                edge_limit=edge_limit,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {
+            "project_id": impact.project_id,
+            "focus_node_id": impact.focus_node_id,
+            "direction": impact.direction,
+            "requested_depth": impact.requested_depth,
+            "actual_depth": impact.actual_depth,
+            "counts": {
+                "nodes": impact.node_count,
+                "edges": impact.edge_count,
+            },
+            "unresolved_call_sites": impact.unresolved_call_sites,
+            "ambiguous_call_sites": impact.ambiguous_call_sites,
+            "nodes": [node.model_dump(mode="json") for node in impact.nodes],
+            "edges": [edge.model_dump(mode="json") for edge in impact.edges],
+            "truncated": impact.truncated,
+            "limitation": "只沿已解析的 calls_function 边遍历；unresolved/ambiguous 仅作计数",
+        }
+
     @app.post("/api/projects/{project_id}/assessments/pqc")
     def assess_project_pqc(
         project_id: str,

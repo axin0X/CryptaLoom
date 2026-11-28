@@ -280,6 +280,33 @@ HTTP：`GET /api/projects/{project_id}/graph?focus=nod_xxx&depth=3`。`focus` �
 
 ---
 
+## 调用影响：`graph impact`
+
+`graph impact` 只接受 `function` 节点，只沿已解析的 `calls_function` 有向边遍历，方向不会混淆：`callers` 向上游调用者、`callees` 向下游被调用者、`both` 双向。它同时附带选中子图内函数到 `uses_asset` 的资产边，并返回该邻域内 unresolved/ambiguous 调用点数与截断状态；这些未决点不连边，也不计入节点/边数。
+
+```console
+$ cryptaloom graph impact prj_aefed0c9f883476daa37bd2f nod_2f9c0c1e77f1c4b7f07c9b65 --direction callees --depth 2
+impact nod_2f9c0c1e77f1c4b7f07c9b65 (callees, depth 2)
+  nodes       4
+  edges       3
+  unresolved  17
+  ambiguous   2
+  function     app.hash_it  (nod_6e5a...)
+  function     app.wrap_hash  (nod_8c21...)
+  calls_function       nod_2f9c... -> nod_6e5a...
+```
+
+| 选项 | 说明 |
+|---|---|
+| `--direction callers\|callees\|both` | 遍历方向，默认 `both` |
+| `--depth N` | 1–8 层，默认 3；超出范围拒绝 |
+| `--nodes N` / `--edges N` | 节点/边上限，默认 100 / 200；超出标记 `truncated` |
+| `--json` | 返回 `focus_node_id`、方向、实际深度、节点/边、unresolved/ambiguous 与 `truncated` |
+
+HTTP：`GET /api/projects/{project_id}/graph/impact/{node_id}?direction=callees&depth=2`。非函数节点返回 400，不存在的节点返回 404。
+
+---
+
 ## PQC 评估：`assess pqc`
 
 PQC 评估读取项目中已去重的当前资产，不会触发扫描、修改源码或写入迁移状态。上下文参数全部可选；缺失项会进入 `unknowns`，而不是使用默认值。

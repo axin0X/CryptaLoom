@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 
 from cryptaloom.core.enums import ArgumentKind
 from cryptaloom.core.models import Finding
+from cryptaloom.detection.symbols import CallSiteRecord, FileSymbols, FlowFact
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,6 +109,9 @@ class FileAnalysis:
     applied_rules: tuple[str, ...] = ()
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    #: Functions/methods and direct call sites parsed from this file. Plain
+    #: dataclasses only, so this survives the worker process boundary.
+    symbols: FileSymbols | None = None
 
 
 @dataclass(slots=True)
@@ -127,6 +131,30 @@ class DetectionReport:
     rules_loaded: int = 0
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    #: Per-file symbol/call DTOs. ``callsites`` below is the project-resolved
+    #: view and may differ from the raw values inside these files.
+    symbol_files: list[FileSymbols] = field(default_factory=list)
+    callsites: list[CallSiteRecord] = field(default_factory=list)
+    flow_facts: list[FlowFact] = field(default_factory=list)
+    propagation_edges: list[tuple[str, str]] = field(default_factory=list)
+    symbols_total: int = 0
+    call_sites_total: int = 0
+    call_sites_resolved: int = 0
+    call_sites_ambiguous: int = 0
+    call_sites_unresolved: int = 0
+    call_sites_external: int = 0
+    call_graph_edges: int = 0
+    symbols_python: int = 0
+    symbols_c: int = 0
+    symbols_cpp: int = 0
+    symbols_java: int = 0
+    calls_python_resolved: int = 0
+    calls_c_resolved: int = 0
+    calls_cpp_resolved: int = 0
+    calls_java_resolved: int = 0
+    flow_facts_unique: int = 0
+    flow_facts_conflict: int = 0
+    truncated: bool = False
 
     def counts_by_status(self) -> dict[str, int]:
         counts: dict[str, int] = {}

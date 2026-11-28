@@ -713,6 +713,20 @@ export interface GraphEdge {
   properties: Record<string, unknown>;
 }
 
+export interface GraphImpactView {
+  project_id: string;
+  focus_node_id: string;
+  direction: 'callers' | 'callees' | 'both';
+  requested_depth: number;
+  actual_depth: number;
+  counts: { nodes: number; edges: number };
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  truncated: boolean;
+  unresolved_call_sites: number;
+  ambiguous_call_sites: number;
+}
+
 export interface GraphView {
   project_id: string;
   built_from_scan?: string | null;

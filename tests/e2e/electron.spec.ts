@@ -54,7 +54,7 @@ test('Electron shell loads the marked UI and exposes the desktop bridge', async 
     await expect(page.locator('meta[name="cryptaloom-ui"]')).toHaveCount(1);
     await expect(page.locator('meta[name="cryptaloom-ui-version"]')).toHaveAttribute(
       'content',
-      '1.2.0',
+      '1.3.0',
     );
     await expect(page).toHaveTitle(/CryptaLoom/);
 
@@ -118,7 +118,7 @@ test('Electron shell loads the marked UI and exposes the desktop bridge', async 
       return desktop?.runtimeInfo?.() ?? null;
     });
     expect(runtime).toEqual({
-      appVersion: '1.2.0',
+      appVersion: '1.3.0',
       backendOwned: false,
       port: Number(fixturePort),
     });
@@ -301,7 +301,7 @@ test('Electron asks before quitting while a scan is active', async () => {
         JSON.stringify({
           status: 'ok',
           service: 'cryptaloom',
-          version: '1.2.0',
+          version: '1.3.0',
           py_version: 'test',
           schema_version: 9,
         }),
@@ -317,7 +317,7 @@ test('Electron asks before quitting while a scan is active', async () => {
       response.writeHead(200, { 'content-type': 'text/html' });
       response.end(
         '<html><head><meta name="cryptaloom-ui" content="1">' +
-          '<meta name="cryptaloom-ui-version" content="1.2.0">' +
+          '<meta name="cryptaloom-ui-version" content="1.3.0">' +
           '<title>CryptaLoom test</title></head><body>fake</body></html>',
       );
       return;
@@ -373,7 +373,7 @@ test('Electron refuses a stale Web UI build for the matching CLI', async () => {
         JSON.stringify({
           status: 'ok',
           service: 'cryptaloom',
-          version: '1.2.0',
+          version: '1.3.0',
           py_version: '3.14.0',
           platform: 'test',
           data_dir: '/tmp',
@@ -408,7 +408,7 @@ test('Electron refuses a stale Web UI build for the matching CLI', async () => {
   try {
     const page = await app.firstWindow();
     await expect(page).toHaveTitle(/Web UI 版本不一致/);
-    await expect(page.getByText(/桌面壳版本 1\.2\.0/)).toBeVisible();
+    await expect(page.getByText(/桌面壳版本 1\.3\.0/)).toBeVisible();
     await expect(page.getByText(/0\.9\.0/)).toBeVisible();
     await expect(page.getByRole('link', { name: '重新尝试' })).toBeVisible();
   } finally {
@@ -457,7 +457,7 @@ test('Electron refuses a version-mismatched local service and offers retry', asy
   try {
     const page = await app.firstWindow();
     await expect(page).toHaveTitle(/无法启动 CryptaLoom/);
-    await expect(page.getByText(/桌面壳版本为 1\.2\.0/)).toBeVisible();
+    await expect(page.getByText(/桌面壳版本为 1\.3\.0/)).toBeVisible();
     await expect(page.getByText(/9\.9\.9-fake/)).toBeVisible();
     await expect(page.getByRole('link', { name: '重新尝试' })).toBeVisible();
     await expect(page.getByRole('link', { name: '打开帮助' })).toBeVisible();
@@ -466,6 +466,56 @@ test('Electron refuses a version-mismatched local service and offers retry', asy
     await new Promise<void>((resolveClose, rejectClose) =>
       server.close((error) => (error ? rejectClose(error) : resolveClose())),
     );
+    removeUserData(userData);
+  }
+});
+
+test('Electron renders the shared function impact panel and opens its asset', async () => {
+  const userData = e2eUserData();
+  const fixturePort = process.env.CRYPTALOOM_E2E_PORT;
+  if (!fixturePort) throw new Error('CRYPTALOOM_E2E_PORT is required for the Electron E2E suite');
+  const app = await electron.launch({
+    args: [resolve('.', 'apps/desktop')],
+    env: {
+      ...process.env,
+      CRYPTALOOM_PORT: fixturePort,
+      CRYPTALOOM_DESKTOP_USER_DATA: userData,
+      CRYPTALOOM_BIN:
+        process.env.CRYPTALOOM_E2E_CLI ?? resolve('.', '.venv/Scripts/cryptaloom.exe'),
+    },
+  });
+  try {
+    const page = await app.firstWindow();
+    await page.waitForURL(`http://127.0.0.1:${fixturePort}/`);
+    await page.goto(`http://127.0.0.1:${fixturePort}/#/graph`);
+    await expect(page.getByRole('heading', { name: '依赖关系图', exact: true })).toBeVisible();
+    await page.getByLabel('图项目').selectOption({ label: '[FIXTURE] v05-playwright' });
+    await page.getByLabel('按节点类型过滤').selectOption('function');
+
+    await page.getByRole('button', { name: '展开节点 app.chain_01' }).click();
+    await expect(page.getByText('python / function', { exact: true })).toBeVisible();
+    await expect(page.getByText('签名摘要', { exact: true })).toBeVisible();
+    await expect(page.getByText('参数数量', { exact: true })).toBeVisible();
+
+    const impactPanel = page.locator('.panel--inset');
+    for (const name of ['查看调用者', '查看被调用者', '查看双向影响']) {
+      await expect(impactPanel.getByRole('button', { name })).toBeVisible();
+    }
+    await impactPanel.getByRole('button', { name: '查看被调用者' }).click();
+    await expect(impactPanel.getByRole('button', { name: '查看被调用者' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(impactPanel.getByText(/调用边 2 条/)).toBeVisible();
+    await expect(impactPanel.getByText(/资产边 1 条/)).toBeVisible();
+    await impactPanel
+      .getByRole('link', { name: /打开资产/ })
+      .first()
+      .click();
+    await expect(page.getByRole('heading', { name: '密码资产', exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog')).toBeVisible();
+  } finally {
+    await app.close();
     removeUserData(userData);
   }
 });

@@ -210,6 +210,24 @@ class GraphView:
 
 
 @dataclass(frozen=True, slots=True)
+class GraphImpactView:
+    """Directed function impact result with explicit uncertainty counters."""
+
+    project_id: str
+    focus_node_id: str
+    direction: str
+    requested_depth: int
+    actual_depth: int
+    nodes: list[GraphNode]
+    edges: list[GraphEdge]
+    node_count: int
+    edge_count: int
+    truncated: bool
+    unresolved_call_sites: int
+    ambiguous_call_sites: int
+
+
+@dataclass(frozen=True, slots=True)
 class AssetListView:
     """A filtered asset page plus unfiltered inventory totals/facets."""
 
@@ -1639,7 +1657,135 @@ class GraphRepository:
             depth=depth,
         )
 
+    def impact(
+        self,
+        project_id: str,
+        focus_node_id: str,
+        *,
+        direction: str = "both",
+        depth: int = 3,
+        node_limit: int = 500,
+        edge_limit: int = 1000,
+    ) -> GraphImpactView:
+        """Traverse only proven ``calls_function`` edges, never ambiguities."""
+        if direction not in {"callers", "callees", "both"}:
+            raise ValueError("impact direction must be callers, callees or both")
+        if depth < 1 or depth > 8:
+            raise ValueError("impact depth must be between 1 and 8")
+        if node_limit < 1 or edge_limit < 1:
+            raise ValueError("impact limits must be positive")
+
+        base = self.get(
+            project_id,
+            node_limit=_GRAPH_MAX_NODES + 1,
+            edge_limit=_GRAPH_MAX_EDGES + 1,
+        )
+        node_by_id = {node.node_id: node for node in base.nodes}
+        focus = node_by_id.get(focus_node_id)
+        if focus is None:
+            raise NotFoundError(f"graph node {focus_node_id!r} does not exist in {project_id}")
+        if focus.kind is not GraphNodeKind.FUNCTION:
+            raise ValueError("impact analysis requires a function node")
+
+        incoming: dict[str, set[str]] = {}
+        outgoing: dict[str, set[str]] = {}
+        for edge in base.edges:
+            if edge.relation is not GraphRelation.CALLS_FUNCTION:
+                continue
+            if direction in {"callers", "both"}:
+                incoming.setdefault(edge.target_id, set()).add(edge.source_id)
+            if direction in {"callees", "both"}:
+                outgoing.setdefault(edge.source_id, set()).add(edge.target_id)
+
+        selected = {focus_node_id}
+        frontier = {focus_node_id}
+        actual_depth = 0
+        truncated = False
+        for level in range(1, depth + 1):
+            next_frontier: set[str] = set()
+            for node_id in sorted(frontier):
+                if direction in {"callers", "both"}:
+                    next_frontier.update(incoming.get(node_id, set()))
+                if direction in {"callees", "both"}:
+                    next_frontier.update(outgoing.get(node_id, set()))
+            next_frontier -= selected
+            if not next_frontier:
+                break
+            remaining = node_limit - len(selected)
+            if len(next_frontier) > remaining:
+                truncated = True
+            selected.update(sorted(next_frontier)[: max(0, remaining)])
+            frontier = next_frontier
+            actual_depth = level
+            if truncated:
+                break
+
+        selected_functions = {
+            node_id for node_id in selected if node_by_id[node_id].kind is GraphNodeKind.FUNCTION
+        }
+        asset_edges = [
+            edge
+            for edge in base.edges
+            if edge.relation is GraphRelation.USES_ASSET and edge.source_id in selected_functions
+        ]
+        for edge in asset_edges:
+            if edge.target_id not in selected and len(selected) < node_limit:
+                selected.add(edge.target_id)
+            elif edge.target_id not in selected:
+                truncated = True
+
+        call_edges = [
+            edge
+            for edge in base.edges
+            if edge.relation is GraphRelation.CALLS_FUNCTION
+            and edge.source_id in selected
+            and edge.target_id in selected
+        ]
+        kept_edges = [*call_edges, *asset_edges]
+        if len(kept_edges) > edge_limit:
+            kept_edges = kept_edges[:edge_limit]
+            truncated = True
+        selected_nodes = [
+            node_by_id[node_id] for node_id in sorted(selected) if node_id in node_by_id
+        ][:node_limit]
+        if len(selected_nodes) < len(selected):
+            truncated = True
+
+        project_node = next(
+            (node for node in base.nodes if node.kind is GraphNodeKind.PROJECT), None
+        )
+        properties = {} if project_node is None else project_node.properties
+        # Prefer per-function counts so the impact panel reports uncertainty
+        # inside the selected neighbourhood, not the whole repository. Older
+        # graphs without per-function counters fall back to the project node.
+        function_properties = [node_by_id[node_id].properties for node_id in selected_functions]
+        if any("call_sites_unresolved" in item for item in function_properties):
+            unresolved = sum(
+                int(item.get("call_sites_unresolved", 0) or 0) for item in function_properties
+            )
+            ambiguous = sum(
+                int(item.get("call_sites_ambiguous", 0) or 0) for item in function_properties
+            )
+        else:
+            unresolved = int(properties.get("call_sites_unresolved", 0) or 0)
+            ambiguous = int(properties.get("call_sites_ambiguous", 0) or 0)
+        return GraphImpactView(
+            project_id=project_id,
+            focus_node_id=focus_node_id,
+            direction=direction,
+            requested_depth=depth,
+            actual_depth=actual_depth,
+            nodes=selected_nodes,
+            edges=kept_edges,
+            node_count=len(selected_nodes),
+            edge_count=len(kept_edges),
+            truncated=truncated or base.truncated,
+            unresolved_call_sites=unresolved,
+            ambiguous_call_sites=ambiguous,
+        )
+
     def delete_for_project(self, project_id: str) -> int:
+        """Delete every stored graph row that belongs to one project."""
         with self._db.transaction() as conn:
             removed = conn.execute(
                 "DELETE FROM graph_edges WHERE project_id = ?", (project_id,)

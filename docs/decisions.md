@@ -27,6 +27,7 @@
 | <a id="adr-0021"></a>0021 | JAR 读取不依赖 JVM：纯 Python 解析 class 字节码，证据固定 C1/candidate，不进入图边 | 2026-11-25 | 有效 |
 | <a id="adr-0022"></a>0022 | Electron 复核后升到 45.5.0，`sandbox` / `contextIsolation` / CSP 维持原约束 | 2026-11-26 | 有效 |
 | <a id="adr-0023"></a>0023 | 桌面安装包自包含：PyInstaller 冻结 CLI/API/Web/规则到 `resources/backend`，主进程优先使用随包后端，外部 CLI 仅作显式覆盖 | 2026-11-28 | 有效 |
+| <a id="adr-0024"></a>0024 | v1.3 调用图只做静态、保守、项目内直接调用，未唯一证明的目标保持 unresolved/ambiguous/external；调用与传播关系允许环，结构关系继续严格校验；C/C++ 跨翻译单元留到 v1.3.1；不做全程序、动态或运行时调用分析 | 2026-11-28 | 有效 |
 
 ## 新增条目
 

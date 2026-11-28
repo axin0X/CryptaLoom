@@ -106,3 +106,29 @@ pytest 全量约 8 分钟（4,500 余项），覆盖率下限 85%。改检测器
 ## 5. 质量证据
 
 测试数字随版本变化，本文不复制。当前基线写在 `CHANGELOG.md` 的 `Verification` 段；基准集的标注与分区见 [benchmarks/README](../../benchmarks/README.md)。
+
+## 6. 调用图与传播调试（v1.3）
+
+符号、调用解析和传播的语料多数直接写在测试里，便于同时断言正例、反例和限制原因：
+
+- `tests/unit/test_symbol_extraction.py`：四语言声明、签名、限定名和调用点采集；
+- `tests/unit/test_propagation.py`：最多 3 层、固定点、纯透传不建边、冲突降级；
+- `tests/integration/test_graph_build.py`：函数节点属性、调用/传播/资产边、递归和增量重扫；
+- `tests/integration/test_api.py::TestGraph`：图查询、方向性影响和错误响应；
+- `tests/e2e/core-regressions.spec.ts`：浏览器里点开函数详情、影响链和资产深链。
+
+常用定向命令：
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/unit/test_symbol_extraction.py tests/unit/test_propagation.py
+.\.venv\Scripts\python.exe -m pytest tests/integration/test_graph_build.py tests/integration/test_api.py -k "graph or impact"
+npm run test:e2e -- core-regressions.spec.ts
+```
+
+排查影响查询时，先用 CLI 看同一服务层结果，再对照 Web：
+
+```powershell
+.\.venv\Scripts\cryptaloom.exe graph impact <function-node-key> --direction both --depth 3
+```
+
+`tests/e2e/serve_demo_fixture.py` 会生成 `chain_01 -> chain_00 -> digest_00` 的调用链，供真实 UI 验证函数详情、调用边和关联资产；`serve_ui_smoke.py` 是独立的页面冒烟语料，两者不要混用。

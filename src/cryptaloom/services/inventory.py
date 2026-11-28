@@ -8,7 +8,12 @@ layer, just like every other capability (ADR-0005).
 from __future__ import annotations
 
 from cryptaloom.core.enums import GraphNodeKind, GraphRelation
-from cryptaloom.storage.repositories import GraphRepository, GraphView, ProjectRepository
+from cryptaloom.storage.repositories import (
+    GraphImpactView,
+    GraphRepository,
+    GraphView,
+    ProjectRepository,
+)
 
 __all__ = ["GraphService"]
 
@@ -49,6 +54,26 @@ class GraphService:
         return self._graph.trace(
             project_id,
             focus_node_id,
+            depth=depth,
+            node_limit=node_limit,
+            edge_limit=edge_limit,
+        )
+
+    def impact(
+        self,
+        project_id: str,
+        focus_node_id: str,
+        *,
+        direction: str = "both",
+        depth: int = 3,
+        node_limit: int = 500,
+        edge_limit: int = 1000,
+    ) -> GraphImpactView:
+        self._projects.get(project_id)
+        return self._graph.impact(
+            project_id,
+            focus_node_id,
+            direction=direction,
             depth=depth,
             node_limit=node_limit,
             edge_limit=edge_limit,

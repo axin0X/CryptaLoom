@@ -384,9 +384,7 @@ def test_passed_handshake_run_auto_clears_protocol_proof_blocker(tmp_path: Path)
             (
                 state
                 for state in page["task_states"]
-                if any(
-                    blocker["kind"] == "protocol_proof" for blocker in state["active_blockers"]
-                )
+                if any(blocker["kind"] == "protocol_proof" for blocker in state["active_blockers"])
             ),
             None,
         )
@@ -394,10 +392,7 @@ def test_passed_handshake_run_auto_clears_protocol_proof_blocker(tmp_path: Path)
             pytest.skip("fixture produced no mixed-scheme protocol proof task")
 
         run_response = client.post(
-            (
-                f"/api/projects/{project_id}/validation-plans/1/tasks/"
-                f"{proof_state['task_id']}/run"
-            ),
+            (f"/api/projects/{project_id}/validation-plans/1/tasks/{proof_state['task_id']}/run"),
             json={
                 "network_authorized": True,
                 "network_host": "127.0.0.1",
@@ -410,9 +405,9 @@ def test_passed_handshake_run_auto_clears_protocol_proof_blocker(tmp_path: Path)
 
         after = next(
             state
-            for state in client.get(
-                f"/api/projects/{project_id}/migration-plans/1"
-            ).json()["task_states"]
+            for state in client.get(f"/api/projects/{project_id}/migration-plans/1").json()[
+                "task_states"
+            ]
             if state["task_id"] == proof_state["task_id"]
         )
         assert not any(blocker["kind"] == "protocol_proof" for blocker in after["active_blockers"])

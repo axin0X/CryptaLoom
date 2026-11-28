@@ -45,7 +45,36 @@ _ENDPOINT_KINDS: dict[GraphRelation, tuple[frozenset[GraphNodeKind], frozenset[G
         frozenset({GraphNodeKind.API, GraphNodeKind.ASSET}),
         frozenset({GraphNodeKind.ALGORITHM}),
     ),
+    GraphRelation.DEFINES: (
+        frozenset({GraphNodeKind.SOURCE_FILE}),
+        frozenset({GraphNodeKind.FUNCTION}),
+    ),
+    GraphRelation.CALLS_FUNCTION: (
+        frozenset({GraphNodeKind.FUNCTION}),
+        frozenset({GraphNodeKind.FUNCTION}),
+    ),
+    GraphRelation.PROPAGATES_CRYPTO_CONTEXT: (
+        frozenset({GraphNodeKind.FUNCTION}),
+        frozenset({GraphNodeKind.FUNCTION}),
+    ),
+    GraphRelation.USES_ASSET: (
+        frozenset({GraphNodeKind.FUNCTION}),
+        frozenset({GraphNodeKind.ASSET}),
+    ),
 }
+
+#: Structural relations are the only ones checked for cycles. A recursive
+#: function or a mutual call pair is a real property of the code, not a graph
+#: corruption, so call/data-flow edges must survive validation.
+_CYCLE_RELATIONS = frozenset(
+    {
+        GraphRelation.CONTAINS,
+        GraphRelation.DEFINES,
+        GraphRelation.DEPENDS_ON,
+        GraphRelation.LINK_HINT,
+        GraphRelation.PROVIDES_LIBRARY,
+    }
+)
 
 
 @dataclass(slots=True)
@@ -57,6 +86,7 @@ class GraphValidation:
     cycles: list[tuple[str, ...]] = field(default_factory=list)
     dropped_duplicate_edges: int = 0
     dropped_cycles: int = 0
+    dropped_truncated_edges: int = 0
     truncated: bool = False
 
 
@@ -70,9 +100,8 @@ def validate_graph(
     """Return a graph that is safe to persist and render.
 
     The order is deliberate: size cap, node dedupe, edge dedupe, endpoint check,
-    cycle removal. A cycle is removed rather than persisted because a cyclic
-    dependency view would make the future graph UI and traversal loop forever;
-    the removal is reported, not hidden.
+    cycle removal. Only structural relations participate in cycle removal; a
+    recursive call is preserved rather than mistaken for a container cycle.
     """
     result = GraphValidation()
     seen_nodes: set[str] = set()
@@ -89,6 +118,7 @@ def validate_graph(
         result.nodes.append(node)
 
     known = {node.node_id for node in result.nodes}
+    original = {node.node_id for node in nodes}
     node_by_id = {node.node_id: node for node in result.nodes}
     seen_edges: set[str] = set()
     for edge in edges:
@@ -96,7 +126,16 @@ def validate_graph(
             result.dropped_duplicate_edges += 1
             continue
         if edge.source_id not in known or edge.target_id not in known:
-            result.errors.append(f"graph edge {edge.edge_id!r} dropped: endpoint node is missing")
+            # A capped build legitimately drops the far endpoint of an edge.
+            # That is truncation, not corrupt data; only a reference absent from
+            # the pre-cap node set is a build bug.
+            if edge.source_id in original and edge.target_id in original:
+                result.dropped_truncated_edges += 1
+                result.truncated = True
+            else:
+                result.errors.append(
+                    f"graph edge {edge.edge_id!r} dropped: endpoint node is missing"
+                )
             continue
         allowed = _ENDPOINT_KINDS.get(edge.relation)
         if allowed is not None:
@@ -116,6 +155,12 @@ def validate_graph(
             break
         seen_edges.add(edge.edge_id)
         result.edges.append(edge)
+
+    if result.dropped_truncated_edges:
+        result.warnings.append(
+            f"{result.dropped_truncated_edges} graph edges were not stored because at least one "
+            "endpoint node fell outside the node limit"
+        )
 
     while True:
         cycle = _find_cycle(result.edges)
@@ -137,6 +182,8 @@ def validate_graph(
 def _find_cycle(edges: list[GraphEdge]) -> tuple[str, ...] | None:
     adjacency: dict[str, list[str]] = {}
     for edge in edges:
+        if edge.relation not in _CYCLE_RELATIONS:
+            continue
         adjacency.setdefault(edge.source_id, []).append(edge.target_id)
 
     visited: set[str] = set()
