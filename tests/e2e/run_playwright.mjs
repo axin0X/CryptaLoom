@@ -7,6 +7,10 @@ const taskkill = resolve(process.env.SystemRoot ?? 'C:\\Windows', 'System32/task
 
 const root = resolve(import.meta.dirname, '../..');
 const windows = process.platform === 'win32';
+// Alternate fixtures (for example the UI smoke corpus) reuse this runner by
+// naming their server script and the project it registers.
+const fixtureScript = process.env.CRYPTALOOM_E2E_FIXTURE ?? 'tests/e2e/serve_demo_fixture.py';
+const fixtureProjectName = process.env.CRYPTALOOM_E2E_PROJECT ?? '[FIXTURE] v05-playwright';
 const python =
   process.env.CRYPTALOOM_PYTHON ?? (windows ? resolve(root, '.venv/Scripts/python.exe') : 'python');
 const children = [];
@@ -72,7 +76,7 @@ async function waitForFixture(url, child) {
         const projects = await response.json();
         if (
           Array.isArray(projects) &&
-          projects.some((project) => project?.name === '[FIXTURE] v05-playwright')
+          projects.some((project) => project?.name === fixtureProjectName)
         ) {
           return;
         }
@@ -106,7 +110,7 @@ let exitCode = 1;
 try {
   const fixturePort = Number(process.env.CRYPTALOOM_E2E_PORT || (await freePort()));
   process.env.CRYPTALOOM_E2E_PORT = String(fixturePort);
-  const backend = start(python, ['tests/e2e/serve_demo_fixture.py'], {
+  const backend = start(python, [fixtureScript], {
     PYTHONPATH: 'src',
     CRYPTALOOM_E2E_PORT: String(fixturePort),
   });
