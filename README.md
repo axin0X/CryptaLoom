@@ -5,7 +5,7 @@ Cryptographic Discovery, Assessment & Migration Platform
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.1-blue.svg)](CHANGELOG.md)
 
 **语言 / Language：** 中文 ｜ [English](README.en.md)
 
@@ -94,7 +94,7 @@ permissions:
 
 steps:
   - uses: actions/checkout@v4
-  - uses: axin0X/CryptaLoom@v1.2.0
+  - uses: axin0X/CryptaLoom@v1.2.1
     id: cryptaloom
     with:
       output-dir: cryptaloom-artifacts
@@ -107,7 +107,7 @@ Action 只上传报告，不上传源码；SARIF 结果为 `note` 级并标明�
 
 ## 版本
 
-当前版本 1.2.0，已发布 [v1.2.0](https://github.com/axin0X/CryptaLoom/releases/tag/v1.2.0)。Java 支持、CBOM 导出和国密证据映射都在这个版本里；变更记录见 [CHANGELOG](CHANGELOG.md)。`main` 上另有未发布的界面与桌面壳修复（扫描分页/删除、项目编辑、规则校验、备份恢复、窗口/托盘诊断），它们保持 1.2.0 版本号，也不包含在 `v1.2.0` 安装包中。
+当前版本 1.2.1，已发布 [v1.2.1](https://github.com/axin0X/CryptaLoom/releases/tag/v1.2.1)。相对 1.2.0 增加了扫描分页/删除、项目编辑、规则校验、备份恢复、批量决策、证据解除与自包含桌面安装包；Java 支持、CBOM 导出和国密证据映射保持原样。变更记录见 [CHANGELOG](CHANGELOG.md)。
 
 ## 边界
 

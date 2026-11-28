@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+暂无。
+
+## [1.2.1] - 2026-11-28
+
+把 1.2.0 之后合入的界面、数据维护与桌面壳改动收进一个版本。
+
 ### 新增
 
 - **批量决策**：API `POST .../migration-plans/{version}/decisions/batch`、CLI `plan decide-batch` 与 Web“批量决策”面板支持对显式任务列表一次写入同一决定（单事务、逐条保留记录，可被后续单条覆盖）。Web 面板复用任务表上方的任务目标/资产筛选，显示筛选后数量并要求勾选确认覆盖。
@@ -35,7 +41,9 @@
 
 ### Verification
 
-2026-11-28，Windows 11 x64，CPython 3.14.10：`pytest -q` **4,547 passed / 2 skipped**（8 分 29 秒；跳过 POSIX 路径语义与需本机 Poco 源码的回归），含 3 个数据维护守卫用例与 1 个评估快照指纹用例；`mypy src` 95 个源文件通过，Ruff check 与本次修改文件的 `ruff format --check` 通过。Web `vitest` 9 个文件 / 54 passed（新增批量复核确认、深链项目采纳与快照变化守卫 3 例），`tsc --noEmit`、ESLint、Prettier（本次修改文件）与 Vite production build 通过；Web Playwright 15 passed（代理端口隔离后整套约 31 秒，含修正后的迁移决策用例）；Electron Playwright 7 passed（桌面桥/设置页、无效端口、渲染进程恢复、报告下载、活动扫描退出确认、旧 Web 构建拒绝、版本不一致拒绝）。本地 8765 实机：扫描记录 2 条（最新 completed 删除被拒、旧记录可删），条目 19 条与命中 101 条均返回 `total`/`matched`；验证计划 v1 为 481 任务 / 10 页；规则校验 30 包 / 443 条通过；跨扫描比较返回覆盖完整与 101 条仍存在。国密筛选仍为 297/481，第三级证据 12 个控制项（已观察 0 / 需人工复核 9 / 无证据 1 / 不可评估 2）。桌面 NSIS 安装包重新构建为 143,905,731 字节（blockmap 151,366 字节），`app.asar` 109,451 字节，仍只含 `main.js`、`preload.js`、`help.html`、图标与 `package.json`；`resources\backend` 为 PyInstaller 6.22.3 / CPython 3.14.10 冻结后端，340 个文件、52,289,636 字节，`cryptaloom.exe` 11,919,229 字节。冻结后端通过 `/api/health` 与 Web UI 冒烟、`rules validate`（30 包）、Demo 扫描（27 个资产）和 CBOM 1.7 离线 Schema 校验；`win-unpacked` 与静默安装后的应用均在未设置 `CRYPTALOOM_BIN` 时启动 `resources\backend\cryptaloom.exe`，应用/UI 版本均为 1.2.0。静默安装 `/S /D=<临时目录>` 与卸载均返回 0，安装目录、开始菜单/桌面快捷方式和卸载注册项被移除。安装包仍未签名（`NotSigned`）；`SHA256SUMS-desktop.txt` 记录安装包与 blockmap 校验和。
+2026-11-28，Windows 11 x64，CPython 3.14.10：`pytest -q` **4,547 passed / 2 skipped**（8 分 29 秒；跳过 POSIX 路径语义与需本机 Poco 源码的回归），含 3 个数据维护守卫用例与 1 个评估快照指纹用例；`mypy src` 95 个源文件通过，Ruff check 与本次修改文件的 `ruff format --check` 通过。Web `vitest` 9 个文件 / 54 passed（新增批量复核确认、深链项目采纳与快照变化守卫 3 例），`tsc --noEmit`、ESLint、Prettier（本次修改文件）与 Vite production build 通过；Web Playwright 15 passed（代理端口隔离后整套约 31 秒，含修正后的迁移决策用例）；Electron Playwright 7 passed（桌面桥/设置页、无效端口、渲染进程恢复、报告下载、活动扫描退出确认、旧 Web 构建拒绝、版本不一致拒绝）。本地 8765 实机：扫描记录 2 条（最新 completed 删除被拒、旧记录可删），条目 19 条与命中 101 条均返回 `total`/`matched`；验证计划 v1 为 481 任务 / 10 页；规则校验 30 包 / 443 条通过；跨扫描比较返回覆盖完整与 101 条仍存在。国密筛选仍为 297/481，第三级证据 12 个控制项（已观察 0 / 需人工复核 9 / 无证据 1 / 不可评估 2）。桌面 NSIS 安装包重新构建为 143,905,731 字节（blockmap 151,366 字节），`app.asar` 109,451 字节，仍只含 `main.js`、`preload.js`、`help.html`、图标与 `package.json`；`resources\backend` 为 PyInstaller 6.22.3 / CPython 3.14.10 冻结后端，340 个文件、52,289,636 字节，`cryptaloom.exe` 11,919,229 字节。冻结后端通过 `/api/health` 与 Web UI 冒烟、`rules validate`（30 包）、Demo 扫描（27 个资产）和 CBOM 1.7 离线 Schema 校验；`win-unpacked` 与静默安装后的应用均在未设置 `CRYPTALOOM_BIN` 时启动 `resources\backend\cryptaloom.exe`，应用/UI 版本一致。静默安装 `/S /D=<临时目录>` 与卸载均返回 0，安装目录、开始菜单/桌面快捷方式和卸载注册项被移除。安装包仍未签名（`NotSigned`）；`SHA256SUMS-desktop.txt` 记录安装包与 blockmap 校验和。
+
+1.2.1 发布产物由 `scripts/package.py` 重新生成：wheel 642,109 字节、sdist 1,082,887 字节，wheel 内含 `cryptaloom/web/index.html`；安装脚本与 `SHA256SUMS` 同步更新。新增 `examples/ui-smoke-project` 与 12 条 Web UI 冒烟用例（`tests/e2e/ui-smoke.spec.ts`），同一套用例覆盖通过路径与阻断路径（最新扫描禁删、批量接受 unknown 语义资产被拒、非法备份 400、clear-data 无 confirm 400、同扫描比较被拒等），本机 12 passed。桌面安装包未随本版重新构建，仍按需本地生成。
 
 ## [1.2.0] - 2026-11-27
 

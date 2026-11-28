@@ -1,23 +1,23 @@
 # 安装、升级与卸载
 
-本页有两条安装路径：用已发布的 **1.2.0** wheel 安装 CLI（§1–§2），或从源码安装（文末「首次五分钟」）。Windows/Linux 还可以本地构建**自包含桌面安装包**（§1.2/§2.2）：安装包内含冻结的 CLI、API、Web UI 与规则包，不再要求另装 Python 或 CLI。发布目录包含：
+本页有两条安装路径：用已发布的 **1.2.1** wheel 安装 CLI（§1–§2），或从源码安装（文末「首次五分钟」）。Windows/Linux 还可以本地构建**自包含桌面安装包**（§1.2/§2.2）：安装包内含冻结的 CLI、API、Web UI 与规则包，不再要求另装 Python 或 CLI。发布目录包含：
 
 ```text
-cryptaloom-1.2.0-py3-none-any.whl
-cryptaloom-1.2.0.tar.gz
-cryptaloom-1.2.0-install-scripts.zip
+cryptaloom-1.2.1-py3-none-any.whl
+cryptaloom-1.2.1.tar.gz
+cryptaloom-1.2.1-install-scripts.zip
 SHA256SUMS
 ```
 
 `install-scripts.zip` 解压后包含 `install/windows/{install.ps1,uninstall.ps1}` 与 `install/linux/{install.sh,uninstall.sh}`，下文命令按该目录结构执行。
 
-本机自行构建的桌面文件命名为 `CryptaLoom-1.2.0-win-x64.exe`、`CryptaLoom-1.2.0-linux-x86_64.AppImage`、`CryptaLoom-1.2.0-linux-amd64.deb`（`npm run dist:win|dist:linux --workspace cryptaloom-desktop`），不进入 Release。构建脚本会先产出 Web UI 和 PyInstaller 冻结后端，再由 electron-builder 把后端放进安装包的 `resources/backend`。
+本机自行构建的桌面文件命名为 `CryptaLoom-1.2.1-win-x64.exe`、`CryptaLoom-1.2.1-linux-x86_64.AppImage`、`CryptaLoom-1.2.1-linux-amd64.deb`（`npm run dist:win|dist:linux --workspace cryptaloom-desktop`），不进入 Release。构建脚本会先产出 Web UI 和 PyInstaller 冻结后端，再由 electron-builder 把后端放进安装包的 `resources/backend`。
 
 > **命名与安装标识。** 命令为 `cryptaloom`；wheel 文件名为 `cryptaloom-*.whl`，Python 包与 `python -m cryptaloom`、数据库文件 `cryptaloom.sqlite3`、默认数据目录（Windows `%LOCALAPPDATA%\CryptaLoom`、Linux `~/.local/share/cryptaloom`）、CLI 安装目录（`%LOCALAPPDATA%\Programs\CryptaLoom`、`~/.local/opt/cryptaloom`）、桌面安装目录（`%LOCALAPPDATA%\Programs\CryptaLoom Desktop`）与 `CRYPTALOOM_*` 环境变量统一使用 CryptaLoom 名称。
 
 桌面安装包是自包含应用：`resources/backend` 内的冻结后端提供 CLI、API、Web UI 与规则包，启动时优先使用它；`CRYPTALOOM_BIN` 仍可覆盖为外部 CLI，便于源码调试。只安装 Electron 壳的旧包不再属于当前构建方式。
 
-> **版本与运行时。** 最新发布的 wheel 是 1.2.0，可在 Python 3.14 上安装；也可从源码安装。CLI 路径要求 **Python 3.14**（3.15 因 `tree-sitter` 尚无 cp315 wheel，暂不纳入支持矩阵）；从源码构建 Web UI 还需要 **Node.js 26 LTS**；构建桌面安装包另需 PyInstaller。不支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1。
+> **版本与运行时。** 最新发布的 wheel 是 1.2.1，可在 Python 3.14 上安装；也可从源码安装。CLI 路径要求 **Python 3.14**（3.15 因 `tree-sitter` 尚无 cp315 wheel，暂不纳入支持矩阵）；从源码构建 Web UI 还需要 **Node.js 26 LTS**；构建桌面安装包另需 PyInstaller。不支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1。
 >
 > 桌面安装包运行在 **Electron 45.5.0**（Chromium 156 / Node 24，上游支持至 2027-04-27）上，内含冻结后端；安装包不随 Release 发布。本地构建产物未签名，Windows SmartScreen 可能提示未知发布者，校验和只证明完整性。
 
@@ -30,7 +30,7 @@ SHA256SUMS
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass `
   -File .\install\windows\install.ps1 `
-  -Wheel .\cryptaloom-1.2.0-py3-none-any.whl
+  -Wheel .\cryptaloom-1.2.1-py3-none-any.whl
 ```
 
 安装位置为 `%LOCALAPPDATA%\Programs\CryptaLoom`，不会请求管理员权限。默认会把 `bin` 目录加入当前用户的 `PATH`；不想改 PATH 时加 `-NoPath`。安装脚本会写入启动器：`cryptaloom.cmd`（唯一入口）。
@@ -53,7 +53,7 @@ cryptaloom doctor
 ### 1.2 安装桌面端（可选，自包含）
 
 ```powershell
-Start-Process .\CryptaLoom-1.2.0-win-x64.exe
+Start-Process .\CryptaLoom-1.2.1-win-x64.exe
 ```
 
 这是 per-user 的 NSIS 安装程序，默认安装到 `%LOCALAPPDATA%\Programs\CryptaLoom Desktop`。静默安装可加 `/S`。安装包内含 Electron 壳和 `resources\backend` 冻结后端，不需要先安装 Python 或 CLI；安装完成后从开始菜单或桌面快捷方式启动 “CryptaLoom Desktop”。
@@ -73,7 +73,7 @@ $env:CRYPTALOOM_BIN = "D:\tools\cryptaloom\bin\cryptaloom.cmd"
 
 桌面壳不会上传源码，也不会打开非回环网络页面。内置后端与独立安装的 CLI 共用 `%LOCALAPPDATA%\CryptaLoom` 数据目录。
 
-> **Windows 7/8/8.1 已移出支持范围。** 当前基线要求 Windows 10/11 x64；Python 3.14 与 Electron 45 均不在这三个系统上提供运行时。1.0.0 的安装包（Electron 22）是历史产物，不再更新；需要当前版本时请本地构建 1.2.0 包（`npm run dist:win --workspace cryptaloom-desktop`）。
+> **Windows 7/8/8.1 已移出支持范围。** 当前基线要求 Windows 10/11 x64；Python 3.14 与 Electron 45 均不在这三个系统上提供运行时。1.0.0 的安装包（Electron 22）是历史产物，不再更新；需要当前版本时请本地构建 1.2.1 包（`npm run dist:win --workspace cryptaloom-desktop`）。
 
 ### 1.3 卸载
 
@@ -104,7 +104,7 @@ powershell -NoProfile -ExecutionPolicy Bypass `
 ### 2.1 安装 CLI
 
 ```bash
-bash install/linux/install.sh cryptaloom-1.2.0-py3-none-any.whl
+bash install/linux/install.sh cryptaloom-1.2.1-py3-none-any.whl
 ```
 
 安装到 `~/.local/opt/cryptaloom`，并在 `~/.local/bin/cryptaloom` 创建符号链接。确认 `~/.local/bin` 在 `PATH` 中：
@@ -119,11 +119,11 @@ cryptaloom doctor
 
 ### 2.2 安装桌面端（可选，自包含）
 
-AppImage（本地构建的 1.2.0 包；不随 Release 发布）：
+AppImage（本地构建的 1.2.1 包；不随 Release 发布）：
 
 ```bash
-chmod +x CryptaLoom-1.2.0-linux-x86_64.AppImage
-./CryptaLoom-1.2.0-linux-x86_64.AppImage
+chmod +x CryptaLoom-1.2.1-linux-x86_64.AppImage
+./CryptaLoom-1.2.1-linux-x86_64.AppImage
 ```
 
 Ubuntu 22.04 及以后若缺少 FUSE 运行时：
@@ -132,10 +132,10 @@ Ubuntu 22.04 及以后若缺少 FUSE 运行时：
 sudo apt-get install libfuse2
 ```
 
-Debian/Ubuntu 包（本地构建的 1.2.0 包；不随 Release 发布）：
+Debian/Ubuntu 包（本地构建的 1.2.1 包；不随 Release 发布）：
 
 ```bash
-sudo dpkg -i CryptaLoom-1.2.0-linux-amd64.deb
+sudo dpkg -i CryptaLoom-1.2.1-linux-amd64.deb
 sudo apt-get install -f   # 如有缺失依赖
 cryptaloom-desktop
 ```
@@ -166,7 +166,7 @@ Deb 卸载使用 `sudo apt remove cryptaloom-desktop`。AppImage 直接删除文
 4. 运行 `cryptaloom doctor`，确认版本与 schema；
 5. 打开 Web UI 检查项目、扫描记录与报告。
 
-CLI 安装脚本会复用已有 venv 并升级 wheel；桌面端直接覆盖安装即可，内置后端随安装包更新。两者都保留用户数据；如果同时保留了独立 CLI，建议一起升级到同一版本。已发布 `v1.2.0` 的数据库 schema 为 v8；本仓库当前源码树会把旧库前向迁移到 v9。**不支持把新 schema 的数据库直接交给旧版本使用**，回退时按[兼容性矩阵](../compatibility.md#3-数据库升级与降级)恢复升级前备份。
+CLI 安装脚本会复用已有 venv 并升级 wheel；桌面端直接覆盖安装即可，内置后端随安装包更新。两者都保留用户数据；如果同时保留了独立 CLI，建议一起升级到同一版本。已发布 `v1.2.1` 的数据库 schema 为 v9；1.2.0 及更早的旧库在启动时会前向迁移。**不支持把新 schema 的数据库直接交给旧版本使用**，回退时按[兼容性矩阵](../compatibility.md#3-数据库升级与降级)恢复升级前备份。
 
 ## 4. 数据位置
 
@@ -196,7 +196,7 @@ CLI 安装脚本会复用已有 venv 并升级 wheel；桌面端直接覆盖安�
 
 目标：在一台没有 CryptaLoom 全局安装的 Windows 或 Linux 机器上完成 **安装 → doctor → 添加项目 → 扫描 → 查看报告**。本节只使用仓库内文件和本机 Python 虚拟环境，不要求预先安装开发者全局包，也不要求 Java、OpenSSL 或 Node 才能扫描源码。
 
-> 本节演示的 Java、CBOM 与国密证据都包含在 1.2.0 里，wheel 与源码 checkout 均可；下面用源码路径，便于改动代码或本地构建。
+> 本节演示的 Java、CBOM 与国密证据都包含在 1.2.1 里，wheel 与源码 checkout 均可；下面用源码路径，便于改动代码或本地构建。
 
 ### Windows 10/11
 

@@ -4,7 +4,7 @@
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.1-blue.svg)](CHANGELOG.md)
 
 **Language:** [中文](README.md) ｜ English
 
@@ -93,7 +93,7 @@ permissions:
 
 steps:
   - uses: actions/checkout@v4
-  - uses: axin0X/CryptaLoom@v1.2.0
+  - uses: axin0X/CryptaLoom@v1.2.1
     id: cryptaloom
     with:
       output-dir: cryptaloom-artifacts
@@ -106,7 +106,7 @@ The Action uploads reports, not source code. SARIF results are `note` level and 
 
 ## Version
 
-The current version is 1.2.0, published as [v1.2.0](https://github.com/axin0X/CryptaLoom/releases/tag/v1.2.0). Java support, CBOM export and Guomi evidence mapping ship in this version. `main` also carries unreleased UI and desktop-shell fixes (scan paging/deletion, project editing, rule validation, backup restore, window/tray diagnostics); they keep the 1.2.0 version number and are not part of the `v1.2.0` package. See [CHANGELOG](CHANGELOG.md) for changes.
+The current version is 1.2.1, published as [v1.2.1](https://github.com/axin0X/CryptaLoom/releases/tag/v1.2.1). It adds scan paging/deletion, project editing, rule validation, backup restore, batch decisions, evidence closures and a self-contained desktop installer on top of 1.2.0; Java support, CBOM export and Guomi evidence mapping are unchanged. See [CHANGELOG](CHANGELOG.md) for changes.
 
 ## Boundaries
 

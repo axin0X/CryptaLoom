@@ -1,6 +1,6 @@
 {
   "name": "cryptaloom-desktop",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Self-contained CryptaLoom desktop workbench with a bundled CLI and Web UI",
   "license": "Apache-2.0",

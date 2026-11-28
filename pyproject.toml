@@ -118,7 +118,17 @@ src = ["src", "tests"]
 # benchmarks/samples are detection specimens: they intentionally contain insecure
 # hashes (MD5/SHA1) and runtime-dispatch boundary cases that the detector must
 # flag, so security/style lint would contradict their purpose.
-extend-exclude = [".venv", "apps/web/node_modules", "build", "dist", "tests/fixtures/detection", "benchmarks/samples"]
+# examples/ui-smoke-project is a Web UI test corpus with the same deliberate
+# weak algorithms, kept out of lint for the same reason.
+extend-exclude = [
+    ".venv",
+    "apps/web/node_modules",
+    "build",
+    "dist",
+    "tests/fixtures/detection",
+    "benchmarks/samples",
+    "examples/ui-smoke-project",
+]
 
 [tool.ruff.lint]
 select = [

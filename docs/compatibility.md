@@ -1,6 +1,6 @@
 # 兼容性与升级矩阵
 
-本页说明 1.2.0 支持、不支持，以及「外壳可用但引擎受限」的组合。没有在表中列出的组合不因「理论上可以」而被视为已验证。已发布 `v1.2.0` 相对 1.1.0 增加了 Java 规则与 JAR 检查、CBOM 导出、国密标准目录与证据映射；本仓库 `main` 还有未发布增量，把数据库迁移到 schema v9，并新增扫描分页/删除、项目编辑、规则校验与备份恢复 API。下表按当前源码树列出；只安装已发布 wheel 时以发布包为准。
+本页说明 1.2.1 支持、不支持，以及「外壳可用但引擎受限」的组合。没有在表中列出的组合不因「理论上可以」而被视为已验证。已发布 `v1.2.1` 相对 1.2.0 增加了扫描分页/删除、项目编辑、规则校验、备份恢复、批量决策与证据解除，数据库为 schema v9；1.2.0 已带 Java 规则与 JAR 检查、CBOM 导出、国密标准目录与证据映射。下表按当前源码树列出。
 
 ## 1. 运行时支持
 
@@ -18,12 +18,12 @@
 
 ## 2. 版本兼容规则
 
-- **Python 包**：`__version__ = "1.2.0"`，已发布 Release 为 `v1.2.0`。Java 规则包的 `min_engine_version` 固定 `1.2.0`，旧引擎会拒绝加载。
+- **Python 包**：`__version__ = "1.2.1"`，已发布 Release 为 `v1.2.1`。Java 规则包的 `min_engine_version` 固定 `1.2.0`，旧引擎会拒绝加载。
 - **Java 运行时**：CryptaLoom **不需要安装 JDK** 即可扫描 Java 源码和 JAR；JAR 字节码由纯 Python `javainspect==1.1.0` 解析，不加载 JVM、不执行 JAR。JDK 24 编译的 class 文件已实测可读；其他 class 版本按字节码库能力为准，解析失败会记录 warning/error 而不中断其他 entry。选型与边界见 [ADR-0021](decisions.md#adr-0021)。
 - **Web 与 API**：Web 资源打包在同一个 wheel 内，必须与同版本 API 一起发布。不要把旧 `dist/` 复制到新 wheel。
 - **规则包**：`min_engine_version` 高于当前引擎时拒绝加载；外部规则包与内置包使用同一套 Pydantic 校验和质量门。
-- **SQLite**：当前 `main` 源码树为 schema v9；已发布 `v1.2.0` 是 v8，未发布增量新增 `migration_blocker_closures`。启动时执行前向迁移；数据库 schema 高于当前构建时拒绝打开。降级需要先备份，不能把新库直接交给旧版本。
-- **GitHub Action**：`v1.2.0` tag 已发布，生产工作流固定到 `@v1.2.0` 或 commit SHA；`@main` 只用于开发测试。按 tag 运行时 Action 只调用该 tag 里的能力。SARIF 自动上传、PR 基线比较与资产差异尚未实现。
+- **SQLite**：当前源码树与已发布 `v1.2.1` 均为 schema v9，新增 `migration_blocker_closures`；`v1.2.0` 是 v8。启动时执行前向迁移；数据库 schema 高于当前构建时拒绝打开。降级需要先备份，不能把新库直接交给旧版本。
+- **GitHub Action**：`v1.2.1` tag 已发布，生产工作流固定到 `@v1.2.1` 或 commit SHA；`@main` 只用于开发测试。按 tag 运行时 Action 只调用该 tag 里的能力。SARIF 自动上传、PR 基线比较与资产差异尚未实现。
 
 ## 3. 数据库升级与降级
 
@@ -86,4 +86,4 @@ cryptaloom data backup --output ./cryptaloom-before-upgrade.db
 - **老 Linux（glibc < 2.35 左右）** 不再支持。Electron 45 与支持矩阵的目标发行版为 Ubuntu 22.04+ / Debian 12+；早期 Electron 22 包不再更新。
 - **Electron 22–44** 不在支持范围；桌面壳只声明 Electron 45.5.0。Electron 45 于 2027-04-27 结束上游支持，届时需要再次升级或移除。
 - 32 位 Windows 未构建安装包；electron-builder 目标固定为 x64。
-- 未签名的 Windows 安装包会触发 SmartScreen；当前不提供代码签名证书（1.2.0 仍未签名）。
+- 未签名的 Windows 安装包会触发 SmartScreen；当前不提供代码签名证书（1.2.1 仍未签名）。
