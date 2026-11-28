@@ -615,11 +615,7 @@ def _java_instance_field_constants(
                 if field in final_fields and right is not None:
                     if right.type == "string_literal":
                         raw = _java_text(source, right).strip()
-                        constant = (
-                            raw[1:-1]
-                            if len(raw) >= 2 and raw[0] == raw[-1] == '"'
-                            else None
-                        )
+                        constant = raw[1:-1] if len(raw) >= 2 and raw[0] == raw[-1] == '"' else None
                     else:
                         constant = _java_constant_text(source, right, constants, class_names)
                     if constant is not None:
@@ -644,9 +640,7 @@ def _java_argument(
     type_env: dict[str, str] | None = None,
 ) -> CallArgument:
     env = type_env or {}
-    constant = _java_constant_text(
-        source, node, constants, class_names, instance_constants
-    )
+    constant = _java_constant_text(source, node, constants, class_names, instance_constants)
     if constant is not None:
         normalised = normalise_propagated_value(constant, language=SourceLanguage.JAVA)
         configuration = java_propagation_configuration(constant)
@@ -785,11 +779,7 @@ def _java_constructor_field_assignments(
                 obj = left.child_by_field_name("object")
                 fld = left.child_by_field_name("field")
                 param = _java_string(right, source)
-                if (
-                    obj is not None
-                    and _java_string(obj, source) == "this"
-                    and param in param_names
-                ):
+                if obj is not None and _java_string(obj, source) == "this" and param in param_names:
                     field_name = _java_string(fld, source)
                     if field_name:
                         found.append((field_name, param))

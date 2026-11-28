@@ -926,9 +926,7 @@ class _JavaWalker:
                 field = _text(self.source, field_node)
                 if field_receiver == "this":
                     variable = self._field(field)
-                    constant = (
-                        self._resolve_constant(variable) if variable is not None else None
-                    )
+                    constant = self._resolve_constant(variable) if variable is not None else None
                     if constant is not None:
                         return CallArgument(
                             position=position,

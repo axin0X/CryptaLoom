@@ -273,9 +273,7 @@ def _apply_field_bridges(
         # A chained call shares its line with nested calls; prefer the call
         # whose expression matches the finding's own symbol.
         sites = sorted(sites, key=lambda item: item.callee_expression != finding.symbol)
-        unique_updates: dict[
-            str, tuple[str, str | int, int, set[tuple[str | None, str]], str]
-        ] = {}
+        unique_updates: dict[str, tuple[str, str | int, int, set[tuple[str | None, str]], str]] = {}
         for site in sites:
             if site.caller_symbol_key is None:
                 continue
@@ -299,9 +297,7 @@ def _apply_field_bridges(
                     value = next(iter(fact.value_sets))
                     sources = next(iter(fact.value_sets.values()))
                     label = "调用者"
-                    for source_symbol, _callsite in sorted(
-                        sources, key=lambda item: item[0] or ""
-                    ):
+                    for source_symbol, _callsite in sorted(sources, key=lambda item: item[0] or ""):
                         record = index.get(source_symbol) if source_symbol else None
                         if record is not None:
                             label = record.qualified_name

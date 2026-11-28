@@ -6,6 +6,33 @@
 
 暂无。
 
+## [1.3.1] - 2026-11-28
+
+把 Java 的有界密码上下文传播从“一跳字面量”推进到可证明的多机制传播，补齐项目包装函数与 JCA 外部调用之间断掉的转发链。不改变数据库 schema（仍为 v9），不新增运行时依赖。C/C++ 跨翻译单元调用图顺延为 V1.3.2（见 `docs/development/v1.3-plan.md`）。
+
+### 新增
+
+- **Java 传播深度提升**：Java 白名单配置字段的跨函数传播上限由 1 层提升到 3 层，仍只在调用目标唯一时传播，多调用者冲突、重赋值与动态值降级为未知。
+- **JCA transformation 解析**：`Cipher.getInstance("AES/GCM/NoPadding")` 等 transformation 字符串拆分为 `algorithm` / `mode` / `padding`，覆盖 BouncyCastle 命名别名；拆分结果按白名单字段传播。
+- **类型感知重载收窄**：调用实参推断静态类型（字面量、`new X`、`this`、标识符查类型环境），重载候选在按参数个数无法唯一确定时再按类型兼容过滤，唯一兼容才解析（`type_narrowed`）；零兼容回退原个数匹配，绝不比改前更差。基本类型 widening/boxing 保守匹配，不引入 `Object` 超类型规则。
+- **项目自有工厂接收者上下文**：项目类 `Helper.getInstance("AES")` 产出 JCA 类型（`Cipher`/`MessageDigest`/`Mac`/`Signature`/`KeyGenerator` 等）局部变量时，把工厂实参绑定为该变量的配置；单 `getInstance` + 单 `return` 的纯委托方法做摘要复用。仅对声明为 JCA 接收者类型且实参为字符串字面量/常量生效，是否识别仍由语义评估器决定。
+- **构造器参数→final 字段桥接**：单构造器类中 `this.field = param` 的唯一赋值建立桥接；构造器参数 fact 唯一时，同类实例方法中以该字段名为实参的调用点继承其值，按位置匹配 finding，同行链式调用按 callee 表达式优先排序。
+- **参数别名与常量上下文**：形参 camelCase↔snake_case 别名、`static final` 常量与有限字面量字段上下文纳入传播（第二轮机制）。
+
+### 变更
+
+- **检测边界文档**：如实更新 Java 传播能力（深度 3、transformation 拆分、类型收窄、接收者工厂、字段桥接），并保留冲突/动态值/反射/动态分派保持未知的边界。
+- **版本号**：`1.3.1`（Python 包与 npm 工作区一致）。任务书原 V1.3.1 的 C/C++ 跨文件调用图顺延为 V1.3.2。
+
+### 验证
+
+2026-11-28，Windows 11 x64，CPython 3.14.10：
+
+- `pytest -q`：4,583 passed / 2 skipped（603.14 秒）；新增 5 个 Java 传播测试（接收者工厂、纯委托、类型收窄、字段桥接、冲突负例），Java 传播相关测试共 8 个通过。
+- `ruff check`、`ruff format --check`、`mypy src` 通过。
+- 真实语料受控 spike（Nimbus jose-jwt 9.40 / Spring Security Crypto 6.3.3 / Shiro crypto-cipher 2.0.5 / Tink 1.15.0，CLI 独立数据目录扫描 + 稳定键 diff）：`algorithm=unknown` 合计 163→143（nimbus 33→20、spring 20→19、shiro 5→5、tink 105→99）；44 处 finding 原位更新，finding 位置集合与资产源码覆盖集合零增删；图边 +279 / -0（`calls_function` 来自重载解析、`implements_algorithm` 来自算法补齐、nimbus 3 条 `propagates_crypto_context`）。44 处算法迁移逐条核对源码全部正确，冲突项正确保持 unknown。这是受控语料上的可解子集下降与稳定性验证，不是全量 precision/recall，也不代表对所有 Java 项目的普遍收益。
+- 桌面安装包未随本增量重建（仍为 1.3.0 安装包），未创建 tag/Release，托管 CI 暂停未触发。
+
 ## [1.3.0] - 2026-11-28
 
 把源码扫描从“单文件调用点”推进到“项目级函数与调用图”，并把结果接入图查询、影响分析、报告和 Web 页面。不改变数据库 schema（仍为 v9）。

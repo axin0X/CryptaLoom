@@ -16,4 +16,4 @@ from __future__ import annotations
 __all__ = ["__version__"]
 
 # Single source of truth for the distribution version (read by hatchling).
-__version__ = "1.3.0"
+__version__ = "1.3.1"

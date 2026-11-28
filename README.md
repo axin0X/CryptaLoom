@@ -5,7 +5,7 @@ Cryptographic Discovery, Assessment & Migration Platform
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-1.3.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.1-blue.svg)](CHANGELOG.md)
 
 **语言 / Language：** 中文 ｜ [English](README.en.md)
 
@@ -108,7 +108,7 @@ Action 只上传报告，不上传源码；SARIF 结果为 `note` 级并标明�
 
 ## 版本
 
-当前开发版本 1.3.0，**尚未发布、未创建 Release**；最近发布版本仍是 [v1.2.1](https://github.com/axin0X/CryptaLoom/releases/tag/v1.2.1)。1.3.0 新增四语言函数符号索引、保守的直接调用图、Python 有界跨函数密码上下文传播、函数级资产关联与方向性影响查询，并把调用图统计接入 CLI、Web、报告和 CBOM 之外的现有输出；C/C++ 跨文件调用、动态分派和全程序分析仍不支持。变更记录见 [CHANGELOG](CHANGELOG.md)。
+当前开发版本 1.3.1，**尚未发布、未创建 Release**；最近发布版本仍是 [v1.2.1](https://github.com/axin0X/CryptaLoom/releases/tag/v1.2.1)。1.3.0 新增四语言函数符号索引、保守的直接调用图、Python 有界跨函数密码上下文传播、函数级资产关联与方向性影响查询，并把调用图统计接入 CLI、Web、报告和 CBOM 之外的现有输出；1.3.1 把 Java 有界传播推进到深度 3，并加入 JCA transformation 拆分、类型感知重载收窄、项目自有工厂接收者上下文与构造器参数→final 字段桥接。C/C++ 跨文件调用（规划为 V1.3.2）、动态分派和全程序分析仍不支持。变更记录见 [CHANGELOG](CHANGELOG.md)。
 
 ## 边界
 

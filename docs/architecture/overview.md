@@ -224,7 +224,7 @@ CI 配置覆盖两个平台的同一组 fixture。托管 Actions 暂未启用时
 - 符号链接相关测试需要主机具备创建符号链接的能力：Windows 未开启开发者模式时会跳过并给出修复命令，Linux 环境无此限制；
 - POSIX 大小写敏感语义只能在 Linux 验证，Windows 上该用例按平台跳过；
 - macOS 未纳入验证矩阵；
-- **Java 覆盖是源码规则 + 独立 JAR 检查，不是完整运行时证明**：树解析只覆盖已登记 JCA/JCE 与 Provider/BC 符号，不建跨函数调用图、不展开反射/动态代理；Maven/Gradle 只读声明与可读 lockfile，不执行构建、不下载依赖；`cryptaloom jar inspect` 只读 Manifest 与 class 字节码，JAR 不进入 `scan` walker、不建 `CALLS_API` 边，字节码命中固定 C1 candidate；JAR 无源码行号，动态分派/复杂别名不建模。Go/Rust/JS/TS 仍只发现、不解析。
+- **Java 覆盖是源码规则 + 独立 JAR 检查，不是完整运行时证明**：树解析只覆盖已登记 JCA/JCE 与 Provider/BC 符号，建保守的有界跨函数调用图与白名单配置传播（深度上限 3，含 transformation 拆分、类型感知重载收窄、项目工厂接收者上下文与构造器字段桥接，见[检测边界](../detection-boundaries.md)），但不展开反射/动态代理；Maven/Gradle 只读声明与可读 lockfile，不执行构建、不下载依赖；`cryptaloom jar inspect` 只读 Manifest 与 class 字节码，JAR 不进入 `scan` walker、不建 `CALLS_API` 边，字节码命中固定 C1 candidate；JAR 无源码行号，动态分派/复杂别名不建模。Go/Rust/JS/TS 仍只发现、不解析。
 
 ---
 

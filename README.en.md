@@ -4,7 +4,7 @@
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
-[![Version](https://img.shields.io/badge/version-1.3.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.1-blue.svg)](CHANGELOG.md)
 
 **Language:** [中文](README.md) ｜ English
 
@@ -107,7 +107,7 @@ The Action uploads reports, not source code. SARIF results are `note` level and 
 
 ## Version
 
-The current development version is 1.3.0 and is **not released yet**; the latest published release remains [v1.2.1](https://github.com/axin0X/CryptaLoom/releases/tag/v1.2.1). 1.3.0 adds four-language function symbol indexing, a conservative direct call graph, bounded Python cross-function crypto-context propagation, function-level asset links and directed impact queries, and exposes call-graph statistics through the CLI, Web UI and reports. C/C++ cross-file calls, dynamic dispatch and whole-program analysis remain unsupported. See [CHANGELOG](CHANGELOG.md) for changes.
+The current development version is 1.3.1 and is **not released yet**; the latest published release remains [v1.2.1](https://github.com/axin0X/CryptaLoom/releases/tag/v1.2.1). 1.3.0 adds four-language function symbol indexing, a conservative direct call graph, bounded Python cross-function crypto-context propagation, function-level asset links and directed impact queries, and exposes call-graph statistics through the CLI, Web UI and reports. 1.3.1 advances bounded Java propagation to depth 3 and adds JCA transformation splitting, type-aware overload narrowing, project-owned factory receiver context and constructor-parameter-to-final-field bridging. C/C++ cross-file calls (planned as V1.3.2), dynamic dispatch and whole-program analysis remain unsupported. See [CHANGELOG](CHANGELOG.md) for changes.
 
 ## Boundaries
 
