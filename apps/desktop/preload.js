@@ -2,7 +2,10 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
-const port = Number.parseInt(process.env.CRYPTALOOM_PORT || '8765', 10);
+const rawPort = process.env.CRYPTALOOM_PORT;
+const parsedPort = rawPort ? Number(rawPort) : 8765;
+const port =
+  Number.isInteger(parsedPort) && parsedPort >= 1 && parsedPort <= 65535 ? parsedPort : 8765;
 
 contextBridge.exposeInMainWorld(
   'cryptaloomDesktop',

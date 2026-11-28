@@ -10,7 +10,7 @@ python -m cryptaloom --version
 ```
 
 > **能做**：SARIF 2.1.0 报告、数据库备份/恢复、外部规则包运行时加载、含 Web 资源的 wheel、
-> Windows/Linux per-user 安装脚本，以及 Electron 45.5.0 桌面壳（可本地运行与本地打包，安装包不随 Release 发布）。
+> Windows/Linux per-user 安装脚本，以及 Electron 45.5.0 自包含桌面安装包（内含冻结 CLI/API/Web，可本地构建，不随 Release 发布）。
 > **不做**：给风险分或合规结论、判断运行时行为、跨函数追踪完整调用链、展开任意 C 宏、
 > 执行 `setup.py` / `conanfile.py`、自动选择 PQC/Guomi 参数集、自动改码或改配置、自动启用混合方案、
 > 验证证书签名/信任/吊销/主机名、未授权探测网络端点、把单次测试通过当作全系统安全结论。

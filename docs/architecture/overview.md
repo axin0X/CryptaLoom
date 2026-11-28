@@ -78,7 +78,7 @@ flowchart TD
 
 **模块现状**：分层全部实现。扫描落库后由 `inventory.assets` 从全项目 findings 重建跨扫描去重资产，`AssetService` 统一支持清单、Dashboard、详情、复核和报告；`PQCService` 与 `GuomiService` 各以只读资产快照调用自己的纯函数引擎，CLI/API/报告/UI 共用结果但从不共享结论。`migration` 只读消费两套已完成评估，生成 7 维比较、共享前置、冲突、混合方案评审和任务 DAG；`MigrationService` 负责不可变计划、人工决定与 digest 校验。`validation` 从计划派生验证任务，探测 OpenSSL/GmSSL/Tongsuo/liboqs 的真实版本与能力，执行固定功能模板、记录脱敏命令与输入版本、比较迁移前后扫描，并按六态与证据规则落库；`ValidationService` 区分执行状态与证据状态。`services.reports` 输出 JSON / HTML / SARIF 2.1.0 与 CBOM；`storage.db` 提供 online backup/restore 与 integrity/schema 校验；`rules.registry` 支持内置包与 `CRYPTALOOM_RULE_PACKS` 外部包的统一质量门。
 
-桌面端是 Electron 薄壳（45.5.0）：发现并启动本地 CLI、健康检查后加载回环 Web UI、单实例、只清理自启进程，CSP/导航锁/sandbox 齐全。Release 的 desktop job 关闭，不发布桌面包（[ADR-0019](../decisions.md#adr-0019)）。UI 与 API 同源，API 不发送 CORS 头，写保护由 Host/Origin 守卫承担（[ADR-0020](../decisions.md#adr-0020)）。自动迁移执行不在范围。
+桌面端是自包含 Electron 应用（45.5.0）：安装包把 PyInstaller 冻结的 CLI、API、Web UI 与规则包放进 `resources/backend`，主进程优先启动它，健康检查后加载回环 Web UI；源码运行仍可回退到本机 CLI，`CRYPTALOOM_BIN` 可显式覆盖。单实例、只清理自启进程，CSP/导航锁/sandbox 齐全。Release 的 desktop job 关闭，不发布桌面包（[ADR-0019](../decisions.md#adr-0019)、[ADR-0023](../decisions.md#adr-0023)）。UI 与 API 同源，API 不发送 CORS 头，写保护由 Host/Origin 守卫承担（[ADR-0020](../decisions.md#adr-0020)）。自动迁移执行不在范围。
 
 关键约束：`cli` 与 `api` **都不得绕过 `services` 直接读写数据库**——`services` 是唯一的能力实现，两个入口只是薄适配器（见 [ADR-0005](../decisions.md#adr-0005)）。
 
@@ -203,7 +203,7 @@ sequenceDiagram
 | 单元 | `tests/unit` | 数据契约不变量、ID/摘要、Schema 与质量闸门、迁移执行器、遍历分类 |
 | 跨平台 | `tests/cross_platform` | 路径包含关系、盘符/大小写、中文与空格路径、符号链接逃逸 |
 | 集成 | `tests/integration` | 遍历 → 入库 → 聚合；扫描 → 图构建/增量更新；跨扫描资产/复核/报告时点；API 路由与错误映射；CLI 命令体与退出码 |
-| 端到端 | `tests/e2e` | 真实 CLI/API 子进程；Playwright 15 条驱动真实 Chromium 完成资产、图、报告、复核、项目上下文与设置主流程；可选 1 条真实 Electron 薄壳验收 |
+| 端到端 | `tests/e2e` | 真实 CLI/API 子进程；Playwright 15 条驱动真实 Chromium 完成资产、图、报告、复核、项目上下文与设置主流程；可选 1 条真实 Electron 桌面端验收，另有打包后 `win-unpacked`/安装目录的内置后端冒烟 |
 | 前端 | `apps/web/src/**/*.test.tsx` | 渲染、空状态、无伪造数据 |
 
 CI 配置覆盖两个平台的同一组 fixture。托管 Actions 暂未启用时，以 `scripts/check.ps1` / `check.sh` 与本地 Windows/Linux 实测替代。路径展示统一为正斜杠，语义结果必须一致。

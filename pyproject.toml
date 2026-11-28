@@ -68,6 +68,11 @@ dev = [
     "pytest-cov>=5.0",
     "ruff>=0.7",
 ]
+# Build-only tool for the self-contained desktop backend. It is not a runtime
+# dependency: end users install the NSIS/AppImage bundle, not PyInstaller.
+desktop-build = [
+    "pyinstaller>=6.22,<7",
+]
 
 [project.urls]
 Homepage = "https://github.com/axin0X/CryptaLoom"

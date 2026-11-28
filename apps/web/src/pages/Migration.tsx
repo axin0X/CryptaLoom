@@ -1110,8 +1110,6 @@ export function Migration() {
                     planPage.plan_version,
                     'json',
                   )}
-                  target="_blank"
-                  rel="noreferrer"
                 >
                   JSON 报告
                 </a>
@@ -1122,8 +1120,6 @@ export function Migration() {
                     planPage.plan_version,
                     'html',
                   )}
-                  target="_blank"
-                  rel="noreferrer"
                 >
                   HTML 报告
                 </a>

@@ -156,8 +156,11 @@ export function Settings({
       }
       setBusy(true);
       try {
-        await desktopBridge?.quit?.();
-        setMessage({ kind: 'ok', text: '已请求退出桌面应用。' });
+        const accepted = await desktopBridge?.quit?.();
+        setMessage({
+          kind: 'ok',
+          text: accepted === false ? '已取消退出，当前扫描会继续运行。' : '已请求退出桌面应用。',
+        });
       } catch (error_) {
         setMessage({ kind: 'error', text: (error_ as Error).message });
       } finally {

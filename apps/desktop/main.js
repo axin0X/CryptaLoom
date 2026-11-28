@@ -30,9 +30,17 @@ const https = require('node:https');
 const os = require('node:os');
 const path = require('node:path');
 
-const PORT = Number.parseInt(process.env.CRYPTALOOM_PORT || '8765', 10);
+const FALLBACK_PORT = 8765;
+const PORT_TEXT = process.env.CRYPTALOOM_PORT || String(FALLBACK_PORT);
+const PORT = /^\d+$/.test(PORT_TEXT) ? Number.parseInt(PORT_TEXT, 10) : Number.NaN;
+const PORT_ERROR =
+  Number.isInteger(PORT) && PORT >= 1 && PORT <= 65_535
+    ? null
+    : `CRYPTALOOM_PORT=${JSON.stringify(PORT_TEXT)} 不是有效端口；应为 1–65535 的整数。`;
 const HOST = '127.0.0.1';
-const BASE_URL = `http://${HOST}:${PORT}`;
+const BASE_URL = `http://${HOST}:${
+  Number.isInteger(PORT) && PORT >= 1 && PORT <= 65_535 ? PORT : FALLBACK_PORT
+}`;
 const TRUSTED_FRAME_ORIGIN = (() => {
   try {
     return new URL(process.env.CRYPTALOOM_DESKTOP_URL || BASE_URL).origin;
@@ -52,12 +60,17 @@ let backend = null;
 let backendOwned = false;
 let backendLog = '';
 let backendExit = null;
+let backendSpawnError = null;
+let backendWatchTimer = null;
+let backendHealthMisses = 0;
 let mainWindow = null;
 let helpWindow = null;
 let tray = null;
 let quitting = false;
 let bootInProgress = false;
 let trayHintShown = false;
+let rendererRecoveryAt = 0;
+let unresponsivePromptOpen = false;
 
 app.setName('CryptaLoom');
 if (process.platform === 'win32') app.setAppUserModelId('io.cryptaloom.desktop');
@@ -70,8 +83,33 @@ if (process.env.CRYPTALOOM_DESKTOP_USER_DATA) {
 // here keeps the status/help pages correct without a second hard-coded copy.
 const APP_VERSION = app.getVersion();
 
+function logPath() {
+  return path.join(app.getPath('userData'), 'logs', 'desktop.log');
+}
+
+function formatLogValue(value) {
+  if (value instanceof Error) return `${value.name}: ${value.message}`;
+  if (typeof value === 'string') return value;
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
+
 function log(...values) {
   if (DEBUG) console.log('[desktop]', ...values);
+  try {
+    const file = logPath();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    if (fs.existsSync(file) && fs.statSync(file).size > 2_000_000) {
+      fs.writeFileSync(file, '', 'utf8');
+    }
+    const line = `[${new Date().toISOString()}] ${values.map(formatLogValue).join(' ')}\n`;
+    fs.appendFileSync(file, line, 'utf8');
+  } catch {
+    // Logging must never break the desktop shell.
+  }
 }
 
 function executableNames() {
@@ -92,12 +130,22 @@ function isExecutable(file) {
   }
 }
 
+function bundledBackendDirectory() {
+  if (!process.resourcesPath) return null;
+  const directory = path.join(process.resourcesPath, 'backend');
+  return executableNames().some((name) => isExecutable(path.join(directory, name)))
+    ? directory
+    : null;
+}
+
 function candidateDirectories() {
   const directories = [];
   if (process.env.CRYPTALOOM_BIN) {
     const explicit = path.resolve(process.env.CRYPTALOOM_BIN);
     return isExecutable(explicit) ? [explicit] : [];
   }
+  const bundled = bundledBackendDirectory();
+  if (bundled) directories.push(bundled);
   const home = os.homedir();
   if (process.platform === 'win32') {
     const local = process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
@@ -144,11 +192,15 @@ function spawnCli(binary) {
     windowsHide: true,
   };
   let child;
-  if (process.platform === 'win32' && /\.(cmd|bat)$/i.test(binary)) {
-    const commandLine = `""${binary}" serve --port ${PORT}"`;
-    child = spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', commandLine], options);
-  } else {
-    child = spawn(binary, args, options);
+  try {
+    if (process.platform === 'win32' && /\.(cmd|bat)$/i.test(binary)) {
+      const commandLine = `""${binary}" serve --port ${PORT}"`;
+      child = spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', commandLine], options);
+    } else {
+      child = spawn(binary, args, options);
+    }
+  } catch (error) {
+    throw new Error(`无法启动本地 CryptaLoom CLI（${binary}）：${error.message}`);
   }
   backendLog = '';
   if (child.stderr) {
@@ -159,29 +211,51 @@ function spawnCli(binary) {
       if (DEBUG) console.error('[backend]', chunk.trimEnd());
     });
   }
+  child.once('error', (error) => {
+    backendSpawnError = error;
+    backendExit = { code: null, signal: null };
+    log('backend spawn error', error.message);
+  });
   return child;
 }
 
 function backendDiagnostics() {
   const text = backendLog.trim();
+  if (backendSpawnError) {
+    return `无法执行本地 CLI：${backendSpawnError.message}`;
+  }
   if (!text) return '本地服务没有输出 stderr；可能是端口被占用、CLI 缺少依赖或进程立即退出。';
   const lines = text.split(/\r?\n/).filter(Boolean);
   return lines.slice(-12).join('\n');
 }
 
-function request(url, timeoutMs = 1_500) {
+function request(url, timeoutMs = 1_500, maxBytes = 256 * 1024) {
   return new Promise((resolve) => {
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      resolve(value);
+    };
     const req = http.get(url, { timeout: timeoutMs }, (response) => {
       let body = '';
       response.setEncoding('utf8');
       response.on('data', (chunk) => {
         body += chunk;
-        if (body.length > 256 * 1024) response.destroy();
+        if (body.length > maxBytes) {
+          response.destroy();
+          finish(null);
+        }
       });
-      response.on('end', () => resolve({ status: response.statusCode, body }));
+      response.on('end', () => finish({ status: response.statusCode, body }));
+      response.on('aborted', () => finish(null));
+      response.on('error', () => finish(null));
     });
-    req.on('timeout', () => req.destroy());
-    req.on('error', () => resolve(null));
+    req.on('timeout', () => {
+      req.destroy();
+      finish(null);
+    });
+    req.on('error', () => finish(null));
   });
 }
 
@@ -219,6 +293,7 @@ async function waitForBackend(timeoutMs) {
   while (Date.now() < deadline) {
     const health = await healthInfo();
     if (health !== null) return health;
+    if (backendSpawnError) return null;
     if (backend && backend.exitCode !== null) return null;
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
@@ -247,18 +322,15 @@ async function ensureBackend() {
     return {
       ok: false,
       message:
-        '没有找到本地 CryptaLoom CLI。请先安装 CLI 轮子或安装包，并确认 `cryptaloom --version` 可用；也可以用 CRYPTALOOM_BIN 指定可执行文件。',
+        '没有找到本地 CryptaLoom 后端。请安装桌面端（安装包自带 resources/backend），或在源码运行时先安装 CLI 轮子；也可以用 CRYPTALOOM_BIN 指定可执行文件。',
     };
   }
   log('starting backend', binary);
   backendExit = null;
+  backendSpawnError = null;
   backendLog = '';
   backend = spawnCli(binary);
   backendOwned = true;
-  backend.once('error', (error) => {
-    backendLog += `\nspawn error: ${error.message}`;
-    log('backend spawn error', error.message);
-  });
   backend.once('exit', (code, signal) => {
     backendExit = { code, signal };
     log('backend exited', code, signal);
@@ -268,11 +340,14 @@ async function ensureBackend() {
   if (health === null) {
     const exit = backendExit ? `（退出码 ${backendExit.code ?? '—'}）` : '';
     const diagnostics = backendDiagnostics();
+    const reason = backendSpawnError
+      ? `本地 CLI 无法启动：${backendSpawnError.message}`
+      : `本地服务在 ${Math.round(START_TIMEOUT_MS / 1000)} 秒内没有就绪${exit}`;
     stopBackend();
     return {
       ok: false,
       message:
-        `本地服务在 ${Math.round(START_TIMEOUT_MS / 1000)} 秒内没有就绪${exit}。` +
+        `${reason}。` +
         `127.0.0.1:${PORT} 可能被占用，或 CLI 启动失败。后端 stderr：\n${diagnostics}`,
     };
   }
@@ -413,12 +488,11 @@ function installIpc() {
     if (result.canceled || result.filePaths.length === 0) return null;
     return result.filePaths[0];
   });
-  ipcMain.handle('cryptaloom:quit', (event) => {
+  ipcMain.handle('cryptaloom:quit', async (event) => {
     if (!isTrustedFrameUrl(event.senderFrame?.url || '')) {
       throw new Error('untrusted desktop frame');
     }
-    app.quit();
-    return true;
+    return await requestQuit();
   });
   ipcMain.handle('cryptaloom:runtime-info', (event) => {
     if (!isTrustedFrameUrl(event.senderFrame?.url || '')) {
@@ -492,7 +566,10 @@ function saveWindowState() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   try {
     const maximized = mainWindow.isMaximized();
-    const bounds = maximized ? mainWindow.getNormalBounds() : mainWindow.getBounds();
+    const bounds =
+      maximized || mainWindow.isFullScreen()
+        ? mainWindow.getNormalBounds()
+        : mainWindow.getBounds();
     fs.mkdirSync(path.dirname(windowStatePath()), { recursive: true });
     fs.writeFileSync(windowStatePath(), JSON.stringify({ bounds, maximized }, null, 2), 'utf8');
   } catch (error) {
@@ -542,6 +619,11 @@ async function openHelp() {
       if (url.startsWith('https://')) void shell.openExternal(url);
     }
   });
+  helpWindow.webContents.on('will-redirect', (event, url) => {
+    if (url.startsWith('file://')) return;
+    event.preventDefault();
+    if (url.startsWith('https://')) void shell.openExternal(url);
+  });
   helpWindow.on('closed', () => {
     helpWindow = null;
   });
@@ -549,10 +631,50 @@ async function openHelp() {
 }
 
 async function showMessage(options) {
-  if (mainWindow && !mainWindow.isDestroyed()) {
+  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible()) {
     return await dialog.showMessageBox(mainWindow, options);
   }
   return await dialog.showMessageBox(options);
+}
+
+async function activeScanCount() {
+  if (PORT_ERROR) return 0;
+  const response = await request(`${BASE_URL}/api/scans?limit=500`, 1_500, 4 * 1024 * 1024);
+  if (response === null || response.status !== 200) return null;
+  try {
+    const scans = JSON.parse(response.body);
+    if (!Array.isArray(scans)) return null;
+    return scans.filter((scan) => scan?.status === 'queued' || scan?.status === 'running').length;
+  } catch {
+    return null;
+  }
+}
+
+async function requestQuit() {
+  if (quitting) return false;
+  const active = await activeScanCount();
+  if (active !== null && active > 0) {
+    try {
+      const response = await showMessage({
+        type: 'warning',
+        title: '仍有扫描在执行',
+        message: `当前有 ${active} 个排队或运行中的扫描`,
+        detail:
+          '退出桌面端会停止由桌面壳启动的本地服务，正在执行的扫描会被中断。\n' +
+          '如果本地服务由外部 cryptaloom serve 提供，服务会继续运行。',
+        buttons: ['仍然退出', '取消'],
+        defaultId: 1,
+        cancelId: 1,
+        noLink: true,
+      });
+      if (response.response !== 0) return false;
+    } catch (error) {
+      log('cannot show quit confirmation', error.message);
+      return false;
+    }
+  }
+  app.quit();
+  return true;
 }
 
 async function showAbout() {
@@ -691,7 +813,7 @@ function createTray() {
         {
           label: '退出 CryptaLoom',
           click: () => {
-            app.quit();
+            void requestQuit();
           },
         },
       ]),
@@ -706,6 +828,9 @@ function createTray() {
 
 function handleBackendExit(code, signal) {
   if (quitting || bootInProgress || !backendOwned) return;
+  stopBackendWatch();
+  backendOwned = false;
+  backend = null;
   const detail =
     `本地服务已退出（code ${code ?? '—'}${signal ? `, signal ${signal}` : ''}）。` +
     `\n\n后端 stderr：\n${backendDiagnostics()}`;
@@ -717,10 +842,39 @@ function handleBackendExit(code, signal) {
 function installMenu() {
   const isMac = process.platform === 'darwin';
   const template = [];
-  if (isMac) template.push({ role: 'appMenu' });
+  if (isMac) {
+    template.push({
+      label: app.name,
+      submenu: [
+        { role: 'about' },
+        { type: 'separator' },
+        { role: 'hide' },
+        { role: 'hideOthers' },
+        { role: 'unhide' },
+        { type: 'separator' },
+        {
+          label: '退出 CryptaLoom',
+          accelerator: 'Command+Q',
+          click: () => void requestQuit(),
+        },
+      ],
+    });
+  }
   template.push({
     label: '文件',
-    submenu: [{ role: 'close' }, ...(isMac ? [] : [{ type: 'separator' }, { role: 'quit' }])],
+    submenu: [
+      { role: 'close' },
+      ...(isMac
+        ? []
+        : [
+            { type: 'separator' },
+            {
+              label: '退出',
+              accelerator: 'CommandOrControl+Q',
+              click: () => void requestQuit(),
+            },
+          ]),
+    ],
   });
   template.push({
     label: '视图',
@@ -766,13 +920,25 @@ function fitBoundsToDisplay(bounds) {
   };
 }
 
+function defaultWindowBounds() {
+  const area = screen.getPrimaryDisplay().workArea;
+  const width = Math.min(1_320, area.width);
+  const height = Math.min(880, area.height);
+  return {
+    x: Math.round(area.x + (area.width - width) / 2),
+    y: Math.round(area.y + (area.height - height) / 2),
+    width,
+    height,
+  };
+}
+
 function createWindow(initialUrl) {
   const state = readWindowState();
-  const bounds = state ? fitBoundsToDisplay(state.bounds) : { width: 1320, height: 880 };
+  const bounds = fitBoundsToDisplay(state ? state.bounds : defaultWindowBounds());
   mainWindow = new BrowserWindow({
     ...bounds,
-    minWidth: 960,
-    minHeight: 640,
+    minWidth: Math.min(960, bounds.width),
+    minHeight: Math.min(640, bounds.height),
     show: false,
     autoHideMenuBar: true,
     backgroundColor: '#0b141a',
@@ -812,8 +978,28 @@ function createWindow(initialUrl) {
     mainWindow = null;
   });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (isTrustedFrameUrl(url)) {
+      try {
+        const target = new URL(url);
+        if (target.pathname.startsWith('/api/')) {
+          mainWindow.webContents.downloadURL(url);
+        } else {
+          void mainWindow
+            .loadURL(url)
+            .catch((error) => log('cannot open local URL', error.message));
+        }
+      } catch (error) {
+        log('invalid local window-open URL', error.message);
+      }
+      return { action: 'deny' };
+    }
     if (url.startsWith('https://')) void shell.openExternal(url);
     return { action: 'deny' };
+  });
+  mainWindow.webContents.on('will-redirect', (event, url) => {
+    if (url.startsWith('data:text/html') || isTrustedFrameUrl(url)) return;
+    event.preventDefault();
+    if (url.startsWith('https://')) void shell.openExternal(url);
   });
   mainWindow.webContents.on('will-navigate', (event, url) => {
     if (url.startsWith('cryptaloom-retry:')) {
@@ -834,7 +1020,92 @@ function createWindow(initialUrl) {
       event.preventDefault();
     }
   });
-  void mainWindow.loadURL(initialUrl);
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    log('renderer process gone', details.reason, details.exitCode);
+    if (!quitting) {
+      void recoverRenderer(`渲染进程已退出：${details.reason}（exit code ${details.exitCode}）。`);
+    }
+  });
+  mainWindow.webContents.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
+    if (quitting || !isMainFrame || !url || url.startsWith('data:text/html')) return;
+    log('page load failed', code, description, url);
+    void loadStatusPage(
+      '页面加载失败',
+      `${description || '未知错误'}（${code}）\n\n目标：${url}\n\n本地服务可能已经停止，或端口被其他进程占用。`,
+      true,
+    );
+  });
+  mainWindow.webContents.on('unresponsive', () => {
+    log('renderer unresponsive');
+    void handleUnresponsive();
+  });
+  void mainWindow.loadURL(initialUrl).catch((error) => {
+    log('initial load failed', error.message);
+  });
+}
+
+async function loadStatusPage(title, detail, retry = true) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  try {
+    await mainWindow.loadURL(statusPage(title, detail, false, retry));
+  } catch (error) {
+    log('cannot load status page', error.message);
+  }
+}
+
+async function recoverRenderer(detail) {
+  if (!mainWindow || mainWindow.isDestroyed() || quitting) return;
+  const now = Date.now();
+  if (now - rendererRecoveryAt < 10_000) {
+    await loadStatusPage('页面仍未恢复', detail, true);
+    return;
+  }
+  rendererRecoveryAt = now;
+  log('recovering crashed renderer');
+  try {
+    mainWindow.webContents.reload();
+  } catch (error) {
+    log('renderer reload failed', error.message);
+    await loadStatusPage('页面已崩溃', `${detail}\n\n自动重载未成功，请关闭窗口后重新打开。`, true);
+    return;
+  }
+  setTimeout(() => {
+    if (!mainWindow || mainWindow.isDestroyed() || quitting) return;
+    if (mainWindow.webContents.isCrashed()) {
+      void loadStatusPage(
+        '页面已崩溃',
+        `${detail}\n\n自动重载没有恢复页面，请关闭窗口后重新打开，或点击重新尝试。`,
+        true,
+      );
+    }
+  }, 4_000).unref?.();
+}
+
+async function handleUnresponsive() {
+  if (
+    quitting ||
+    bootInProgress ||
+    unresponsivePromptOpen ||
+    !mainWindow ||
+    mainWindow.isDestroyed()
+  )
+    return;
+  unresponsivePromptOpen = true;
+  try {
+    const response = await showMessage({
+      type: 'warning',
+      title: 'CryptaLoom 页面未响应',
+      message: '本地页面长时间没有响应',
+      detail: '可以重新加载页面；正在运行的扫描仍留在本地服务中。',
+      buttons: ['重新加载', '继续等待'],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+    });
+    if (response.response === 0) await recoverRenderer('页面被判定为无响应。');
+  } finally {
+    unresponsivePromptOpen = false;
+  }
 }
 
 async function showApp() {
@@ -855,6 +1126,7 @@ async function showApp() {
       return;
     }
     await mainWindow.loadURL(BASE_URL);
+    startBackendWatch();
     return;
   }
   await mainWindow.loadURL(
@@ -868,27 +1140,107 @@ async function showApp() {
   );
 }
 
-async function boot() {
-  const devUrl = process.env.CRYPTALOOM_DESKTOP_URL;
-  if (devUrl) {
-    if (!mainWindow) createWindow(devUrl);
-    else await mainWindow.loadURL(devUrl);
-    return;
+function stopBackendWatch() {
+  if (backendWatchTimer) {
+    clearInterval(backendWatchTimer);
+    backendWatchTimer = null;
   }
-  const loadingUrl = statusPage('正在启动本地服务…', '', true);
-  if (!mainWindow) createWindow(loadingUrl);
-  else await mainWindow.loadURL(loadingUrl);
-  bootInProgress = true;
-  const result = await ensureBackend();
-  bootInProgress = false;
-  if (!mainWindow) return;
-  if (!result.ok) {
-    await mainWindow.loadURL(
-      statusPage('无法启动 CryptaLoom 本地服务', result.message, false, true),
+  backendHealthMisses = 0;
+}
+
+function startBackendWatch() {
+  stopBackendWatch();
+  if (quitting || !mainWindow || mainWindow.isDestroyed()) return;
+  backendWatchTimer = setInterval(async () => {
+    if (quitting || bootInProgress || !mainWindow || mainWindow.isDestroyed()) return;
+    if (!mainWindow.webContents.getURL().startsWith(BASE_URL)) return;
+    const health = await healthInfo();
+    if (health !== null && health.version === APP_VERSION) {
+      backendHealthMisses = 0;
+      return;
+    }
+    backendHealthMisses += 1;
+    if (backendHealthMisses < 2) return;
+    backendHealthMisses = 0;
+    stopBackendWatch();
+    log('backend health lost');
+    await loadStatusPage(
+      '本地服务连接中断',
+      `桌面壳连续两次没有收到 127.0.0.1:${PORT} 的健康响应。\n\n` +
+        '本地服务可能已经停止，或端口被其他进程占用。请点击“重新尝试”重新连接。',
+      true,
     );
-    return;
+  }, 10_000);
+  backendWatchTimer.unref?.();
+}
+
+async function boot() {
+  if (bootInProgress) return;
+  bootInProgress = true;
+  stopBackendWatch();
+  try {
+    if (PORT_ERROR) {
+      const url = statusPage(
+        '端口配置无效',
+        `${PORT_ERROR}\n\n请修改 CRYPTALOOM_PORT 后重新启动桌面端。当前端口没有启动本地服务。`,
+        false,
+        false,
+      );
+      if (!mainWindow) createWindow(url);
+      else await mainWindow.loadURL(url);
+      return;
+    }
+
+    const devUrl = process.env.CRYPTALOOM_DESKTOP_URL;
+    if (devUrl) {
+      if (!mainWindow) createWindow(devUrl);
+      else await mainWindow.loadURL(devUrl);
+      return;
+    }
+
+    const loadingUrl = statusPage('正在启动本地服务…', '', true);
+    if (!mainWindow) createWindow(loadingUrl);
+    else await mainWindow.loadURL(loadingUrl);
+
+    const result = await ensureBackend();
+    if (!mainWindow) return;
+    if (!result.ok) {
+      await mainWindow.loadURL(
+        statusPage('无法启动 CryptaLoom 本地服务', result.message, false, true),
+      );
+      return;
+    }
+    await showApp();
+  } catch (error) {
+    log('boot failed', error instanceof Error ? error.stack || error.message : String(error));
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      try {
+        await mainWindow.loadURL(
+          statusPage(
+            'CryptaLoom 启动失败',
+            `${String(error?.message ?? error)}\n\n请查看日志或使用“重新尝试”。`,
+            false,
+            true,
+          ),
+        );
+      } catch (loadError) {
+        log('cannot show boot error page', loadError?.message ?? loadError);
+      }
+      return;
+    }
+    try {
+      await dialog.showMessageBox({
+        type: 'error',
+        title: 'CryptaLoom 启动失败',
+        message: '无法创建桌面窗口',
+        detail: String(error?.message ?? error),
+      });
+    } catch {
+      // The failure is already in the desktop log.
+    }
+  } finally {
+    bootInProgress = false;
   }
-  await showApp();
 }
 
 function stopBackend() {
@@ -948,6 +1300,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('before-quit', () => {
     if (quitting) return;
     quitting = true;
+    stopBackendWatch();
     saveWindowState();
     stopBackend();
     if (tray) {

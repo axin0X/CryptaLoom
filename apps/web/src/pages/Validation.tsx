@@ -698,8 +698,6 @@ export function Validation() {
             <a
               className="button button--small"
               href={api.validation.reportUrl(query.projectId, query.planVersion)}
-              target="_blank"
-              rel="noreferrer"
             >
               JSON 验证报告
             </a>

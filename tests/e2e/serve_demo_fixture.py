@@ -7,6 +7,7 @@ engine against this snapshot. No user data directory is read or modified.
 
 from __future__ import annotations
 
+import os
 import tempfile
 from pathlib import Path
 
@@ -45,7 +46,8 @@ def main() -> None:
         raise RuntimeError(
             f"fixture did not produce the expected scan/assets: {scan.status}, {assets.matched}"
         )
-    uvicorn.run(app, host="127.0.0.1", port=8765, log_level="warning")
+    port = int(os.environ.get("CRYPTALOOM_E2E_PORT", "8765"))
+    uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
 
 
 if __name__ == "__main__":

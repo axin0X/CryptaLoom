@@ -23,7 +23,7 @@ Three terms have fixed meanings and are not interchangeable: **Guomi** (spelled 
 - **Guomi standard catalog and evidence mapping**: 22 traceable standards and 12 technical controls from GB/T 39786-2021 (level 3/4 subset). Every piece of evidence is marked as direct or supporting, and rejected false positives are excluded.
 - **Plan and validate migration**: seven-dimension dual-target comparison, a task DAG, immutable plans, before/after scan diffs and redacted validation commands.
 - **Export**: JSON, HTML, SARIF 2.1.0 and CycloneDX 1.7 CBOM (bundled official schema, offline validation).
-- **Three ways in**: the CLI, a local Web UI (`127.0.0.1:8765`, 11 pages), and an optional Electron desktop shell.
+- **Three ways in**: the CLI, a local Web UI (`127.0.0.1:8765`, 11 pages), and a self-contained Electron desktop installer with a bundled CLI, API and Web UI.
 - **Integrate**: wheel, per-user Windows/Linux install scripts, a GitHub composite Action and `SHA256SUMS`.
 
 Rule pack counts and per-rule status: [rule coverage](docs/rules-coverage.md).
@@ -73,16 +73,16 @@ The demo uses its own data directory; its baseline is 5 files and 27 findings. S
 
 All commands: [CLI guide](docs/user-guide/cli.md). Pages: [Web UI guide](docs/user-guide/web-ui.md).
 
-### Desktop shell (optional)
+### Desktop installer (optional, self-contained)
 
-A thin Electron shell. It needs the CLI installed first, then starts `cryptaloom serve`, verifies that the service version matches the shell, waits for the health check, and loads the loopback Web UI. Closing the window hides it to the tray; quitting from the tray or Settings stops only the backend the shell started. Window bounds are remembered, help/about/update checks live in the shell, and update checks only open the GitHub release page — they never install silently.
+A self-contained Electron installer. `resources/backend` carries a frozen CLI, API, Web UI and rule packs, so no separate Python or CLI install is required. It starts `cryptaloom serve`, verifies that the service version matches the shell, waits for the health check, and loads the loopback Web UI; `CRYPTALOOM_BIN` can still point at an external CLI. Closing the window hides it to the tray; quitting from the tray or Settings stops only the backend the shell started. Window bounds are remembered, help/about/update checks live in the shell, and update checks only open the GitHub release page — they never install silently.
 
 ```powershell
 npm ci
 npm run start --workspace cryptaloom-desktop
 ```
 
-Installers can be built locally (`npm run dist:win` / `dist:linux`). They are not published with releases and are unsigned.
+Installers can be built locally (`npm run dist:win --workspace cryptaloom-desktop` / `npm run dist:linux --workspace cryptaloom-desktop`; install `.[desktop-build]` first), land in `release-desktop/`, are not published with releases and are unsigned. See the [release process](docs/release-process.md#4-桌面安装包).
 
 ## GitHub Action
 

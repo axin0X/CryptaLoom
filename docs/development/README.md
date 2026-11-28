@@ -22,7 +22,7 @@ src/cryptaloom/
   cbom/           # CycloneDX 映射与 Schema
   rules/          # 规则模型、加载器、内置规则包
 apps/web/         # React + Vite 工作台
-apps/desktop/     # Electron 薄壳（可选）
+apps/desktop/     # Electron 桌面端与自包含安装包配置
 rules/            # 内置规则包与最小模板
 tests/            # 单元、集成、端到端
 benchmarks/       # 人工标注基准集

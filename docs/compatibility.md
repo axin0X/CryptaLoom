@@ -9,12 +9,12 @@
 | Python CLI/API | **CPython 3.14**，x86-64 | `requires-python = ">=3.14"`；Windows/Linux 均已实测 3.14。3.15 暂未纳入支持矩阵（`tree-sitter` 尚无 cp315 wheel，源码安装需 C/C++ 工具链） |
 | Web UI | 由 `cryptaloom serve` 提供的同源页面 | 不需要单独 Node 运行时；浏览器只访问 `127.0.0.1` |
 | 源码构建工具链 | **Node.js 26 LTS**、npm 11 | `.nvmrc` = 26；仅 `npm ci` / Vite / Vitest / Playwright / Electron 构建需要 |
-| Windows | **Windows 10/11 x64** | CLI 已实测 per-user 安装、扫描、备份恢复；Electron 45.5.0 桌面壳本地构建与实机启动已验证 |
-| Linux | **Ubuntu 22.04+ / Debian 12+ x86-64** | 2026-11-26 已在 Ubuntu 22.04.5 x86_64 完成源码安装、完整测试与 Electron Xvfb 冒烟；Linux 安装脚本的升级/卸载矩阵未完成。Electron 45.5.0 的 AppImage/deb 可本地构建 |
-| Electron 桌面壳 | **45.5.0**（Chromium 156 / Node 24） | 可选前端；上游支持至 2027-04-27。可本地运行与本地打包（ADR-0019）；安装包不随 Release 发布，未签名，双平台安装矩阵未做 |
+| Windows | **Windows 10/11 x64** | CLI 已实测 per-user 安装、扫描、备份恢复；自包含 NSIS 已实测静默安装、内置后端启动与卸载 |
+| Linux | **Ubuntu 22.04+ / Debian 12+ x86-64** | 2026-11-26 已在 Ubuntu 22.04.5 x86_64 完成源码安装、完整测试与 Electron Xvfb 冒烟；Linux 安装脚本的升级/卸载矩阵未完成。自包含 AppImage/deb 需在 Linux 上构建 |
+| Electron 桌面端 | **45.5.0**（Chromium 156 / Node 24），自包含后端 | 上游支持至 2027-04-27。可本地运行与本地打包（ADR-0019/ADR-0023）；安装包不随 Release 发布，未签名，Linux 安装矩阵未做 |
 | macOS | 非正式目标 | 未纳入 CI，不承诺安装包 |
 
-**不要把“外壳可启动”理解为“完整产品已兼容”。** 桌面壳必须找到已安装的 CLI 才能扫描；找不到时窗口会显示明确错误和安装说明。
+**不要把“外壳可启动”理解为“完整产品已兼容”。** 当前桌面安装包自带冻结后端，安装后即可扫描；只有源码运行或 `CRYPTALOOM_BIN` 显式覆盖时才依赖外部 CLI。内置后端缺失或版本不匹配时，窗口会显示明确错误和安装说明。
 
 ## 2. 版本兼容规则
 

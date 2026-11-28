@@ -1,6 +1,6 @@
 # 安装、升级与卸载
 
-本页有两条路径：用已发布的 **1.2.0** wheel 安装（§1–§2），或从源码安装（文末「首次五分钟」）。Java 支持、CBOM 导出与国密证据映射都包含在 1.2.0 里。发布目录包含：
+本页有两条安装路径：用已发布的 **1.2.0** wheel 安装 CLI（§1–§2），或从源码安装（文末「首次五分钟」）。Windows/Linux 还可以本地构建**自包含桌面安装包**（§1.2/§2.2）：安装包内含冻结的 CLI、API、Web UI 与规则包，不再要求另装 Python 或 CLI。发布目录包含：
 
 ```text
 cryptaloom-1.2.0-py3-none-any.whl
@@ -11,15 +11,15 @@ SHA256SUMS
 
 `install-scripts.zip` 解压后包含 `install/windows/{install.ps1,uninstall.ps1}` 与 `install/linux/{install.sh,uninstall.sh}`，下文命令按该目录结构执行。
 
-本机自行构建的桌面文件命名为 `CryptaLoom-1.2.0-win-x64.exe`、`CryptaLoom-1.2.0-linux-x86_64.AppImage`、`CryptaLoom-1.2.0-linux-amd64.deb`（`npm run dist:win|dist:linux --workspace cryptaloom-desktop`），不进入 Release。
+本机自行构建的桌面文件命名为 `CryptaLoom-1.2.0-win-x64.exe`、`CryptaLoom-1.2.0-linux-x86_64.AppImage`、`CryptaLoom-1.2.0-linux-amd64.deb`（`npm run dist:win|dist:linux --workspace cryptaloom-desktop`），不进入 Release。构建脚本会先产出 Web UI 和 PyInstaller 冻结后端，再由 electron-builder 把后端放进安装包的 `resources/backend`。
 
-> **命名与安装标识。** 命令为 `cryptaloom`；wheel 文件名为 `cryptaloom-*.whl`，Python 包与 `python -m cryptaloom`、数据库文件 `cryptaloom.sqlite3`、默认数据目录（Windows `%LOCALAPPDATA%\CryptaLoom`、Linux `~/.local/share/cryptaloom`）、安装目录（`%LOCALAPPDATA%\Programs\CryptaLoom`、`~/.local/opt/cryptaloom`）与 `CRYPTALOOM_*` 环境变量统一使用 CryptaLoom。
+> **命名与安装标识。** 命令为 `cryptaloom`；wheel 文件名为 `cryptaloom-*.whl`，Python 包与 `python -m cryptaloom`、数据库文件 `cryptaloom.sqlite3`、默认数据目录（Windows `%LOCALAPPDATA%\CryptaLoom`、Linux `~/.local/share/cryptaloom`）、CLI 安装目录（`%LOCALAPPDATA%\Programs\CryptaLoom`、`~/.local/opt/cryptaloom`）、桌面安装目录（`%LOCALAPPDATA%\Programs\CryptaLoom Desktop`）与 `CRYPTALOOM_*` 环境变量统一使用 CryptaLoom 名称。
 
-桌面壳是可选前端，依赖同一台机器上已安装的 CLI。只安装 Electron 包不会自动安装 Python 引擎。
+桌面安装包是自包含应用：`resources/backend` 内的冻结后端提供 CLI、API、Web UI 与规则包，启动时优先使用它；`CRYPTALOOM_BIN` 仍可覆盖为外部 CLI，便于源码调试。只安装 Electron 壳的旧包不再属于当前构建方式。
 
-> **版本与运行时。** 最新发布的 wheel 是 1.2.0，可在 Python 3.14 上安装；也可从源码安装。两条路径都要求 **Python 3.14**（3.15 因 `tree-sitter` 尚无 cp315 wheel，暂不纳入支持矩阵）；从源码构建 Web UI 还需要 **Node.js 26 LTS**。不支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1。
+> **版本与运行时。** 最新发布的 wheel 是 1.2.0，可在 Python 3.14 上安装；也可从源码安装。CLI 路径要求 **Python 3.14**（3.15 因 `tree-sitter` 尚无 cp315 wheel，暂不纳入支持矩阵）；从源码构建 Web UI 还需要 **Node.js 26 LTS**；构建桌面安装包另需 PyInstaller。不支持 Python 3.11–3.13、Node 22 与 Windows 7/8/8.1。
 >
-> 桌面壳运行在 **Electron 45.5.0**（Chromium 156 / Node 24，上游支持至 2027-04-27）上，可以本地运行与本地打包（[ADR-0019](../decisions.md#adr-0019)）；安装包不随 Release 发布。本地构建产物未签名，Windows SmartScreen 可能提示未知发布者，校验和只证明完整性。
+> 桌面安装包运行在 **Electron 45.5.0**（Chromium 156 / Node 24，上游支持至 2027-04-27）上，内含冻结后端；安装包不随 Release 发布。本地构建产物未签名，Windows SmartScreen 可能提示未知发布者，校验和只证明完整性。
 
 ## 1. Windows（正式支持）
 
@@ -48,29 +48,30 @@ cryptaloom doctor
 & "$env:LOCALAPPDATA\Programs\CryptaLoom\bin\cryptaloom.cmd" doctor
 ```
 
-### 1.2 安装 Electron 桌面壳（可选）
+<a id="desktop-install"></a>
+
+### 1.2 安装桌面端（可选，自包含）
 
 ```powershell
 Start-Process .\CryptaLoom-1.2.0-win-x64.exe
 ```
 
-这是 per-user 的 NSIS 安装程序，默认安装到 `%LOCALAPPDATA%\Programs\CryptaLoom Desktop`。静默安装可加 `/S`。安装完成后从开始菜单或桌面快捷方式启动 “CryptaLoom Desktop”。安装目录、快捷方式与 `appId` 均使用 CryptaLoom 标识。
+这是 per-user 的 NSIS 安装程序，默认安装到 `%LOCALAPPDATA%\Programs\CryptaLoom Desktop`。静默安装可加 `/S`。安装包内含 Electron 壳和 `resources\backend` 冻结后端，不需要先安装 Python 或 CLI；安装完成后从开始菜单或桌面快捷方式启动 “CryptaLoom Desktop”。
 
 桌面壳启动时会：
 
-1. 检查 `127.0.0.1:8765/api/health`；
-2. 没有运行中的服务时，从 `CRYPTALOOM_BIN`、已安装目录或 `PATH` 查找 CLI `cryptaloom`；
-3. 启动 `cryptaloom serve --port 8765`；
-4. 等待 JSON 健康检查通过（HTTP 200、`status=ok`、`service=cryptaloom`、非空 `version`），并要求 CLI 报告的 `version` 与桌面壳 `app.getVersion()` 完全一致；不一致时拒绝复用该服务，错误页显示双方版本、最近 stderr，并提供“重新尝试”和“打开帮助”；
-5. 校验页面 `cryptaloom-ui` 标记后以同源方式加载本地 Web UI。窗口尺寸/位置保存在 `userData/window-state.json`，关闭窗口隐藏到系统托盘，托盘菜单可显示窗口、检查更新或退出；启动 3 秒后静默检查 GitHub Releases，发现更新只提示并打开 Release 页，不自动下载或安装。
+1. 如果设置了 `CRYPTALOOM_BIN`，优先使用它；否则使用安装目录内的 `resources\backend\cryptaloom.exe`；
+2. 没有可复用的 `127.0.0.1:8765/api/health` 服务时，启动冻结后端 `cryptaloom serve --port 8765`；
+3. 等待 JSON 健康检查通过（HTTP 200、`status=ok`、`service=cryptaloom`、非空 `version`），并要求后端报告的 `version` 与桌面壳 `app.getVersion()` 完全一致；不一致时拒绝复用该服务，错误页显示双方版本、最近 stderr，并提供“重新尝试”和“打开帮助”；
+4. 校验页面 `cryptaloom-ui` 标记后以同源方式加载本地 Web UI。窗口尺寸/位置保存在 `userData/window-state.json`，关闭窗口隐藏到系统托盘，托盘菜单可显示窗口、检查更新或退出；启动 3 秒后静默检查 GitHub Releases，发现更新只提示并打开 Release 页，不自动下载或安装。
 
-如果 CLI 不在默认查找路径，可在启动前设置：
+需要改用外部 CLI（例如调试源码构建）时，可在启动前设置：
 
 ```powershell
 $env:CRYPTALOOM_BIN = "D:\tools\cryptaloom\bin\cryptaloom.cmd"
 ```
 
-或者把 CLI 的 `bin` 目录加入用户 `PATH`。桌面壳不会上传源码，也不会打开非回环网络页面。
+桌面壳不会上传源码，也不会打开非回环网络页面。内置后端与独立安装的 CLI 共用 `%LOCALAPPDATA%\CryptaLoom` 数据目录。
 
 > **Windows 7/8/8.1 已移出支持范围。** 当前基线要求 Windows 10/11 x64；Python 3.14 与 Electron 45 均不在这三个系统上提供运行时。1.0.0 的安装包（Electron 22）是历史产物，不再更新；需要当前版本时请本地构建 1.2.0 包（`npm run dist:win --workspace cryptaloom-desktop`）。
 
@@ -88,13 +89,13 @@ powershell -NoProfile -ExecutionPolicy Bypass `
   -File .\install\windows\uninstall.ps1 -PurgeData
 ```
 
-卸载脚本会移除安装根目录内的 `cryptaloom.cmd`。Electron 桌面壳从 “设置 → 应用” 卸载，或运行：
+卸载脚本会移除安装根目录内的 `cryptaloom.cmd`。Electron 桌面端从 “设置 → 应用” 卸载，或运行：
 
 ```powershell
 & "$env:LOCALAPPDATA\Programs\CryptaLoom Desktop\Uninstall CryptaLoom Desktop.exe"
 ```
 
-卸载桌面壳不会删除 CLI 或其数据。
+卸载桌面端会删除安装目录及其中自带的冻结后端，但保留 `%LOCALAPPDATA%\CryptaLoom` 数据；不会删除单独安装的 CLI。
 
 ## 2. Linux（正式支持）
 
@@ -116,7 +117,7 @@ cryptaloom doctor
 
 安装根目录可用 `CRYPTALOOM_INSTALL_ROOT` 覆盖。
 
-### 2.2 安装 Electron 桌面壳（可选）
+### 2.2 安装桌面端（可选，自包含）
 
 AppImage（本地构建的 1.2.0 包；不随 Release 发布）：
 
@@ -139,7 +140,7 @@ sudo apt-get install -f   # 如有缺失依赖
 cryptaloom-desktop
 ```
 
-桌面壳仍要求 `cryptaloom` 在 `PATH` 中，或通过 `CRYPTALOOM_BIN` 指定。不要在 `root` 下运行 Electron；Chromium sandbox 会拒绝启动。
+桌面安装包内含 `resources/backend` 的冻结后端（CLI、API、Web UI 与规则包），不再要求 `cryptaloom` 在 `PATH` 中；`CRYPTALOOM_BIN` 仍可覆盖为外部 CLI。不要在 `root` 下运行 Electron；Chromium sandbox 会拒绝启动。
 
 > **老 Linux 已移出支持范围。** 当前基线为 Ubuntu 22.04+ / Debian 12+；Python 3.14 与 Electron 45 不再面向更老的 glibc 发行版。1.0.0 的 Electron 22 包是历史产物，不再更新；需要当前版本时请本地构建 AppImage/deb（`npm run dist:linux --workspace cryptaloom-desktop`）。
 
@@ -165,7 +166,7 @@ Deb 卸载使用 `sudo apt remove cryptaloom-desktop`。AppImage 直接删除文
 4. 运行 `cryptaloom doctor`，确认版本与 schema；
 5. 打开 Web UI 检查项目、扫描记录与报告。
 
-CLI 安装脚本会复用已有 venv 并升级 wheel；用户数据不变。已发布 `v1.2.0` 的数据库 schema 为 v8；本仓库当前源码树会把旧库前向迁移到 v9。**不支持把新 schema 的数据库直接交给旧版本使用**，回退时按[兼容性矩阵](../compatibility.md#3-数据库升级与降级)恢复升级前备份。
+CLI 安装脚本会复用已有 venv 并升级 wheel；桌面端直接覆盖安装即可，内置后端随安装包更新。两者都保留用户数据；如果同时保留了独立 CLI，建议一起升级到同一版本。已发布 `v1.2.0` 的数据库 schema 为 v8；本仓库当前源码树会把旧库前向迁移到 v9。**不支持把新 schema 的数据库直接交给旧版本使用**，回退时按[兼容性矩阵](../compatibility.md#3-数据库升级与降级)恢复升级前备份。
 
 ## 4. 数据位置
 
@@ -182,9 +183,10 @@ CLI 安装脚本会复用已有 venv 并升级 wheel；用户数据不变。已�
 - `python` 不在 PATH：给 Windows 安装脚本传 `-Python <path-to-python.exe>`。
 - `python3 -m venv` 失败：安装 `python3-venv`（Debian/Ubuntu）。
 - 公司网络阻断 PyPI：配置可信镜像后重试；不要从不明来源下载 wheel。
-- 端口 8765 被占用：设置 `CRYPTALOOM_PORT` 后同时启动 `cryptaloom serve --port <port>` 和桌面壳；或先关闭占用进程。
-- 桌面壳提示 “Web UI 资源缺失”：安装的是不含 Web 资源的旧包，重新安装与当前桌面壳版本匹配、包含 Web 资源的完整包；错误页会显示 CLI 与桌面壳版本，便于核对。
-- 安装包校验：`SHA256SUMS` 由发布工作流生成，可用系统自带 `sha256sum`/`Get-FileHash` 核对。
+- 端口 8765 被占用：桌面端可设置 `CRYPTALOOM_PORT` 后重启，让内置后端和窗口使用同一端口；源码运行时同时给 `cryptaloom serve` 传 `--port`。
+- 桌面端提示“没有找到本地 CryptaLoom 后端”：确认安装目录下 `resources\backend\cryptaloom.exe` 存在；被杀软隔离或安装不完整时重新安装，也可用 `CRYPTALOOM_BIN` 指向外部 CLI。
+- 桌面端提示 “Web UI 资源缺失”：安装包不完整或端口被其他页面占用；当前自包含包应在 `resources\backend` 内带 Web UI，旧版薄壳包请重新安装完整包。
+- 安装包校验：本地构建的桌面产物用 `release-desktop/SHA256SUMS-desktop.txt` 核对；Release 的其他产物用 `SHA256SUMS`。
 
 ---
 

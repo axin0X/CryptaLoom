@@ -26,6 +26,7 @@
 | <a id="adr-0020"></a>0020 | 本地 API 加 Host/Origin 守卫、SQLite 备份与恢复端点；桌面壳退出只结束自己启动的进程 | 2026-11-25 | 有效 |
 | <a id="adr-0021"></a>0021 | JAR 读取不依赖 JVM：纯 Python 解析 class 字节码，证据固定 C1/candidate，不进入图边 | 2026-11-25 | 有效 |
 | <a id="adr-0022"></a>0022 | Electron 复核后升到 45.5.0，`sandbox` / `contextIsolation` / CSP 维持原约束 | 2026-11-26 | 有效 |
+| <a id="adr-0023"></a>0023 | 桌面安装包自包含：PyInstaller 冻结 CLI/API/Web/规则到 `resources/backend`，主进程优先使用随包后端，外部 CLI 仅作显式覆盖 | 2026-11-28 | 有效 |
 
 ## 新增条目
 

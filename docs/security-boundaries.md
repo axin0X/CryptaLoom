@@ -93,10 +93,11 @@ Maven/Gradle 只读 `pom.xml`、Gradle 声明与可读 lockfile；不执行构�
 
 - Electron 运行时为 **45.5.0**（Chromium 156 / Node 24），上游安全维护至 **2027-04-27**；仓库在 `apps/desktop/package.json` 中固定该版本，升级 major 需重新验证桌面壳；
 - 本地 API 的 Host/Origin 守卫、健康服务标识、备份与运行中项目删除保护记录在 [ADR-0020](decisions.md#adr-0020)；CORS 头缺失不再是完整读保护的同义词；
-- **桌面壳可本地运行与打包，安装包不随 Release 发布**（[ADR-0019](decisions.md#adr-0019)）：`npm run start --workspace cryptaloom-desktop` 可运行；`npm run dist:win|dist:linux` 可本地产出安装包，但产物不进入 Release。`release.yml` 的 `desktop` job 以 `if: false` 关闭，`ci.yml` 的 `desktop` job 只做源码语法检查与 `electron --version` 解析。本地构建同样未签名，需要披露；
+- **桌面端可本地运行与打包，安装包不随 Release 发布**（[ADR-0019](decisions.md#adr-0019)、[ADR-0023](decisions.md#adr-0023)）：`npm run start --workspace cryptaloom-desktop` 可运行；`npm run dist:win|dist:linux` 可本地产出自包含安装包，但产物不进入 Release。安装包的 `resources/backend` 是 PyInstaller 冻结的 CLI/API/Web/规则资源，主进程优先启动它；`CRYPTALOOM_BIN` 是显式外部覆盖。`release.yml` 的 `desktop` job 以 `if: false` 关闭，`ci.yml` 的 `desktop` job 只做源码语法检查与 `electron --version` 解析。本地构建同样未签名，需要披露；
+- **桌面安装包的信任边界**：冻结后端与 Electron 壳同属一个 per-user 安装目录，没有额外签名校验；安装目录可被当前用户改写，因此不要把不受信任的文件放入 `resources/backend`。安装包未签名时，Windows SmartScreen 会显示未知发布者；`SHA256SUMS-desktop.txt` 只证明文件完整，不证明来源；
 - `npm audit` 全量审计仍可能报告 Electron/构建链的中高危公告；升级到 45.5.0 已消除 Electron 22 的 EOL 公告，但不能保证审计为零；
 - Chromium 的已知漏洞由上游补丁覆盖；用户应保持在 45.x 安全更新线上，或在 2027-04-27 前完成下一次 major 升级/移除决策；
-- 官方 CLI 要求 Python 3.14，仅支持 Windows 10/11 x64 与 Ubuntu 22.04+/Debian 12+；Windows 7/8/8.1 与老 glibc 发行版不在支持范围；
+- 官方 CLI 要求 Python 3.14，仅支持 Windows 10/11 x64 与 Ubuntu 22.04+/Debian 12+；自包含桌面安装包不要求本机 Python，但冻结的是同一 Python 3.14 运行时；Windows 7/8/8.1 与老 glibc 发行版不在支持范围；
 - 已构建的历史安装包（1.0.0，Electron 22）未签名，Windows SmartScreen 可能警告；它们不属于当前支持范围，也不再更新。
 
 ## 7. GitHub Action

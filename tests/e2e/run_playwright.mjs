@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { createConnection } from 'node:net';
+import { createConnection, createServer } from 'node:net';
 import { resolve } from 'node:path';
 import process from 'node:process';
 
@@ -10,6 +10,18 @@ const windows = process.platform === 'win32';
 const python =
   process.env.CRYPTALOOM_PYTHON ?? (windows ? resolve(root, '.venv/Scripts/python.exe') : 'python');
 const children = [];
+
+function freePort() {
+  return new Promise((resolvePort, reject) => {
+    const server = createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      const port = typeof address === 'object' && address ? address.port : 0;
+      server.close(() => resolvePort(port));
+    });
+  });
+}
 
 function start(command, args, env = {}) {
   const child = spawn(command, args, {
@@ -26,7 +38,8 @@ async function waitFor(url, child) {
   const { hostname, port } = new URL(url);
   const deadline = Date.now() + 90_000;
   while (Date.now() < deadline) {
-    if (child.exitCode !== null) throw new Error(`service for ${url} exited with ${child.exitCode}`);
+    if (child.exitCode !== null)
+      throw new Error(`service for ${url} exited with ${child.exitCode}`);
     const listening = await new Promise((resolveListen) => {
       const socket = createConnection({ host: hostname, port: Number(port) });
       socket.setTimeout(1_000);
@@ -44,6 +57,32 @@ async function waitFor(url, child) {
     await new Promise((resolveWait) => setTimeout(resolveWait, 250));
   }
   throw new Error(`timed out waiting for ${url}`);
+}
+
+async function waitForFixture(url, child) {
+  const { hostname, port } = new URL(url);
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) throw new Error(`fixture exited with ${child.exitCode}`);
+    try {
+      const response = await fetch(`http://${hostname}:${port}/api/projects`, {
+        signal: AbortSignal.timeout(1_000),
+      });
+      if (response.ok) {
+        const projects = await response.json();
+        if (
+          Array.isArray(projects) &&
+          projects.some((project) => project?.name === '[FIXTURE] v05-playwright')
+        ) {
+          return;
+        }
+      }
+    } catch {
+      // The fixture may still be starting; retry until the deadline.
+    }
+    await new Promise((resolveWait) => setTimeout(resolveWait, 250));
+  }
+  throw new Error(`timed out waiting for the isolated fixture at ${url}`);
 }
 
 async function stop(child) {
@@ -65,8 +104,13 @@ async function stop(child) {
 
 let exitCode = 1;
 try {
-  const backend = start(python, ['tests/e2e/serve_demo_fixture.py'], { PYTHONPATH: 'src' });
-  await waitFor('http://127.0.0.1:8765/api/health', backend);
+  const fixturePort = Number(process.env.CRYPTALOOM_E2E_PORT || (await freePort()));
+  process.env.CRYPTALOOM_E2E_PORT = String(fixturePort);
+  const backend = start(python, ['tests/e2e/serve_demo_fixture.py'], {
+    PYTHONPATH: 'src',
+    CRYPTALOOM_E2E_PORT: String(fixturePort),
+  });
+  await waitForFixture(`http://127.0.0.1:${fixturePort}/api/health`, backend);
   const frontend = start(process.execPath, [
     'node_modules/vite/bin/vite.js',
     'apps/web',

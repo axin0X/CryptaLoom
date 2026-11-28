@@ -2,7 +2,7 @@
   "name": "cryptaloom-desktop",
   "version": "1.2.0",
   "private": true,
-  "description": "CryptaLoom lightweight Electron desktop shell",
+  "description": "Self-contained CryptaLoom desktop workbench with a bundled CLI and Web UI",
   "license": "Apache-2.0",
   "author": {
     "name": "The CryptaLoom Authors",
@@ -12,10 +12,11 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "pack": "electron-builder --dir",
-    "dist": "electron-builder",
-    "dist:win": "electron-builder --win nsis",
-    "dist:linux": "electron-builder --linux AppImage deb"
+    "pack": "node ../../scripts/build_desktop.mjs --pack-only",
+    "dist": "node ../../scripts/build_desktop.mjs",
+    "backend:build": "node ../../scripts/build_desktop.mjs --backend-only",
+    "dist:win": "node ../../scripts/build_desktop.mjs --target win",
+    "dist:linux": "node ../../scripts/build_desktop.mjs --target linux"
   },
   "devDependencies": {
     "electron": "45.5.0",
@@ -24,13 +25,24 @@
   "build": {
     "appId": "io.cryptaloom.desktop",
     "productName": "CryptaLoom Desktop",
+    "copyright": "Copyright © 2026 The CryptaLoom Authors",
     "artifactName": "CryptaLoom-${version}-${os}-${arch}.${ext}",
     "asar": true,
+    "compression": "maximum",
     "npmRebuild": false,
     "directories": {
       "output": "../../release-desktop",
       "buildResources": "assets"
     },
+    "extraResources": [
+      {
+        "from": "../../build/desktop-backend",
+        "to": "backend",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
     "files": [
       "main.js",
       "preload.js",
@@ -49,6 +61,7 @@
         }
       ],
       "icon": "assets/icon.ico",
+      "legalTrademarks": "CryptaLoom",
       "requestedExecutionLevel": "asInvoker"
     },
     "nsis": {
@@ -58,8 +71,15 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "CryptaLoom",
+      "uninstallDisplayName": "CryptaLoom Desktop ${version}",
+      "license": "../../LICENSE",
+      "installerLanguages": [
+        "zh_CN",
+        "en_US"
+      ],
       "installerIcon": "assets/icon.ico",
-      "uninstallerIcon": "assets/icon.ico"
+      "uninstallerIcon": "assets/icon.ico",
+      "deleteAppDataOnUninstall": false
     },
     "linux": {
       "target": [
@@ -81,7 +101,7 @@
       "maintainer": "The CryptaLoom Authors <40687850+axin0X@users.noreply.github.com>",
       "icon": "assets/icon.png",
       "synopsis": "Cryptographic discovery, assessment and migration desktop shell",
-      "description": "Electron desktop shell for the local CryptaLoom CLI and Web UI. Source code never leaves the machine."
+      "description": "Self-contained Electron desktop workbench with the bundled CryptaLoom CLI and Web UI. Source code never leaves the machine."
     }
   }
 }

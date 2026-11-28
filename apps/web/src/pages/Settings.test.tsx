@@ -106,6 +106,21 @@ describe('Settings data safety', () => {
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('退出 CryptaLoom 桌面应用'));
   });
 
+  it('reports a cancelled quit when the desktop bridge declines', async () => {
+    const quit = vi.fn(() => Promise.resolve(false));
+    Object.defineProperty(window, 'cryptaloomDesktop', {
+      configurable: true,
+      value: { quit },
+    });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    installRoutes();
+
+    render(<Settings theme="light" onThemeChange={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: '退出桌面应用' }));
+
+    expect(await screen.findByText(/已取消退出/)).toBeInTheDocument();
+  });
+
   it('restores from an uploaded snapshot and shows the pre-restore guarantee', async () => {
     const fetchMock = installRoutes((url) =>
       url.includes('/api/admin/restore?confirm=true')
