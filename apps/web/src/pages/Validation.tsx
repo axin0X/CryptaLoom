@@ -431,7 +431,7 @@ export function Validation() {
   const [compareBusy, setCompareBusy] = useState(false);
 
   const effectiveProjectId =
-    scope?.selectedProjectId || '' || projectId || projects.data?.[0]?.project_id || '';
+    scope?.selectedProjectId || projectId || projects.data?.[0]?.project_id || '';
   const queryIsCurrent = query?.projectId === effectiveProjectId;
 
   const planLoader = useCallback(

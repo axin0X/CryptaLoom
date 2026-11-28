@@ -1,9 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { api } from '../api';
 import { Guomi } from './Guomi';
 import type {
+  GuomiAssessment,
   GuomiEvidenceReport,
+  GuomiProjectAssessment,
   GuomiStandardCatalog,
   GuomiStandardEntry,
   Project,
@@ -247,6 +250,72 @@ describe('Guomi', () => {
     });
     expect(calls.some((call) => call.url.includes('/assessments/guomi-evidence?level=4'))).toBe(
       true,
+    );
+  });
+
+  it('flags a snapshot change between assessment pages and recovers on reload', async () => {
+    const item: GuomiAssessment = {
+      assessment_id: 'gma_demo',
+      asset_id: 'ast_demo',
+      profile: 'guomi',
+      status: 'evaluated',
+      rule_pack_id: 'cryptaloom.guomi',
+      rule_pack_version: '1.0.0',
+      context: {
+        deployment_protocol: null,
+        target_runtime: null,
+        key_management_constraints: [],
+        data_format_constraints: [],
+      },
+      context_digest: 'ctx',
+      exposure: 'not_guomi_target',
+      verdict: 'not_applicable',
+      compliance_claimed: false,
+      sm2_role: null,
+      rationale: [],
+      candidates: [],
+      impacted_components: [],
+      unknowns: [],
+      manual_review: [],
+      limitations: [],
+      rule: { rule_id: 'guomi.na', rule_version: 1, rationale: '测试夹具', references: [] },
+    };
+    const page = (digest: string): GuomiProjectAssessment => ({
+      project_id: PROJECT.project_id,
+      profile: 'guomi',
+      status: 'evaluated',
+      compliance_claimed: false,
+      rule_pack_id: 'cryptaloom.guomi',
+      rule_pack_version: '1.0.0',
+      context: item.context,
+      context_digest: 'ctx',
+      snapshot_digest: digest,
+      total: 51,
+      items: [item],
+      returned: 1,
+      limit: 50,
+      offset: 0,
+      verdict_counts: { not_applicable: 51 },
+      exposure_counts: { not_guomi_target: 51 },
+      limitation: '测试夹具',
+    });
+    vi.spyOn(api.projects, 'list').mockResolvedValue([PROJECT]);
+    vi.spyOn(api.standards, 'guomi').mockResolvedValue(CATALOG);
+    const assess = vi.spyOn(api.projects, 'assessGuomi').mockResolvedValue(page('a'.repeat(64)));
+
+    render(<Guomi />);
+    fireEvent.click(await screen.findByRole('button', { name: '运行评估' }));
+    await screen.findByText('ast_demo');
+    expect(screen.queryByText(/翻页期间资产快照发生变化/)).not.toBeInTheDocument();
+
+    assess.mockResolvedValue(page('b'.repeat(64)));
+    fireEvent.click(screen.getByRole('button', { name: '下一页' }));
+    expect(await screen.findByText(/翻页期间资产快照发生变化/)).toBeInTheDocument();
+
+    assess.mockResolvedValue(page('a'.repeat(64)));
+    fireEvent.click(screen.getByRole('button', { name: '重新加载第一页' }));
+    await waitFor(() =>
+      expect(screen.queryByText(/翻页期间资产快照发生变化/)).not.toBeInTheDocument(),
     );
   });
 });

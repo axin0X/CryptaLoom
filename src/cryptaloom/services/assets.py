@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
+from collections.abc import Iterable
+
 from cryptaloom.core.enums import ReviewStatus
 from cryptaloom.core.models import CryptoAsset, Finding
 from cryptaloom.inventory.assets import aggregate_assets
@@ -15,6 +18,21 @@ from cryptaloom.storage.repositories import (
 #: Bumped whenever the aggregation key changes. Projects migrated from schema
 #: v5 carry 0, which forces one rebuild from findings before serving stale ids.
 ASSET_IDENTITY_VERSION = 2
+
+
+def asset_snapshot_digest(assets: Iterable[CryptoAsset]) -> str:
+    """Fingerprint the asset snapshot an assessment was computed from.
+
+    Covers identity, freshness and evidence volume: a scan that adds, removes
+    or re-sees assets changes the digest, so a paginated client can detect
+    that two pages were served from different snapshots. Review decisions are
+    deliberately excluded — they do not change assessment inputs.
+    """
+    rows = sorted(
+        f"{asset.asset_id}|{asset.last_seen_scan_id or ''}|{asset.finding_count}"
+        for asset in assets
+    )
+    return hashlib.sha256("\n".join(rows).encode("utf-8")).hexdigest()
 
 
 class AssetService:

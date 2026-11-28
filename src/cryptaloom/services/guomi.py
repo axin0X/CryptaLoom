@@ -23,7 +23,7 @@ from cryptaloom.policies.guomi import (
     GuomiEngine,
     GuomiProjectAssessment,
 )
-from cryptaloom.services.assets import AssetService
+from cryptaloom.services.assets import AssetService, asset_snapshot_digest
 from cryptaloom.storage.repositories import ProjectRepository
 
 PROJECT_LIMITATION = (
@@ -77,7 +77,8 @@ class GuomiService:
         context: GuomiAssessmentContext | None = None,
     ) -> GuomiProjectAssessment:
         effective = context if context is not None else GuomiAssessmentContext()
-        items = self._engine.evaluate_many(assets, effective)
+        snapshot = tuple(assets)
+        items = self._engine.evaluate_many(snapshot, effective)
         verdict_counts: dict[str, int] = {}
         exposure_counts: dict[str, int] = {}
         for item in items:
@@ -89,6 +90,7 @@ class GuomiService:
             rule_pack_version=self._engine.pack.rule_pack_version,
             context=effective,
             context_digest=effective.digest,
+            snapshot_digest=asset_snapshot_digest(snapshot),
             total=len(items),
             items=items,
             verdict_counts=dict(sorted(verdict_counts.items())),

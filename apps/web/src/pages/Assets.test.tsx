@@ -1,8 +1,9 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from '../api';
-import type { AssetList, CryptoAsset } from '../types';
+import { ProjectScopeProvider } from '../project-scope';
+import type { AssetList, CryptoAsset, Project } from '../types';
 import { Assets } from './Assets';
 
 const JAVA_ASSET: CryptoAsset = {
@@ -71,5 +72,61 @@ describe('Assets Java rows', () => {
     expect(
       within(usageFilter).getByRole('option', { name: 'key_generation（1）' }),
     ).toBeInTheDocument();
+  });
+
+  it('batch rejection overwrites review decisions only after confirmation', async () => {
+    vi.spyOn(api.projects, 'list').mockResolvedValue([]);
+    vi.spyOn(api.assets, 'list').mockResolvedValue(ASSETS);
+    const review = vi
+      .spyOn(api.assets, 'review')
+      .mockResolvedValue({ updated: 1, items: [JAVA_ASSET] });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    render(<Assets />);
+
+    const row = (await screen.findByText('aes')).closest('tr');
+    if (!row) throw new Error('Java asset row not rendered');
+    fireEvent.click(within(row).getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: '批量驳回' }));
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(review).not.toHaveBeenCalled();
+
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: '批量驳回' }));
+    await waitFor(() => expect(review).toHaveBeenCalledWith(['ast_java_keygen'], 'rejected'));
+  });
+
+  it('adopts a deep-link project into the shared scope on mount', async () => {
+    const project: Project = {
+      project_id: 'prj_java',
+      name: 'java-demo',
+      root_path: 'C:/repo/java-demo',
+      created_at: '2026-11-28T00:00:00Z',
+      updated_at: '2026-11-28T00:00:00Z',
+      scan_config: {
+        excluded_dirs: [],
+        enabled_languages: [],
+        analyzers: {},
+        max_file_size_bytes: 2097152,
+        max_depth: 64,
+        follow_symlinks: false,
+        respect_gitignore: true,
+      },
+      platform_info: null,
+      is_fixture: false,
+    };
+    window.location.hash = '#/assets?project=prj_java';
+    vi.spyOn(api.projects, 'list').mockResolvedValue([project]);
+    vi.spyOn(api.assets, 'list').mockResolvedValue(ASSETS);
+
+    render(
+      <ProjectScopeProvider>
+        <Assets />
+      </ProjectScopeProvider>,
+    );
+
+    const select = await screen.findByLabelText('资产项目');
+    await waitFor(() => expect(select).toHaveValue('prj_java'));
+    window.location.hash = '';
   });
 });

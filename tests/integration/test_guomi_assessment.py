@@ -125,6 +125,10 @@ def test_guomi_assessment_pagination_stays_consistent(
     )
     assert second.status_code == 200, second.text
     assert second.json()["items"][0]["asset_id"] != body["items"][0]["asset_id"]
+    digest = body["snapshot_digest"]
+    assert isinstance(digest, str)
+    assert len(digest) == 64
+    assert second.json()["snapshot_digest"] == digest
 
 
 def test_asset_endpoints_embed_the_guomi_profile(scanned: dict, app_client: TestClient) -> None:

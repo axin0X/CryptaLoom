@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/StateBlock';
 import { useAsync } from '../hooks/useAsync';
@@ -64,25 +64,46 @@ export function Pqc() {
   const [maxPublicKey, setMaxPublicKey] = useState('');
   const [maxCiphertext, setMaxCiphertext] = useState('');
   const [formError, setFormError] = useState('');
+  const snapshotBaseline = useRef<string | null>(null);
+  const [snapshotStale, setSnapshotStale] = useState(false);
 
   const effectiveProjectId =
-    scope?.selectedProjectId || '' || projectId || projects?.[0]?.project_id || '';
+    scope?.selectedProjectId || projectId || projects?.[0]?.project_id || '';
+  const usingFallbackProject = Boolean(
+    scope && !scope.selectedProjectId && !projectId && effectiveProjectId,
+  );
   const activeSubmission =
     submitted && submitted.projectId === effectiveProjectId ? submitted : null;
 
-  const assessmentLoader = useCallback(
-    () =>
-      activeSubmission
-        ? api.projects.assessPqc(
-            activeSubmission.projectId,
-            activeSubmission.context,
-            PAGE_SIZE,
-            page * PAGE_SIZE,
-          )
-        : Promise.resolve(null),
-    [activeSubmission, page],
-  );
+  // Each page request re-runs the assessment against the live inventory. Pin
+  // the first page's snapshot digest and flag it when a later page was served
+  // from a different snapshot, so mixed-snapshot browsing is never silent.
+  const assessmentLoader = useCallback(async () => {
+    if (!activeSubmission) return null;
+    const result = await api.projects.assessPqc(
+      activeSubmission.projectId,
+      activeSubmission.context,
+      PAGE_SIZE,
+      page * PAGE_SIZE,
+    );
+    const digest = result.snapshot_digest;
+    if (digest) {
+      if (snapshotBaseline.current === null) {
+        snapshotBaseline.current = digest;
+      } else if (digest !== snapshotBaseline.current) {
+        setSnapshotStale(true);
+      }
+    }
+    return result;
+  }, [activeSubmission, page]);
   const { data, error, loading, reload } = useAsync(assessmentLoader);
+
+  const reloadFirstPage = () => {
+    snapshotBaseline.current = null;
+    setSnapshotStale(false);
+    setPage(0);
+    reload();
+  };
   const verdicts = useMemo(
     () =>
       data?.verdict_counts
@@ -119,6 +140,8 @@ export function Pqc() {
       };
       setSubmitted({ projectId: effectiveProjectId, context });
       setPage(0);
+      snapshotBaseline.current = null;
+      setSnapshotStale(false);
     } catch (cause) {
       setFormError(cause instanceof Error ? cause.message : '上下文输入无效');
     }
@@ -240,6 +263,9 @@ export function Pqc() {
             {loading ? '评估中…' : '运行评估'}
           </button>
         </div>
+        {usingFallbackProject ? (
+          <p className="muted">未选择全局项目；本页默认使用列表中的第一个项目，可在上方切换。</p>
+        ) : null}
         {formError ? <ErrorBlock message={formError} /> : null}
       </form>
 
@@ -256,6 +282,14 @@ export function Pqc() {
       ) : null}
       {loading && activeSubmission ? <LoadingBlock /> : null}
       {error ? <ErrorBlock message={error} onRetry={reload} /> : null}
+      {snapshotStale && data ? (
+        <p className="notice notice--warning">
+          翻页期间资产快照发生变化（可能有新扫描完成），当前页与先前页来自不同快照。
+          <button type="button" className="button button--small" onClick={reloadFirstPage}>
+            重新加载第一页
+          </button>
+        </p>
+      ) : null}
 
       {data ? (
         <>

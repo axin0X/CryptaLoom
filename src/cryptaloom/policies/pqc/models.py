@@ -299,6 +299,9 @@ class PQCProjectAssessment(DomainModel):
     rule_pack_version: ShortText
     context: PQCAssessmentContext
     context_digest: ShortText
+    #: Fingerprint of the asset snapshot this assessment was computed from.
+    #: ``None`` only for legacy in-memory results built without a snapshot.
+    snapshot_digest: ShortText | None = None
     total: int = Field(ge=0)
     items: tuple[PQCAssessment, ...]
     limitation: ShortText
@@ -339,6 +342,9 @@ class PQCProjectAssessmentPage(DomainModel):
     context: PQCAssessmentContext
     context_digest: ShortText
     context_scope: Literal["default", "provided"] = "default"
+    #: Carried through from the full assessment so paginated clients can detect
+    #: that the underlying asset snapshot changed between page requests.
+    snapshot_digest: ShortText | None = None
     total: int = Field(ge=0)
     returned: int = Field(ge=0)
     limit: int = Field(ge=1)

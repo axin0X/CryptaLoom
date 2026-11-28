@@ -335,6 +335,9 @@ class GuomiProjectAssessment(DomainModel):
     rule_pack_version: ShortText
     context: GuomiAssessmentContext
     context_digest: ShortText
+    #: Fingerprint of the asset snapshot this assessment was computed from.
+    #: ``None`` only for legacy in-memory results built without a snapshot.
+    snapshot_digest: ShortText | None = None
     total: int = Field(ge=0)
     items: tuple[GuomiAssessment, ...]
     verdict_counts: dict[str, int] = Field(default_factory=dict)
@@ -384,6 +387,7 @@ class GuomiProjectAssessment(DomainModel):
             context=self.context,
             context_digest=self.context_digest,
             context_scope=context_scope,
+            snapshot_digest=self.snapshot_digest,
             total=self.total,
             returned=len(selected),
             limit=limit,
@@ -407,6 +411,9 @@ class GuomiProjectAssessmentPage(DomainModel):
     context: GuomiAssessmentContext
     context_digest: ShortText
     context_scope: Literal["default", "provided"] = "default"
+    #: Carried through from the full assessment so paginated clients can detect
+    #: that the underlying asset snapshot changed between page requests.
+    snapshot_digest: ShortText | None = None
     total: int = Field(ge=0)
     returned: int = Field(ge=0)
     limit: int = Field(ge=1)

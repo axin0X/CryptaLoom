@@ -52,7 +52,7 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 
 侧边栏按“工作台 / 资产与评估 / 迁移与验证 / 系统”分组，共十一页；路由仍是 hash 形式（`#/projects`），因此深链接在静态文件服务下直接可用，不需要服务端重写规则。
 
-顶栏显示当前分组、面包屑、**“当前项目”全局选择器**、本地服务在线状态和主题切换。全局选择写入 hash 的 `project` 查询参数，刷新与深链接可恢复；选择后资产、PQC、Guomi、迁移计划、迁移验证和图页面默认跟随。选择“全部项目 / 各页面分别选择”时，资产页展示全部项目，评估类页面保留自己的项目选择（全局为空时回退页面本地选择或第一个项目）。
+顶栏显示当前分组、面包屑、**“当前项目”全局选择器**、本地服务在线状态和主题切换。全局选择写入 hash 的 `project` 查询参数，刷新与深链接可恢复；选择后资产、PQC、Guomi、迁移计划、迁移验证和图页面默认跟随。选择“全部项目 / 各页面分别选择”时，资产页展示全部项目，评估类页面保留自己的项目选择（全局为空时回退页面本地选择或第一个项目，并在表单内显式提示正在使用回退项目）。总览页汇总全部项目、不受该选择影响，选择器在总览页禁用并说明原因。带 `?project=` 的资产深链接（如从评估页“查看资产”跳转）会在进入资产页时把该项目写入全局选择，列表与抽屉落在同一项目。
 
 在线状态每 15 秒请求一次 `/api/health`，要求 HTTP 200、`status=ok` 且 `service` 为 `cryptaloom`（旧服务无该字段时兼容为空）；侧栏与顶栏分别显示绿色在线、红色离线或检查中，不再静态显示“本地工作区”。
 
@@ -78,7 +78,7 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 - 项目选择、文本搜索，以及算法/用途/操作/库/置信度/发现状态/复核状态筛选；支持白名单排序、升降序和分页。每页可选 10/25/50/100 项，默认 10 项。
 - 表格为 8 列：勾选、算法/用途、文件/模块、密码库、PQC、Guomi、发现/复核、操作；PQC 列显示规则结论、暴露分类与候选算法，Guomi 列显示独立结论、暴露、SM2 用途与国密候选。
 - 1320×880 桌面窗口下资产表按 986px 宽度排布，实测内容列不出现横向滚动；更窄窗口仍可能出现列内换行，但不改变字段语义。
-- 勾选后可批量接受、驳回或标记待复核；非法的 unknown 状态转换由 API 返回冲突，不会静默成功。
+- 勾选后可批量接受、驳回或标记待复核；批量驳回与标记待复核会先弹出确认，说明将覆盖所选资产已有的人工复核结论；非法的 unknown 状态转换由 API 返回冲突，不会静默成功。表头全选框在本页部分勾选时显示半选态。
 - 支持“当前资产 / 当前 + 历史”范围切换；历史资产保留证据与复核决定，但默认统计只算当前。
 - “详情”抽屉按“结论—证据—上下文—限制—PQC 迁移评估—国密适配评估”展示参数、规则包/规则/版本、脱敏摘要、候选前提与影响、风险因素、unknown、人工复核和来源；PQC 抽屉明确标注使用**默认空上下文**，不继承 PQC 页面填写的业务上下文。协议显示“未采集”，不把依赖清单当作协议证据。Guomi 抽屉固定显示 `compliance_claimed=false` 与 SM2 用途。抽屉打开时焦点进入首个控件，Tab/Shift+Tab 循环，Escape 关闭并把焦点还给触发按钮。
 - 切换项目会关闭旧项目抽屉；切换排序或升降序会回到第一页；批量复核失败会显示错误且不产生未处理的 Promise 拒绝。
@@ -88,7 +88,7 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 ### 3. PQC 评估（`#/pqc`）
 
 - 选择项目并填写可选上下文：数据保密年限、迁移周期、部署协议、性能约束、签名/公钥/密文尺寸上限；留空不会填默认值。
-- 点击“运行评估”调用真实 `POST /api/projects/{id}/assessments/pqc?limit=50&offset=0`，显示规则包版本、上下文来源与摘要、完整结论分布和分页后的逐资产结果；切换项目会清空旧评估。
+- 点击“运行评估”调用真实 `POST /api/projects/{id}/assessments/pqc?limit=50&offset=0`，显示规则包版本、上下文来源与摘要、完整结论分布和分页后的逐资产结果；切换项目会清空旧评估。每页响应携带资产快照指纹 `snapshot_digest`；翻页时若指纹变化（期间有新扫描写入），页面显式警告“当前页与先前页来自不同快照”，并提供“重新加载第一页”。
 - 每行展示规则、暴露分类、候选算法与标准参数集、前提/尺寸待验证项、风险因素、unknown、人工复核和版本化来源；可跳到精确资产抽屉（抽屉使用默认上下文，并明确提示）。
 - `migration_status` 始终显示“尚未开始”；没有候选不等于已安全，SHA-2/AES/ChaCha20/HKDF/BLAKE2/`not_applicable` 明确显示 `no_unconditional_replacement`，MD5/SHA-1 进入 needs_review 并注明是传统强度问题而非 PQC 替换。
 - 请求失败（400/404/422/503）显示服务端错误，不渲染假数据。Guomi 由独立页面评估，不复用 PQC 结论。
@@ -97,7 +97,7 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 ### 4. Guomi 评估（`#/guomi`）
 
 - 选择项目并填写可选上下文：部署协议、目标运行时（gmssl/tongsuo/openssl/other/unknown）、密钥管理约束、数据格式约束；留空不会填默认值，缺失进入 unknown。
-- 点击“运行评估”调用真实 `POST /api/projects/{id}/assessments/guomi?limit=50&offset=0`，显示独立规则包 `cryptaloom.guomi.policy`、上下文摘要、`status=evaluated` 与 `compliance_claimed=false`。
+- 点击“运行评估”调用真实 `POST /api/projects/{id}/assessments/guomi?limit=50&offset=0`，显示独立规则包 `cryptaloom.guomi.policy`、上下文摘要、`status=evaluated` 与 `compliance_claimed=false`。与 PQC 页相同，翻页时比对 `snapshot_digest`，快照变化会显式警告并可一键回到第一页。
 - 每行展示 Guomi verdict/exposure、SM2 用途（signature/key_exchange/public_key_encryption/certificate）、候选、interface/certificate/protocol/key_management/data_format 五类影响、unknown、人工复核和版本化来源；可跳到精确资产抽屉。
 - “国密标准与控制项证据”面板自动加载 `GET /api/standards/guomi`，折叠展示 22 条标准的编号、名称、角色、状态、生效日期与官方来源；选择第三级或第四级后调用 `POST /api/projects/{id}/assessments/guomi-evidence?level=3|4`，显示控制项总数、状态计数、证据引用、限制与人工复核，并固定标注“合规声明：否”。切换项目会隐藏旧项目报告，避免把上一个项目的证据当成当前结论。
 - 候选固定 `requires_manual_decision=true`，页面不自动选参数集、不声称已合规；规则包不存在或无法解析时显示错误，不回退到 PQC 结论。
@@ -221,7 +221,7 @@ Vite 代理到真实服务——开发时连的就是真数据库，不是 mock�
 | `GET /api/summary` | 总览数字，分别包含原始命中 `assets.measured` 与去重资产 `asset_inventory` |
 | `GET /api/assets/summary` / `GET /api/assets` | 资产分布与搜索/筛选/排序/分页清单 |
 | `GET /api/assets/{asset_id}` / `PUT /api/assets/review` | 资产详情（含默认上下文 PQC 与 Guomi 评估）与批量人工复核 |
-| `POST /api/projects/{project_id}/assessments/pqc` | 以可选上下文运行项目级 PQC 评估；支持 `limit`/`offset`，不写数据库 |
+| `POST /api/projects/{project_id}/assessments/pqc` | 以可选上下文运行项目级 PQC 评估；支持 `limit`/`offset`，不写数据库；响应含资产快照指纹 `snapshot_digest`（Guomi 评估同） |
 | `POST /api/projects/{project_id}/assessments/guomi` | 以可选 Guomi 上下文运行独立项目级评估；支持 `limit`/`offset`，不写数据库，证书/TLCP/工具证据仅 CLI |
 | `GET /api/standards/guomi` | 22 条国密标准目录（编号、角色、状态、日期、官方来源） |
 | `POST /api/projects/{project_id}/assessments/guomi-evidence?level=3` | 只读 Control/Evidence 映射；只用项目资产，不接收文件路径，固定 `compliance_claimed=false` |

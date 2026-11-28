@@ -426,6 +426,8 @@ export interface PQCProjectAssessment {
   context: PQCContext;
   context_digest: string;
   context_scope?: 'default' | 'provided';
+  /** Fingerprint of the asset snapshot; changes when a scan moves the inventory. */
+  snapshot_digest?: string | null;
   total: number;
   items: PQCAssessment[];
   returned?: number;
@@ -526,6 +528,8 @@ export interface GuomiProjectAssessment {
   context: GuomiContext;
   context_digest: string;
   context_scope?: 'default' | 'provided';
+  /** Fingerprint of the asset snapshot; changes when a scan moves the inventory. */
+  snapshot_digest?: string | null;
   total: number;
   items: GuomiAssessment[];
   returned?: number;

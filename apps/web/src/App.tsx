@@ -361,11 +361,15 @@ function AppShell() {
                 aria-label="全局项目"
                 value={scope?.selectedProjectId ?? ''}
                 onChange={(event) => scope?.selectProject(event.target.value)}
-                disabled={!scope || scope.loading || scope.projects.length === 0}
+                disabled={
+                  !scope || scope.loading || scope.projects.length === 0 || page === 'dashboard'
+                }
                 title={
-                  scope?.error
-                    ? `项目列表不可用：${scope.error}`
-                    : '选择后，资产、评估、迁移、验证和关系图页面共享此项目'
+                  page === 'dashboard'
+                    ? '总览汇总全部项目，不受此选择影响；进入资产、评估、迁移等页面后选择生效'
+                    : scope?.error
+                      ? `项目列表不可用：${scope.error}`
+                      : '选择后，资产、评估、迁移、验证和关系图页面共享此项目'
                 }
               >
                 <option value="">全部项目 / 各页面分别选择</option>

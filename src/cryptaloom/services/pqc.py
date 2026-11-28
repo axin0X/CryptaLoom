@@ -11,7 +11,7 @@ from cryptaloom.policies.pqc import (
     PQCEngine,
     PQCProjectAssessment,
 )
-from cryptaloom.services.assets import AssetService
+from cryptaloom.services.assets import AssetService, asset_snapshot_digest
 from cryptaloom.storage.repositories import ProjectRepository
 
 PROJECT_LIMITATION = (
@@ -59,13 +59,15 @@ class PQCService:
     ) -> PQCProjectAssessment:
         """Assess an explicit asset snapshot without reading the live inventory."""
         effective = context if context is not None else PQCAssessmentContext()
-        items = self._engine.evaluate_many(assets, effective)
+        snapshot = tuple(assets)
+        items = self._engine.evaluate_many(snapshot, effective)
         return PQCProjectAssessment(
             project_id=project_id,
             rule_pack_id=self._engine.pack.rule_pack_id,
             rule_pack_version=self._engine.pack.rule_pack_version,
             context=effective,
             context_digest=effective.digest,
+            snapshot_digest=asset_snapshot_digest(snapshot),
             total=len(items),
             items=items,
             limitation=PROJECT_LIMITATION,

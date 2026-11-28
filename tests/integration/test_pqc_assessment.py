@@ -114,6 +114,43 @@ def test_project_assessment_separates_usage_and_context(
     assert paged_page.total == payload["total"]
 
 
+def test_assessment_pages_share_a_snapshot_digest_until_assets_change(
+    scanned: dict, app_client: TestClient
+) -> None:
+    project_id = scanned["project"]["project_id"]
+    first = app_client.post(
+        f"/api/projects/{project_id}/assessments/pqc", params={"limit": 1, "offset": 0}
+    )
+    assert first.status_code == 200, first.text
+    digest = first.json()["snapshot_digest"]
+    assert isinstance(digest, str)
+    assert len(digest) == 64
+    second = app_client.post(
+        f"/api/projects/{project_id}/assessments/pqc", params={"limit": 1, "offset": 1}
+    )
+    assert second.status_code == 200, second.text
+    assert second.json()["snapshot_digest"] == digest
+
+    # A rescan re-sees the same assets under a new scan id; the digest must
+    # change so a paginated client notices the snapshot moved under it.
+    started = app_client.post(f"/api/projects/{project_id}/scans")
+    assert started.status_code == 202, started.text
+    scan_id = started.json()["scan_id"]
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        status = app_client.get(f"/api/scans/{scan_id}").json()["status"]
+        if status in {"completed", "partial", "failed", "cancelled"}:
+            break
+        time.sleep(0.02)
+    else:
+        raise AssertionError("rescan did not finish")
+    third = app_client.post(
+        f"/api/projects/{project_id}/assessments/pqc", params={"limit": 1, "offset": 0}
+    )
+    assert third.status_code == 200, third.text
+    assert third.json()["snapshot_digest"] != digest
+
+
 def test_assessment_rejects_invalid_context_and_missing_project(
     scanned: dict, app_client: TestClient
 ) -> None:

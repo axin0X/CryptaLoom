@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { AssetDrawer } from '../components/AssetDrawer';
 import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/StateBlock';
@@ -46,6 +46,18 @@ export function Assets() {
   const [detailId, setDetailId] = useState<string | null>(() => initialQueryValue('asset') || null);
   const [actionError, setActionError] = useState('');
   const effectiveProjectId = scope ? scope.selectedProjectId : projectId;
+
+  // A deep link such as `#/assets?project=X&asset=Y` must land in project X's
+  // list, not whatever the global selector happened to hold. Adopt the URL
+  // parameter into the shared scope once on mount; later selections win.
+  const adoptedDeepLink = useRef(false);
+  useEffect(() => {
+    if (adoptedDeepLink.current) return;
+    adoptedDeepLink.current = true;
+    if (scope && projectId && scope.selectedProjectId !== projectId) {
+      scope.selectProject(projectId);
+    }
+  }, [scope, projectId]);
 
   const assetQuery = useMemo<AssetQuery>(
     () => ({
@@ -131,6 +143,7 @@ export function Assets() {
   const allOnPage = Boolean(
     assets?.items.length && assets.items.every((item) => selected.has(item.asset_id)),
   );
+  const someOnPage = Boolean(assets?.items.some((item) => selected.has(item.asset_id)));
 
   return (
     <div className="page page--wide">
@@ -371,14 +384,32 @@ export function Assets() {
           <button
             type="button"
             className="button button--small"
-            onClick={() => void review([...selected], 'rejected').catch(() => undefined)}
+            onClick={() => {
+              if (
+                !window.confirm(
+                  `将所选 ${selected.size} 项资产标记为 rejected？这会覆盖它们已有的人工复核结论。`,
+                )
+              ) {
+                return;
+              }
+              void review([...selected], 'rejected').catch(() => undefined);
+            }}
           >
             批量驳回
           </button>
           <button
             type="button"
             className="button button--small"
-            onClick={() => void review([...selected], 'needs_review').catch(() => undefined)}
+            onClick={() => {
+              if (
+                !window.confirm(
+                  `将所选 ${selected.size} 项资产标记为待复核（needs_review）？这会覆盖它们已有的人工复核结论。`,
+                )
+              ) {
+                return;
+              }
+              void review([...selected], 'needs_review').catch(() => undefined);
+            }}
           >
             标记待复核
           </button>
@@ -409,6 +440,9 @@ export function Assets() {
                       type="checkbox"
                       aria-label="选择本页全部资产"
                       checked={allOnPage}
+                      ref={(element) => {
+                        if (element) element.indeterminate = someOnPage && !allOnPage;
+                      }}
                       onChange={() => {
                         setSelected((current) => {
                           const next = new Set(current);
