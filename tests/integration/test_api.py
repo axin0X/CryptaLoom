@@ -519,6 +519,26 @@ class TestAdmin:
         assert response.json()["ok"] is True
         assert client.get("/api/projects").json() == []
 
+    def test_clear_data_refuses_an_active_scan(self, client, project) -> None:
+        client.app.state.scans_repo.create(
+            ScanRun(
+                scan_id="scn_444444444444444444444444",
+                project_id=project["project_id"],
+                status="queued",
+                started_at=datetime.now(UTC),
+                scanner_version="0.1.0-test",
+            )
+        )
+        response = client.post("/api/admin/clear-data", json={"confirm": True})
+        assert response.status_code == 409
+        assert "queued or running" in response.json()["detail"]
+        # Nothing was deleted while the scan was active.
+        assert client.get("/api/projects").json()
+
+        assert client.post("/api/scans/scn_444444444444444444444444/cancel").status_code == 200
+        assert client.post("/api/admin/clear-data", json={"confirm": True}).status_code == 200
+        assert client.get("/api/projects").json() == []
+
     def test_shutdown_is_501_when_not_wired(self, client) -> None:
         response = client.post("/api/admin/shutdown")
         assert response.status_code == 501

@@ -46,6 +46,7 @@ from cryptaloom.core.errors import (
     NotFoundError,
 )
 from cryptaloom.core.models import Finding, Project, RulePack, ScanConfig, ScanRun
+from cryptaloom.core.processes import process_is_alive
 from cryptaloom.detection.engine import ANALYZED_LANGUAGES
 from cryptaloom.discovery.walker import SOURCE_EXTENSIONS, effective_exclusions
 from cryptaloom.guomi_evidence import (
@@ -71,7 +72,7 @@ from cryptaloom.services.migration import MigrationService
 from cryptaloom.services.pqc import PQCService
 from cryptaloom.services.projects import ProjectService
 from cryptaloom.services.reports import ReportService
-from cryptaloom.services.scans import ScanService
+from cryptaloom.services.scans import INTERRUPTED_MESSAGE, ScanService
 from cryptaloom.services.summary import FINDINGS_NOT_ASSETS_NOTE, STATIC_ONLY_NOTE
 from cryptaloom.services.validation import ValidationService
 from cryptaloom.storage.db import Database
@@ -1859,6 +1860,18 @@ def cmd_data_backup(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _active_scan_guard(db: Database) -> bool:
+    """True when a live scan still owns the database.
+
+    Recovery runs first so a zombie ``running`` row left by a crashed process
+    does not block maintenance forever; a run whose worker PID is still alive
+    belongs to another process and must block the destructive operation.
+    """
+    scans = ScanRepository(db)
+    scans.mark_interrupted(datetime.now(UTC), INTERRUPTED_MESSAGE, is_alive=process_is_alive)
+    return scans.active_count() > 0
+
+
 def cmd_data_restore(args: argparse.Namespace) -> int:
     paths = _paths(args)
     if not args.yes:
@@ -1871,7 +1884,14 @@ def cmd_data_restore(args: argparse.Namespace) -> int:
         return EXIT_NOT_FOUND
     pre_restore = None
     if db.path.exists():
-        stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+        db.migrate()
+        if _active_scan_guard(db):
+            print(
+                "refusing to restore while a scan is queued or running; cancel it first",
+                file=sys.stderr,
+            )
+            return EXIT_FAILURE
+        stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
         pre_restore = paths.data_dir / "backups" / f"pre-restore-{stamp}.db"
         try:
             db.backup_to(pre_restore)
@@ -1897,6 +1917,12 @@ def cmd_data_clear(args: argparse.Namespace) -> int:
 
     db = Database.for_paths(paths)
     db.migrate()
+    if _active_scan_guard(db):
+        print(
+            "refusing to delete data while a scan is queued or running; cancel it first",
+            file=sys.stderr,
+        )
+        return EXIT_FAILURE
     db.delete_all_data()
     print(f"deleted projects, scans and settings from {paths.db_path}")
 

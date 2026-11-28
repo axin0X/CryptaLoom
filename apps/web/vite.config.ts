@@ -10,7 +10,11 @@ const UI_VERSION = pkg.version;
 // The dev server binds to loopback only: CryptaLoom must not be reachable
 // from the network unless the user explicitly configures it.
 // `/api` is proxied to `cryptaloom serve` so the UI talks to the real local
-// service in development instead of a mock.
+// service in development instead of a mock. The E2E runner pins the fixture
+// port through CRYPTALOOM_E2E_PORT so the proxy follows the isolated backend
+// instead of a developer's real service on 8765.
+const API_PORT = process.env.CRYPTALOOM_E2E_PORT ?? '8765';
+
 export default defineConfig({
   plugins: [
     react(),
@@ -29,7 +33,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8765',
+        target: `http://127.0.0.1:${API_PORT}`,
         changeOrigin: false,
       },
     },

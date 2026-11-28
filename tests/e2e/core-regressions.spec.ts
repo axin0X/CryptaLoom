@@ -75,7 +75,7 @@ test('dual-target migration plan keeps both verdicts and records a human decisio
   await expect(page.getByText(/本页只记录计划与人工决定/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'JSON 报告' })).toBeVisible();
 
-  await page.getByRole('button', { name: '记录决策' }).first().click();
+  await page.getByRole('button', { name: '决策 / 证据' }).first().click();
   await page.getByLabel('决策负责人').fill('alice-e2e');
   await page.getByLabel('决策理由').fill('确认候选评审路径');
   await page.getByRole('button', { name: '保存决策' }).click();
@@ -83,9 +83,7 @@ test('dual-target migration plan keeps both verdicts and records a human decisio
   await expect(page.getByText(/alice-e2e：确认候选评审路径/)).toBeVisible();
 });
 
-test('validation page discloses tools, tasks, scope and evidence boundaries', async ({
-  page,
-}) => {
+test('validation page discloses tools, tasks, scope and evidence boundaries', async ({ page }) => {
   await page.goto('/#/validation');
   await expect(page.getByRole('heading', { name: '迁移验证证据', exact: true })).toBeVisible();
   await expect(page.getByText(/外部工具缺失会降级为 not_applicable/)).toBeVisible();
@@ -100,10 +98,9 @@ test('validation page discloses tools, tasks, scope and evidence boundaries', as
   expect(fixture).toBeTruthy();
   if (!fixture) throw new Error('fixture project is missing');
 
-  const created = await page.request.post(
-    `/api/projects/${fixture.project_id}/migration-plans`,
-    { data: { profile: 'pqc+guomi', plan_version: 1 } },
-  );
+  const created = await page.request.post(`/api/projects/${fixture.project_id}/migration-plans`, {
+    data: { profile: 'pqc+guomi', plan_version: 1 },
+  });
   expect([200, 409]).toContain(created.status());
 
   await page.getByLabel('验证项目').selectOption({ label: '[FIXTURE] v05-playwright' });
@@ -208,7 +205,9 @@ test('real inventory, graph, reports and review refresh', async ({ page }) => {
   await expect(page.getByText(/当前过滤条件下没有节点/)).toBeVisible();
 
   await page.getByRole('button', { name: '总览', exact: true }).click();
-  await expect(page.getByText('当前资产（最新检测扫描）', { selector: '.stat__label' })).toBeVisible();
+  await expect(
+    page.getByText('当前资产（最新检测扫描）', { selector: '.stat__label' }),
+  ).toBeVisible();
   await expect(page.locator('.stat').filter({ hasText: '当前资产（最新检测扫描）' })).toContainText(
     '25',
   );

@@ -727,7 +727,7 @@ restored database from D:\safe\cryptaloom-2026-11-22.db
 - 非本产品的“外来库”；
 - schema 版本高于当前程序可迁移上限的库。
 
-成功恢复前会先用 online backup 生成 `pre-restore-<timestamp>.db` 安全副本；恢复失败时原库保留。`data restore` 必须带 `--yes`，否则退出码 `2`。Web 设置页的“从备份恢复”走同一校验，但请求体是上传的 SQLite 字节，不接受服务器路径；活动扫描存在时返回 409。
+成功恢复前会先用 online backup 生成 `pre-restore-<timestamp>.db` 安全副本；恢复失败时原库保留。`data restore` 必须带 `--yes`，否则退出码 `2`。Web 设置页的“从备份恢复”走同一校验，但请求体是上传的 SQLite 字节，不接受服务器路径。CLI 与 API 的恢复/清理都会先回收崩溃遗留的僵尸 `running` 记录，再拒绝仍有活动扫描（`queued`/`running`）的请求：API 返回 409，CLI 返回 `1`。
 
 ```console
 $ cryptaloom data clear --yes
@@ -738,7 +738,7 @@ deleted projects, scans and settings from C:\...\cryptaloom.sqlite3
 removed database file C:\...\cryptaloom.sqlite3
 ```
 
-`data clear` 不带 `--yes` 会拒绝执行并返回 `2`。`--purge-file` 连同 WAL/SHM 文件一起删除。恢复/清理前建议先退出 `serve` 与 Electron 桌面壳，避免连接争用；备份文件本身不加密，存放位置由你负责访问控制。
+`data clear` 不带 `--yes` 会拒绝执行并返回 `2`；存在活动扫描时拒绝执行并返回 `1`。`--purge-file` 连同 WAL/SHM 文件一起删除。恢复/清理前建议先退出 `serve` 与 Electron 桌面壳，避免连接争用；备份文件本身不加密，存放位置由你负责访问控制。
 
 ---
 

@@ -469,6 +469,69 @@ class TestDataCommands:
         assert code == EXIT_NOT_FOUND
         assert "backup file not found" in err
 
+    def test_clear_and_restore_refuse_a_live_scan(self, cli, added, data_dir, tmp_path) -> None:
+        import os
+        from datetime import UTC, datetime
+
+        from cryptaloom.core.config import AppPaths
+        from cryptaloom.core.enums import ScanStatus
+        from cryptaloom.core.models import ScanRun
+        from cryptaloom.storage.db import Database
+        from cryptaloom.storage.repositories import ScanRepository
+
+        backup = tmp_path / "guard-backup.db"
+        assert cli("data", "backup", "--output", str(backup))[0] == EXIT_OK
+
+        scans = ScanRepository(Database.for_paths(AppPaths.resolve(data_dir)))
+        run = ScanRun(
+            scan_id="scn_555555555555555555555555",
+            project_id=added["project_id"],
+            status="running",
+            started_at=datetime.now(UTC),
+            scanner_version="0.1.0-test",
+            worker_pid=os.getpid(),
+        )
+        scans.create(run)
+
+        code, _, err = cli("data", "clear", "--yes")
+        assert code == EXIT_FAILURE
+        assert "queued or running" in err
+        code, _, err = cli("data", "restore", str(backup), "--yes")
+        assert code == EXIT_FAILURE
+        assert "queued or running" in err
+        # Nothing was destroyed while the scan was live.
+        assert json.loads(cli("project", "list", "--json")[1])
+
+        run.finished_at = datetime.now(UTC)
+        run.status = ScanStatus.CANCELLED
+        scans.update(run)
+        assert cli("data", "clear", "--yes")[0] == EXIT_OK
+
+    def test_clear_recovers_a_zombie_running_row_first(self, cli, added, data_dir) -> None:
+        from datetime import UTC, datetime
+
+        from cryptaloom.core.config import AppPaths
+        from cryptaloom.core.models import ScanRun
+        from cryptaloom.storage.db import Database
+        from cryptaloom.storage.repositories import ScanRepository
+
+        scans = ScanRepository(Database.for_paths(AppPaths.resolve(data_dir)))
+        scans.create(
+            ScanRun(
+                scan_id="scn_666666666666666666666666",
+                project_id=added["project_id"],
+                status="running",
+                started_at=datetime.now(UTC),
+                scanner_version="0.1.0-test",
+                worker_pid=None,
+            )
+        )
+        # A crashed worker must not block maintenance forever: recovery fails
+        # the orphaned row, then the clear proceeds.
+        code, out, _ = cli("data", "clear", "--yes")
+        assert code == EXIT_OK
+        assert "deleted projects, scans and settings" in out
+
 
 class TestOutputEncoding:
     def test_a_legacy_code_page_stream_is_switched_to_utf8(self, monkeypatch) -> None:

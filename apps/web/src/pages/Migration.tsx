@@ -475,7 +475,7 @@ export function Migration() {
   }, [selectedTask]);
 
   const effectiveProjectId =
-    scope?.selectedProjectId || '' || projectId || projects?.[0]?.project_id || '';
+    scope?.selectedProjectId || projectId || projects?.[0]?.project_id || '';
   const planVersionsLoader = useCallback(
     () =>
       effectiveProjectId ? api.projects.migrationPlans(effectiveProjectId) : Promise.resolve([]),

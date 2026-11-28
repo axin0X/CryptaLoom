@@ -1176,6 +1176,14 @@ def create_app(
                 status_code=400,
                 detail='clear-data requires {"confirm": true}',
             )
+        # Same guard as restore: deleting every row under a live worker would
+        # cascade its scan away mid-run and leave the worker writing against
+        # rows that no longer exist.
+        if scan_service.active_count() > 0:
+            raise HTTPException(
+                status_code=409,
+                detail="cannot clear data while a scan is queued or running; cancel it first",
+            )
         database.delete_all_data()
         return ActionResponse(ok=True, detail="projects, scans and settings were deleted")
 

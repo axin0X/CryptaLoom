@@ -74,7 +74,7 @@ Maven/Gradle 只读 `pom.xml`、Gradle 声明与可读 lockfile；不执行构�
 - 请求体大小和并发由 uvicorn/Starlette 默认值约束，未做无限流式上传；
 - 报告下载来自本地数据库，不加载远程 URL；
 - `GET /api/admin/backup` 生成 SQLite 一致性快照供用户主动下载，临时文件在响应后删除；它不改变“无认证”前提，不能公开暴露；
-- 清理全部数据不会自动备份；UI 明确提示先下载备份。运行中（`queued`/`running`）的项目删除返回 409，不会留下后台写孤儿记录。
+- 清理全部数据不会自动备份；UI 明确提示先下载备份。运行中（`queued`/`running`）的项目删除、清理全部数据（API `clear-data` 与 CLI `data clear`）和备份恢复（API `restore` 与 CLI `data restore`）都返回 409/拒绝执行，不会在后台扫描写入时抽走数据库；CLI 维护命令先回收崩溃遗留的僵尸 `running` 记录，再判断是否仍有活动扫描。
 
 ## 6. Electron 桌面壳
 

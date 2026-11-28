@@ -123,7 +123,7 @@ Maven/Gradle 清单夹具由 `tests/unit/test_java_manifests.py` 在 `tmp_path` 
 - `quality-hardening.spec.ts`：1320×880 下资产表不横向溢出、全局项目选择跨页面生效、项目级扫描配置、项目增删、SQLite 备份下载、主题首帧、抽屉焦点陷阱/Escape/焦点恢复。
 - `electron.spec.ts`：默认 `test.skip`；设置 `CRYPTALOOM_E2E_ELECTRON=1` 后启动真实 Electron 45.5.0 桌面端，断言 1320×880 窗口、页面标记、健康服务标识、preload 桥与退出 IPC。无头 CI 不启用。自包含安装包的内置后端冒烟在打包脚本中单独执行。
 
-运行器只操作临时目录，结束后清理自己启动的进程；不读写用户默认数据库。
+运行器只操作临时目录，结束后清理自己启动的进程；不读写用户默认数据库。夹具后端绑定到随机空闲端口并通过 `CRYPTALOOM_E2E_PORT` 传给 Vite，开发代理目标读取该变量（缺省 `8765`），因此 Web E2E 不会打到开发者本机正在运行的真实服务。
 
 ## 7. 平台与维护
 
