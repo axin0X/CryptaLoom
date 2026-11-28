@@ -438,6 +438,8 @@ class ScanService:
                     "calls_java_resolved": detection.calls_java_resolved,
                     "flow_facts_unique": detection.flow_facts_unique,
                     "flow_facts_conflict": detection.flow_facts_conflict,
+                    "clang_cross_tu_resolved": detection.clang_cross_tu_resolved,
+                    "compile_commands_used": detection.compile_commands_used,
                 }
             )
         if graph is not None:

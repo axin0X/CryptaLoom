@@ -47,6 +47,12 @@ from cryptaloom.core.ids import stable_id
 from cryptaloom.core.models import Finding, RuleDefinition, ScanConfig
 from cryptaloom.detection.c_detector import detect_c
 from cryptaloom.detection.call_resolver import resolve_calls
+from cryptaloom.detection.clang_index import (
+    ClangCrossTUIndex,
+    build_clang_index,
+    clang_available,
+    load_compile_commands,
+)
 from cryptaloom.detection.java_detector import detect_java
 from cryptaloom.detection.models import DetectionReport, FileAnalysis, Hit
 from cryptaloom.detection.project_index import build_symbol_index
@@ -309,15 +315,23 @@ class DetectionEngine:
                 cancel_event=cancel_event,
                 report=report,
             )
-        self._link_symbols(report)
+        self._link_symbols(report, root)
         return report
 
-    def _link_symbols(self, report: DetectionReport) -> None:
+    def _link_symbols(self, report: DetectionReport, root: Path) -> None:
         """Resolve project-internal calls after every file has been analysed."""
         if not report.symbol_files:
             return
         index = build_symbol_index(report.symbol_files)
-        resolution = resolve_calls(index)
+        clang_index = self._build_clang_index(report, root)
+        if clang_index is not None:
+            report.compile_commands_used = True
+        resolution = resolve_calls(index, clang_index)
+        report.clang_cross_tu_resolved = sum(
+            1
+            for call in resolution.callsites
+            if call.resolution_reason == "clang_cross_translation_unit"
+        )
         report.callsites = list(resolution.callsites)
         report.call_sites_total = len(resolution.callsites)
         report.call_sites_resolved = resolution.resolved
@@ -354,6 +368,35 @@ class DetectionEngine:
                 report.calls_cpp_resolved += 1
             elif language is SourceLanguage.JAVA:
                 report.calls_java_resolved += 1
+
+    def _build_clang_index(self, report: DetectionReport, root: Path) -> ClangCrossTUIndex | None:
+        """Build the optional cross-TU clang index from a compilation database.
+
+        Returns ``None`` when libclang is unavailable or the project ships no
+        ``compile_commands.json``; the scanner then keeps its conservative
+        tree-sitter behaviour. The database is read as data — no build tool is
+        executed to produce it.
+        """
+        if not clang_available():
+            return None
+        database: Path | None = None
+        for candidate in (root / "compile_commands.json", root / "build" / "compile_commands.json"):
+            if candidate.is_file():
+                database = candidate
+                break
+        if database is None:
+            return None
+        source_paths = {
+            file.path
+            for file in report.symbol_files
+            if file.language in {SourceLanguage.C, SourceLanguage.CPP}
+        }
+        if not source_paths:
+            return None
+        commands = load_compile_commands(database)
+        if not commands:
+            return None
+        return build_clang_index(commands, source_paths)
 
     def analyze_entry(self, root: Path, entry: ScanEntry, *, scan_id: str) -> FileAnalysis:
         """Analyse one already-filtered source entry.

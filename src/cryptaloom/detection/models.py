@@ -151,6 +151,11 @@ class DetectionReport:
     call_sites_unresolved: int = 0
     call_sites_external: int = 0
     call_graph_edges: int = 0
+    #: Cross-file C/C++ calls resolved through the optional libclang backend
+    #: (only when a compilation database is present). Zero otherwise.
+    clang_cross_tu_resolved: int = 0
+    #: Whether a ``compile_commands.json`` database was found and used.
+    compile_commands_used: bool = False
     symbols_python: int = 0
     symbols_c: int = 0
     symbols_cpp: int = 0

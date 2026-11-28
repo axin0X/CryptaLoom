@@ -73,6 +73,12 @@ dev = [
 desktop-build = [
     "pyinstaller>=6.22,<7",
 ]
+# Optional libclang backend for C/C++ cross-translation-unit call resolution
+# (V1.3.2). The core install does not require it; without it, cross-file C/C++
+# calls stay unresolved. It only parses translation units, never builds them.
+clang = [
+    "libclang>=18.1,<19",
+]
 
 [project.urls]
 Homepage = "https://github.com/axin0X/CryptaLoom"
@@ -194,6 +200,12 @@ ignore_missing_imports = true
 # jsonschema/referencing ship no stubs; the CBOM validator uses a narrow call
 # surface (Draft7Validator, Registry, Resource) behind typed wrappers.
 module = ["jsonschema", "jsonschema.*", "referencing", "referencing.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# libclang's Python bindings ship no stubs. The optional cross-TU backend keeps
+# the call surface behind typed wrappers and `Any` cursors (see clang_index.py).
+module = ["clang", "clang.*"]
 ignore_missing_imports = true
 
 # ---------------------------------------------------------------------------

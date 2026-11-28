@@ -418,7 +418,7 @@ erDiagram
 | `uses_library` | source_file → library | `AST_CALL` | 规则声明的库归属；不证明链接来源 |
 | `implements_algorithm` | api/asset → algorithm | `AST_CALL` | 该调用点/去重资产语义指向的算法；不证明强度或运行时行为 |
 | `defines` | source_file → function | `AST_DECLARATION` | 源码中的函数定义；只证明解析到该声明，不证明运行时分派或执行 |
-| `calls_function` | function → function | `CALL_GRAPH` | 静态解析到唯一目标的直接调用；动态分派、函数指针、反射和 C/C++ 跨翻译单元不连边 |
+| `calls_function` | function → function | `CALL_GRAPH` | 静态解析到唯一目标的直接调用；动态分派、函数指针、反射不连边；C/C++ 跨翻译单元默认不连边，仅在带 `compile_commands.json` 且启用可选 libclang 时按 USR 唯一证明连边（[ADR-0026](../decisions.md#adr-0026)） |
 | `propagates_crypto_context` | function → function | `DATA_FLOW` | 白名单配置字面量经参数抵达密码 API；只覆盖有界 1–3 层传播 |
 | `uses_asset` | function → asset | `AST_CALL` | 函数体内含指向该去重资产的密码调用点；不表示函数拥有资产 |
 

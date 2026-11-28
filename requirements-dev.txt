@@ -52,6 +52,7 @@ javainspect==1.1.0
 javatools==1.6.0
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
+libclang==18.1.1
 librt==0.17.0
 license-expression==30.4.4
 markdown-it-py==4.3.0

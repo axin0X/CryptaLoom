@@ -153,7 +153,7 @@ CryptaLoom 是辅助发现、分析与验证的工程工具。它：
 ## 10. 已知边界
 
 - **动态算法名**：`get_algorithm()` 之类的返回值、配置注入与反射调用不解析，记为 unknown；
-- **直接调用图**：只连接静态解析到唯一目标的直接调用。动态分派、反射/代理、函数指针（局部可证明情形除外）和 C/C++ 跨翻译单元调用不连边，C/C++ 跨文件固定为 `cross_translation_unit_not_supported`；同名函数不会仅凭名字连边；
+- **直接调用图**：只连接静态解析到唯一目标的直接调用。动态分派、反射/代理、函数指针（局部可证明情形除外）不连边；同名函数不会仅凭名字连边。C/C++ 跨翻译单元调用默认记 `cross_translation_unit_not_supported`；**仅当**项目提供 `compile_commands.json` 且安装可选 libclang（`cryptaloom[clang]`）时，按真实编译上下文解析翻译单元、以 clang USR 唯一证明跨文件目标并映射回唯一 tree-sitter 符号才连边（`clang_cross_translation_unit`，见 [ADR-0026](decisions.md#adr-0026)）。无编译数据库、libclang 缺失或无法证明时保持 unresolved，绝不退回同名匹配；该后端只解析不构建、不运行被扫描项目，虚函数动态分派、模板未实例化、函数指针与宏生成调用仍不连边；
 - **跨函数上下文传播**：只传播白名单配置字段的安全标量，Python 最多 3 层、Java 最多 3 层、C/C++ 默认 1 层；多调用者冲突、重赋值、动态值均保持 `unknown`。Java 在可证明唯一时另支持：JCA transformation 字符串拆分（`AES/GCM/NoPadding` → algorithm/mode/padding，含 BC 命名别名）、类型感知重载收窄（实参静态类型兼容过滤，唯一兼容才解析，零兼容回退参数个数匹配）、项目自有工厂接收者上下文（`Helper.getInstance("AES")` 产出 JCA 类型局部变量时绑定工厂实参，单 `getInstance`+单 `return` 的纯委托方法做摘要）、单构造器 `this.field = param` 字段桥接（构造器参数 fact 唯一时同类实例方法调用点继承）。这些机制不追通用返回值数据流、反射、动态分派与多调用者冲突值，也不是通用跨函数/跨模块数据流；
 - **宏与预处理**：只恢复受限的条件编译分支，复杂宏展开后的调用可能漏报；
 - **库归属**：C/C++ 依赖头文件名围栏，本地短头名或语言内建的间接封装可能被抑制；

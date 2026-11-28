@@ -13,6 +13,7 @@ import re
 from dataclasses import replace
 
 from cryptaloom.core.enums import ArgumentKind, SourceLanguage
+from cryptaloom.detection.clang_index import ClangCrossTUIndex
 from cryptaloom.detection.symbols import (
     CallSiteRecord,
     FileSymbols,
@@ -592,7 +593,12 @@ def _c_short_name(expression: str) -> str:
     return expression.replace("::", ".").rsplit(".", 1)[-1]
 
 
-def _resolve_c(index: SymbolIndex, file: FileSymbols, call: CallSiteRecord) -> CallSiteRecord:
+def _resolve_c(
+    index: SymbolIndex,
+    file: FileSymbols,
+    call: CallSiteRecord,
+    clang_index: ClangCrossTUIndex | None = None,
+) -> CallSiteRecord:
     expression = call.callee_expression
     if _DYNAMIC_MARKERS.search(expression):
         return _with(call, ResolutionStatus.UNRESOLVED, reason="function_pointer_or_macro")
@@ -638,6 +644,9 @@ def _resolve_c(index: SymbolIndex, file: FileSymbols, call: CallSiteRecord) -> C
         )
 
     if declarations_same_file:
+        clang_resolved = _clang_cross_tu(index, call, clang_index)
+        if clang_resolved is not None:
+            return clang_resolved
         return _with(
             call,
             ResolutionStatus.UNRESOLVED,
@@ -645,6 +654,9 @@ def _resolve_c(index: SymbolIndex, file: FileSymbols, call: CallSiteRecord) -> C
         )
     elsewhere = [symbol for symbol in index.named(file.language, short) if symbol.path != file.path]
     if elsewhere:
+        clang_resolved = _clang_cross_tu(index, call, clang_index)
+        if clang_resolved is not None:
+            return clang_resolved
         return _with(
             call,
             ResolutionStatus.UNRESOLVED,
@@ -653,12 +665,49 @@ def _resolve_c(index: SymbolIndex, file: FileSymbols, call: CallSiteRecord) -> C
     return _with(call, ResolutionStatus.EXTERNAL, reason="outside_project")
 
 
+def _clang_cross_tu(
+    index: SymbolIndex, call: CallSiteRecord, clang_index: ClangCrossTUIndex | None
+) -> CallSiteRecord | None:
+    """Resolve a cross-file C/C++ call through the optional clang backend.
+
+    Only a clang-proven USR match counts; the definition is mapped back to the
+    unique tree-sitter symbol at the proven location. Anything less stays
+    unresolved so the conservative ``cross_translation_unit_not_supported``
+    behaviour is preserved when no compilation database is available.
+    """
+    if clang_index is None:
+        return None
+    short = _c_short_name(call.callee_expression)
+    definition = clang_index.resolve(call.path, call.line_start, short)
+    if definition is None:
+        return None
+    matches = [
+        symbol
+        for symbol in index.symbols_in(definition.path)
+        if symbol.has_body and symbol.name == definition.name
+    ]
+    if len(matches) > 1:
+        matches = [symbol for symbol in matches if symbol.line_start == definition.line]
+    if len(matches) != 1:
+        return None
+    target = matches[0]
+    return _with(
+        call,
+        ResolutionStatus.RESOLVED,
+        target=target.symbol_key,
+        candidates=[target],
+        reason="clang_cross_translation_unit",
+    )
+
+
 # --------------------------------------------------------------------------- #
 # Public entry point
 # --------------------------------------------------------------------------- #
 
 
-def resolve_calls(index: SymbolIndex) -> CallResolution:
+def resolve_calls(
+    index: SymbolIndex, clang_index: ClangCrossTUIndex | None = None
+) -> CallResolution:
     resolved: list[CallSiteRecord] = []
     for file in sorted(index.files.values(), key=lambda item: item.path):
         for call in file.calls:
@@ -667,7 +716,7 @@ def resolve_calls(index: SymbolIndex) -> CallResolution:
             elif file.language is SourceLanguage.JAVA:
                 resolved.append(_resolve_java(index, file, call))
             elif file.language in {SourceLanguage.C, SourceLanguage.CPP}:
-                resolved.append(_resolve_c(index, file, call))
+                resolved.append(_resolve_c(index, file, call, clang_index))
             else:
                 resolved.append(
                     _with(call, ResolutionStatus.UNRESOLVED, reason="unsupported_language")

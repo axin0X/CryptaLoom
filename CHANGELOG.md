@@ -4,7 +4,21 @@
 
 ## [Unreleased]
 
-暂无。
+### 新增（V1.3.2 开发中，C/C++ 跨翻译单元调用图）
+
+- **可选 libclang 跨文件调用后端**：新增 `detection/clang_index.py`。当项目带 `compile_commands.json` 且安装可选依赖 `cryptaloom[clang]`（libclang）时，按每个翻译单元的真实编译参数（include 路径、宏）解析 AST，以 clang USR 证明跨文件调用目标，映射回唯一 tree-sitter 符号后连边，解析原因记 `clang_cross_translation_unit`。C 与 C++（namespace 限定）均覆盖。
+- **保守边界不变**：无编译数据库、libclang 缺失或无法唯一证明时，跨文件调用仍记 `cross_translation_unit_not_supported`，绝不退回同名匹配。后端只解析、不编译/链接/运行被扫描项目，不执行构建工具生成数据库；剥离 `-o`/`-c` 等输出参数，设翻译单元与游标上限，按路径排序保证确定性。
+- **扫描统计**：summary 新增 `compile_commands_used` 与 `clang_cross_tu_resolved`（旧扫描缺字段按现有约定显示“—”）。数据库 schema 不变（仍 v9）。
+
+### 变更
+
+- **可选依赖**：`pyproject.toml` 新增 `clang` extra（`libclang>=18.1,<19`），核心安装不强依赖；`requirements-dev.txt` 钉住 `libclang==18.1.1` 供本地/CI 复现。冻结桌面后端默认不含 libclang，桌面端启用跨 TU 需另行打包该可选库。
+- **检测边界与 ADR**：detection-boundaries 更新 C/C++ 跨 TU 的条件支持说明；decisions 新增 ADR-0026。
+
+### 验证
+
+- 新增单元/集成测试 9 个（编译数据库两种格式解析、缺失/ malformed 容错、C 跨 TU USR 解析、C++ namespace 跨 TU、确定性、未证明同名不连边、无后端保持 unresolved、引擎接线与无数据库回归）；libclang 缺失时相关用例自动跳过，核心保守行为用例无条件运行。
+- 受控 fixture 上验证跨文件调用解析与引擎统计；尚未在带编译数据库的大型真实 C/C++ 语料上做精度抽查，不作为普遍 precision/recall 结论。
 
 ## [1.3.1] - 2026-11-28
 

@@ -29,6 +29,7 @@
 | <a id="adr-0023"></a>0023 | 桌面安装包自包含：PyInstaller 冻结 CLI/API/Web/规则到 `resources/backend`，主进程优先使用随包后端，外部 CLI 仅作显式覆盖 | 2026-11-28 | 有效 |
 | <a id="adr-0024"></a>0024 | v1.3 调用图只做静态、保守、项目内直接调用，未唯一证明的目标保持 unresolved/ambiguous/external；调用与传播关系允许环，结构关系继续严格校验；C/C++ 跨翻译单元留到 v1.3.2；不做全程序、动态或运行时调用分析 | 2026-11-28 | 有效 |
 | <a id="adr-0025"></a>0025 | Java 有界传播增强收口为 v1.3.1：深度提到 3，加入 JCA transformation 拆分、类型感知重载收窄、项目工厂接收者上下文与单构造器 final 字段桥接，均只在可证明唯一时生效、冲突/动态值保持 unknown；spike gate 改用「可解子集下降 + finding 位置稳定 + 资产覆盖稳定 + 零删边 + 零错误值」口径；C/C++ 跨 TU 顺延 v1.3.2 | 2026-11-28 | 有效 |
+| <a id="adr-0026"></a>0026 | C/C++ 跨翻译单元调用图（v1.3.2）用可选 libclang 后端：仅当项目带 `compile_commands.json` 且 libclang 可导入时，按真实编译上下文解析 TU、以 clang USR 证明跨文件调用并映射回唯一 tree-sitter 符号；无编译上下文或无 libclang 时保持 `cross_translation_unit_not_supported`，绝不退回同名匹配；只解析不构建、不运行被扫描项目，解析有 TU/游标上限且确定性 | 2026-11-28 | 有效 |
 
 ## 新增条目
 
@@ -39,3 +40,9 @@
 第二轮 gate 用「资产条目 key 稳定 / 零增边」判定，会把**按算法合法重新聚合**（同一源码位置因算法补齐而归入不同资产条目）误判为不稳定，也会把重载解析、算法补齐带来的合法新增边判为失败。第三轮改为五条口径：可解子集 `algorithm=unknown` 下降、finding 位置集合 `(rule_id,path,line_start)` 零增删、资产源码覆盖集合（所有 `source_locations` 的 `(path,line_start)` 并集）零增删、图边零删除、迁移算法逐条核对源码零错误值。资产条目数 ±20 是按算法重新聚合的结果，不是代码位置变化，故不计入不稳定。四真实语料结果：unknown 163→143、44 处原位更新、边 +279/-0、迁移全部正确、冲突项保持 unknown。
 
 版本顺延：任务书原把 V1.3.1 留给 C/C++ 跨翻译单元调用图。Java 传播增强先收口，占用 V1.3.1；C/C++ 跨 TU 内容不变，顺延为 V1.3.2。两者是不同能力线，不合并发布。
+
+### ADR-0026 补充：为什么用可选 libclang 而非同名匹配
+
+C/C++ 没有编译上下文时，跨文件「同名 + 归一化签名」连边只是猜测：同名函数可能分属不同翻译单元、不同链接语义（`static`/`inline`），宏与 include 路径会改变实际目标。这与本项目「证据不足宁可少连边」的原则冲突，因此 v1.3.0 一律记 `cross_translation_unit_not_supported`。
+
+v1.3.2 引入 libclang 作为**可选**后端（`pip install cryptaloom[clang]`，核心安装不强依赖）：拿到 `compile_commands.json` 后，用每个 TU 的真实编译参数（include 路径、宏定义）解析 AST，函数定义与调用引用都以 clang USR 标识；跨文件调用只有在 USR 唯一证明、且能映射回唯一 tree-sitter 符号时才连边（`clang_cross_translation_unit`）。拿不到编译数据库、libclang 缺失、或解析无法证明时，行为与 v1.3.0 完全一致。后端只调用 libclang 解析（不编译、不链接、不执行构建工具生成数据库），剥离 `-o`/`-c` 等输出参数，设 TU 与游标上限，按路径排序保证确定性。冻结桌面后端默认不含 libclang，故桌面端跨 TU 能力需另行打包该可选库；源码运行安装可选 extra 即可启用。
