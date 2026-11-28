@@ -469,8 +469,100 @@ def _resolve_java(index: SymbolIndex, file: FileSymbols, call: CallSiteRecord) -
     return _with(call, ResolutionStatus.UNRESOLVED, reason="unknown_receiver")
 
 
+def _java_simple_type(value: str | None) -> str | None:
+    if not value:
+        return None
+    cleaned = value.strip().removesuffix("...")
+    cleaned = re.sub(r"<.*>$", "", cleaned).strip()
+    cleaned = cleaned.split(".")[-1]
+    return cleaned or None
+
+
+_JAVA_PRIMITIVE_GROUPS = {
+    "byte": "byte",
+    "short": "short",
+    "char": "char",
+    "int": "int",
+    "long": "long",
+    "float": "float",
+    "double": "double",
+    "boolean": "boolean",
+    "Byte": "byte",
+    "Short": "short",
+    "Character": "char",
+    "Integer": "int",
+    "Long": "long",
+    "Float": "float",
+    "Double": "double",
+    "Boolean": "boolean",
+}
+
+_JAVA_WIDENING = {
+    "byte": {"short", "int", "long", "float", "double"},
+    "short": {"int", "long", "float", "double"},
+    "char": {"int", "long", "float", "double"},
+    "int": {"long", "float", "double"},
+    "long": {"float", "double"},
+    "float": {"double"},
+}
+
+
+def _java_type_compatible(argument_type: str | None, parameter_type: str | None) -> bool:
+    """Conservative Java assignability used only to narrow overloads.
+
+    Unknown on either side is always compatible, so narrowing can only remove
+    candidates whose declared types are provably incompatible. No subtype or
+    ``Object`` supertype reasoning is performed.
+    """
+    if argument_type is None or parameter_type is None:
+        return True
+    arg = _java_simple_type(argument_type)
+    param = _java_simple_type(parameter_type)
+    if arg is None or param is None:
+        return True
+    if arg == param:
+        return True
+    arg_group = _JAVA_PRIMITIVE_GROUPS.get(arg)
+    param_group = _JAVA_PRIMITIVE_GROUPS.get(param)
+    if arg_group is not None and param_group is not None:
+        return arg_group == param_group or param_group in _JAVA_WIDENING.get(arg_group, set())
+    if arg_group is not None or param_group is not None:
+        return False
+    return False
+
+
+def _java_type_narrow(call: CallSiteRecord, candidates: list[SymbolRecord]) -> SymbolRecord | None:
+    compatible: list[SymbolRecord] = []
+    for candidate in candidates:
+        if len(call.arguments) > len(candidate.parameters):
+            continue
+        ok = True
+        for argument in call.arguments:
+            if argument.position >= len(candidate.parameters):
+                ok = False
+                break
+            if not _java_type_compatible(
+                argument.type_hint, candidate.parameters[argument.position].type_hint
+            ):
+                ok = False
+                break
+        if ok:
+            compatible.append(candidate)
+    return compatible[0] if len(compatible) == 1 else None
+
+
 def _java_pick(call: CallSiteRecord, candidates: list[SymbolRecord], reason: str) -> CallSiteRecord:
     target, considered = _pick(call, candidates)
+    if target is None and len(considered) > 1:
+        target = _java_type_narrow(call, considered)
+        if target is not None:
+            return _with(
+                call,
+                ResolutionStatus.RESOLVED,
+                target=target.symbol_key,
+                candidates=considered,
+                reason="type_narrowed",
+            )
     if target is not None:
         return _with(
             call,

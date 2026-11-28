@@ -17,12 +17,14 @@ from cryptaloom.core.enums import ArgumentKind, SourceLanguage
 from cryptaloom.detection.models import CallArgument
 from cryptaloom.detection.symbols import (
     CallSiteRecord,
+    FieldBridge,
     FileSymbols,
     ImportRecord,
     ParameterRecord,
     SymbolKind,
     SymbolRecord,
     callsite_key,
+    java_propagation_configuration,
     normalise_path,
     normalise_propagated_value,
     signature_fingerprint,
@@ -490,16 +492,184 @@ def _java_local_types(source: bytes, body: Any) -> dict[str, str]:
     return types
 
 
-def _java_argument(source: bytes, node: Any, position: int) -> CallArgument:
+def _java_field_constants(source: bytes, body: Any) -> dict[str, str]:
+    """Collect same-class ``static final String`` literal initializers."""
+    constants: dict[str, str] = {}
+    for child in body.named_children:
+        if child.type != "field_declaration":
+            continue
+        modifiers = child.child_by_field_name("modifiers")
+        if modifiers is None:
+            modifiers = next(
+                (candidate for candidate in child.named_children if candidate.type == "modifiers"),
+                None,
+            )
+        modifier_text = _java_text(source, modifiers) if modifiers is not None else ""
+        if not {"static", "final"}.issubset(modifier_text.split()):
+            continue
+        type_text = _java_string(child.child_by_field_name("type"), source) or ""
+        if type_text not in {"String", "java.lang.String"}:
+            continue
+        for declarator in child.named_children:
+            if declarator.type != "variable_declarator":
+                continue
+            name_node = declarator.child_by_field_name("name")
+            value_node = declarator.child_by_field_name("value")
+            if name_node is None or value_node is None or value_node.type != "string_literal":
+                continue
+            name = _java_string(name_node, source)
+            raw = _java_text(source, value_node).strip()
+            if name and len(raw) >= 2 and raw[0] == raw[-1] == '"':
+                constants[name] = raw[1:-1]
+    return constants
+
+
+def _java_constant_text(
+    source: bytes,
+    node: Any,
+    constants: dict[str, str],
+    class_names: tuple[str, ...],
+    instance_constants: dict[str, str] | None = None,
+) -> str | None:
+    if node.type == "identifier":
+        name = _java_string(node, source)
+        if name in constants:
+            return constants[name]
+        return (instance_constants or {}).get(name or "")
+    if node.type == "field_access":
+        field_node = node.child_by_field_name("field")
+        object_node = node.child_by_field_name("object")
+        field = _java_string(field_node, source)
+        receiver = _java_string(object_node, source)
+        if field and receiver == "this":
+            return constants.get(field) or (instance_constants or {}).get(field)
+        if field and receiver in class_names:
+            return constants.get(field)
+    return None
+
+
+def _java_modifier_text(source: bytes, node: Any) -> str:
+    modifiers = node.child_by_field_name("modifiers")
+    if modifiers is None:
+        modifiers = next(
+            (candidate for candidate in node.named_children if candidate.type == "modifiers"),
+            None,
+        )
+    return _java_text(source, modifiers) if modifiers is not None else ""
+
+
+def _java_instance_field_constants(
+    source: bytes,
+    body: Any,
+    constants: dict[str, str],
+    class_names: tuple[str, ...],
+) -> dict[str, str]:
+    """Collect final String fields with one provable class-local value.
+
+    This is deliberately narrower than general field tracking: only a literal
+    initializer or a single constructor assignment (``this.field = ...``) is
+    accepted. Mutable fields and fields with competing values stay unknown.
+    """
+    final_fields: set[str] = set()
+    values: dict[str, set[str]] = {}
+    for child in body.named_children:
+        if child.type != "field_declaration":
+            continue
+        modifier_text = _java_modifier_text(source, child)
+        if "final" not in modifier_text.split() or "static" in modifier_text.split():
+            continue
+        type_text = _java_string(child.child_by_field_name("type"), source) or ""
+        if type_text not in {"String", "java.lang.String"}:
+            continue
+        for declarator in child.named_children:
+            if declarator.type != "variable_declarator":
+                continue
+            name_node = declarator.child_by_field_name("name")
+            value_node = declarator.child_by_field_name("value")
+            name = _java_string(name_node, source)
+            if not name:
+                continue
+            final_fields.add(name)
+            if value_node is None or value_node.type != "string_literal":
+                continue
+            raw = _java_text(source, value_node).strip()
+            if len(raw) >= 2 and raw[0] == raw[-1] == '"':
+                values.setdefault(name, set()).add(raw[1:-1])
+
+    for constructor in body.named_children:
+        if constructor.type != "constructor_declaration":
+            continue
+        stack = [constructor.child_by_field_name("body")]
+        while stack:
+            node = stack.pop()
+            if node is None:
+                continue
+            if node.type == "assignment_expression":
+                left = node.child_by_field_name("left")
+                right = node.child_by_field_name("right")
+                field = None
+                if left is not None and left.type == "field_access":
+                    object_node = left.child_by_field_name("object")
+                    if _java_string(object_node, source) == "this":
+                        field = _java_string(left.child_by_field_name("field"), source)
+                if field in final_fields and right is not None:
+                    if right.type == "string_literal":
+                        raw = _java_text(source, right).strip()
+                        constant = (
+                            raw[1:-1]
+                            if len(raw) >= 2 and raw[0] == raw[-1] == '"'
+                            else None
+                        )
+                    else:
+                        constant = _java_constant_text(source, right, constants, class_names)
+                    if constant is not None:
+                        values.setdefault(field, set()).add(constant)
+            if node.type not in {"class_declaration", "interface_declaration", "enum_declaration"}:
+                stack.extend(node.named_children)
+
+    return {
+        name: next(iter(field_values))
+        for name, field_values in values.items()
+        if name in final_fields and len(field_values) == 1
+    }
+
+
+def _java_argument(
+    source: bytes,
+    node: Any,
+    position: int,
+    constants: dict[str, str],
+    class_names: tuple[str, ...],
+    instance_constants: dict[str, str] | None = None,
+    type_env: dict[str, str] | None = None,
+) -> CallArgument:
+    env = type_env or {}
+    constant = _java_constant_text(
+        source, node, constants, class_names, instance_constants
+    )
+    if constant is not None:
+        normalised = normalise_propagated_value(constant, language=SourceLanguage.JAVA)
+        configuration = java_propagation_configuration(constant)
+        return CallArgument(
+            position=position,
+            kind=ArgumentKind.LITERAL,
+            text="<constant>" if normalised is None else str(normalised),
+            value=normalised,
+            configuration=configuration,
+            type_hint="String",
+        )
     if node.type == "string_literal":
         raw = _java_text(source, node).strip()
         raw_value = raw[1:-1] if len(raw) >= 2 and raw[0] == raw[-1] == '"' else raw
-        normalised = normalise_propagated_value(raw_value)
+        normalised = normalise_propagated_value(raw_value, language=SourceLanguage.JAVA)
+        configuration = java_propagation_configuration(raw_value)
         return CallArgument(
             position=position,
             kind=ArgumentKind.LITERAL,
             text="<string>" if normalised is None else str(normalised),
             value=normalised,
+            configuration=configuration,
+            type_hint="String",
         )
     if node.type in {
         "decimal_integer_literal",
@@ -512,33 +682,119 @@ def _java_argument(source: bytes, node: Any, position: int) -> CallArgument:
         literal_value: Any = text
         if node.type == "true":
             literal_value = True
+            literal_type = "boolean"
         elif node.type == "false":
             literal_value = False
+            literal_type = "boolean"
+        elif node.type == "decimal_floating_point_literal":
+            literal_type = "float" if text[-1:] in {"f", "F"} else "double"
+            try:
+                literal_value = float(text.rstrip("fFdD"))
+            except ValueError:
+                literal_value = text
         else:
+            literal_type = "long" if text[-1:] in {"l", "L"} else "int"
             try:
                 literal_value = int(text.rstrip("lL"), 0)
             except ValueError:
-                try:
-                    literal_value = float(text.rstrip("fFdD"))
-                except ValueError:
-                    literal_value = text
+                literal_value = text
         return CallArgument(
             position=position,
             kind=ArgumentKind.LITERAL,
             text=_safe_text(str(literal_value)),
             value=literal_value,
+            type_hint=literal_type,
         )
     if node.type == "identifier":
+        name = _safe_text(_java_text(source, node))
         return CallArgument(
-            position=position, kind=ArgumentKind.NAME, text=_safe_text(_java_text(source, node))
+            position=position,
+            kind=ArgumentKind.NAME,
+            text=name,
+            type_hint=env.get(name),
         )
-    if node.type in {"method_invocation", "object_creation_expression"}:
+    if node.type == "object_creation_expression":
+        type_name = _java_string(node.child_by_field_name("type"), source)
+        return CallArgument(
+            position=position,
+            kind=ArgumentKind.NESTED_CALL,
+            text="<call>",
+            type_hint=type_name,
+        )
+    if node.type == "method_invocation":
         return CallArgument(
             position=position,
             kind=ArgumentKind.NESTED_CALL,
             text="<call>",
         )
+    if node.type == "this":
+        return CallArgument(
+            position=position,
+            kind=ArgumentKind.EXPRESSION,
+            text="<expression>",
+            type_hint=env.get("this"),
+        )
     return CallArgument(position=position, kind=ArgumentKind.EXPRESSION, text="<expression>")
+
+
+def _java_assignment_target(source: bytes, node: Any) -> tuple[str | None, bool]:
+    """Return (assigned variable/field, is_direct_return) for a call node."""
+    parent = node.parent
+    if parent is None:
+        return None, False
+    if parent.type == "variable_declarator":
+        name_node = parent.child_by_field_name("name")
+        if name_node is not None and name_node.type == "identifier":
+            return _java_string(name_node, source), False
+    if parent.type == "assignment_expression":
+        right = parent.child_by_field_name("right")
+        if right is not None and right.id == node.id:
+            left = parent.child_by_field_name("left")
+            if left is not None:
+                if left.type == "identifier":
+                    return _java_string(left, source), False
+                if left.type == "field_access":
+                    obj = left.child_by_field_name("object")
+                    fld = left.child_by_field_name("field")
+                    if obj is not None and _java_string(obj, source) == "this":
+                        field = _java_string(fld, source)
+                        if field:
+                            return f"this.{field}", False
+    if parent.type == "return_statement":
+        return None, True
+    return None, False
+
+
+def _java_constructor_field_assignments(
+    source: bytes, body: Any, param_names: set[str]
+) -> list[tuple[str, str]]:
+    """Direct ``this.field = parameter`` assignments in a constructor body."""
+    found: list[tuple[str, str]] = []
+    stack = [body]
+    while stack:
+        node = stack.pop()
+        if node.type == "assignment_expression":
+            left = node.child_by_field_name("left")
+            right = node.child_by_field_name("right")
+            if (
+                left is not None
+                and left.type == "field_access"
+                and right is not None
+                and right.type == "identifier"
+            ):
+                obj = left.child_by_field_name("object")
+                fld = left.child_by_field_name("field")
+                param = _java_string(right, source)
+                if (
+                    obj is not None
+                    and _java_string(obj, source) == "this"
+                    and param in param_names
+                ):
+                    field_name = _java_string(fld, source)
+                    if field_name:
+                        found.append((field_name, param))
+        stack.extend(node.named_children)
+    return found
 
 
 def _java_call_sites(
@@ -547,8 +803,15 @@ def _java_call_sites(
     path: str,
     caller: str,
     owner: str,
+    constants: dict[str, str],
+    class_names: tuple[str, ...],
+    instance_constants: dict[str, str] | None = None,
+    param_types: dict[str, str] | None = None,
 ) -> list[CallSiteRecord]:
     local_types = _java_local_types(source, body)
+    type_env = {**(param_types or {}), **local_types}
+    if owner:
+        type_env["this"] = owner
     calls: list[CallSiteRecord] = []
     ordinaries: dict[tuple[int, str], int] = {}
     stack = [body]
@@ -573,12 +836,15 @@ def _java_call_sites(
             arguments_node = node.child_by_field_name("arguments")
             arguments = (
                 tuple(
-                    _java_argument(source, child, index)
+                    _java_argument(
+                        source, child, index, constants, class_names, instance_constants, type_env
+                    )
                     for index, child in enumerate(arguments_node.named_children)
                 )
                 if arguments_node is not None
                 else ()
             )
+            assigned_to, is_return = _java_assignment_target(source, node)
             key = (node.start_point[0] + 1, expression)
             ordinal = ordinaries.get(key, 0)
             ordinaries[key] = ordinal + 1
@@ -595,6 +861,8 @@ def _java_call_sites(
                     receiver_type_hint=receiver_type,
                     arguments=arguments,
                     call_kind="method" if object_node is not None else "direct",
+                    assigned_to=assigned_to,
+                    is_return_value=is_return,
                 )
             )
         elif node.type == "object_creation_expression":
@@ -603,12 +871,15 @@ def _java_call_sites(
             arguments_node = node.child_by_field_name("arguments")
             arguments = (
                 tuple(
-                    _java_argument(source, child, index)
+                    _java_argument(
+                        source, child, index, constants, class_names, instance_constants, type_env
+                    )
                     for index, child in enumerate(arguments_node.named_children)
                 )
                 if arguments_node is not None
                 else ()
             )
+            assigned_to, is_return = _java_assignment_target(source, node)
             expression = f"new {type_name}"
             key = (node.start_point[0] + 1, expression)
             ordinal = ordinaries.get(key, 0)
@@ -626,6 +897,8 @@ def _java_call_sites(
                     receiver_type_hint=type_name or None,
                     arguments=arguments,
                     call_kind="constructor",
+                    assigned_to=assigned_to,
+                    is_return_value=is_return,
                 )
             )
         if node.type not in {"class_declaration", "interface_declaration", "enum_declaration"}:
@@ -655,8 +928,15 @@ def extract_java(text: str, path: str) -> FileSymbols:
     symbols: list[SymbolRecord] = []
     calls: list[CallSiteRecord] = []
     ordinal: dict[tuple[str, str], int] = {}
+    ctor_counts: dict[str, int] = {}
+    bridge_candidates: dict[tuple[str, str], list[tuple[str, str]]] = {}
 
-    def visit(node: Any, classes: tuple[str, ...]) -> None:
+    def visit(
+        node: Any,
+        classes: tuple[str, ...],
+        constants: dict[str, str],
+        instance_constants: dict[str, str],
+    ) -> None:
         for child in node.named_children:
             if child.type in {
                 "class_declaration",
@@ -667,9 +947,22 @@ def extract_java(text: str, path: str) -> FileSymbols:
                 name = _java_string(child.child_by_field_name("name"), encoded)
                 if name:
                     body = child.child_by_field_name("body")
-                    visit(body if body is not None else child, (*classes, name))
+                    body_node = body if body is not None else child
+                    own_constants = _java_field_constants(encoded, body_node)
+                    own_instance_constants = _java_instance_field_constants(
+                        encoded,
+                        body_node,
+                        {**constants, **own_constants},
+                        (*classes, name),
+                    )
+                    visit(
+                        body_node,
+                        (*classes, name),
+                        {**constants, **own_constants},
+                        own_instance_constants,
+                    )
                 else:
-                    visit(child, classes)
+                    visit(child, classes, constants, instance_constants)
             elif child.type in {"method_declaration", "constructor_declaration"}:
                 name = _java_string(child.child_by_field_name("name"), encoded) or "<anonymous>"
                 parameters = _java_parameters(encoded, child)
@@ -679,17 +972,7 @@ def extract_java(text: str, path: str) -> FileSymbols:
                     else _java_string(child.child_by_field_name("type"), encoded)
                 )
                 qualified = ".".join([part for part in (package, *classes, name) if part])
-                modifiers = child.child_by_field_name("modifiers")
-                if modifiers is None:
-                    modifiers = next(
-                        (
-                            candidate
-                            for candidate in child.named_children
-                            if candidate.type == "modifiers"
-                        ),
-                        None,
-                    )
-                modifier_text = _java_text(encoded, modifiers) if modifiers is not None else ""
+                modifier_text = _java_modifier_text(encoded, child)
                 kind = (
                     SymbolKind.CONSTRUCTOR
                     if child.type == "constructor_declaration"
@@ -722,12 +1005,49 @@ def extract_java(text: str, path: str) -> FileSymbols:
                     )
                 )
                 body = child.child_by_field_name("body")
+                if kind is SymbolKind.CONSTRUCTOR and owner and body is not None:
+                    ctor_counts[owner] = ctor_counts.get(owner, 0) + 1
+                    param_names = {parameter.name for parameter in parameters}
+                    for field_name, param in _java_constructor_field_assignments(
+                        encoded, body, param_names
+                    ):
+                        bridge_candidates.setdefault((owner, field_name), []).append((param, key))
                 if body is not None:
-                    calls.extend(_java_call_sites(encoded, body, normalised, key, owner or ""))
+                    param_types = {
+                        parameter.name: parameter.type_hint
+                        for parameter in parameters
+                        if parameter.type_hint
+                    }
+                    calls.extend(
+                        _java_call_sites(
+                            encoded,
+                            body,
+                            normalised,
+                            key,
+                            owner or "",
+                            constants,
+                            classes,
+                            instance_constants if kind is not SymbolKind.STATIC_METHOD else {},
+                            param_types,
+                        )
+                    )
             else:
-                visit(child, classes)
+                visit(child, classes, constants, instance_constants)
 
-    visit(root, ())
+    visit(root, (), {}, {})
+    bridges: list[FieldBridge] = []
+    for (owner, field_name), candidates in bridge_candidates.items():
+        if ctor_counts.get(owner) != 1 or len(candidates) != 1:
+            continue
+        param, ctor_key = candidates[0]
+        bridges.append(
+            FieldBridge(
+                owner_name=owner,
+                field_name=field_name,
+                parameter_name=param,
+                constructor_symbol_key=ctor_key,
+            )
+        )
     return FileSymbols(
         path=normalised,
         language=SourceLanguage.JAVA,
@@ -736,6 +1056,7 @@ def extract_java(text: str, path: str) -> FileSymbols:
         symbols=tuple(symbols),
         calls=tuple(calls),
         imports=tuple(imports),
+        field_bridges=tuple(bridges),
     )
 
 

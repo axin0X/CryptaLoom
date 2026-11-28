@@ -8,6 +8,7 @@ boundary without carrying an AST or a Tree-sitter node.
 from __future__ import annotations
 
 import hashlib
+import re
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
@@ -72,6 +73,42 @@ PROPAGATION_FIELDS: dict[str, str] = {
     "bits": "key_size",
 }
 
+JAVA_TRANSFORMATION_PARAMETERS: frozenset[str] = frozenset(
+    {"transformation", "transformation_name", "cipher_transformation", "transformation_spec"}
+)
+_JAVA_PARAMETER_ALIASES: dict[str, str] = {
+    "alg": "algorithm",
+    "alg_name": "algorithm",
+    "jca_alg": "algorithm",
+    "jca_alg_name": "algorithm",
+    "hash_alg": "algorithm",
+    "jca_hash_alg": "algorithm",
+    "hash_alg_name": "algorithm",
+    "hash_algorithm": "algorithm",
+    "jca_hash_algorithm": "algorithm",
+    "cipher_name": "transformation",
+    "transformation": "transformation",
+    "transformation_name": "transformation",
+    "cipher_transformation": "transformation",
+    "transformation_spec": "transformation",
+}
+_CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
+
+
+def _snake_case(name: str) -> str:
+    return _CAMEL_BOUNDARY.sub("_", name).lower()
+
+
+def parameter_field(parameter_name: str, language: SourceLanguage | None = None) -> str | None:
+    """Map a parameter name to a propagation field, with Java aliases."""
+    name = _snake_case(parameter_name) if language is SourceLanguage.JAVA else parameter_name
+    if language is SourceLanguage.JAVA:
+        alias = _JAVA_PARAMETER_ALIASES.get(name)
+        if alias is not None:
+            return alias
+    return PROPAGATION_FIELDS.get(name)
+
+
 #: Safe scalar strings accepted for propagation. A value not present here is
 #: treated as unknown rather than stored as arbitrary user text.
 _ALLOWED_VALUES: frozenset[str] = frozenset(
@@ -122,6 +159,9 @@ _ALLOWED_VALUES: frozenset[str] = frozenset(
         "oaep",
         "pkcs7",
         "iso7816",
+        "nopadding",
+        "pkcs5padding",
+        "pkcs7padding",
         "cbc",
         "ecb",
         "ctr",
@@ -139,6 +179,92 @@ _ALLOWED_VALUES: frozenset[str] = frozenset(
         "raw",
     }
 )
+
+#: Java/JCA spellings normalize to the same canonical values used by the
+#: detectors. This is deliberately a closed alias table, not a general string
+#: transformation: an unknown spelling still stays unknown.
+_JAVA_ALGORITHM_ALIASES: dict[str, str] = {
+    "sha_1": "sha1",
+    "sha_224": "sha224",
+    "sha_256": "sha256",
+    "sha_384": "sha384",
+    "sha_512": "sha512",
+    "desede": "3des",
+    "tripledes": "3des",
+}
+_JAVA_SIGNATURE_WITH = re.compile(r"sha(?:1|224|256|384|512)with(rsa|dsa|ecdsa)")
+_JAVA_TRANSFORMATION_MODES = frozenset(
+    {"ecb", "cbc", "ctr", "cfb", "ofb", "gcm", "ccm", "eax", "ocb", "siv", "xts", "wrap"}
+)
+_JAVA_TRANSFORMATION_PADDING_ALIASES: dict[str, str] = {
+    "nopadding": "nopadding",
+    "pkcs1padding": "pkcs1",
+    "pkcs5padding": "pkcs5padding",
+    "pkcs7padding": "pkcs7padding",
+    "oaepwithsha_1andmgf1padding": "oaep",
+    "oaepwithsha_256andmgf1padding": "oaep",
+}
+_JAVA_TRANSFORMATION_PADDING_VALUES = frozenset(
+    {
+        "pkcs1",
+        "pkcs1v15",
+        "pss",
+        "oaep",
+        "pkcs7",
+        "iso7816",
+        "nopadding",
+        "pkcs5padding",
+        "pkcs7padding",
+    }
+)
+
+
+def _java_token(value: str) -> str:
+    return value.strip().lower().replace("-", "_")
+
+
+def _canonical_java_scalar(cleaned: str) -> str | None:
+    """Map a normalized JCA token to a whitelisted propagation value."""
+    alias = _JAVA_ALGORITHM_ALIASES.get(cleaned)
+    if alias is not None:
+        return alias
+    signature = _JAVA_SIGNATURE_WITH.fullmatch(cleaned)
+    if signature is not None:
+        return signature.group(1)
+    if cleaned in _ALLOWED_VALUES:
+        return cleaned
+    return None
+
+
+def java_propagation_configuration(value: object) -> tuple[tuple[str, str], ...]:
+    """Split a JCA transformation into safe, whitelisted configuration fields.
+
+    ``AES/GCM/NoPadding`` becomes ``algorithm=aes``, ``mode=gcm`` and
+    ``padding=nopadding``. Only canonical tokens are retained; if a component
+    is not recognized it is omitted instead of being stored as free text.
+    """
+    if not isinstance(value, str):
+        return ()
+    raw = value.strip()
+    parts = [part.strip() for part in raw.split("/")]
+    if len(parts) < 2 or len(parts) > 3 or any(not part for part in parts):
+        return ()
+    algorithm = _canonical_java_scalar(_java_token(parts[0]))
+    if algorithm is None:
+        return ()
+    fields: list[tuple[str, str]] = [("algorithm", algorithm)]
+    mode = _java_token(parts[1])
+    if mode in _JAVA_TRANSFORMATION_MODES:
+        fields.append(("mode", mode))
+    if len(parts) == 3:
+        padding = _JAVA_TRANSFORMATION_PADDING_ALIASES.get(_java_token(parts[2]))
+        if padding is None:
+            token = _java_token(parts[2])
+            if token in _JAVA_TRANSFORMATION_PADDING_VALUES:
+                padding = token
+        if padding is not None:
+            fields.append(("padding", padding))
+    return tuple(fields)
 
 
 def normalise_path(path: str) -> str:
@@ -235,6 +361,12 @@ class CallSiteRecord:
     candidate_symbol_keys: tuple[str, ...] = ()
     resolution_reason: str = "not_resolved"
     evidence_type: str = "CALL_GRAPH"
+    #: Local variable (or ``this.field``) the call result is assigned to, when
+    #: the extractor can prove a single static target. Used only to bind a
+    #: receiver's later operations to this factory call's configuration.
+    assigned_to: str | None = None
+    #: True when the call is the direct expression of a ``return`` statement.
+    is_return_value: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -251,6 +383,21 @@ class FlowFact:
 
 
 @dataclass(frozen=True, slots=True)
+class FieldBridge:
+    """A final instance field assigned directly from a constructor parameter.
+
+    Recorded only for a class with a single constructor whose body contains
+    ``this.field = parameter``. It lets a unique value proven for the
+    constructor parameter flow into instance methods that read the field.
+    """
+
+    owner_name: str
+    field_name: str
+    parameter_name: str
+    constructor_symbol_key: str
+
+
+@dataclass(frozen=True, slots=True)
 class FileSymbols:
     """Everything one file contributes to the project-level index."""
 
@@ -262,6 +409,7 @@ class FileSymbols:
     calls: tuple[CallSiteRecord, ...] = ()
     imports: tuple[ImportRecord, ...] = ()
     limitations: tuple[str, ...] = ()
+    field_bridges: tuple[FieldBridge, ...] = ()
 
 
 def symbol_key(
@@ -297,7 +445,9 @@ def fact_key(field_name: str, callee: str, parameter: str, source_callsite: str)
     return stable_id("flow", field_name, callee, parameter, source_callsite)
 
 
-def normalise_propagated_value(value: object) -> str | int | None:
+def normalise_propagated_value(
+    value: object, language: SourceLanguage | None = None
+) -> str | int | None:
     """Return a whitelisted configuration scalar, or ``None`` when unsafe."""
     if isinstance(value, bool):
         return None
@@ -308,7 +458,11 @@ def normalise_propagated_value(value: object) -> str | int | None:
     if not isinstance(value, str):
         return None
     cleaned = value.strip().lower().replace("-", "_")
-    if 0 < len(cleaned) <= MAX_PROPAGATED_VALUE and cleaned in _ALLOWED_VALUES:
+    if not 0 < len(cleaned) <= MAX_PROPAGATED_VALUE:
+        return None
+    if language is SourceLanguage.JAVA:
+        return _canonical_java_scalar(cleaned)
+    if cleaned in _ALLOWED_VALUES:
         return cleaned
     return None
 

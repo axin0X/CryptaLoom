@@ -6,7 +6,7 @@ import textwrap
 from pathlib import Path
 
 from cryptaloom.detection.engine import DetectionEngine
-from cryptaloom.discovery.walker import ScanEntry
+from cryptaloom.discovery.walker import ENTRY_SOURCE, ScanEntry
 from cryptaloom.rules.registry import build_builtin_registry
 
 
@@ -15,6 +15,22 @@ def _scan(root: Path, source: str, scan_id: str = "s"):
     entry = ScanEntry(path="app.py", entry_type="source", language="python", size_bytes=1)
     return DetectionEngine(build_builtin_registry(), version="test").run(
         root, [entry], scan_id=scan_id
+    )
+
+
+def _scan_java(root: Path, source: str, scan_id: str = "s"):
+    (root / "App.java").write_text(textwrap.dedent(source), encoding="utf-8")
+    entry = ScanEntry(path="App.java", entry_type=ENTRY_SOURCE, language="java", size_bytes=1)
+    return DetectionEngine(build_builtin_registry(), version="test").run(
+        root, [entry], scan_id=scan_id
+    )
+
+
+def _java_digest_finding(report):
+    return next(
+        finding
+        for finding in report.findings
+        if finding.rule_id == "crypto.api.java.jca.message_digest.get_instance"
     )
 
 
@@ -136,6 +152,218 @@ def test_four_layer_chain_is_truncated_and_stays_unknown(tmp_path: Path) -> None
     finding = _digest_finding(report)
     assert finding.algorithm == "unknown"
     assert report.truncated is True
+
+
+def test_java_parameter_alias_propagates_algorithm(tmp_path: Path) -> None:
+    report = _scan_java(
+        tmp_path,
+        """
+        import java.security.MessageDigest;
+
+        public class App {
+            static byte[] hash(byte[] data, String alg) throws Exception {
+                return MessageDigest.getInstance(alg).digest(data);
+            }
+
+            static byte[] caller(byte[] data) throws Exception {
+                return hash(data, "SHA-256");
+            }
+        }
+        """,
+    )
+    finding = _java_digest_finding(report)
+
+    assert finding.algorithm == "sha256"
+    assert "algorithm" not in finding.unknown_fields
+    assert report.flow_facts_unique == 1
+    assert report.propagation_edges
+
+
+def test_java_instance_final_field_is_a_local_constant(tmp_path: Path) -> None:
+    report = _scan_java(
+        tmp_path,
+        """
+        import java.security.MessageDigest;
+
+        public class App {
+            private final String HASH = "SHA-256";
+
+            byte[] hash(byte[] data) throws Exception {
+                return MessageDigest.getInstance(this.HASH).digest(data);
+            }
+        }
+        """,
+    )
+    finding = _java_digest_finding(report)
+
+    assert finding.algorithm == "sha256"
+    assert "algorithm" not in finding.unknown_fields
+
+
+def test_java_constructor_assigned_final_field_is_a_local_constant(tmp_path: Path) -> None:
+    report = _scan_java(
+        tmp_path,
+        """
+        import java.security.MessageDigest;
+
+        public class App {
+            private final String hash;
+
+            App() {
+                this.hash = "SHA-1";
+            }
+
+            byte[] digest(byte[] data) throws Exception {
+                return MessageDigest.getInstance(hash).digest(data);
+            }
+        }
+        """,
+    )
+    finding = _java_digest_finding(report)
+
+    assert finding.algorithm == "sha1"
+    assert "algorithm" not in finding.unknown_fields
+
+
+def _java_cipher_do_final(report):
+    return next(
+        finding
+        for finding in report.findings
+        if finding.rule_id == "crypto.api.java.jca.cipher.do_final"
+    )
+
+
+def test_java_project_factory_receiver_context(tmp_path: Path) -> None:
+    report = _scan_java(
+        tmp_path,
+        """
+        import javax.crypto.Cipher;
+
+        public class App {
+            static byte[] enc(byte[] data) throws Exception {
+                Cipher cipher = Helper.getInstance("AES/CBC/PKCS5Padding");
+                return cipher.doFinal(data);
+            }
+        }
+        """,
+    )
+    finding = _java_cipher_do_final(report)
+
+    assert finding.algorithm == "aes"
+    assert "algorithm" not in finding.unknown_fields
+
+
+def test_java_delegate_factory_receiver_context(tmp_path: Path) -> None:
+    report = _scan_java(
+        tmp_path,
+        """
+        import javax.crypto.Cipher;
+
+        public class App {
+            static Cipher create() throws Exception {
+                Cipher c = Helper.getInstance("AES/CBC/PKCS5Padding");
+                return c;
+            }
+
+            static byte[] enc(byte[] data) throws Exception {
+                Cipher cipher = create();
+                return cipher.doFinal(data);
+            }
+        }
+        """,
+    )
+    finding = _java_cipher_do_final(report)
+
+    assert finding.algorithm == "aes"
+    assert "algorithm" not in finding.unknown_fields
+
+
+def test_java_type_narrowed_overload_propagates_algorithm(tmp_path: Path) -> None:
+    report = _scan_java(
+        tmp_path,
+        """
+        import java.security.MessageDigest;
+
+        public class App {
+            static byte[] compute(String alg, byte[] data) throws Exception {
+                return MessageDigest.getInstance(alg).digest(data);
+            }
+
+            static byte[] compute(int x, byte[] data) {
+                return data;
+            }
+
+            static byte[] caller(byte[] data) throws Exception {
+                return compute("SHA-256", data);
+            }
+        }
+        """,
+    )
+    finding = _java_digest_finding(report)
+
+    assert finding.algorithm == "sha256"
+    assert "algorithm" not in finding.unknown_fields
+
+
+def test_java_constructor_field_bridge_propagates_algorithm(tmp_path: Path) -> None:
+    report = _scan_java(
+        tmp_path,
+        """
+        import java.security.MessageDigest;
+
+        public class App {
+            private final String alg;
+
+            App(String alg) {
+                this.alg = alg;
+            }
+
+            byte[] digest(byte[] data) throws Exception {
+                return MessageDigest.getInstance(alg).digest(data);
+            }
+
+            static App create() {
+                return new App("SHA-256");
+            }
+        }
+        """,
+    )
+    finding = _java_digest_finding(report)
+
+    assert finding.algorithm == "sha256"
+    assert "algorithm" not in finding.unknown_fields
+
+
+def test_java_constructor_field_bridge_conflict_stays_unknown(tmp_path: Path) -> None:
+    report = _scan_java(
+        tmp_path,
+        """
+        import java.security.MessageDigest;
+
+        public class App {
+            private final String alg;
+
+            App(String alg) {
+                this.alg = alg;
+            }
+
+            byte[] digest(byte[] data) throws Exception {
+                return MessageDigest.getInstance(alg).digest(data);
+            }
+
+            static App createStrong() {
+                return new App("SHA-256");
+            }
+
+            static App createWeak() {
+                return new App("SHA-1");
+            }
+        }
+        """,
+    )
+    finding = _java_digest_finding(report)
+
+    assert "algorithm" in finding.unknown_fields
 
 
 def test_pure_forwarding_does_not_create_a_propagation_edge(tmp_path: Path) -> None:

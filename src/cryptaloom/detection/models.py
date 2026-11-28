@@ -21,6 +21,13 @@ class CallArgument:
     keyword: str | None = None
     unknown_reason: str | None = None
     nested: tuple[CallArgument, ...] = ()
+    #: Pre-validated crypto configuration fields carried by one literal. Java
+    #: transformations such as ``AES/GCM/NoPadding`` expand to several fields;
+    #: only canonical whitelisted tokens are stored here, never the raw text.
+    configuration: tuple[tuple[str, str | int], ...] = ()
+    #: Static type of the argument when the extractor can prove it (Java
+    #: overload narrowing only). ``None`` means unknown and never narrows.
+    type_hint: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

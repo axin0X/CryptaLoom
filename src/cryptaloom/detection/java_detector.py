@@ -29,6 +29,25 @@ __all__ = ["JavaSource", "detect_java", "parse_java_source"]
 
 _MISSING_NODE_LIMIT = 20
 _JAVA_IDENTIFIER = re.compile(r"^[A-Za-z_$][A-Za-z0-9_$]*$")
+
+#: JCA/JCE receiver types whose later operations (doFinal/update/digest/sign…)
+#: carry no algorithm argument of their own. When a local of one of these types
+#: is produced by a project helper's ``getInstance`` factory, the factory's
+#: string argument is the receiver's configuration.
+_PROJECT_FACTORY_RECEIVERS = frozenset(
+    {
+        "Cipher",
+        "MessageDigest",
+        "Mac",
+        "Signature",
+        "KeyGenerator",
+        "KeyAgreement",
+        "SecretKeyFactory",
+        "KeyFactory",
+        "AlgorithmParameters",
+        "AlgorithmParameterGenerator",
+    }
+)
 _UNICODE_ESCAPE = re.compile(r"\\u([0-9a-fA-F]{4})")
 _SIMPLE_ESCAPES = {
     "b": "\b",
@@ -260,6 +279,7 @@ class _JavaWalker:
         self._class_fields: list[dict[str, _Variable]] = []
         self._call_contexts: dict[str, tuple[CallArgument, ...]] = {}
         self._factory_contexts: dict[str, tuple[CallArgument, ...]] = {}
+        self._delegate_factories: dict[str, tuple[CallArgument, ...]] = {}
         self._current_class: str | None = None
         self._current_method: str | None = None
         self._known_classes: set[str] = {
@@ -393,6 +413,12 @@ class _JavaWalker:
                     self._collect_field(child, fields)
         self._class_fields.append(fields)
         self._resolve_field_constants(fields)
+        if body is not None:
+            self._apply_constructor_constants(body, fields)
+        previous_delegates = self._delegate_factories
+        self._delegate_factories = {}
+        if body is not None:
+            self._collect_delegate_factories(body)
         self._push_scope()
         if body is not None:
             for child in body.named_children:
@@ -402,6 +428,7 @@ class _JavaWalker:
                 self._visit(child)
         self._pop_scope()
         self._class_fields.pop()
+        self._delegate_factories = previous_delegates
         self._current_class = previous_class
         self._current_method = previous_method
 
@@ -434,6 +461,54 @@ class _JavaWalker:
     def _resolve_field_constants(self, fields: dict[str, _Variable]) -> None:
         for variable in fields.values():
             self._resolve_constant(variable)
+
+    def _apply_constructor_constants(self, body: Node, fields: dict[str, _Variable]) -> None:
+        """Apply a single constructor-assigned literal to a final field.
+
+        Fields with different values across constructors remain unknown. This
+        keeps the context local to the class and avoids object-sensitive
+        tracking.
+        """
+        values: dict[str, set[str | int | float | bool]] = {}
+        for constructor in body.named_children:
+            if constructor.type != "constructor_declaration":
+                continue
+            stack = [constructor.child_by_field_name("body")]
+            while stack:
+                node = stack.pop()
+                if node is None:
+                    continue
+                if node.type == "assignment_expression":
+                    left = node.child_by_field_name("left")
+                    right = node.child_by_field_name("right")
+                    if left is not None and left.type == "field_access":
+                        object_node = left.child_by_field_name("object")
+                        field_node = left.child_by_field_name("field")
+                        if (
+                            object_node is not None
+                            and field_node is not None
+                            and _text(self.source, object_node) == "this"
+                        ):
+                            field = _text(self.source, field_node)
+                            variable = fields.get(field)
+                            if variable is not None and variable.final:
+                                value = self._constant_value(right)
+                                if value is not None:
+                                    values.setdefault(field, set()).add(value)
+                if node.type not in {
+                    "class_declaration",
+                    "interface_declaration",
+                    "enum_declaration",
+                }:
+                    stack.extend(node.named_children)
+        for field, candidates in values.items():
+            if len(candidates) != 1:
+                continue
+            variable = fields[field]
+            if variable.constant is not None:
+                continue
+            variable.constant = next(iter(candidates))
+            variable.constant_state = "done"
 
     def _register_field(self, node: Node) -> None:
         if not self._class_fields:
@@ -501,6 +576,7 @@ class _JavaWalker:
             self._bind(name, inferred, constant=constant, final="final" in modifiers)
             if inferred:
                 self.local_variables.append((name, inferred))
+            self._bind_delegate_factory(name, inferred, value_node)
             if value_node is not None:
                 self._visit(value_node)
 
@@ -523,6 +599,7 @@ class _JavaWalker:
             resolved = self._resolve_type(right)
             constant = self._constant_value(right)
             self._update(name, resolved, constant=constant)
+            self._bind_delegate_factory(name, resolved, right)
         for child in node.named_children:
             self._visit(child)
 
@@ -600,6 +677,11 @@ class _JavaWalker:
             # is what lets a later ``cipher.doFinal(...)`` be attributed without
             # guessing from the variable name.
             self._remember_factory_return(node, receiver_type)
+        elif not authorized and method == "getInstance" and receiver_is_type:
+            # A project helper such as ``CipherHelper.getInstance("AES/CBC/…")``
+            # is not itself a JCA call, but the JCA-typed local it produces still
+            # needs its configuration for the later receiver operations.
+            self._remember_project_factory(node)
 
     def _record_creation(self, node: Node) -> None:
         type_node = node.child_by_field_name("type")
@@ -634,6 +716,131 @@ class _JavaWalker:
             self._factory_contexts[variable_name] = self._arguments(
                 node.child_by_field_name("arguments")
             )
+
+    def _remember_project_factory(self, node: Node) -> None:
+        """Bind a project ``getInstance`` factory's configuration to a JCA local.
+
+        Only fires when the produced local is declared as a recognised JCA
+        receiver type and the factory passes a string literal/constant. The
+        string is stored verbatim; the semantic evaluator still decides whether
+        it denotes a known algorithm, so an unrelated name cannot fabricate an
+        attribution.
+        """
+        parent = node.parent
+        name: Node | None = None
+        if parent is not None and parent.type == "variable_declarator":
+            name = parent.child_by_field_name("name")
+        elif parent is not None and parent.type == "assignment_expression":
+            right = parent.child_by_field_name("right")
+            if right is not None and right.id == node.id:
+                name = parent.child_by_field_name("left")
+        if name is None or name.type != "identifier":
+            return
+        variable_name = _text(self.source, name)
+        variable = self._lookup(variable_name)
+        declared = variable.type_name if variable is not None else None
+        if declared not in _PROJECT_FACTORY_RECEIVERS:
+            return
+        if not self._authorized_type(declared, None):
+            return
+        args = self._arguments(node.child_by_field_name("arguments"))
+        if not any(
+            arg.kind in {ArgumentKind.LITERAL, ArgumentKind.CONSTANT}
+            and isinstance(arg.value, str)
+            and arg.value
+            for arg in args
+        ):
+            return
+        self._factory_contexts[variable_name] = args
+
+    def _assignment_target_name(self, node: Node) -> str | None:
+        parent = node.parent
+        if parent is None:
+            return None
+        if parent.type == "variable_declarator":
+            name = parent.child_by_field_name("name")
+            if name is not None and name.type == "identifier":
+                return _text(self.source, name)
+        elif parent.type == "assignment_expression":
+            right = parent.child_by_field_name("right")
+            left = parent.child_by_field_name("left")
+            if (
+                right is not None
+                and right.id == node.id
+                and left is not None
+                and left.type == "identifier"
+            ):
+                return _text(self.source, left)
+        return None
+
+    def _collect_delegate_factories(self, body: Node) -> None:
+        """Summarise project methods that merely return a configured JCA object.
+
+        A method qualifies only when its declared return type is a JCA receiver,
+        its body contains exactly one ``getInstance`` call carrying a crypto
+        string, and its single ``return`` yields precisely that factory's
+        result. The summary lets ``Cipher c = createCipher(...)`` inherit the
+        factory configuration for the later ``c.doFinal(...)``.
+        """
+        for child in body.named_children:
+            if child.type != "method_declaration":
+                continue
+            ret_type = _simple_type(child.child_by_field_name("type"), self.source)
+            if ret_type not in _PROJECT_FACTORY_RECEIVERS:
+                continue
+            name_node = child.child_by_field_name("name")
+            method_body = child.child_by_field_name("body")
+            if name_node is None or method_body is None:
+                continue
+            factories: list[tuple[str | None, tuple[CallArgument, ...], Node]] = []
+            returns: list[Node] = []
+            stack = [method_body]
+            while stack:
+                node = stack.pop()
+                if node.type == "method_invocation":
+                    name = node.child_by_field_name("name")
+                    if name is not None and _text(self.source, name) == "getInstance":
+                        args = self._arguments(node.child_by_field_name("arguments"))
+                        if any(
+                            arg.kind in {ArgumentKind.LITERAL, ArgumentKind.CONSTANT}
+                            and isinstance(arg.value, str)
+                            and arg.value
+                            for arg in args
+                        ):
+                            factories.append((self._assignment_target_name(node), args, node))
+                elif node.type == "return_statement":
+                    returns.append(node)
+                stack.extend(node.named_children)
+            if len(factories) != 1 or len(returns) != 1:
+                continue
+            target, args, factory_node = factories[0]
+            returned = returns[0].named_children[0] if returns[0].named_children else None
+            if returned is None:
+                continue
+            method_name = _text(self.source, name_node)
+            if returned.id == factory_node.id or (
+                returned.type == "identifier"
+                and target is not None
+                and _text(self.source, returned) == target
+            ):
+                self._delegate_factories[method_name] = args
+
+    def _bind_delegate_factory(
+        self, name: str, type_name: str | None, value_node: Node | None
+    ) -> None:
+        if type_name is None:
+            variable = self._lookup(name)
+            type_name = variable.type_name if variable is not None else None
+        if type_name not in _PROJECT_FACTORY_RECEIVERS or value_node is None:
+            return
+        if value_node.type != "method_invocation":
+            return
+        method_node = value_node.child_by_field_name("name")
+        if method_node is None:
+            return
+        args = self._delegate_factories.get(_text(self.source, method_node))
+        if args is not None:
+            self._factory_contexts[name] = args
 
     def _emit(
         self,
@@ -712,6 +919,23 @@ class _JavaWalker:
                 unknown_reason=f"Java 变量 {text} 的值无法静态确定",
             )
         if kind == "field_access":
+            object_node = node.child_by_field_name("object")
+            field_node = node.child_by_field_name("field")
+            if object_node is not None and field_node is not None:
+                field_receiver = _text(self.source, object_node)
+                field = _text(self.source, field_node)
+                if field_receiver == "this":
+                    variable = self._field(field)
+                    constant = (
+                        self._resolve_constant(variable) if variable is not None else None
+                    )
+                    if constant is not None:
+                        return CallArgument(
+                            position=position,
+                            kind=ArgumentKind.LITERAL,
+                            text=field,
+                            value=constant,
+                        )
             # Enum/constant such as Cipher.ENCRYPT_MODE. Store the dotted
             # spelling; the semantic layer compares the last component.
             return CallArgument(
