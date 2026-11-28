@@ -23,6 +23,7 @@ Boundaries (see docs/detection-boundaries.md and ADR-0026):
 from __future__ import annotations
 
 import json
+import re
 import shlex
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -66,6 +67,10 @@ class CompileCommand:
     file: str
     directory: str
     arguments: tuple[str, ...]
+    #: Absolute source path resolved at load time. ``file`` is normalised for
+    #: the tree-sitter index, while ``directory`` is the compiler working
+    #: directory (often a build dir), so the two cannot be rejoined blindly.
+    source: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,13 +83,57 @@ class ClangDefinition:
     name: str
 
 
-def load_compile_commands(path: Path) -> list[CompileCommand]:
+_WINDOWS_PATH = re.compile(r"[A-Za-z]:[\\/]")
+_COMPILER_NAMES = {
+    "cc",
+    "gcc",
+    "g++",
+    "c++",
+    "clang",
+    "clang++",
+    "clang-cl",
+    "cl",
+    "ccache",
+    "sccache",
+    "distcc",
+}
+
+
+def _split_command(command: str) -> tuple[str, ...] | None:
+    """Split a compilation-database ``command`` string into arguments.
+
+    CMake writes a Windows command line when the host is Windows: backslashes
+    are path separators, not escapes. ``shlex`` in POSIX mode would eat them
+    (``C:\\Users\\x`` becomes ``C:Usersx``), while its non-POSIX mode keeps
+    quotes and mis-splits ``-I"C:\\Program Files\\x"``. Detecting a drive
+    letter and doubling backslashes before a POSIX split preserves the paths
+    and still handles quoted spaces correctly. Non-Windows commands are split
+    as-is.
+    """
+    text = command.replace("\\", "\\\\") if _WINDOWS_PATH.search(command) else command
+    try:
+        return tuple(shlex.split(text, posix=True))
+    except ValueError:
+        return None
+
+
+def _is_compiler_token(token: str) -> bool:
+    """Return whether a token names a compiler/wrapper rather than a flag."""
+    name = re.split(r"[\\/]", token)[-1].lower()
+    if name.endswith(".exe"):
+        name = name[:-4]
+    return name in _COMPILER_NAMES
+
+
+def load_compile_commands(path: Path, root: Path | None = None) -> list[CompileCommand]:
     """Parse a compilation database into normalised commands.
 
     Both the ``arguments`` array form and the ``command`` string form are
-    accepted. File paths are resolved against their ``directory`` and stored as
-    project-relative POSIX paths so they line up with the tree-sitter index.
-    Malformed entries are skipped rather than raising.
+    accepted. Entry paths are resolved against their ``directory``. When
+    ``root`` is given (the scan root), the stored ``file`` is made relative to
+    it so it matches the tree-sitter index; otherwise it is made relative to
+    the command's own directory. Malformed entries are skipped rather than
+    raising.
     """
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
@@ -92,6 +141,7 @@ def load_compile_commands(path: Path) -> list[CompileCommand]:
         return []
     if not isinstance(raw, list):
         return []
+    base_root = root.resolve() if root is not None else None
     commands: list[CompileCommand] = []
     for entry in raw:
         if not isinstance(entry, dict):
@@ -103,10 +153,10 @@ def load_compile_commands(path: Path) -> list[CompileCommand]:
         if isinstance(entry.get("arguments"), list):
             arguments = tuple(str(arg) for arg in entry["arguments"])
         elif isinstance(entry.get("command"), str):
-            try:
-                arguments = tuple(shlex.split(entry["command"], posix=True))
-            except ValueError:
+            parsed_arguments = _split_command(entry["command"])
+            if parsed_arguments is None:
                 continue
+            arguments = parsed_arguments
         else:
             continue
         directory = Path(directory_value)
@@ -115,15 +165,23 @@ def load_compile_commands(path: Path) -> list[CompileCommand]:
             file_path = directory / file_path
         try:
             resolved = file_path.resolve()
-            base = directory.resolve()
-            relative = resolved.relative_to(base)
-        except ValueError, OSError:
-            relative = file_path
+        except OSError, ValueError:
+            resolved = file_path
+        relative: Path = file_path
+        for candidate_base in (base_root, directory.resolve()):
+            if candidate_base is None:
+                continue
+            try:
+                relative = resolved.relative_to(candidate_base)
+            except ValueError, OSError:
+                continue
+            break
         commands.append(
             CompileCommand(
                 file=normalise_path(str(relative)),
                 directory=str(directory),
                 arguments=arguments,
+                source=str(resolved),
             )
         )
     commands.sort(key=lambda command: command.file)
@@ -131,17 +189,28 @@ def load_compile_commands(path: Path) -> list[CompileCommand]:
 
 
 def _parse_arguments(command: CompileCommand) -> list[str]:
-    """Strip the source file and output flags, keep parsing context only."""
+    """Strip the compiler, source file, warning flags and output flags.
+
+    Only parsing context (include paths, ``-D`` macros, language standard) is
+    kept. Warning flags are dropped wholesale: they do not affect the AST, and
+    a GCC-only flag such as ``-Wlogical-op`` is an unknown option to libclang;
+    with the database's ``-Werror`` it would abort the parse.
+    """
     source = Path(command.file).name
+    arguments = list(command.arguments)
+    while arguments and _is_compiler_token(arguments[0]):
+        arguments.pop(0)
     cleaned: list[str] = []
     skip_next = False
-    for arg in command.arguments:
+    for arg in arguments:
         if skip_next:
             skip_next = False
             continue
         if arg in _OUTPUT_FLAGS:
             if arg in {"-o", "-MF", "-MT", "-MQ"}:
                 skip_next = True
+            continue
+        if arg.startswith("-W"):
             continue
         if arg == source or arg.endswith(("/" + source, "\\" + source)):
             continue
@@ -157,7 +226,12 @@ class ClangCrossTUIndex:
     #: (normalised path, line, callee short name) -> callee USR.
     calls: dict[tuple[str, int, str], str] = field(default_factory=dict)
     translation_units_parsed: int = 0
+    #: Parse invocations that raised or returned no translation unit at all.
     translation_units_failed: int = 0
+    #: Parsed, but with at least one clang error diagnostic (for example a
+    #: missing system header). Definitions found before the error are still
+    #: recorded; this counter tells the reader the context was imperfect.
+    translation_units_with_errors: int = 0
     limitations: tuple[str, ...] = ()
 
     def resolve(self, path: str, line: int, callee_name: str) -> ClangDefinition | None:
@@ -190,13 +264,18 @@ def build_clang_index(
 
     clang_index = cindex.Index.create()
     limitations: list[str] = []
-    selected = [command for command in commands if command.file in source_paths]
+    selected = sorted(
+        (command for command in commands if command.file in source_paths),
+        key=lambda command: command.file,
+    )
     if len(selected) > max_tus:
         limitations.append("compile_commands_truncated")
         selected = selected[:max_tus]
 
     for command in selected:
-        absolute = Path(command.directory) / command.file
+        absolute = (
+            Path(command.source) if command.source else Path(command.directory) / command.file
+        )
         args = _parse_arguments(command)
         try:
             tu = clang_index.parse(
@@ -212,7 +291,7 @@ def build_clang_index(
             continue
         index.translation_units_parsed += 1
         if any(diagnostic.severity >= cindex.Diagnostic.Error for diagnostic in tu.diagnostics):
-            index.translation_units_failed += 1
+            index.translation_units_with_errors += 1
         _walk_tu(tu.cursor, command.file, str(absolute), cindex, index, max_cursors)
 
     index.limitations = tuple(limitations)

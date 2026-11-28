@@ -393,7 +393,7 @@ class DetectionEngine:
         }
         if not source_paths:
             return None
-        commands = load_compile_commands(database)
+        commands = load_compile_commands(database, root)
         if not commands:
             return None
         return build_clang_index(commands, source_paths)

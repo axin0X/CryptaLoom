@@ -430,6 +430,57 @@ def test_validation_enforces_limits() -> None:
     assert any("limit" in warning for warning in result.warnings)
 
 
+def test_validation_drops_call_edges_before_evidence_edges() -> None:
+    """A capped graph keeps findings' graph anchors, not bulk call edges.
+
+    Real-corpus acceptance (mbedtls 3.6.8) hit the edge cap once cross-TU
+    edges existed; append order alone let every calls_api/uses_asset edge fall
+    outside the cap. Crypto evidence must outlive call detail.
+    """
+    project_id = stable_id("prj", "priority")
+    project_node = _node(project_id, "s", GraphNodeKind.PROJECT, project_id)
+    file_node = _node(project_id, "s", GraphNodeKind.SOURCE_FILE, "src/a.c")
+    api_node = _node(project_id, "s", GraphNodeKind.API, "api:sha256")
+    functions = [_node(project_id, "s", GraphNodeKind.FUNCTION, f"function:f{i}") for i in range(3)]
+    calls = [
+        _edge(
+            project_id,
+            "s",
+            functions[0],
+            functions[1],
+            source_uri="src/a.c",
+            relation=GraphRelation.CALLS_FUNCTION,
+            evidence_type=EvidenceType.CALL_GRAPH,
+        ),
+        _edge(
+            project_id,
+            "s",
+            functions[1],
+            functions[2],
+            source_uri="src/a.c",
+            relation=GraphRelation.CALLS_FUNCTION,
+            evidence_type=EvidenceType.CALL_GRAPH,
+        ),
+    ]
+    evidence = _edge(
+        project_id,
+        "s",
+        file_node,
+        api_node,
+        source_uri="src/a.c",
+        relation=GraphRelation.CALLS_API,
+        evidence_type=EvidenceType.AST_CALL,
+        rule_id="crypto.api.c.mbedtls.sha256",
+    )
+    nodes = [project_node, file_node, api_node, *functions]
+    # Evidence edge is appended last, exactly like the real builder order.
+    result = validate_graph(nodes, [*calls, evidence], max_edges=2)
+    assert result.truncated
+    relations = [edge.relation for edge in result.edges]
+    assert relations == [GraphRelation.CALLS_API, GraphRelation.CALLS_FUNCTION]
+    assert result.edges[0].edge_id == evidence.edge_id
+
+
 def test_validation_rejects_wrong_relation_endpoints() -> None:
     project_id = stable_id("prj", "endpoints")
     project_node = _node(project_id, "s", GraphNodeKind.PROJECT, project_id)

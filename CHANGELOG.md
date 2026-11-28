@@ -2,23 +2,27 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [1.3.2] - 2026-11-29
 
-### 新增（V1.3.2 开发中，C/C++ 跨翻译单元调用图）
+### 新增
 
 - **可选 libclang 跨文件调用后端**：新增 `detection/clang_index.py`。当项目带 `compile_commands.json` 且安装可选依赖 `cryptaloom[clang]`（libclang）时，按每个翻译单元的真实编译参数（include 路径、宏）解析 AST，以 clang USR 证明跨文件调用目标，映射回唯一 tree-sitter 符号后连边，解析原因记 `clang_cross_translation_unit`。C 与 C++（namespace 限定）均覆盖。
-- **保守边界不变**：无编译数据库、libclang 缺失或无法唯一证明时，跨文件调用仍记 `cross_translation_unit_not_supported`，绝不退回同名匹配。后端只解析、不编译/链接/运行被扫描项目，不执行构建工具生成数据库；剥离 `-o`/`-c` 等输出参数，设翻译单元与游标上限，按路径排序保证确定性。
+- **保守边界不变**：无编译数据库、libclang 缺失或无法唯一证明时，跨文件调用仍记 `cross_translation_unit_not_supported`，绝不退回同名匹配。后端只解析、不编译/链接/运行被扫描项目，不执行构建工具生成数据库；剥离 `-o`/`-c` 等输出参数与编译器 argv[0]，设翻译单元与游标上限，按路径排序保证确定性。CMake 式「绝对 `file` + 独立 build `directory`」按真实源文件解析，不把构建目录与相对路径错误拼接；Windows `command` 串保留反斜杠路径，剥离与 AST 无关的 `-W*` 告警旗标，避免 GCC 专属告警被 `-Werror` 升级后终止 libclang 解析。
 - **扫描统计**：summary 新增 `compile_commands_used` 与 `clang_cross_tu_resolved`（旧扫描缺字段按现有约定显示“—”）。数据库 schema 不变（仍 v9）。
 
 ### 变更
 
 - **可选依赖**：`pyproject.toml` 新增 `clang` extra（`libclang>=18.1,<19`），核心安装不强依赖；`requirements-dev.txt` 钉住 `libclang==18.1.1` 供本地/CI 复现。冻结桌面后端默认不含 libclang，桌面端启用跨 TU 需另行打包该可选库。
 - **检测边界与 ADR**：detection-boundaries 更新 C/C++ 跨 TU 的条件支持说明；decisions 新增 ADR-0026。
+- **图存储上限与截断披露**：`max_edges` 由 8,000 提到 12,000（校验、仓库读取、报告分页同步）。真实语料验收发现 8,000 上限按追加顺序截断时会把 `calls_api`/`uses_asset` 等密码证据边全部挤出图，而报告 `graph.truncated` 只反映分页截断、显示为 `false`；现改为超限时按「密码证据 > 结构 > 批量 calls_function」优先级裁剪（同优先级保序、仅在超限时重排），报告合并存储构建的截断标记。新增两个单测固定该行为。
+- **报告限制文案**：不再笼统写“C/C++ 跨翻译单元调用不连边”，改为按扫描是否启用 `compile_commands.json` + libclang 说明条件支持。
+- **版本号**：`1.3.2`（Python 包与 npm 工作区一致）。
 
 ### 验证
 
-- 新增单元/集成测试 9 个（编译数据库两种格式解析、缺失/ malformed 容错、C 跨 TU USR 解析、C++ namespace 跨 TU、确定性、未证明同名不连边、无后端保持 unresolved、引擎接线与无数据库回归）；libclang 缺失时相关用例自动跳过，核心保守行为用例无条件运行。
-- 受控 fixture 上验证跨文件调用解析与引擎统计；尚未在带编译数据库的大型真实 C/C++ 语料上做精度抽查，不作为普遍 precision/recall 结论。
+- 新增单元/集成测试 15 个（编译数据库两种格式解析、Windows `command` 串分词、编译器/告警旗标清洗、绝对路径按扫描根相对化、CMake 式「绝对 file + 独立 build directory」解析真实文件、缺失/malformed 容错、C 跨 TU USR 解析、C++ namespace 跨 TU、确定性、未证明同名不连边、无后端保持 unresolved、引擎接线与无数据库回归、图上限证据边优先、报告披露存储截断）；libclang 缺失时相关用例自动跳过，核心保守行为用例无条件运行。
+- **全量门禁**：`pytest` 4,598 passed / 2 skipped（542.11 s）；`ruff check`、`ruff format --check`、`mypy src`、前端 `lint`/`typecheck`/55 个单测均通过。
+- **真实语料 gate（mbedtls 3.6.8，109 个 `.c`）**：用 mbedtls 自身 CMake 工程（cmake 4.4.5 + ninja 1.13 + 系统 gcc）在 `library/build` **configure** 生成真实 `compile_commands.json`（113 条，其中 108 条属于 library 目标），未执行 build/link/run。该库解析 108/108 个 TU，得到 2,168 个定义、9,021 个调用引用。resolved 2,947→5,623（+2,676 全为 `clang_cross_translation_unit`），unresolved 5,663→2,987；findings 52→52、资产源码覆盖 52→52、其余图关系计数逐项相等；`calls_function` 边 2,924→5,579（+2,655/−0）。2,655 条新边全部通过「调用行含目标名 + 目标定义跨文件且可定位」机械校验，7 条人工抽查正确。扫描耗时 35.8 s→59.7 s（workers=1，108 个 TU 的 libclang 解析开销）。另以按真实 include 布局合成的 109 条等价上下文交叉复核，两套输入的定义/调用数、resolved 与新增边完全一致。C++ 真实语料（fmt 10.2.1）因本机缺 C++ 标准库头、解析不到定义而未纳入；C++ 跨 TU 仅 fixture 覆盖。这是单项目真实语料验证，不是普遍 precision/recall 结论。
 
 ## [1.3.1] - 2026-11-28
 

@@ -463,7 +463,7 @@ def create_app(
             },
             "nodes": [node.model_dump(mode="json") for node in view.nodes],
             "edges": [edge.model_dump(mode="json") for edge in view.edges],
-            "truncated": view.truncated,
+            "truncated": view.truncated or (build is not None and build.truncated),
             "limitation": "依赖声明与链接线索不等于使用；算法节点只来自已确认调用",
         }
 

@@ -46,3 +46,15 @@
 C/C++ 没有编译上下文时，跨文件「同名 + 归一化签名」连边只是猜测：同名函数可能分属不同翻译单元、不同链接语义（`static`/`inline`），宏与 include 路径会改变实际目标。这与本项目「证据不足宁可少连边」的原则冲突，因此 v1.3.0 一律记 `cross_translation_unit_not_supported`。
 
 v1.3.2 引入 libclang 作为**可选**后端（`pip install cryptaloom[clang]`，核心安装不强依赖）：拿到 `compile_commands.json` 后，用每个 TU 的真实编译参数（include 路径、宏定义）解析 AST，函数定义与调用引用都以 clang USR 标识；跨文件调用只有在 USR 唯一证明、且能映射回唯一 tree-sitter 符号时才连边（`clang_cross_translation_unit`）。拿不到编译数据库、libclang 缺失、或解析无法证明时，行为与 v1.3.0 完全一致。后端只调用 libclang 解析（不编译、不链接、不执行构建工具生成数据库），剥离 `-o`/`-c` 等输出参数，设 TU 与游标上限，按路径排序保证确定性。冻结桌面后端默认不含 libclang，故桌面端跨 TU 能力需另行打包该可选库；源码运行安装可选 extra 即可启用。
+
+### ADR-0026 补充：mbedtls 真实语料 gate 与图存储上限（2026-11-29）
+
+真实语料验收用 Mbed-TLS/mbedtls `v3.6.8` 的 `library` 树（109 个 `.c`、65 个 `.h`）。项目仓库不预置 `compile_commands.json`，本轮在本机安装 cmake 4.4.5/ninja 1.13，用 mbedtls 自身 CMake 工程在 `library/build` **configure**（不 build、不链接、不运行）生成真实数据库：113 条，其中 108 条属于 library 目标（上游目标未含 `ecp_curves_new.c`），绝对 `file` + 独立 build `directory` + Windows `command` 串。该数据库下 libclang 18.1.1 解析 108/108 个 TU（每个带 1 个缺 `limits.h` 的 error 诊断，不阻断定义与调用引用收集），得到 2,168 个定义、9,021 个调用引用。另用按真实 include 布局合成的 109 条等价上下文做交叉复核，两套输入的定义/调用数、resolved、`clang_cross_tu_resolved` 与新增边完全一致；合成文件不随项目发布，只作对照。
+
+前后对照（独立数据目录）：resolved 2,947→5,623（+2,676，恰为 `clang_cross_tu_resolved`），unresolved 5,663→2,987（−2,676），findings 52→52、资产源码覆盖 52→52、其余图关系计数逐项相等，`calls_function` 边 2,924→5,579（+2,655/−0）。2,655 条新边全部通过「调用行含目标名 + 目标定义在另一文件且可定位」的机械校验，7 条人工抽查逐条正确。
+
+该语料暴露了一个与跨 TU 无关但会被它放大的缺陷：图存储上限 `max_edges=8000` 按追加顺序截断时，`calls_api`/`uses_asset` 等密码证据边先于批量 `calls_function` 边被丢弃，且报告 `graph.truncated` 只反映分页截断、显示为 false。修复为：上限提到 12,000；超限时按「密码证据 > 结构 > 批量调用」优先级裁剪，同优先级保序；报告与图 API 合并存储构建的截断标记。理由是丢弃一条调用边只损失一个调用者视角，丢弃一条证据边会让 finding/资产在图中失去锚点。修复后 mbedtls 8,568 条边完整落库。
+
+真实 CMake 数据库还暴露了三处路径/命令行问题，均已在收口前修复并补单测：绝对 `file` 必须优先相对扫描根映射；解析时必须使用加载时保存的绝对源路径，不能用「build directory + 已归一化 file」重拼；Windows `command` 串的反斜杠不能被 POSIX `shlex` 当转义符吃掉，GCC 专属 `-W*` 旗标（含 `-Werror`）必须剥离，否则 libclang 会把未知告警升级为错误并终止 TU 解析。修复后 108/108 TU 解析成功。
+
+C++ 真实语料尝试（fmt 10.2.1）因本机缺 C++ 标准库头、libclang 解析 3 个 TU 中有 2 个得到 0 个函数定义而终止；C++ 覆盖仍由 fixture 单测承担，发布说明如实披露。跨 TU 只连调用边，不做跨翻译单元的数据流传播。

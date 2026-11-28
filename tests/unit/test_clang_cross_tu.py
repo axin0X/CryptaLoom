@@ -16,6 +16,8 @@ import pytest
 from cryptaloom.core.enums import SourceLanguage
 from cryptaloom.detection.call_resolver import resolve_calls
 from cryptaloom.detection.clang_index import (
+    CompileCommand,
+    _parse_arguments,
     build_clang_index,
     clang_available,
     load_compile_commands,
@@ -92,11 +94,109 @@ def test_load_compile_commands_arguments_and_command_forms(tmp_path: Path) -> No
     assert commands[1].arguments == ("clang", "-c", "b.c", "-o", "b.o")
 
 
+def test_load_compile_commands_resolves_against_scan_root(tmp_path: Path) -> None:
+    """CMake-style absolute entry paths must map back to scan-root paths."""
+    src = tmp_path / "library"
+    src.mkdir()
+    database = tmp_path / "compile_commands.json"
+    database.write_text(
+        json.dumps(
+            [
+                {
+                    "directory": str(tmp_path / "build"),
+                    "file": str(src / "aes.c"),
+                    "arguments": ["clang", "-I", str(tmp_path / "include"), "-c"],
+                }
+            ]
+        ),
+        encoding="utf-8",
+    )
+    commands = load_compile_commands(database, src)
+    assert [command.file for command in commands] == ["aes.c"]
+    # Without a root the entry stays relative to its own directory instead.
+    fallback = load_compile_commands(database)
+    assert fallback[0].file.endswith("aes.c")
+
+
+def test_load_compile_commands_windows_command_form(tmp_path: Path) -> None:
+    """CMake's Windows command string keeps backslashes and quoted spaces."""
+    database = tmp_path / "compile_commands.json"
+    database.write_text(
+        json.dumps(
+            [
+                {
+                    "directory": r"C:\build",
+                    "file": r"C:\src\a.c",
+                    "command": (
+                        r"C:\msys64\ucrt64\bin\gcc.exe "
+                        r'-I"C:\Program Files\inc" -Wlogical-op -std=c99 '
+                        r"-c C:\src\a.c -o C:\build\a.o"
+                    ),
+                }
+            ]
+        ),
+        encoding="utf-8",
+    )
+    commands = load_compile_commands(database)
+    assert commands[0].arguments[0] == r"C:\msys64\ucrt64\bin\gcc.exe"
+    assert commands[0].arguments[1] == r"-IC:\Program Files\inc"
+    assert commands[0].arguments[-1] == r"C:\build\a.o"
+
+
+def test_parse_arguments_strips_compiler_warnings_and_source() -> None:
+    command = CompileCommand(
+        file="a.c",
+        directory=r"C:\build",
+        arguments=(
+            r"C:\msys64\ucrt64\bin\gcc.exe",
+            r"-IC:\src\include",
+            "-Werror",
+            "-Wlogical-op",
+            "-std=c99",
+            r"C:\src\a.c",
+            "-o",
+            r"C:\build\a.o",
+        ),
+    )
+    assert _parse_arguments(command) == [r"-IC:\src\include", "-std=c99"]
+
+
 def test_load_compile_commands_missing_or_malformed(tmp_path: Path) -> None:
     assert load_compile_commands(tmp_path / "absent.json") == []
     bad = tmp_path / "bad.json"
     bad.write_text("{not json", encoding="utf-8")
     assert load_compile_commands(bad) == []
+
+
+@requires_clang
+def test_clang_parses_cmake_style_entry_with_separate_build_dir(tmp_path: Path) -> None:
+    """A real CMake entry has an absolute ``file`` and a build ``directory``."""
+    src = tmp_path / "library"
+    src.mkdir()
+    build = tmp_path / "build"
+    build.mkdir()
+    (src / "helper.h").write_text(_HELPER_H, encoding="utf-8")
+    (src / "b.c").write_text(_B_C, encoding="utf-8")
+    database = tmp_path / "compile_commands.json"
+    database.write_text(
+        json.dumps(
+            [
+                {
+                    "directory": str(build),
+                    "file": str(src / "b.c"),
+                    "arguments": ["clang", "-I", str(src), "-c", str(src / "b.c")],
+                }
+            ]
+        ),
+        encoding="utf-8",
+    )
+    commands = load_compile_commands(database, src)
+    assert commands[0].file == "b.c"
+    assert Path(commands[0].source) == src / "b.c"
+    clang_index = build_clang_index(commands, {"b.c"})
+    assert clang_index.translation_units_parsed == 1
+    definition = next(item for item in clang_index.definitions.values() if item.name == "helper")
+    assert definition.path == "b.c"
 
 
 @requires_clang

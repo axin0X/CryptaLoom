@@ -11,7 +11,28 @@ from cryptaloom.core.models import GraphEdge, GraphNode
 __all__ = ["GraphValidation", "validate_graph"]
 
 DEFAULT_MAX_NODES = 4000
-DEFAULT_MAX_EDGES = 8000
+DEFAULT_MAX_EDGES = 12000
+
+#: When the edge cap has to drop something, bulk call edges go first. A dropped
+#: ``calls_function`` edge only narrows one caller list; a dropped
+#: ``calls_api``/``uses_asset``/propagation edge erases the graph anchor of a
+#: finding or of a crypto-context fact. Real-corpus acceptance (mbedtls 3.6.8,
+#: 109 C files) hit the cap once cross-TU edges were added, and the pre-cap
+#: append order made every asset/API edge disappear. The priority is applied
+#: only when the input exceeds the cap, so graphs that fit keep their order.
+_CAP_RELATION_PRIORITY: dict[GraphRelation, int] = {
+    GraphRelation.CALLS_API: 0,
+    GraphRelation.USES_ASSET: 0,
+    GraphRelation.IMPLEMENTS_ALGORITHM: 0,
+    GraphRelation.PROPAGATES_CRYPTO_CONTEXT: 0,
+    GraphRelation.USES_LIBRARY: 0,
+    GraphRelation.LINK_HINT: 0,
+    GraphRelation.PROVIDES_LIBRARY: 0,
+    GraphRelation.DEPENDS_ON: 0,
+    GraphRelation.CONTAINS: 1,
+    GraphRelation.DEFINES: 1,
+    GraphRelation.CALLS_FUNCTION: 2,
+}
 
 #: Each relation has a fixed meaning, so its endpoints must have fixed kinds.
 #: A project can contain a module/file, a package provides a library, and only
@@ -102,6 +123,8 @@ def validate_graph(
     The order is deliberate: size cap, node dedupe, edge dedupe, endpoint check,
     cycle removal. Only structural relations participate in cycle removal; a
     recursive call is preserved rather than mistaken for a container cycle.
+    When the edge cap is exceeded, low-priority bulk call edges are dropped
+    before crypto evidence edges (see ``_CAP_RELATION_PRIORITY``).
     """
     result = GraphValidation()
     seen_nodes: set[str] = set()
@@ -120,8 +143,15 @@ def validate_graph(
     known = {node.node_id for node in result.nodes}
     original = {node.node_id for node in nodes}
     node_by_id = {node.node_id: node for node in result.nodes}
+    # Stable sort: within the same priority the builder's order is kept, so the
+    # over-cap case only changes which edges survive, not how they read.
+    capped = (
+        sorted(edges, key=lambda edge: _CAP_RELATION_PRIORITY.get(edge.relation, 1))
+        if len(edges) > max_edges
+        else edges
+    )
     seen_edges: set[str] = set()
-    for edge in edges:
+    for edge in capped:
         if edge.edge_id in seen_edges:
             result.dropped_duplicate_edges += 1
             continue

@@ -45,7 +45,9 @@ _LIMITATIONS = [
     "资产清单在 completed/partial 扫描时是从项目起点到本报告扫描的 findings 重算出的时点快照；非权威扫描只展示项目当前权威基线，不代表该扫描结果。",
     "复核状态取报告生成时的项目级最新人工决定，不是所选扫描时点的历史值；同一扫描在不同时间导出可能不同。",
     "关系图是项目当前图；若图中 scan_id 与本报告不同，报告会明确标出，不能把该图当作本次扫描的独立图。",
-    "函数调用图只包含静态解析到唯一目标的直接调用；动态分派、函数指针、反射和 C/C++ 跨翻译单元调用不连边，不代表完整程序分析或运行时调用证明。",
+    "函数调用图只包含静态解析到唯一目标的直接调用；C/C++ 跨翻译单元调用仅当项目提供"
+    " `compile_commands.json` 且启用可选 libclang 后端时按 USR 唯一证明连边，其余情形不连边；"
+    "动态分派、函数指针、反射不连边，不代表完整程序分析或运行时调用证明。",
     "证据只保留脱敏摘要，不包含密钥、口令或完整敏感源码。",
 ]
 
@@ -146,9 +148,13 @@ class ReportService:
             guomi_payload = guomi_by_asset[item["asset_id"]].model_dump(mode="json")
             guomi_payload["context_scope"] = "default"
             item["guomi_assessment"] = guomi_payload
-        graph = self._graph.view(run.project_id, node_limit=4000, edge_limit=8000)
+        graph = self._graph.view(run.project_id, node_limit=4000, edge_limit=12000)
         graph_scan_id = None if graph.build is None else graph.build.scan_id
         graph_from_report_scan = graph_scan_id == run.scan_id
+        # The view's own flag only covers paging past 4000/12000. A graph that was
+        # stored under the builder's cap must still report truncation here,
+        # otherwise a report silently drops the cap warning the scan recorded.
+        graph_truncated = graph.truncated or bool(graph.build is not None and graph.build.truncated)
         graph_counts = {
             "nodes": graph.node_count,
             "edges": graph.edge_count,
@@ -186,9 +192,14 @@ class ReportService:
             ),
             "counts_may_be_page_limited": graph.truncated,
             "note": (
-                "只包含静态解析到唯一目标的直接调用；动态分派、函数指针、反射和 "
-                "C/C++ 跨翻译单元调用不连边。unresolved/ambiguous/external 是未连边的调用点计数，"
-                "不是缺陷数。"
+                "只包含静态解析到唯一目标的直接调用；C/C++ 跨翻译单元调用"
+                + (
+                    "本次已启用（compile_commands.json + libclang）。"
+                    if run.summary.get("compile_commands_used")
+                    else "在未提供编译数据库或未启用 libclang 时不连边。"
+                )
+                + "动态分派、函数指针、反射不连边。unresolved/ambiguous/external 是未连边的调用点"
+                "计数，不是缺陷数。"
             ),
         }
         current_summary = self._assets.summary(run.project_id)
@@ -342,7 +353,7 @@ class ReportService:
                 "call_graph": call_graph,
                 "nodes": [node.model_dump(mode="json") for node in graph.nodes],
                 "edges": [edge.model_dump(mode="json") for edge in graph.edges],
-                "truncated": graph.truncated,
+                "truncated": graph_truncated,
             },
             "assessments": {
                 "pqc": {

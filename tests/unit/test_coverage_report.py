@@ -192,6 +192,41 @@ class TestTruncationBreakdown:
         assert coverage["truncation"]["depth_limited_dirs"] is None
 
 
+class TestGraphTruncationDisclosure:
+    """A stored graph that hit the builder's cap must say so in the report."""
+
+    def test_report_surfaces_stored_graph_truncation(
+        self, project_service, scan_service, repos, mixed_tree
+    ) -> None:
+        from datetime import UTC, datetime
+
+        from cryptaloom.core.enums import GraphNodeKind
+        from cryptaloom.core.models import GraphNode
+
+        project = project_service.add(mixed_tree, name="mixed")
+        run = scan_service.run_sync(project.project_id)
+        node = GraphNode(
+            node_id="nod_truncation_probe",
+            project_id=project.project_id,
+            kind=GraphNodeKind.PROJECT,
+            key=project.project_id,
+            label=project.name,
+            first_seen_scan_id=run.scan_id,
+            last_seen_scan_id=run.scan_id,
+        )
+        repos["graph"].save(
+            project_id=project.project_id,
+            scan_id=run.scan_id,
+            nodes=[node],
+            edges=[],
+            built_at=datetime(2026, 1, 1, tzinfo=UTC),
+            truncated=True,
+        )
+
+        payload = _report_service(repos).build(run.scan_id)
+        assert payload["graph"]["truncated"] is True
+
+
 class TestBenchmarkCoverageStatus:
     """Audit remediation: benchmark status must ship in all four formats."""
 
