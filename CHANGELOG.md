@@ -35,6 +35,8 @@
 - **真实语料 gate（Crypto++ 8.9，174 个 C++ 库 TU）**：从 Crypto++ `CRYPTOPP_8_9_0` 的 GNUmakefile 干跑命令生成 `libcryptopp.a` 目标的 174 条编译命令（只 `make -n`，未编译/链接/运行），保留该库目标的 174 个 `.cpp` 与 192 个 `.h`（366 个文件、5,340,171 B）作为独立语料。启用 libclang 后 resolved 3,088→3,273（+185 全为 `clang_cross_translation_unit`），unresolved 5,487→5,302；findings 43→43、资产源码覆盖 42→42、非调用图关系 `contains 367`/`defines 3,833` 逐项相等；`calls_function` 边 2,999→3,176（+177/−0）。177 条新边覆盖 47 个调用方文件、70 个被调函数，全部通过「调用行含目标名 + 目标定义跨文件且可定位」机械校验，7 条人工抽查正确。before 59.3 s；串行 after 18 分 51 秒（workers=1，174 个 C++ TU 的 libclang 解析开销），默认自动多进程复跑 478.4 秒（workers=0，2.36×，语义结果逐项一致）；图 4,201 节点/7,376 边完整落库（`truncated=false`）。C++ 跨 TU 不再只有 fixture；此前 fmt 10.2.1 探测失败是合成 DB 未带 GCC 工具链系统 include、且其模板实现多为内联，不是本机缺 C++ 标准库头。
 - **桌面安装包重建**：从 `18c8331` 干净工作树构建 NSIS `CryptaLoom-1.3.2-win-x64.exe` 144,109,677 字节（blockmap 151,676 字节），`resources/backend` 345 个文件 / 52,657,629 字节（`cryptaloom.exe` SHA-256 `ed8b3855…`）。构建脚本的冻结后端健康检查（`/api/health` 返回 1.3.2 且 Web UI 带版本标记）与 `app.asar` 布局校验通过；安装包仍未签名，本轮未重做安装/卸载回归。
 
+1.3.2 发布产物：`cryptaloom-1.3.2-py3-none-any.whl` 688,205 字节（SHA-256 `1ac3e296…`）、`cryptaloom-1.3.2.tar.gz` 1,181,442 字节（`ddcc9e90…`）、`cryptaloom-1.3.2-install-scripts.zip` 3,386 字节（`41702502…`），`SHA256SUMS` 296 字节；wheel 内含 `cryptaloom/web/index.html` 与 1.3.2 版本元数据。tag `v1.3.2` 指向 `de91fe0`，桌面安装包不随 Release 发布。
+
 ## [1.3.1] - 2026-11-28
 
 把 Java 的有界密码上下文传播从“一跳字面量”推进到可证明的多机制传播，补齐项目包装函数与 JCA 外部调用之间断掉的转发链。不改变数据库 schema（仍为 v9），不新增运行时依赖。C/C++ 跨翻译单元调用图顺延为 V1.3.2（见 `docs/development/v1.3-plan.md`）。
