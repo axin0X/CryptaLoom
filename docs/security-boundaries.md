@@ -69,10 +69,10 @@ Maven/Gradle 只读 `pom.xml`、Gradle 声明与可读 lockfile；不执行构�
 
 ## 5. 本地 API 与数据生命周期
 
-- 服务默认只绑 `127.0.0.1`；`Host` 必须是 `127.0.0.1`、`localhost`、`[::1]`、`::1` 之一，缺失或外部 Host 返回 403，防 DNS rebinding 与端口误认；
+- 服务只绑回环：`--host` 仅接受 `127.0.0.0/8`、`localhost`、`::1`，其他地址在启动前直接报错退出（退出码 `2`）；`Host` 必须是同一组回环名之一，缺失或外部 Host 返回 403，防 DNS rebinding 与端口误认；
 - 无 CORS 响应头。**不要把它单独解释为完整读保护**：CORS 只阻止网页读取跨源响应，不阻止简单请求到达。写操作另由 `Origin` / `Sec-Fetch-Site` 守卫拦截；
 - `GET`/`HEAD`/`OPTIONS` 不检查 `Origin`，保留只读与开发工具通路；非安全方法若带外部 `Origin`、`Origin: null` 或 `Sec-Fetch-Site: cross-site` 返回 403；无 `Origin` 的 CLI/curl/TestClient 请求通过；
-- 无认证，因为默认只绑定回环且不带凭据；若用户把 `--host` 改为非回环地址，必须自行加防火墙/反向代理认证；
+- 无认证，因此只允许回环访问；远程使用只能走 SSH 隧道或反向代理，且反代必须连接回环地址并把 `Host` 改写成 `127.0.0.1`，否则请求仍会被 403。不要指望改 `--host` 获得远程访问；
 - 请求体大小和并发由 uvicorn/Starlette 默认值约束，未做无限流式上传；
 - 报告下载来自本地数据库，不加载远程 URL；
 - `GET /api/admin/backup` 生成 SQLite 一致性快照供用户主动下载，临时文件在响应后删除；它不改变“无认证”前提，不能公开暴露；

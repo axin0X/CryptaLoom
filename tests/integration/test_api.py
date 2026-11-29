@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from cryptaloom.api.app import create_app, is_loopback, warn_if_public
+from cryptaloom.api.app import create_app, is_loopback
 from cryptaloom.api.security import (
     UNSAFE_ORIGIN_DETAIL,
     UNTRUSTED_HOST_DETAIL,
@@ -109,6 +109,12 @@ class TestHealth:
         assert response.status_code == 403
         assert response.json()["detail"] == UNTRUSTED_HOST_DETAIL
 
+    def test_other_127_address_passes_the_guard(self, client) -> None:
+        # The CLI accepts the whole 127.0.0.0/8 range, so a request arriving on
+        # 127.0.0.2 must not be rejected by the guard.
+        response = client.get("/api/health", headers={"Host": "127.0.0.2:8765"})
+        assert response.status_code == 200
+
 
 class TestLocalRequestGuardHelpers:
     @pytest.mark.parametrize(
@@ -117,6 +123,7 @@ class TestLocalRequestGuardHelpers:
             ("127.0.0.1:8765", "127.0.0.1"),
             ("LOCALHOST:5173", "localhost"),
             ("[::1]:8765", "[::1]"),
+            ("::1", "::1"),
             ("example.com:443", "example.com"),
         ],
     )
@@ -642,21 +649,17 @@ class TestRulesCatalog:
 class TestLoopbackGuard:
     @pytest.mark.parametrize(
         "host",
-        ["127.0.0.1", "127.1.2.3", "localhost", "LOCALHOST", "::1", "[::1]"],
+        ["127.0.0.1", "127.0.0.2", "127.1.2.3", "localhost", "LOCALHOST", "::1", "[::1]"],
     )
     def test_loopback_hosts_are_recognised(self, host: str) -> None:
         assert is_loopback(host) is True
-        assert warn_if_public(host) is None
 
     @pytest.mark.parametrize(
         "host",
         ["0.0.0.0", "192.168.1.10", "example.com", ""],  # noqa: S104 - inputs under test
     )
-    def test_public_hosts_are_warned_about(self, host: str) -> None:
+    def test_public_hosts_are_rejected(self, host: str) -> None:
         assert is_loopback(host) is False
-        warning = warn_if_public(host)
-        assert warning is not None
-        assert "no authentication" in warning
 
 
 DETECTION_FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "detection"

@@ -48,7 +48,7 @@ from cryptaloom.api.schemas import (
     TaskDecisionRequest,
     ValidationRunRequest,
 )
-from cryptaloom.api.security import LocalRequestGuard
+from cryptaloom.api.security import LocalRequestGuard, is_loopback_host
 from cryptaloom.core.config import AppPaths
 from cryptaloom.core.enums import (
     ConfidenceLevel,
@@ -1257,18 +1257,10 @@ def default_static_dir() -> Path | None:
 
 
 def is_loopback(host: str) -> bool:
-    """Return whether ``host`` binds only to this machine."""
-    normalised = host.strip().lower()
-    if normalised in {"localhost", "::1", "[::1]"}:
-        return True
-    return normalised.startswith("127.") or normalised == "0:0:0:0:0:0:0:1"
+    """Return whether ``host`` names this machine.
 
+    Delegates to the request guard's accepted set so a bind address the CLI
+    allows is never rejected by ``LocalRequestGuard`` at request time.
+    """
 
-def warn_if_public(host: str) -> str | None:
-    """Return a warning message when the bind address is not loopback."""
-    if is_loopback(host):
-        return None
-    return (
-        f"WARNING: binding to {host} exposes project metadata and scan results to the network. "
-        "CryptaLoom has no authentication. Use 127.0.0.1 unless you understand the risk."
-    )
+    return is_loopback_host(host)

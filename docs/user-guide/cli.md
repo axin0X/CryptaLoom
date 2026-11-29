@@ -1,6 +1,6 @@
 # CLI 使用指南
 
-> **适用范围。** 本页对应 1.2.0（已发布，wheel 与源码安装均可）。命令行为与安装方式无关，不依赖 GitHub。
+> **适用范围。** 本页对应源码版本 1.3.2（尚未发布；已发布的 wheel 是 1.2.1）。命令行为与安装方式无关，不依赖 GitHub。
 
 `cryptaloom` 有两条等价入口：安装后的控制台脚本，以及 `python -m cryptaloom`（模块路径与命令名一致）。
 
@@ -44,7 +44,7 @@ python -m cryptaloom --version
 
 ```console
 $ cryptaloom doctor
-CryptaLoom 1.2.0
+CryptaLoom 1.3.2
   python        3.14.10 (C:\...\.venv\Scripts\python.exe)
   platform      win32
   data dir      C:\Users\you\AppData\Local\CryptaLoom
@@ -711,14 +711,14 @@ CryptaLoom 1.0.0
 
 | 选项 | 默认 | 说明 |
 |---|---|---|
-| `--host` | `127.0.0.1` | 绑定地址 |
+| `--host` | `127.0.0.1` | 绑定地址，必须是回环（`127.0.0.0/8`、`localhost`、`::1`） |
 | `--port` | `8765` | 端口 |
 | `--log-level` | `info` | `critical`/`error`/`warning`/`info`/`debug` |
 | `--no-ui` | 关 | 只提供 API，不挂载网页 |
 
 健康检查返回 `status=ok`、`service=cryptaloom`、非空 `version` 与 schema 版本；桌面壳还要求 `version` 与自身 `app.getVersion()` 严格一致，不一致拒绝复用并在错误页显示双方版本。HTTP 服务还会校验 `Host` 必须是回环名，并对非安全方法拒绝外部 `Origin` 与 `Sec-Fetch-Site: cross-site`。`GET /api/admin/backup` 可下载 Web 设置页使用的 SQLite 快照；`POST /api/admin/restore?confirm=true` 接受浏览器上传的原始 SQLite 字节并自动写 pre-restore 快照。CLI 侧仍推荐 `cryptaloom data backup` / `cryptaloom data restore`。
 
-`--host 0.0.0.0` 会在启动前打印警告：**本工具没有认证**，绑定到网络接口等于把项目路径和扫描记录暴露给同网段任何人。它不是不能改，而是改了必须知情。
+`--host` 只接受回环地址（`127.0.0.0/8`、`localhost`、`::1`）；传 `0.0.0.0` 或其他网卡地址会在启动前直接报错退出（退出码 `2`），不会先绑上再被请求守卫拒绝。这是有意的：**本工具没有认证**，一旦能从网络访问就等于把项目路径和扫描记录暴露给同网段任何人。需要远程使用时，请保持 `127.0.0.1`，走 SSH 隧道，或在反向代理里转发到回环地址并把 `Host` 改写成 `127.0.0.1`；请求守卫按 Host 判断来源，不会因为反代在外部就放行。
 
 启动时会自动做一件事：把上一次进程异常退出留下的 `queued`/`running` 扫描标记为 `failed` 并写明原因（`interrupted: the process exited before the scan finished`）。API 启动会做，CLI 的每个命令也都会调用 `ScanService.recover_interrupted()`，因此纯 CLI 用户不必先启动一次网页服务。所以界面上不会出现永远转圈的扫描。扫描进入 finalisation 时仍保持 `running`，只有 entries、findings、图和资产投影全部写完后才变成 `completed`/`partial`；finalisation 异常会落为 `failed`，不会被 recovery 误判为绿色完成。
 

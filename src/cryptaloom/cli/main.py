@@ -28,7 +28,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from cryptaloom import __version__
-from cryptaloom.api.app import create_app, default_static_dir, warn_if_public
+from cryptaloom.api.app import create_app, default_static_dir, is_loopback
 from cryptaloom.cbom import CbomSchemaError
 from cryptaloom.core.config import AppPaths, default_data_dir
 from cryptaloom.core.enums import (
@@ -1873,9 +1873,13 @@ def cmd_serve(args: argparse.Namespace) -> int:
     import uvicorn
 
     paths = _paths(args)
-    warning = warn_if_public(args.host)
-    if warning:
-        print(warning, file=sys.stderr)
+    if not is_loopback(args.host):
+        raise ConfigurationError(
+            f"refusing --host {args.host}: the HTTP API has no authentication and only accepts "
+            "loopback requests (127.0.0.1, localhost, ::1 or another 127.0.0.0/8 address). "
+            "Bind 127.0.0.1 and reach it through an SSH tunnel, or through a reverse proxy "
+            "that connects to a loopback address and rewrites Host to 127.0.0.1."
+        )
 
     class _Control:
         server: uvicorn.Server | None = None

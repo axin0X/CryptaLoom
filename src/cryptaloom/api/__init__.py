@@ -6,6 +6,6 @@ because it is not meant to be reachable from a network.
 
 from __future__ import annotations
 
-from cryptaloom.api.app import create_app, default_static_dir, is_loopback, warn_if_public
+from cryptaloom.api.app import create_app, default_static_dir, is_loopback
 
-__all__ = ["create_app", "default_static_dir", "is_loopback", "warn_if_public"]
+__all__ = ["create_app", "default_static_dir", "is_loopback"]

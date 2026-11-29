@@ -11,7 +11,7 @@ SHA256SUMS
 
 `install-scripts.zip` 解压后包含 `install/windows/{install.ps1,uninstall.ps1}` 与 `install/linux/{install.sh,uninstall.sh}`，下文命令按该目录结构执行。
 
-本机自行构建的桌面文件命名为 `CryptaLoom-1.2.1-win-x64.exe`、`CryptaLoom-1.2.1-linux-x86_64.AppImage`、`CryptaLoom-1.2.1-linux-amd64.deb`（`npm run dist:win|dist:linux --workspace cryptaloom-desktop`），不进入 Release。构建脚本会先产出 Web UI 和 PyInstaller 冻结后端，再由 electron-builder 把后端放进安装包的 `resources/backend`。
+本机自行构建的桌面文件按当前源码版本命名，例如 1.3.2 的 `CryptaLoom-1.3.2-win-x64.exe`、`CryptaLoom-1.3.2-linux-x86_64.AppImage`、`CryptaLoom-1.3.2-linux-amd64.deb`（`npm run dist:win|dist:linux --workspace cryptaloom-desktop`），不进入 Release。构建脚本会先产出 Web UI 和 PyInstaller 冻结后端，再由 electron-builder 把后端放进安装包的 `resources/backend`。
 
 > **命名与安装标识。** 命令为 `cryptaloom`；wheel 文件名为 `cryptaloom-*.whl`，Python 包与 `python -m cryptaloom`、数据库文件 `cryptaloom.sqlite3`、默认数据目录（Windows `%LOCALAPPDATA%\CryptaLoom`、Linux `~/.local/share/cryptaloom`）、CLI 安装目录（`%LOCALAPPDATA%\Programs\CryptaLoom`、`~/.local/opt/cryptaloom`）、桌面安装目录（`%LOCALAPPDATA%\Programs\CryptaLoom Desktop`）与 `CRYPTALOOM_*` 环境变量统一使用 CryptaLoom 名称。
 
@@ -53,7 +53,7 @@ cryptaloom doctor
 ### 1.2 安装桌面端（可选，自包含）
 
 ```powershell
-Start-Process .\CryptaLoom-1.2.1-win-x64.exe
+Start-Process .\CryptaLoom-1.3.2-win-x64.exe
 ```
 
 这是 per-user 的 NSIS 安装程序，默认安装到 `%LOCALAPPDATA%\Programs\CryptaLoom Desktop`。静默安装可加 `/S`。安装包内含 Electron 壳和 `resources\backend` 冻结后端，不需要先安装 Python 或 CLI；安装完成后从开始菜单或桌面快捷方式启动 “CryptaLoom Desktop”。
@@ -73,7 +73,7 @@ $env:CRYPTALOOM_BIN = "D:\tools\cryptaloom\bin\cryptaloom.cmd"
 
 桌面壳不会上传源码，也不会打开非回环网络页面。内置后端与独立安装的 CLI 共用 `%LOCALAPPDATA%\CryptaLoom` 数据目录。
 
-> **Windows 7/8/8.1 已移出支持范围。** 当前基线要求 Windows 10/11 x64；Python 3.14 与 Electron 45 均不在这三个系统上提供运行时。1.0.0 的安装包（Electron 22）是历史产物，不再更新；需要当前版本时请本地构建 1.2.1 包（`npm run dist:win --workspace cryptaloom-desktop`）。
+> **Windows 7/8/8.1 已移出支持范围。** 当前基线要求 Windows 10/11 x64；Python 3.14 与 Electron 45 均不在这三个系统上提供运行时。1.0.0 的安装包（Electron 22）是历史产物，不再更新；需要当前版本时请本地构建 1.3.2 包（`npm run dist:win --workspace cryptaloom-desktop`）。
 
 ### 1.3 卸载
 
@@ -119,11 +119,11 @@ cryptaloom doctor
 
 ### 2.2 安装桌面端（可选，自包含）
 
-AppImage（本地构建的 1.2.1 包；不随 Release 发布）：
+AppImage（本地构建的 1.3.2 包；不随 Release 发布）：
 
 ```bash
-chmod +x CryptaLoom-1.2.1-linux-x86_64.AppImage
-./CryptaLoom-1.2.1-linux-x86_64.AppImage
+chmod +x CryptaLoom-1.3.2-linux-x86_64.AppImage
+./CryptaLoom-1.3.2-linux-x86_64.AppImage
 ```
 
 Ubuntu 22.04 及以后若缺少 FUSE 运行时：
@@ -132,10 +132,10 @@ Ubuntu 22.04 及以后若缺少 FUSE 运行时：
 sudo apt-get install libfuse2
 ```
 
-Debian/Ubuntu 包（本地构建的 1.2.1 包；不随 Release 发布）：
+Debian/Ubuntu 包（本地构建的 1.3.2 包；不随 Release 发布）：
 
 ```bash
-sudo dpkg -i CryptaLoom-1.2.1-linux-amd64.deb
+sudo dpkg -i CryptaLoom-1.3.2-linux-amd64.deb
 sudo apt-get install -f   # 如有缺失依赖
 cryptaloom-desktop
 ```

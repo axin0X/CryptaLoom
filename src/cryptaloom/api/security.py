@@ -7,10 +7,15 @@ endpoints such as shutdown, or use DNS rebinding to make the API appear
 same-origin and read its responses. This module rejects requests whose Host is
 not a loopback name and rejects unsafe browser requests whose Origin is not a
 loopback origin.
+
+The accepted host set is the single source of truth for "loopback": the CLI
+uses :func:`is_loopback_host` to refuse a non-loopback ``--host`` before the
+server starts, so a bind address it allows can never be rejected here.
 """
 
 from __future__ import annotations
 
+import ipaddress
 from urllib.parse import urlsplit
 
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
@@ -18,7 +23,10 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
-LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "[::1]", "::1"})
+LOOPBACK_HOSTS = frozenset({"localhost", "[::1]", "::1", "0:0:0:0:0:0:0:1"})
+#: All of ``127.0.0.0/8`` is loopback, so ``127.0.0.2`` is as local as
+#: ``127.0.0.1``. The guard and the CLI accept exactly the same range.
+LOOPBACK_V4 = ipaddress.IPv4Network("127.0.0.0/8")
 UNSAFE_ORIGIN_DETAIL = "cross-origin state-changing requests are not allowed"
 UNTRUSTED_HOST_DETAIL = "request Host is not a loopback CryptaLoom address"
 
@@ -37,11 +45,28 @@ def host_name(value: str | None) -> str:
     if value.startswith("["):
         closing = value.find("]")
         return value[: closing + 1] if closing >= 0 else value
+    if value.count(":") > 1:
+        # An unbracketed IPv6 literal (``::1``) has no port delimiter; a Host
+        # header with a port is always bracketed, so the whole value is the host.
+        return value
     return value.rsplit(":", 1)[0]
 
 
 def is_loopback_host(value: str | None) -> bool:
-    return host_name(value) in LOOPBACK_HOSTS
+    """Return whether a Host header (or bind address) names this machine.
+
+    Accepts the loopback names plus every IPv4 address in ``127.0.0.0/8``.
+    Anything that is not a literal loopback address is rejected, including
+    ``0.0.0.0``: it is a bind wildcard, not a loopback name.
+    """
+
+    name = host_name(value)
+    if name in LOOPBACK_HOSTS:
+        return True
+    try:
+        return ipaddress.IPv4Address(name) in LOOPBACK_V4
+    except ValueError:
+        return False
 
 
 def is_loopback_origin(value: str | None) -> bool:

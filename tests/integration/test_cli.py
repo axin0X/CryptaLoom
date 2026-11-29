@@ -699,20 +699,20 @@ class TestServe:
         assert str(data_dir) in out
         assert started == {"host": "127.0.0.1", "port": 8799, "has_app": True}
 
-    def test_non_loopback_host_warns_before_serving(self, cli, monkeypatch) -> None:
+    def test_non_loopback_host_is_refused(self, cli, monkeypatch) -> None:
         import uvicorn
 
-        def fake_run(*_args: object, **_kwargs: object) -> None:
-            return None
-
-        monkeypatch.setattr(uvicorn.Server, "run", fake_run)
+        started: list[object] = []
+        monkeypatch.setattr(uvicorn.Server, "run", lambda self: started.append(self))
 
         # Binding to all interfaces is exactly the case under test.
-        _, out, err = cli("serve", "--host", "0.0.0.0", "--no-ui")  # noqa: S104
+        code, _out, err = cli("serve", "--host", "0.0.0.0", "--no-ui")  # noqa: S104
 
-        assert "WARNING: binding to 0.0.0.0" in err
+        assert code == EXIT_USAGE
+        assert "refusing --host 0.0.0.0" in err
         assert "no authentication" in err
-        assert "ui    not bundled" in out
+        assert "127.0.0.0/8" in err
+        assert started == []
 
 
 class TestRulesCommand:

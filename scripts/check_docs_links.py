@@ -22,6 +22,10 @@ SKIP_DIRS = {
     ".pytest_cache",
     "__pycache__",
 }
+#: Third-party sources cached for benchmark gates. Their own docs contain many
+#: relative links that only resolve inside the upstream repository, so scanning
+#: them reports failures this project cannot fix.
+SKIP_PREFIXES = (("benchmarks", "corpus-cache"),)
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 HEADING_RE = re.compile(r"^#{1,6}\s+(.*)$", re.M)
 HTML_ID_RE = re.compile(r'<a\s+id="([^"]+)"')
@@ -30,6 +34,9 @@ HTML_ID_RE = re.compile(r'<a\s+id="([^"]+)"')
 def iter_docs(root: Path):
     for path in root.rglob("*.md"):
         if any(part in SKIP_DIRS for part in path.parts):
+            continue
+        relative = path.relative_to(root)
+        if any(relative.parts[: len(prefix)] == prefix for prefix in SKIP_PREFIXES):
             continue
         yield path
 
