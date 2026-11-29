@@ -61,8 +61,8 @@ cryptaloom data backup --output ./cryptaloom-before-upgrade.db
 | 外部规则包加载、缺失目录、重复 pack id 拒绝 | `tests/unit/test_rule_plugins.py` | 通过 |
 | wheel 内含 Web UI | `distribution` CI job | CI 未启用；本地 wheel 已实测包含 `cryptaloom/web` |
 | Linux/Windows 安装脚本往返 | `distribution` CI job | CI 未启用；Windows 已实测 per-user 安装；Linux 安装脚本升级/卸载矩阵未完成 |
-| Python 3.14 × Windows/Linux 全量测试 | `python` CI job | CI 未启用；本地 Windows **4,600 passed / 2 skipped**、覆盖率 **85.70%**（2026-11-29）；Linux **4,518 passed / 5 skipped**、覆盖率 **86%**（2026-11-27，V1.3.2 最终提交未在 Linux 复跑），见[开发指南](development/README.md) |
-| Node 26 LTS 下的 Web/Playwright/Electron 语法检查 | `web` / `playwright` / `desktop` CI job | CI 未启用；本地 Vitest 9 文件 **56 用例**通过（2026-11-29）；Playwright 共 37 例（Web 29 + Electron 8）为用例数，本轮未重跑 |
+| Python 3.14 × Windows/Linux 全量测试 | `python` CI job | CI 未启用；本地 Windows **4,603 passed / 2 skipped**（2026-11-29），覆盖率 **85.70%**（同日 4,600 用例时测得的门禁值，扩测后未重算）；Linux **4,518 passed / 5 skipped**、覆盖率 **86%**（2026-11-27，V1.3.2 最终提交未在 Linux 复跑），见[开发指南](development/README.md) |
+| Node 26 LTS 下的 Web/Playwright/Electron 语法检查 | `web` / `playwright` / `desktop` CI job | CI 未启用；本地 Vitest 9 文件 **56 用例**通过（2026-11-29，Node 26.13.1），ESLint、`tsc --noEmit` 与 Vite 构建同版本通过；Playwright 共 37 例（Web 29 + Electron 8）为用例数，本轮未重跑 |
 | Java 源码扫描、Maven/Gradle 依赖与 API/报告端到端 | `tests/integration/test_java_e2e.py`、`tests/unit/test_java_*` | 通过 |
 | 受控 JAR 元数据/字节码与恶意 archive 负例 | `tests/unit/test_java_jar.py` | 通过（8 用例） |
 
