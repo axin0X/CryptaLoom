@@ -3,7 +3,7 @@ import { api } from '../api';
 import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/StateBlock';
 import { useAsync } from '../hooks/useAsync';
 import { useOptionalProjectScope } from '../project-scope-context';
-import type { GraphNode, GraphView } from '../types';
+import type { GraphEdge, GraphNode, GraphView } from '../types';
 
 const KIND_LABELS: Record<string, string> = {
   project: '项目',
@@ -17,6 +17,20 @@ const KIND_LABELS: Record<string, string> = {
   algorithm: '算法',
   protocol: '协议（尚未采集）',
 };
+
+const CLANG_CROSS_TU_REASON = 'clang_cross_translation_unit';
+
+function isCrossTranslationUnit(edge: GraphEdge): boolean {
+  return edge.properties?.resolution_reason === CLANG_CROSS_TU_REASON;
+}
+
+function CrossTranslationUnitBadge() {
+  return (
+    <span className="badge badge--cross-tu" title="由 clang 跨翻译单元解析">
+      跨 TU
+    </span>
+  );
+}
 
 export function Graph() {
   const scope = useOptionalProjectScope();
@@ -235,6 +249,7 @@ function GraphBrowser({
         evidence: string;
         locations: string[];
         limitations: string[];
+        crossTu: boolean;
       }
     >();
     for (const edge of graph.edges) {
@@ -243,6 +258,7 @@ function GraphBrowser({
       const location = edge.path ? `${edge.path}:${edge.line_start ?? '—'}` : edge.source_uri;
       if (existing) {
         existing.count += 1;
+        existing.crossTu ||= isCrossTranslationUnit(edge);
         if (location && existing.locations.length < 3) existing.locations.push(location);
       } else {
         groups.set(key, {
@@ -253,6 +269,7 @@ function GraphBrowser({
           evidence: edge.evidence_type,
           locations: location ? [location] : [],
           limitations: edge.limitations.slice(0, 1),
+          crossTu: isCrossTranslationUnit(edge),
         });
       }
     }
@@ -491,6 +508,12 @@ function GraphBrowser({
                             · {edge.evidence_type}
                             {edge.path ? ` · ${edge.path}:${edge.line_start ?? '—'}` : ''}
                           </span>
+                          {isCrossTranslationUnit(edge) ? (
+                            <>
+                              {' '}
+                              <CrossTranslationUnitBadge />
+                            </>
+                          ) : null}
                           {edge.limitations.length ? (
                             <div className="muted">{edge.limitations.join('；')}</div>
                           ) : null}
@@ -554,6 +577,12 @@ function GraphBrowser({
                   <td>{edge.count}</td>
                   <td>
                     {edge.evidence}
+                    {edge.crossTu ? (
+                      <>
+                        {' '}
+                        <CrossTranslationUnitBadge />
+                      </>
+                    ) : null}
                     <div className="muted">
                       {edge.locations.length ? edge.locations.join('；') : '—'}
                       {edge.count > edge.locations.length ? ` 等 ${edge.count} 处` : ''}
@@ -610,12 +639,19 @@ function GraphCanvas({
     };
   }, [graph.nodes]);
   const visualEdges = useMemo(() => {
-    const seen = new Map<string, { edge: GraphView['edges'][number]; count: number }>();
+    const seen = new Map<
+      string,
+      { edge: GraphView['edges'][number]; count: number; crossTu: boolean }
+    >();
     for (const edge of graph.edges) {
       const key = `${edge.relation}:${edge.source_id}:${edge.target_id}`;
       const existing = seen.get(key);
-      if (existing) existing.count += 1;
-      else seen.set(key, { edge, count: 1 });
+      if (existing) {
+        existing.count += 1;
+        existing.crossTu ||= isCrossTranslationUnit(edge);
+      } else {
+        seen.set(key, { edge, count: 1, crossTu: isCrossTranslationUnit(edge) });
+      }
     }
     return [...seen.values()];
   }, [graph.edges]);
@@ -633,7 +669,7 @@ function GraphCanvas({
             <path d="M0,0 L0,6 L7,3 z" className="graph-arrow" />
           </marker>
         </defs>
-        {visualEdges.map(({ edge, count }) => {
+        {visualEdges.map(({ edge, count, crossTu }) => {
           const source = layout.positions.get(edge.source_id);
           const target = layout.positions.get(edge.target_id);
           if (!source || !target) return null;
@@ -644,11 +680,12 @@ function GraphCanvas({
               y1={source.y}
               x2={target.x}
               y2={target.y}
-              className={`graph-edge graph-edge--${edge.relation}`}
+              className={`graph-edge graph-edge--${edge.relation}${crossTu ? ' graph-edge--cross-tu' : ''}`}
               markerEnd="url(#graph-arrow)"
             >
               <title>
                 {edge.relation}
+                {crossTu ? '（跨 TU）' : ''}
                 {count > 1 ? ` × ${count}` : ''}
               </title>
             </line>

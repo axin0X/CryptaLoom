@@ -873,6 +873,37 @@ const IMPACT: GraphImpactView = {
   ambiguous_call_sites: 0,
 };
 
+const CROSS_TU_GRAPH: GraphView = {
+  ...FUNCTION_GRAPH,
+  nodes: FUNCTION_GRAPH.nodes.map((node) => ({
+    ...node,
+    properties: { ...node.properties, language: 'cpp' },
+  })),
+  edges: FUNCTION_GRAPH.edges.map((edge) => ({
+    ...edge,
+    properties: {
+      call_kind: 'direct',
+      resolution_reason: 'clang_cross_translation_unit',
+    },
+  })),
+};
+
+const CROSS_TU_IMPACT: GraphImpactView = {
+  ...IMPACT,
+  edges: IMPACT.edges.map((edge) =>
+    edge.relation === 'calls_function'
+      ? {
+          ...edge,
+          properties: {
+            ...edge.properties,
+            call_kind: 'direct',
+            resolution_reason: 'clang_cross_translation_unit',
+          },
+        }
+      : edge,
+  ),
+};
+
 describe('PQC assessment', () => {
   const projectAssessment: PQCProjectAssessment = {
     project_id: PROJECT.project_id,
@@ -1040,6 +1071,7 @@ describe('Graph asset navigation', () => {
 
     render(<App />);
     await screen.findByText('依赖关系图');
+    expect(screen.queryByText('跨 TU')).not.toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: '展开节点 app.caller' }));
 
     expect(await screen.findByText('调用影响')).toBeInTheDocument();
@@ -1067,6 +1099,26 @@ describe('Graph asset navigation', () => {
         );
       }),
     ).toBe(true);
+  });
+
+  it('marks clang cross-translation-unit call edges in the graph and impact list', async () => {
+    window.location.hash = '#/graph';
+    installFetch([
+      [/\/api\/projects$/, { body: [PROJECT] }],
+      [/\/api\/projects\/.+\/graph\/impact\/nod_function_caller/, { body: CROSS_TU_IMPACT }],
+      [/\/api\/projects\/.+\/graph\?/, { body: CROSS_TU_GRAPH }],
+    ]);
+
+    const { container } = render(<App />);
+    await screen.findByText('依赖关系图');
+    fireEvent.click(await screen.findByRole('button', { name: '展开节点 app.caller' }));
+
+    expect(await screen.findByText('调用影响')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByText('跨 TU')).toHaveLength(2));
+    for (const badge of screen.getAllByText('跨 TU')) {
+      expect(badge).toHaveAttribute('title', '由 clang 跨翻译单元解析');
+    }
+    expect(container.querySelector('.graph-edge--cross-tu')).toBeInTheDocument();
   });
 });
 

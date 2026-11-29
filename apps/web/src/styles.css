@@ -1185,6 +1185,10 @@ code {
   stroke-width: 1.1;
 }
 
+.graph-edge--cross-tu {
+  stroke-dasharray: 3 3;
+}
+
 .graph-arrow {
   fill: var(--muted);
 }
@@ -2445,6 +2449,12 @@ summary:focus-visible {
   border-color: color-mix(in srgb, var(--warning-border) 42%, var(--border));
   color: var(--warning-border);
   margin-left: 7px;
+}
+
+.badge--cross-tu {
+  background: var(--info-bg);
+  border-color: color-mix(in srgb, var(--info-border) 45%, var(--border));
+  color: var(--info-border);
 }
 
 /* -- empty / loading / error states ------------------------------------ */
