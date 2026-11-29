@@ -19,7 +19,7 @@
 
 ## 2. 版本兼容规则
 
-- **Python 包**：源码树 `__version__ = "1.3.2"`（已通过真实语料验收，尚未发布），已发布 Release 为 `v1.2.1`。Java 规则包的 `min_engine_version` 固定 `1.2.0`，旧引擎会拒绝加载。桌面安装包未随 1.3.2 重建，随包后端仍为 1.3.0；桌面冻结后端默认不含 libclang，跨 TU 能力需另行打包可选库。
+- **Python 包**：源码树 `__version__ = "1.3.2"`（已通过真实语料验收，尚未发布），已发布 Release 为 `v1.2.1`。Java 规则包的 `min_engine_version` 固定 `1.2.0`，旧引擎会拒绝加载。桌面安装包已按 1.3.2 重建（2026-11-29，未签名，`release-desktop/CryptaLoom-1.3.2-win-x64.exe`），随包后端 1.3.2；桌面冻结后端默认不含 libclang，跨 TU 能力需另行打包可选库。
 - **Java 运行时**：CryptaLoom **不需要安装 JDK** 即可扫描 Java 源码和 JAR；JAR 字节码由纯 Python `javainspect==1.1.0` 解析，不加载 JVM、不执行 JAR。JDK 24 编译的 class 文件已实测可读；其他 class 版本按字节码库能力为准，解析失败会记录 warning/error 而不中断其他 entry。选型与边界见 [ADR-0021](decisions.md#adr-0021)。
 - **Web 与 API**：Web 资源打包在同一个 wheel 内，必须与同版本 API 一起发布。不要把旧 `dist/` 复制到新 wheel。
 - **规则包**：`min_engine_version` 高于当前引擎时拒绝加载；外部规则包与内置包使用同一套 Pydantic 校验和质量门。
