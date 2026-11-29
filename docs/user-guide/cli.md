@@ -154,7 +154,9 @@ scan scn_58ef7a188fb14dbc8dc0d96a  status=completed
 | `--quiet` | 关闭进度输出（默认每 200 个文件往 stderr 打一行） |
 | `--workers N` | `0`=自动（文件分析最多 8 进程，跨 TU libclang 最多 4 进程）、`1`=串行、`2..64`=显式（跨 TU 阶段仍最多 4 进程）；默认 `0` |
 
-文件分析进程池只按文件并行，worker 不碰 SQLite；主进程按提交顺序聚合，因此 findings 顺序和内容一致。启用 `compile_commands.json` + libclang 时，跨 TU 解析另开最多 4 个进程，按 TU 分片、按源路径排序合并；`--workers 1` 会强制该阶段也串行。小于 32 个文件的项目默认仍走串行；少于 32 个 TU 的跨 TU 阶段也保持串行，避免进程启动成本高于收益。
+文件分析进程池只按文件并行，worker 不碰 SQLite；主进程按提交顺序聚合，因此 findings 顺序和内容一致。启用 `compile_commands.json` + libclang（可选依赖 `cryptaloom[clang]`，源码 checkout 用 `pip install ".[clang]"`）时，跨 TU 解析另开最多 4 个进程，按 TU 分片、按源路径排序合并；`--workers 1` 会强制该阶段也串行。小于 32 个文件的项目默认仍走串行；少于 32 个 TU 的跨 TU 阶段也保持串行，避免进程启动成本高于收益。
+
+本机 Crypto++ 8.9 参考语料（174 个 C++ TU）上，串行跨 TU 阶段加文件扫描共 18 分 51 秒；`--workers 0` 自动并行后为 478.4 秒（2.36×）。这是参考数据，不是对所有项目的性能承诺；TU 数量、头文件展开和单 TU 复杂度都会影响结果。
 
 ### 扫描状态怎么读
 

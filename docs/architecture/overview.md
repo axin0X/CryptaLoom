@@ -153,7 +153,7 @@ sequenceDiagram
 
 1. `project add` 只登记路径与忽略规则，不读取、不上传源码；
 2. `scan` 遍历文件（受大小、深度、条目数与二进制检测限制），按语言分发到检测器；
-3. 同一遍解析同时产出函数/方法符号与调用点；项目级解析器只在目标唯一时连 `calls_function`，并对密码配置字面量做有界跨函数传播；
+3. 同一遍解析同时产出函数/方法符号与调用点；项目级解析器只在目标唯一时连 `calls_function`，并对密码配置字面量做有界跨函数传播；启用 `compile_commands.json` + libclang 时，跨 TU 阶段按翻译单元分片（默认最多 4 个进程，`--workers 1` 串行），父进程按源路径排序合并；
 4. 检测结果进入语义求值，确定用途、参数与置信度，再落成 finding；
 5. finding 汇总为去重资产与资产图；只有 confirmed 调用才产生算法节点和 `calls_api` 边；函数节点通过 `uses_asset` 指向其调用点对应的去重资产，传播结果写入 `propagates_crypto_context`；
 6. 评估层读资产做 PQC / Guomi 判定；迁移层只读消费两套评估，比较并生成计划；验证层从计划派生任务；
@@ -191,6 +191,7 @@ sequenceDiagram
 | 场景 | 行为 |
 |---|---|
 | 单文件无法解码 / 过大 / 解析失败 | 记录 `file_errors`，扫描状态降为 `partial`，继续其余文件；能解析但带语法错误的文件只产出 `candidate` 级命中 |
+| 跨 TU libclang worker 异常 | 该 TU 计为 `translation_units_failed`，不中止整次扫描；父进程按源路径排序合并其余结果，保证串行/并行语义一致 |
 | 目录深度或文件数超限 | 停止遍历该子树，`scope.truncated = true`，报告中披露 |
 | 符号链接指向根目录外 | 拒绝并记录 `PathEscapeError`，不跟随 |
 | 外部工具缺失或版本不符 | 能力标记 `not_available`，相关结论输出 `unknown`，不阻塞其它能力 |
@@ -218,7 +219,7 @@ CI 配置覆盖两个平台的同一组 fixture。托管 Actions 暂未启用时
 - **清单解析是首批而非全格式**：Python 支持 pyproject/requirements/poetry.lock/Pipfile/Pipfile.lock/setup.cfg；Node 支持 package.json/package-lock/npm-shrinkwrap/pnpm-lock/Yarn classic 与 Berry；C/C++ 支持 CMake/conanfile.txt/vcpkg/meson/Makefile。`setup.py`、`conanfile.py` 明确不执行；未知格式记录 warning；
 - **C/C++ 不再只是裸 tree-sitter**：`.h` 先 C、报错后才回退 C++；解析视图会清空 ABI/声明/属性标注（`*_API`、`*_EXPORT`、`__declspec`、`*_DEPRECATED`、`*_BEGIN_NAMESPACE`、`EXTERN_C_BEGIN`、`extern template class` 等），但原始 excerpt/行号不变。同文件函数式单层宏可证明展开、局部可证明函数指针可追踪；通用宏展开仍未实现，对象式别名与复杂宏/未赋值指针漏报；`#include` 只作为线索写入 `limitations`；
 - **依赖存在不等于使用**：`depends_on` / `link_hint` 只证明清单或构建文件写了什么；只有确认调用产生 `calls_api`、`uses_library`、`implements_algorithm`；
-- 同一次扫描内文件分析按文件并行（进程池）；启用 `compile_commands.json` + libclang 时，跨 TU 解析另按 TU 并行（最多 4 个进程，按源路径排序合并，`--workers 1` 强制串行），但同一项目仍不支持并发扫描（服务层按调用排队），也没有跨进程任务队列；
+- 同一次扫描内文件分析按文件并行（进程池）；启用 `compile_commands.json` + libclang 时，跨 TU 解析另按 TU 并行（最多 4 个进程，按源路径排序合并，`--workers 1` 强制串行）；Crypto++ 174 TU gate 的串行 18 分 51 秒降至 478.4 秒（2.36×，语义结果逐项一致）；但同一项目仍不支持并发扫描（服务层按调用排队），也没有跨进程任务队列；
 - 扫描进程被杀后，遗留运行要等**下一次 API 或 CLI 启动**才被标记为 `failed`；CLI 的每个命令都会调用 `recover_interrupted()`；
 - 累积统计（累计扫描文件/字节）按"工作量"语义重复计数，同一文件扫两次算两次，界面有注释说明；
 - 符号链接相关测试需要主机具备创建符号链接的能力：Windows 未开启开发者模式时会跳过并给出修复命令，Linux 环境无此限制；
@@ -418,7 +419,7 @@ erDiagram
 | `uses_library` | source_file → library | `AST_CALL` | 规则声明的库归属；不证明链接来源 |
 | `implements_algorithm` | api/asset → algorithm | `AST_CALL` | 该调用点/去重资产语义指向的算法；不证明强度或运行时行为 |
 | `defines` | source_file → function | `AST_DECLARATION` | 源码中的函数定义；只证明解析到该声明，不证明运行时分派或执行 |
-| `calls_function` | function → function | `CALL_GRAPH` | 静态解析到唯一目标的直接调用；动态分派、函数指针、反射不连边；C/C++ 跨翻译单元默认不连边，仅在带 `compile_commands.json` 且启用可选 libclang 时按 USR 唯一证明连边（[ADR-0026](../decisions.md#adr-0026)） |
+| `calls_function` | function → function | `CALL_GRAPH` | 静态解析到唯一目标的直接调用；动态分派、函数指针、反射不连边；C/C++ 跨翻译单元默认不连边，仅在带 `compile_commands.json` 且启用可选 libclang 时按 USR 唯一证明连边，索引默认按 TU 多进程分片（[ADR-0026](../decisions.md#adr-0026)） |
 | `propagates_crypto_context` | function → function | `DATA_FLOW` | 白名单配置字面量经参数抵达密码 API；只覆盖有界 1–3 层传播 |
 | `uses_asset` | function → asset | `AST_CALL` | 函数体内含指向该去重资产的密码调用点；不表示函数拥有资产 |
 

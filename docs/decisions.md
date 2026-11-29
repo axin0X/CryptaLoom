@@ -29,7 +29,7 @@
 | <a id="adr-0023"></a>0023 | 桌面安装包自包含：PyInstaller 冻结 CLI/API/Web/规则到 `resources/backend`，主进程优先使用随包后端，外部 CLI 仅作显式覆盖 | 2026-11-28 | 有效 |
 | <a id="adr-0024"></a>0024 | v1.3 调用图只做静态、保守、项目内直接调用，未唯一证明的目标保持 unresolved/ambiguous/external；调用与传播关系允许环，结构关系继续严格校验；C/C++ 跨翻译单元留到 v1.3.2；不做全程序、动态或运行时调用分析 | 2026-11-28 | 有效 |
 | <a id="adr-0025"></a>0025 | Java 有界传播增强收口为 v1.3.1：深度提到 3，加入 JCA transformation 拆分、类型感知重载收窄、项目工厂接收者上下文与单构造器 final 字段桥接，均只在可证明唯一时生效、冲突/动态值保持 unknown；spike gate 改用「可解子集下降 + finding 位置稳定 + 资产覆盖稳定 + 零删边 + 零错误值」口径；C/C++ 跨 TU 顺延 v1.3.2 | 2026-11-28 | 有效 |
-| <a id="adr-0026"></a>0026 | C/C++ 跨翻译单元调用图（v1.3.2）用可选 libclang 后端：仅当项目带 `compile_commands.json` 且 libclang 可导入时，按真实编译上下文解析 TU、以 clang USR 证明跨文件调用并映射回唯一 tree-sitter 符号；无编译上下文或无 libclang 时保持 `cross_translation_unit_not_supported`，绝不退回同名匹配；只解析不构建、不运行被扫描项目，解析有 TU/游标上限且确定性 | 2026-11-28 | 有效 |
+| <a id="adr-0026"></a>0026 | C/C++ 跨翻译单元调用图（v1.3.2）用可选 libclang 后端：仅当项目带 `compile_commands.json` 且 libclang 可导入时，按真实编译上下文解析 TU、以 clang USR 证明跨文件调用并映射回唯一 tree-sitter 符号；无编译上下文或无 libclang 时保持 `cross_translation_unit_not_supported`，绝不退回同名匹配；只解析不构建、不运行被扫描项目，解析有 TU/游标上限，跨 TU 索引按源路径排序合并保证确定性（默认最多 4 个进程，`--workers 1` 串行） | 2026-11-28 | 有效 |
 
 ## 新增条目
 
@@ -61,7 +61,7 @@ v1.3.2 引入 libclang 作为**可选**后端（`pip install cryptaloom[clang]`�
 
 为验证 C++ 而非仅 fixture，另用 Crypto++ `CRYPTOPP_8_9_0` 的 `libcryptopp.a` 目标做 gate。数据库由项目自身 GNUmakefile 的 `make -n -j1 libcryptopp.a` 干跑得到 174 条真实编译命令，再附加 `--gcc-toolchain` 与 GCC include 搜索参数供 libclang 发现 C++ 标准库头；未执行编译、链接或运行。为避免测试 TU 影响图规模，只保留该库目标的 174 个 `.cpp` 与 192 个 `.h`（366 个文件、5,340,171 B）。
 
-before/after：resolved 3,088→3,273（+185，全部 `clang_cross_translation_unit`），unresolved 5,487→5,302，findings 43→43、资产源码覆盖 42→42、`contains 367`/`defines 3,833` 不变；`calls_function` 2,999→3,176（+177/−0）。177 条新边覆盖 47 个调用方文件和 70 个被调函数，全部通过「调用行含目标名 + 目标定义在另一文件且可定位」机械校验，7 条人工抽查正确；图 4,201 节点/7,376 边完整落库（`truncated=false`）。before 59.3 s、after 18 分 51 秒（workers=1，174 个 C++ TU 的 libclang 开销）。C++ 跨 TU 由 fixture + 真实语料双覆盖；扫描仍只连调用边，不做跨翻译单元的数据流传播。
+before/after：resolved 3,088→3,273（+185，全部 `clang_cross_translation_unit`），unresolved 5,487→5,302，findings 43→43、资产源码覆盖 42→42、`contains 367`/`defines 3,833` 不变；`calls_function` 2,999→3,176（+177/−0）。177 条新边覆盖 47 个调用方文件和 70 个被调函数，全部通过「调用行含目标名 + 目标定义在另一文件且可定位」机械校验，7 条人工抽查正确；图 4,201 节点/7,376 边完整落库（`truncated=false`）。before 59.3 s；串行 after 18 分 51 秒（workers=1，174 个 C++ TU 的 libclang 开销），默认自动多进程复跑 478.4 秒（workers=0，2.36×，语义结果逐项一致）。C++ 跨 TU 由 fixture + 真实语料双覆盖；扫描仍只连调用边，不做跨翻译单元的数据流传播。
 
 该 gate 同时暴露了旧图节点上限：4,201 个节点超过 4,000，若不调整会在保存前截断。修复为 `DEFAULT_MAX_NODES` 4,000→8,000（校验、仓库读取、报告视图同步），并把边去重移到 `max_edges` 裁剪之前，重复边不再占用额度或制造虚假截断；新增集成测试固定该行为。
 

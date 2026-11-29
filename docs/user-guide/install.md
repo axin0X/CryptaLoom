@@ -284,6 +284,20 @@ export CRYPTALOOM_DATA_DIR="$PWD/build/demo-data"
 
 Linux 与 Windows 的检测语义相同：算法、用途、操作、finding status 一致；差异只有绝对路径、项目/扫描 ID 和报告文件位置。
 
+### 可选：C/C++ 跨翻译单元调用图
+
+C/C++ 跨 TU 连边需要可选 libclang 和项目的 `compile_commands.json`。源码环境下可额外安装：
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install ".[clang]"
+```
+
+```bash
+.venv/bin/python -m pip install '.[clang]'
+```
+
+安装后把 `compile_commands.json` 放在扫描根或项目 `build/` 下；缺少数据库或 libclang 时，跨 TU 调用保持 unresolved，不会退回同名匹配。桌面自包含后端默认不含 libclang，需要另行打包可选库，或用 `CRYPTALOOM_BIN` 指向已安装该 extra 的外部 CLI。
+
 ### doctor 应该看到什么
 
 正常输出包含：

@@ -32,6 +32,7 @@ CryptaLoom 是静态密码资产发现与迁移辅助工具，不是渗透测试
 | API 绑定 | `127.0.0.1`；公开绑定会打印警告，仍需用户显式选择 |
 | API 请求守卫 | `Host` 仅接受回环名；不安全方法拒绝非回环 `Origin` 与 `Sec-Fetch-Site: cross-site` |
 | 扫描执行 | 不执行被扫描项目的代码、构建脚本或安装钩子 |
+| C/C++ 跨 TU 后端 | 可选 libclang，默认不安装；只解析编译数据库给出的 TU，不构建/链接/运行；跨 TU 索引在独立 worker 进程中解析，每个 TU 独立 `Index`，native crash 不带走主扫描 |
 | 外部工具 | 只在用户显式 `--probe-tools` / 验证运行时调用 |
 | 网络 | 只允许回环；TLS 握手需要显式 `--authorize-network HOST:PORT` 或 API `network_authorized=true` |
 | 日志 | 命令行 argv 和 stdout/stderr 摘要脱敏临时路径与密码；完整日志不入库 |
@@ -55,6 +56,7 @@ CryptaLoom 是静态密码资产发现与迁移辅助工具，不是渗透测试
 - 单次扫描条目上限 `MAX_ENTRIES_PER_SCAN`；
 - 不跟随符号链接；权限错误、编码错误、超大文件、解析失败显式计入 skipped/partial；
 - 扫描资源耗尽或取消时落为 `failed`/`cancelled`，不伪造 completed；
+- 跨 TU libclang 索引默认最多 4 个 worker，少于 32 个 TU 串行，`--workers 1` 强制串行；每个 TU 仍受 `MAX_CURSORS_PER_TU` 限制，worker 异常只计 `translation_units_failed`；
 - 600 文件合成项目的性能基线为串行 4.63 s / 91.8 MB 量级，改遍历逻辑时用 `scripts/benchmark_scan.py` 复测。
 
 这些限制是可用性边界，不是安全沙箱。不要在未隔离的宿主上扫描不可信的大型仓库而不监控资源。

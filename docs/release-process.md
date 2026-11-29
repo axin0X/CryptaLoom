@@ -33,7 +33,7 @@ GitHub Actions 目前未启用，以上检查都在本机执行。发布说明�
 
 ## 4. 桌面安装包
 
-Electron 45.5.0 桌面安装包是**自包含**的：构建脚本先用 Vite 产出 Web UI，再用 PyInstaller 把 CLI、API、Web UI、规则包、CBOM Schema 与 benchmark 状态冻结到 `build/desktop-backend`，最后交给 electron-builder 复制到安装包的 `resources/backend`。安装后不再依赖本机的 Python、CLI 或 `PATH`；桌面主进程优先使用随包后端，`CRYPTALOOM_BIN` 只作为外部 CLI 的显式覆盖。
+Electron 45.5.0 桌面安装包是**自包含**的：构建脚本先用 Vite 产出 Web UI，再用 PyInstaller 把 CLI、API、Web UI、规则包、CBOM Schema 与 benchmark 状态冻结到 `build/desktop-backend`，最后交给 electron-builder 复制到安装包的 `resources/backend`。安装后不再依赖本机的 Python、CLI 或 `PATH`；桌面主进程优先使用随包后端，`CRYPTALOOM_BIN` 只作为外部 CLI 的显式覆盖。冻结后端默认不含可选 libclang，C/C++ 跨 TU 能力需要另行把该库打进后端或用外部 CLI 覆盖。
 
 在仓库根目录执行（`.venv` 需先 `pip install -e ".[desktop-build]"`，Node.js 26 已安装）：
 

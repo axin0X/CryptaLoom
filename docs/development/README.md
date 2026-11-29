@@ -93,7 +93,7 @@ bash scripts/check.sh
 npm run lint; npm run typecheck; npm run test; npm run build
 ```
 
-pytest 全量约 8 分钟（4,500 余项），覆盖率下限 85%。改检测器或规则时至少加跑 `tests/unit/test_rule_plugins.py` 与 `tests/integration/test_rule_coverage.py`；改规则包还要跑 `cryptaloom rules validate --fixtures-root .`。
+pytest 全量约 11–12 分钟（4,600 余项），覆盖率下限 85%。改检测器或规则时至少加跑 `tests/unit/test_rule_plugins.py` 与 `tests/integration/test_rule_coverage.py`；改规则包还要跑 `cryptaloom rules validate --fixtures-root .`。
 
 ## 4. 跨平台约定
 
@@ -113,6 +113,7 @@ pytest 全量约 8 分钟（4,500 余项），覆盖率下限 85%。改检测器
 
 - `tests/unit/test_symbol_extraction.py`：四语言声明、签名、限定名和调用点采集；
 - `tests/unit/test_propagation.py`：最多 3 层、固定点、纯透传不建边、冲突降级；
+- `tests/unit/test_clang_cross_tu.py`：C/C++ 跨 TU USR、确定性、未证明同名不连边，以及串行/多进程索引一致性；
 - `tests/integration/test_graph_build.py`：函数节点属性、调用/传播/资产边、递归和增量重扫；
 - `tests/integration/test_api.py::TestGraph`：图查询、方向性影响和错误响应；
 - `tests/e2e/core-regressions.spec.ts`：浏览器里点开函数详情、影响链和资产深链。
@@ -120,7 +121,7 @@ pytest 全量约 8 分钟（4,500 余项），覆盖率下限 85%。改检测器
 常用定向命令：
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest tests/unit/test_symbol_extraction.py tests/unit/test_propagation.py
+.\.venv\Scripts\python.exe -m pytest tests/unit/test_symbol_extraction.py tests/unit/test_propagation.py tests/unit/test_clang_cross_tu.py
 .\.venv\Scripts\python.exe -m pytest tests/integration/test_graph_build.py tests/integration/test_api.py -k "graph or impact"
 npm run test:e2e -- core-regressions.spec.ts
 ```

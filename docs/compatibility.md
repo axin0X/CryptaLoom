@@ -1,6 +1,6 @@
 # 兼容性与升级矩阵
 
-本页说明 1.3.2 源码树（待验收）与已发布 1.2.1 支持、不支持，以及「外壳可用但引擎受限」的组合。没有在表中列出的组合不因「理论上可以」而被视为已验证。已发布 `v1.2.1` 相对 1.2.0 增加了扫描分页/删除、项目编辑、规则校验、备份恢复、批量决策与证据解除，数据库为 schema v9；1.2.0 已带 Java 规则与 JAR 检查、CBOM 导出、国密标准目录与证据映射。下表按当前源码树列出。
+本页说明 1.3.2 源码树（已通过本地门禁与真实语料验收，尚未发布）与已发布 1.2.1 支持、不支持，以及「外壳可用但引擎受限」的组合。没有在表中列出的组合不因「理论上可以」而被视为已验证。已发布 `v1.2.1` 相对 1.2.0 增加了扫描分页/删除、项目编辑、规则校验、备份恢复、批量决策与证据解除，数据库为 schema v9；1.2.0 已带 Java 规则与 JAR 检查、CBOM 导出、国密标准目录与证据映射。下表按当前源码树列出。
 
 ## 1. 运行时支持
 
@@ -12,7 +12,7 @@
 | Windows | **Windows 10/11 x64** | CLI 已实测 per-user 安装、扫描、备份恢复；自包含 NSIS 已实测静默安装、内置后端启动与卸载 |
 | Linux | **Ubuntu 22.04+ / Debian 12+ x86-64** | 2026-11-26 已在 Ubuntu 22.04.5 x86_64 完成源码安装、完整测试与 Electron Xvfb 冒烟；Linux 安装脚本的升级/卸载矩阵未完成。自包含 AppImage/deb 需在 Linux 上构建 |
 | Electron 桌面端 | **45.5.0**（Chromium 156 / Node 24），自包含后端 | 上游支持至 2027-04-27。可本地运行与本地打包（ADR-0019/ADR-0023）；安装包不随 Release 发布，未签名，Linux 安装矩阵未做 |
-| C/C++ 跨 TU 后端（可选） | libclang 18.1 | 需安装 `cryptaloom[clang]`，且扫描根或 `build/` 下有 `compile_commands.json`；缺失时跨 TU 调用保持 unresolved，不退回同名匹配。桌面冻结后端默认不含该库 |
+| C/C++ 跨 TU 后端（可选） | libclang 18.1 | 需安装 `cryptaloom[clang]`，且扫描根或 `build/` 下有 `compile_commands.json`；缺失时跨 TU 调用保持 unresolved，不退回同名匹配。跨 TU 索引默认按 TU 多进程解析（最多 4 个进程，`--workers 1` 串行）。桌面冻结后端默认不含该库 |
 | macOS | 非正式目标 | 未纳入 CI，不承诺安装包 |
 
 **不要把“外壳可启动”理解为“完整产品已兼容”。** 当前桌面安装包自带冻结后端，安装后即可扫描；只有源码运行或 `CRYPTALOOM_BIN` 显式覆盖时才依赖外部 CLI。内置后端缺失或版本不匹配时，窗口会显示明确错误和安装说明。
@@ -61,7 +61,7 @@ cryptaloom data backup --output ./cryptaloom-before-upgrade.db
 | 外部规则包加载、缺失目录、重复 pack id 拒绝 | `tests/unit/test_rule_plugins.py` | 通过 |
 | wheel 内含 Web UI | `distribution` CI job | CI 未启用；本地 wheel 已实测包含 `cryptaloom/web` |
 | Linux/Windows 安装脚本往返 | `distribution` CI job | CI 未启用；Windows 已实测 per-user 安装；Linux 安装脚本升级/卸载矩阵未完成 |
-| Python 3.14 × Windows/Linux 全量测试 | `python` CI job | CI 未启用；本地 Windows **4,521 passed / 2 skipped**（2026-11-27）、Linux **4,502 passed / 5 skipped**（2026-11-26），覆盖率 85.71% / 85.84%，见[开发指南](development/README.md) |
+| Python 3.14 × Windows/Linux 全量测试 | `python` CI job | CI 未启用；本地 Windows **4,600 passed / 2 skipped**（2026-11-29）、Linux **4,502 passed / 5 skipped**（2026-11-26，覆盖率 85.84%），见[开发指南](development/README.md) |
 | Node 26 LTS 下的 Web/Playwright/Electron 语法检查 | `web` / `playwright` / `desktop` CI job | CI 未启用；本地 Vitest 38、Playwright 15、Windows Electron E2E 1、Linux Electron Xvfb 冒烟通过 |
 | Java 源码扫描、Maven/Gradle 依赖与 API/报告端到端 | `tests/integration/test_java_e2e.py`、`tests/unit/test_java_*` | 通过 |
 | 受控 JAR 元数据/字节码与恶意 archive 负例 | `tests/unit/test_java_jar.py` | 通过（8 用例） |
