@@ -1,9 +1,18 @@
 import { _electron as electron, expect, test } from '@playwright/test';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createServer as createNetServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+
+const SHELL_VERSION = (
+  JSON.parse(readFileSync(resolve('.', 'apps/desktop/package.json'), 'utf8')) as {
+    version: string;
+  }
+).version;
+const UI_VERSION = (
+  JSON.parse(readFileSync(resolve('.', 'apps/web/package.json'), 'utf8')) as { version: string }
+).version;
 
 test.skip(
   !process.env.CRYPTALOOM_E2E_ELECTRON,
@@ -54,7 +63,7 @@ test('Electron shell loads the marked UI and exposes the desktop bridge', async 
     await expect(page.locator('meta[name="cryptaloom-ui"]')).toHaveCount(1);
     await expect(page.locator('meta[name="cryptaloom-ui-version"]')).toHaveAttribute(
       'content',
-      '1.3.2',
+      UI_VERSION,
     );
     await expect(page).toHaveTitle(/CryptaLoom/);
 
@@ -118,7 +127,7 @@ test('Electron shell loads the marked UI and exposes the desktop bridge', async 
       return desktop?.runtimeInfo?.() ?? null;
     });
     expect(runtime).toEqual({
-      appVersion: '1.3.2',
+      appVersion: SHELL_VERSION,
       backendOwned: false,
       port: Number(fixturePort),
     });
@@ -301,7 +310,7 @@ test('Electron asks before quitting while a scan is active', async () => {
         JSON.stringify({
           status: 'ok',
           service: 'cryptaloom',
-          version: '1.3.2',
+          version: SHELL_VERSION,
           py_version: 'test',
           schema_version: 9,
         }),
@@ -317,7 +326,7 @@ test('Electron asks before quitting while a scan is active', async () => {
       response.writeHead(200, { 'content-type': 'text/html' });
       response.end(
         '<html><head><meta name="cryptaloom-ui" content="1">' +
-          '<meta name="cryptaloom-ui-version" content="1.3.2">' +
+          `<meta name="cryptaloom-ui-version" content="${UI_VERSION}">` +
           '<title>CryptaLoom test</title></head><body>fake</body></html>',
       );
       return;
@@ -373,7 +382,7 @@ test('Electron refuses a stale Web UI build for the matching CLI', async () => {
         JSON.stringify({
           status: 'ok',
           service: 'cryptaloom',
-          version: '1.3.2',
+          version: SHELL_VERSION,
           py_version: '3.14.0',
           platform: 'test',
           data_dir: '/tmp',
@@ -408,7 +417,7 @@ test('Electron refuses a stale Web UI build for the matching CLI', async () => {
   try {
     const page = await app.firstWindow();
     await expect(page).toHaveTitle(/Web UI 版本不一致/);
-    await expect(page.getByText(/桌面壳版本 1\.3\.1/)).toBeVisible();
+    await expect(page.getByText(`桌面壳版本 ${SHELL_VERSION}`)).toBeVisible();
     await expect(page.getByText(/0\.9\.0/)).toBeVisible();
     await expect(page.getByRole('link', { name: '重新尝试' })).toBeVisible();
   } finally {
@@ -457,7 +466,7 @@ test('Electron refuses a version-mismatched local service and offers retry', asy
   try {
     const page = await app.firstWindow();
     await expect(page).toHaveTitle(/无法启动 CryptaLoom/);
-    await expect(page.getByText(/桌面壳版本为 1\.3\.1/)).toBeVisible();
+    await expect(page.getByText(`桌面壳版本为 ${SHELL_VERSION}`)).toBeVisible();
     await expect(page.getByText(/9\.9\.9-fake/)).toBeVisible();
     await expect(page.getByRole('link', { name: '重新尝试' })).toBeVisible();
     await expect(page.getByRole('link', { name: '打开帮助' })).toBeVisible();
