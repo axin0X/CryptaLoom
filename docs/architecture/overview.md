@@ -218,7 +218,7 @@ CI 配置覆盖两个平台的同一组 fixture。托管 Actions 暂未启用时
 - **清单解析是首批而非全格式**：Python 支持 pyproject/requirements/poetry.lock/Pipfile/Pipfile.lock/setup.cfg；Node 支持 package.json/package-lock/npm-shrinkwrap/pnpm-lock/Yarn classic 与 Berry；C/C++ 支持 CMake/conanfile.txt/vcpkg/meson/Makefile。`setup.py`、`conanfile.py` 明确不执行；未知格式记录 warning；
 - **C/C++ 不再只是裸 tree-sitter**：`.h` 先 C、报错后才回退 C++；解析视图会清空 ABI/声明/属性标注（`*_API`、`*_EXPORT`、`__declspec`、`*_DEPRECATED`、`*_BEGIN_NAMESPACE`、`EXTERN_C_BEGIN`、`extern template class` 等），但原始 excerpt/行号不变。同文件函数式单层宏可证明展开、局部可证明函数指针可追踪；通用宏展开仍未实现，对象式别名与复杂宏/未赋值指针漏报；`#include` 只作为线索写入 `limitations`；
 - **依赖存在不等于使用**：`depends_on` / `link_hint` 只证明清单或构建文件写了什么；只有确认调用产生 `calls_api`、`uses_library`、`implements_algorithm`；
-- 同一次扫描内按文件并行（进程池），但同一项目仍不支持并发扫描（服务层按调用排队），也没有跨进程任务队列；
+- 同一次扫描内文件分析按文件并行（进程池）；启用 `compile_commands.json` + libclang 时，跨 TU 解析另按 TU 并行（最多 4 个进程，按源路径排序合并，`--workers 1` 强制串行），但同一项目仍不支持并发扫描（服务层按调用排队），也没有跨进程任务队列；
 - 扫描进程被杀后，遗留运行要等**下一次 API 或 CLI 启动**才被标记为 `failed`；CLI 的每个命令都会调用 `recover_interrupted()`；
 - 累积统计（累计扫描文件/字节）按"工作量"语义重复计数，同一文件扫两次算两次，界面有注释说明；
 - 符号链接相关测试需要主机具备创建符号链接的能力：Windows 未开启开发者模式时会跳过并给出修复命令，Linux 环境无此限制；

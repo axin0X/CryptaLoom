@@ -228,6 +228,21 @@ def test_clang_index_is_deterministic(tmp_path: Path) -> None:
 
 
 @requires_clang
+def test_clang_parallel_matches_serial(tmp_path: Path) -> None:
+    """A process-pool run must produce exactly the same index as the serial path."""
+    database = _write_project(tmp_path)
+    commands = load_compile_commands(database)
+    serial = build_clang_index(commands, {"a.c", "b.c"}, workers=1)
+    parallel = build_clang_index(commands, {"a.c", "b.c"}, workers=2)
+    assert parallel.definitions == serial.definitions
+    assert parallel.calls == serial.calls
+    assert parallel.translation_units_parsed == serial.translation_units_parsed == 2
+    assert parallel.translation_units_failed == serial.translation_units_failed == 0
+    assert parallel.translation_units_with_errors == serial.translation_units_with_errors
+    assert parallel.limitations == serial.limitations
+
+
+@requires_clang
 def test_clang_does_not_link_unproven_lookalike(tmp_path: Path) -> None:
     """A call whose callee is not in the database stays unresolved."""
     database = _write_project(tmp_path)

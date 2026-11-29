@@ -23,8 +23,11 @@ Boundaries (see docs/detection-boundaries.md and ADR-0026):
 from __future__ import annotations
 
 import json
+import multiprocessing
+import os
 import re
 import shlex
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -44,6 +47,18 @@ __all__ = [
 #: or wall time. They are intentionally generous for normal projects.
 MAX_TRANSLATION_UNITS = 4000
 MAX_CURSORS_PER_TU = 400_000
+
+#: Libclang parsing is memory-heavy, so the cross-TU stage gets a lower ceiling
+#: than the tree-sitter file-analysis pool. Four workers kept the Crypto++ gate
+#: within the same peak-memory envelope as the serial run on the reference
+#: Windows host; explicit ``workers=N`` is still capped here for the same reason.
+MAX_CLANG_WORKERS = 4
+#: Auto mode stays serial below this many selected translation units: spawning
+#: interpreters and loading libclang costs more than it saves on small projects.
+CLANG_PARALLEL_MIN_TUS = 32
+#: One worker per this many translation units in auto mode, so a project just
+#: over the threshold does not immediately fan out to the maximum.
+CLANG_TUS_PER_WORKER = 24
 
 #: Arguments that drive code generation / output rather than parsing. They are
 #: stripped before handing the command line to libclang so parsing never writes
@@ -242,12 +257,108 @@ class ClangCrossTUIndex:
         return self.definitions.get(usr)
 
 
+@dataclass(frozen=True, slots=True)
+class _TUParseResult:
+    """Serializable result of parsing one translation unit in a worker process."""
+
+    definitions: dict[str, ClangDefinition]
+    calls: dict[tuple[str, int, str], str]
+    parsed: bool
+    failed: bool = False
+    with_errors: bool = False
+
+
+def _parse_tu(command: CompileCommand, max_cursors: int = MAX_CURSORS_PER_TU) -> _TUParseResult:
+    """Parse one translation unit and return only plain, picklable data.
+
+    Each call creates its own ``Index``. libclang index objects are not shared
+    across process boundaries; returning dictionaries also avoids pickling
+    native cursors or translation units.
+    """
+    try:
+        import clang.cindex as cindex
+
+        absolute = (
+            Path(command.source) if command.source else Path(command.directory) / command.file
+        )
+        args = _parse_arguments(command)
+        clang_index = cindex.Index.create()
+        tu = clang_index.parse(
+            str(absolute),
+            args=args,
+            options=cindex.TranslationUnit.PARSE_DETAILED_PROCESSING_RECORD,
+        )
+    except Exception:
+        return _TUParseResult({}, {}, parsed=False, failed=True)
+    if tu is None:
+        return _TUParseResult({}, {}, parsed=False, failed=True)
+
+    local = ClangCrossTUIndex(translation_units_parsed=1)
+    if any(diagnostic.severity >= cindex.Diagnostic.Error for diagnostic in tu.diagnostics):
+        local.translation_units_with_errors = 1
+    _walk_tu(tu.cursor, command.file, str(absolute), cindex, local, max_cursors)
+    return _TUParseResult(
+        definitions=local.definitions,
+        calls=local.calls,
+        parsed=True,
+        with_errors=bool(local.translation_units_with_errors),
+    )
+
+
+def _clang_worker_count(selected_count: int, workers: int | None) -> int:
+    """Choose a conservative process count for the cross-TU stage."""
+    if selected_count <= 1 or workers == 1:
+        return 1
+    if workers is not None and workers >= 2:
+        return min(workers, selected_count, MAX_CLANG_WORKERS)
+    if selected_count < CLANG_PARALLEL_MIN_TUS:
+        return 1
+    cpu_count = max(1, os.cpu_count() or 1)
+    by_tus = max(2, selected_count // CLANG_TUS_PER_WORKER)
+    return max(1, min(MAX_CLANG_WORKERS, cpu_count, by_tus))
+
+
+def _merge_tu_result(index: ClangCrossTUIndex, result: _TUParseResult) -> None:
+    """Merge one worker result in the same order as the serial parser."""
+    index.translation_units_parsed += int(result.parsed)
+    index.translation_units_failed += int(result.failed)
+    index.translation_units_with_errors += int(result.with_errors)
+    for usr, definition in result.definitions.items():
+        index.definitions.setdefault(usr, definition)
+    for key, usr in result.calls.items():
+        index.calls.setdefault(key, usr)
+
+
+def _build_parallel_clang_index(
+    selected: list[CompileCommand],
+    *,
+    max_cursors: int,
+    workers: int,
+) -> ClangCrossTUIndex:
+    """Parse selected TUs in separate processes and merge in sorted order."""
+    index = ClangCrossTUIndex()
+    context = multiprocessing.get_context("spawn")
+    with ProcessPoolExecutor(max_workers=workers, mp_context=context) as executor:
+        futures = [executor.submit(_parse_tu, command, max_cursors) for command in selected]
+        for future in futures:
+            try:
+                result = future.result()
+            except Exception:
+                # A worker that dies must not abort the whole scan. The failed
+                # TU contributes no edges, matching the serial error path.
+                index.translation_units_failed += 1
+                continue
+            _merge_tu_result(index, result)
+    return index
+
+
 def build_clang_index(
     commands: list[CompileCommand],
     source_paths: set[str],
     *,
     max_tus: int = MAX_TRANSLATION_UNITS,
     max_cursors: int = MAX_CURSORS_PER_TU,
+    workers: int | None = None,
 ) -> ClangCrossTUIndex:
     """Parse each translation unit and collect cross-TU definitions and calls.
 
@@ -255,14 +366,15 @@ def build_clang_index(
     (normalised project-relative paths). Only C/C++ compile commands whose file
     is in that set are parsed. The result is deterministic: commands are sorted
     by path and USRs are stable across runs.
+
+    ``workers`` is ``None``/``0`` for auto, ``1`` for the in-process serial path,
+    or ``2..MAX_CLANG_WORKERS`` for an explicit process count. Auto mode stays
+    serial below :data:`CLANG_PARALLEL_MIN_TUS`, then scales conservatively.
     """
     index = ClangCrossTUIndex()
     if not clang_available():
         index.limitations = ("libclang_not_available",)
         return index
-    import clang.cindex as cindex
-
-    clang_index = cindex.Index.create()
     limitations: list[str] = []
     selected = sorted(
         (command for command in commands if command.file in source_paths),
@@ -272,6 +384,19 @@ def build_clang_index(
         limitations.append("compile_commands_truncated")
         selected = selected[:max_tus]
 
+    worker_count = _clang_worker_count(len(selected), workers)
+    if worker_count > 1:
+        index = _build_parallel_clang_index(
+            selected,
+            max_cursors=max_cursors,
+            workers=worker_count,
+        )
+        index.limitations = tuple(limitations)
+        return index
+
+    import clang.cindex as cindex
+
+    clang_index = cindex.Index.create()
     for command in selected:
         absolute = (
             Path(command.source) if command.source else Path(command.directory) / command.file

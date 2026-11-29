@@ -2096,7 +2096,9 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="N",
         help=(
             "analysis worker processes for this run: 0 = auto, 1 = in-process, "
-            "2..64 = explicit (default: the project's scan_config.workers)"
+            "2..64 = explicit (default: the project's scan_config.workers). "
+            "The optional libclang cross-TU stage uses at most 4 of these "
+            "processes and stays serial with --workers 1."
         ),
     )
     scan.set_defaults(handler=cmd_scan)

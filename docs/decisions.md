@@ -65,4 +65,10 @@ before/after：resolved 3,088→3,273（+185，全部 `clang_cross_translation_u
 
 该 gate 同时暴露了旧图节点上限：4,201 个节点超过 4,000，若不调整会在保存前截断。修复为 `DEFAULT_MAX_NODES` 4,000→8,000（校验、仓库读取、报告视图同步），并把边去重移到 `max_edges` 裁剪之前，重复边不再占用额度或制造虚假截断；新增集成测试固定该行为。
 
+### ADR-0026 补充：libclang 跨 TU 索引的多进程分片（2026-11-29）
+
+串行 libclang 是 Crypto++ gate 的主要耗时：174 个 TU、约 18 分 51 秒，其中文件分析前的 tree-sitter 阶段只有约 59 秒。把 `build_clang_index` 改为按 TU 的多进程分片：每个 worker 独立创建 `Index`，只返回 `definitions`、`calls` 和计数等纯数据；父进程按 `command.file` 排序合并，保持与串行相同的 first-wins 语义。自动模式最多 4 个进程（AST 内存较重，低于文件阶段的 8 进程上限），少于 32 个 TU 保持串行；`--workers 1` 继续强制串行，作为确定性基线。
+
+同一 Crypto++ 语料用 `--workers 0` 复跑：478.4 秒，相对 1,131 秒为 2.36×；summary 逐项相同（call_sites_total 33,550、resolved 3,273、`clang_cross_tu_resolved` 185、findings 43、资产 43、图 4,201 节点/7,376 边），findings 与资产按语义键比较相同，7,376 条图边按端点语义键比较相同，177 条新增跨 TU 边校验仍为 `checked=177 expected=177 failures=0 unmatched=0`。线程池没有作为默认方案：同一 `CXIndex` 不应跨线程共享，且 `_walk_tu` 的 Python 遍历受 GIL 限制；进程池同时隔离 native crash。
+
 此前 fmt 10.2.1 探测失败的原因是合成数据库未带 GCC 工具链系统 include，且 fmt 的模板实现多为头文件内联、跨 TU 定义少；不是本机缺 C++ 标准库头或编译器。该失败只作为工具输入问题的排查记录，不作为 C++ 能力结论。

@@ -286,6 +286,7 @@ class DetectionEngine:
 
         requested = workers if workers is not None else (config.workers if config else 0)
         requested = max(0, requested)
+        workers_setting = requested
         automatic = requested == 0
         if automatic:
             requested = min(MAX_AUTO_WORKERS, os.cpu_count() or 1)
@@ -315,15 +316,21 @@ class DetectionEngine:
                 cancel_event=cancel_event,
                 report=report,
             )
-        self._link_symbols(report, root)
+        self._link_symbols(report, root, workers=workers_setting)
         return report
 
-    def _link_symbols(self, report: DetectionReport, root: Path) -> None:
+    def _link_symbols(
+        self,
+        report: DetectionReport,
+        root: Path,
+        *,
+        workers: int | None = None,
+    ) -> None:
         """Resolve project-internal calls after every file has been analysed."""
         if not report.symbol_files:
             return
         index = build_symbol_index(report.symbol_files)
-        clang_index = self._build_clang_index(report, root)
+        clang_index = self._build_clang_index(report, root, workers=workers)
         if clang_index is not None:
             report.compile_commands_used = True
         resolution = resolve_calls(index, clang_index)
@@ -369,7 +376,13 @@ class DetectionEngine:
             elif language is SourceLanguage.JAVA:
                 report.calls_java_resolved += 1
 
-    def _build_clang_index(self, report: DetectionReport, root: Path) -> ClangCrossTUIndex | None:
+    def _build_clang_index(
+        self,
+        report: DetectionReport,
+        root: Path,
+        *,
+        workers: int | None = None,
+    ) -> ClangCrossTUIndex | None:
         """Build the optional cross-TU clang index from a compilation database.
 
         Returns ``None`` when libclang is unavailable or the project ships no
@@ -396,7 +409,7 @@ class DetectionEngine:
         commands = load_compile_commands(database, root)
         if not commands:
             return None
-        return build_clang_index(commands, source_paths)
+        return build_clang_index(commands, source_paths, workers=workers)
 
     def analyze_entry(self, root: Path, entry: ScanEntry, *, scan_id: str) -> FileAnalysis:
         """Analyse one already-filtered source entry.

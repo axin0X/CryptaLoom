@@ -153,10 +153,14 @@ class PlatformInfo(DomainModel):
 class ScanConfig(DomainModel):
     """User-controlled scan scope and safety limits.
 
-    ``workers`` is the number of file-analysis worker processes. ``0`` means
-    "decide at run time": the engine uses up to eight CPUs, but only for a
-    project large enough that process start-up is not the dominant cost. ``1``
-    forces the in-process path, which is the documented deterministic mode.
+    ``workers`` controls the file-analysis process count. When a project has
+    a compilation database and libclang is available, it also caps the
+    cross-translation-unit parse pool (the libclang stage is capped at four
+    processes because ASTs are memory-heavy). ``0`` means "decide at run time":
+    the file stage uses up to eight CPUs for a large enough project, while the
+    libclang stage stays serial below 32 selected translation units. ``1``
+    forces both stages onto the in-process path, the documented deterministic
+    mode.
     """
 
     excluded_dirs: tuple[str, ...] = ()

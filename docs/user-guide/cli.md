@@ -152,9 +152,9 @@ scan scn_58ef7a188fb14dbc8dc0d96a  status=completed
 |---|---|
 | `--json` | 输出完整 JSON（含 `scope`、`errors`、`warnings`） |
 | `--quiet` | 关闭进度输出（默认每 200 个文件往 stderr 打一行） |
-| `--workers N` | `0`=自动（最多 8 进程，≥32 个可分析文件才启用）、`1`=串行、`2..64`=显式进程数；默认 `0` |
+| `--workers N` | `0`=自动（文件分析最多 8 进程，跨 TU libclang 最多 4 进程）、`1`=串行、`2..64`=显式（跨 TU 阶段仍最多 4 进程）；默认 `0` |
 
-进程池只按文件并行，worker 不碰 SQLite；主进程按提交顺序聚合，因此 `--workers 8` 与 `--workers 1` 的 findings 顺序和内容一致。小于 32 个文件的项目默认仍走串行，避免进程启动成本高于收益。
+文件分析进程池只按文件并行，worker 不碰 SQLite；主进程按提交顺序聚合，因此 findings 顺序和内容一致。启用 `compile_commands.json` + libclang 时，跨 TU 解析另开最多 4 个进程，按 TU 分片、按源路径排序合并；`--workers 1` 会强制该阶段也串行。小于 32 个文件的项目默认仍走串行；少于 32 个 TU 的跨 TU 阶段也保持串行，避免进程启动成本高于收益。
 
 ### 扫描状态怎么读
 
