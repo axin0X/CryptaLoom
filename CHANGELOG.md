@@ -24,7 +24,7 @@
 ### 修复
 
 - **`--host` 契约收紧**：`serve --host` 现在只接受回环地址（`127.0.0.0/8`、`localhost`、`::1`），`0.0.0.0` 或其他网卡地址在启动前直接报错退出（退出码 `2`），不再“先警告再绑定、请求被 403”。CLI 与 `LocalRequestGuard` 共用同一判定，`127.0.0.2` 不再出现“CLI 不警告、请求被拒”的分歧；移除只打印警告的 `warn_if_public`。CLI、Web UI FAQ 与安全边界文档统一说明：远程只能走 SSH 隧道，或让反向代理连接回环地址并把 `Host` 改写成 `127.0.0.1`。
-- **文档事实同步**：CLI 指南版本标注与 `doctor` 示例更新到 1.3.2；发布流程补 `v1.2.1`；GitHub Action 示例统一固定 `v1.2.1`；兼容性与安装页的 Windows/Linux 测试数、覆盖率与 Vitest/Playwright 用例数改为带日期和口径的当前值；本地桌面示例包名改为 1.3.2。
+- **文档事实同步**：CLI 指南版本标注与 `doctor` 示例更新到 1.3.2；发布流程补 `v1.2.1`；GitHub Action 示例统一到当时最新 tag `v1.2.1`（本次发布时更新为 `v1.3.2`）；兼容性与安装页的 Windows/Linux 测试数、覆盖率与 Vitest/Playwright 用例数改为带日期和口径的当前值；本地桌面示例包名改为 1.3.2。
 - **E2E 版本断言去硬编码**：`tests/e2e/electron.spec.ts` 的桌面壳与 UI 版本改为从 `apps/desktop/package.json`、`apps/web/package.json` 读取，替换写死的 `1.3.1`/`1.3.2`；版本升级后“Web UI 过期”和“服务版本不匹配”两条用例不再因断言过期而失败。
 
 ### 验证

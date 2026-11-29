@@ -1,6 +1,6 @@
 # GitHub Action
 
-> 本页描述现有的 `v1.2.1` composite Action：在 runner 上安装当前 Action 仓库的 Python 包、扫描目标仓库并输出 JSON/HTML/SARIF artifact。SARIF 自动上传、PR 基线比较、密码资产差异等 PR 工作流能力尚未实现。
+> 本页描述现有的 `v1.3.2` composite Action：在 runner 上安装当前 Action 仓库的 Python 包、扫描目标仓库并输出 JSON/HTML/SARIF artifact。SARIF 自动上传、PR 基线比较、密码资产差异等 PR 工作流能力尚未实现。
 
 CryptaLoom 提供一个 composite Action：在 runner 上安装当前 Action 仓库的 Python 包、扫描目标仓库，并输出 SARIF 2.1.0、完整 JSON 和自包含 HTML 三份报告。**默认不上传被扫描源码，只上传报告 artifact。** Action 名称、描述、输入/输出名与 artifact 目录均使用 CryptaLoom 拼写。
 
@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: axin0X/CryptaLoom@v1.2.1
+      - uses: axin0X/CryptaLoom@v1.3.2
         with:
           path: .
           output-dir: cryptaloom-artifacts
@@ -28,9 +28,9 @@ jobs:
           path: cryptaloom-artifacts/
 ```
 
-> 仓库已发布 `v1.2.1` tag/Release；示例固定到 `@v1.2.1`。生产工作流建议进一步固定到 commit SHA，避免 tag 漂移；`@main` 仅用于开发测试。
+> 仓库已发布 `v1.3.2` tag/Release；示例固定到 `@v1.3.2`。生产工作流建议进一步固定到 commit SHA，避免 tag 漂移；`@main` 仅用于开发测试。
 >
-> 同一仓库自扫用 `uses: ./`，不经过 tag；跨仓库引用需要仓库公开，并注意 `@v1.2.1` 只带 1.2.0 的能力。
+> 同一仓库自扫用 `uses: ./`，不经过 tag；跨仓库引用需要仓库公开，并注意 `@v1.3.2` 只带该 tag 已发布的能力。
 
 `action.yml` 还提供这些输入：
 
@@ -57,7 +57,7 @@ permissions:
 
 steps:
   - uses: actions/checkout@v4
-  - uses: axin0X/CryptaLoom@v1.2.1
+  - uses: axin0X/CryptaLoom@v1.3.2
     id: cryptaloom
     with:
       output-dir: cryptaloom-artifacts
